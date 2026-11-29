@@ -1331,7 +1331,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-20 プライバシーポリシーに飲み薬・サプリの扱いを書き足し、前から使っている人に1回だけ改定のお知らせを出す
   check('プライバシーポリシーの飲み薬・サプリの追記と、改定のお知らせ', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state);
     try { const pv = document.createElement('div'); pv.innerHTML = viewPrivacy(); const t = pv.textContent.replace(/[\u200b\s]/g, ''); /* 画面の切り替え（前の確認の残り）に左右されないように、中身を直接作る */
-      [['最終改定日：2026年11月21日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
+      [['最終改定日：2026年11月29日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
       if (/内服薬/.test(t)) bad.push('ポリシーに「内服薬」が残る');
       state.settings.policySeen = ''; state.myProducts = [{id: 'pp', name: 'テスト', brand: 'テスト', category: '化粧水・トナー', status: '使用中', timing: '朝', frequency: '毎日', startDate: todayStr(), purchases: []}]; state = normalize(JSON.parse(JSON.stringify(state))); if (!/pol-note/.test(policyNoticeHtml())) bad.push('前から使っている人に改定のお知らせが出ない');
       { const src = await (await fetch(location.href.split('#')[0])).text(); if (!/onboard \+ policyNoticeHtml\(\) \+ startHtml\(\)/.test(src)) bad.push('ホームに改定のお知らせを出す所がない'); }
@@ -1897,9 +1897,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (/紹介した利用者と紹介された方の両方/.test(tt)) bad.push('利用規約が前のまま'); if (!/支払いを初めて行った時点/.test(tt)) bad.push('利用規約に支払いのときと書いていない'); }
     catch (e) { bad.push('エラー ' + e.message); } finally { acct.user = keepU; }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
+  // 2026-11-29 iPhoneアプリ（Appleのアプリ内課金）を始めるのに、規約・ポリシー・特商法の表記がStripeの支払いしか書いていなかった。Apple の契約の人がアカウントを消すと、請求が止まらないのに「ただちに解約されます」と出ていた
+  check('規約・ポリシー・特商法にAppleの支払いがあり、Appleの契約の人には削除の前に解約を案内する', await ev(async () => { const bad = [], T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/[\u200b\u2060\s]/g, ''); };
+    try { const t = T(viewTerms()), p = T(viewPrivacy()), l = T(viewLaw());
+      if (!/iPhoneアプリ（AppStore版）で申し込む場合/.test(t)) bad.push('規約の支払い'); if (!/「設定」→自分の名前→「サブスクリプション」から解約/.test(t)) bad.push('規約の解約'); if (!/Appleが受け付け/.test(t)) bad.push('規約の返金');
+      if (!/Apple（AppStore）/.test(p) || !/Appleが署名した購入の記録/.test(p)) bad.push('ポリシーのApple');
+      if (!/AppStoreのアプリ内課金/.test(l)) bad.push('特商法の支払方法'); if (!/iPhoneアプリ：iOS/.test(l)) bad.push('特商法の動作環境');
+      const msgs = [], keepC = window.confirmDialog, keepS = acct.sub, keepU = acct.user;
+      try { window.confirmDialog = async (m) => { msgs.push(m); return false; }; confirmDialog = window.confirmDialog;
+        acct.user = {id: 'u1', email: 'a@b.c'}; acct.sub = {status: 'active', source: 'apple', current_period_end: new Date(Date.now() + 864e5 * 20).toISOString()};
+        await actions['acct-delete'](); if (!/自動では止まりません/.test(msgs[0] || '')) bad.push('Appleの契約の削除の案内 ' + (msgs[0] || 'なし').slice(0, 60));
+        acct.sub = {status: 'active', stripe_customer_id: 'cus_x', current_period_end: new Date(Date.now() + 864e5 * 20).toISOString()}; msgs.length = 0;
+        await actions['acct-delete'](); if (!/ただちに解約されます/.test(msgs[0] || '')) bad.push('ウェブ版の契約の削除の案内');
+      } finally { window.confirmDialog = keepC; try { confirmDialog = keepC; } catch (e) {} acct.sub = keepS; acct.user = keepU; } }
+    catch (e) { bad.push('エラー ' + e.message); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-27 利用規約だけ変えたのに、プライバシーポリシーの最終改定日と改定のお知らせの日付まで変わっていた（文書ごとに日付を持つ）
   check('利用規約とプライバシーポリシーの最終改定日が、それぞれ正しい', await ev(async () => { const bad = [], T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/[​\s]/g, ''); };
-    try { if (!/最終改定日：2026年11月27日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年11月21日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年11月21日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
+    try { if (!/最終改定日：2026年11月29日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年11月29日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年11月29日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
       const keep = JSON.stringify(state); try { state.settings.policySeen = ''; state.settings.policyAgreed = ''; try { localStorage.removeItem(POL_LS); } catch (e) {} state.myProducts = [{id:'pq', name:'テスト', brand:'テスト', category:'化粧水・トナー', status:'使用中', timing:'朝', frequency:'毎日', startDate:todayStr(), purchases:[]}]; state = normalize(JSON.parse(JSON.stringify(state)));
         const n = T(policyNoticeHtml()); if (n && !/2026年11月21日に改定/.test(n)) bad.push('改定のお知らせの日付 ' + n.slice(0, 40)); } finally { state = normalize(JSON.parse(keep)); } }
     catch (e) { bad.push('エラー ' + e.message); }
