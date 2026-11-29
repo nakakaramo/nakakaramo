@@ -2,10 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>ヘルスケアの歩数・睡眠・運動を読み込んで、肌の調子とあわせて記録し、その日のケアの提案に使います。読み込むだけで、ヘルスケアに書き込むことはありません。</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>ナカカラモはヘルスケアにデータを書き込みません。</string>
+	<key>NSMotionUsageDescription</key>
+	<string>iPhoneの歩数計から1日の歩数を読み込んで、運動の記録と肌の調子の変化を見るために使います。</string>
 	<key>NSCameraUsageDescription</key>
-	<string>化粧品の成分表示や、肌・食事の写真を撮るために使います。</string>
+	<string>肌・食事・スキンケア商品の写真を撮って記録するために使います。</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>肌や化粧品の写真を、写真ライブラリから選ぶために使います。</string>
+	<string>前に撮った肌や食事の写真を、写真ライブラリから選んで記録するために使います。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>作ったレポートの画像を保存するために使います。</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

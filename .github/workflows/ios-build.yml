@@ -1,0 +1,26 @@
+# iPhoneアプリ（ios-app ブランチ）が、Macでちゃんとビルドできるかを確かめる（署名なし・シミュレーター用）
+name: iOS build check
+on:
+  push:
+    branches: [ios-app]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: nakakaramo-ios }
+      - uses: actions/checkout@v4
+        with: { ref: main, path: nakakaramo }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: install and sync
+        working-directory: nakakaramo-ios
+        run: |
+          npm ci
+          WEB_SRC=../nakakaramo npm run sync
+      - name: build (simulator, no signing)
+        working-directory: nakakaramo-ios/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -60
+          exit ${PIPESTATUS[0]}
