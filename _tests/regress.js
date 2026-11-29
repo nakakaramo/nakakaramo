@@ -1934,6 +1934,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (f !== 'index.html' && !/診断や治療の代わりにはなりません/.test(h)) bad.push(`${f} に注意書きがない`); }
     if (bad.length) console.log('  ' + bad.join(' / '));
     check('記事のページ：アプリの保存を壊さない・効能をうたわない・サイトマップにある', !bad.length); }
+  // 2026-11-29 安全対策：埋め込み（object/embed）と、ページの基準のURLの書きかえを禁止する（どこかにHTMLが入っても、外のプログラムを読み込ませにくくする）
+  check('ページの安全の設定（object を禁止・base を固定）', /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/.test(fs.readFileSync(FILE, 'utf8')) && await ev(() => { const b = document.createElement('base'); b.href = 'https://evil.example/'; document.head.appendChild(b); const ok = !/evil/.test(document.baseURI); b.remove(); return ok; }));
   // 2026-11-29 iPhoneアプリ版：広告を出さない・アプリの外の決済画面へ移らない（アプリ内課金だけ）。ウェブ版は今までどおり
   { const ctx3 = await b.newContext({ viewport: { width: 390, height: 844 } }), p3 = await ctx3.newPage(), e3 = []; p3.on('pageerror', (e) => e3.push(e.message));
     await p3.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }; });
@@ -1945,12 +1947,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { await startCheckout('month'); } catch (e) { msg = e.message; }
       window.NK_IAP = { purchase: async (pl) => { calls.push(pl); } };
       try { await startCheckout('year'); } catch (e) { msg += '|' + e.message; }
-      return { isApp: IS_APP, ad, msg, calls, left, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller) };
+      // 2026-11-29 アプリでは「Googleで続行」を出さない（アプリの中ではGoogleが断る・Appleの審査で「Appleでサインイン」も求められる）
+      CLOUD.google = true; const gs = []; for (const m of ['login', 'signup']) { openAuth(m); await new Promise((r) => setTimeout(r, 300)); const ov = document.querySelector('.au-ov'); gs.push(ov ? (ov.querySelector('[data-au="google"]') ? 'G' : '-') + (/パスワードを忘れた場合」からパスワードを作る/.test(ov.innerText.replace(/[\u200b\u2060]/g, '')) ? 'h' : '') : 'none'); document.querySelectorAll('.au-ov').forEach((x) => x.remove()); }
+      return { isApp: IS_APP, ad, msg, calls, left, gs: gs.join(), sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller) };
     }).catch((e) => ({ err: e.message }));
+    const webG = await ev(async () => { const k = CLOUD.google; CLOUD.google = true; openAuth('login'); await new Promise((r) => setTimeout(r, 300)); const ov = document.querySelector('.au-ov'); const g = !!(ov && ov.querySelector('[data-au="google"]')); document.querySelectorAll('.au-ov').forEach((x) => x.remove()); CLOUD.google = k; return g; });
     const web = await ev(() => { const o = { e: ADS.enabled, s: ADS.slot, p: ADS.preview }; ADS.enabled = false; ADS.preview = true; const ad = adSlot('home'); ADS.enabled = o.e; ADS.slot = o.s; ADS.preview = o.p; return { isApp: IS_APP, ad: !!ad && /広告/.test(ad), co: /callBilling\('checkout'/.test(startCheckout.toString()) }; });
     check('iPhoneアプリ版は広告を出さず、お申し込みはアプリ内課金だけ（ウェブ版は今までどおり広告・Stripe）',
-      app && app.isApp === true && app.ad === '' && /準備中/.test(app.msg) && app.calls.join() === 'year' && !app.left && !e3.length
-      && web && web.isApp === false && web.ad === true && web.co === true, JSON.stringify({ app, web, e3 }));
+      app && app.isApp === true && app.ad === '' && app.gs === '-h,-' && webG === true && /準備中/.test(app.msg) && app.calls.join() === 'year' && !app.left && !e3.length
+      && web && web.isApp === false && web.ad === true && web.co === true, JSON.stringify({ app, web, webG, e3 }));
     await ctx3.close(); }
   // 2026-11-29 Androidのブラウザでは、ホームに「ホーム画面に追加」の案内を出す。×で閉じたら、開き直しても出ない。iPhone・パソコンには出さない
   { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), pA = await ctxA.newPage(), eA = []; pA.on('pageerror', (e) => eA.push(e.message));
