@@ -560,7 +560,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const labs = async (part) => { openLifeForm(null, part, d); await w(200); const root = document.querySelector('#modal-root [data-part="' + part + '"]'); const L = [...root.querySelectorAll('.lf-row > span:first-child')].map((x) => x.textContent); const same = !!root.querySelector('[data-lsame]'); const hint = /分かる項目だけ|今朝起きたとき/.test(document.getElementById('modal-root').textContent); try { closeModal(true); } catch (e) {} return [L.join(','), same, hint]; };
     const sl = await labs('sleep'), ex = await labs('exercise');
     state = normalize(JSON.parse(keep)); render();
-    const ok = ok0 && sl[0] === '就寝時間,起床時間,睡眠時間' && sl[1] && !sl[2] && ex[0] === '運動種目,時間,歩数' && ex[1] && !ex[2]; if (!ok) console.log('  ' + JSON.stringify([ok0, sl, ex])); return ok; }));
+    const ok = ok0 && sl[0] === '就寝時間,起床時間,睡眠時間' && sl[1] && !sl[2] && ex[0] === '運動種目,時間,歩数,消費カロリー' && ex[1] && !ex[2]; if (!ok) console.log('  ' + JSON.stringify([ok0, sl, ex])); return ok; }));
   // 2026-11-19 ④提案は「〜しましょう」
   check('提案は「〜しましょう」の言い方', await ev(async () => {
     const w = (ms) => new Promise((r) => setTimeout(r, ms)), keepPrem = window.isPremium; window.isPremium = () => true;
