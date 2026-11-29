@@ -2033,6 +2033,20 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (bad.length) console.log('  ' + bad.join(' / '));
     check('iPhoneアプリ：ヘルスケア・カメラ・写真・通知・モーションの許可（説明してから聞く・拒否しても使える・設定に状態）', !bad.length);
     await ctx4.close(); }
+  // 2026-11-30 消費カロリー：ウェブ版・ヘルスケアを許可していない人は自分で入力（記録の画面）。入れた値は記録に出て、提案に使い、ヘルスケアで上書きしない
+  check('消費カロリーを自分で入力でき、記録に出て、ヘルスケアで上書きされない', await ev(async () => { const bad = [], keep = JSON.stringify(state), w = (ms) => new Promise((r) => setTimeout(r, ms));
+    try { const d = addDays(todayStr(), -1); state.lifeLogs = state.lifeLogs.filter((l) => l.date !== d); save();
+      openLifeForm(null, 'exercise', d); await w(400); const f = document.getElementById('life-form'); if (!f || !f.elements.burn) { bad.push('入力欄がない'); return false; }
+      f.elements.burn.value = 'abc'; f.requestSubmit(); await w(300); if (!/消費カロリーは/.test((f.querySelector('[data-err="burn"]') || {}).textContent || '')) bad.push('まちがいの知らせ');
+      f.elements.burn.value = '４２０'; f.requestSubmit(); await w(400);
+      const l = getLife(d); if (!l || l.burnA !== 420 || l.burnSrc !== '') bad.push('保存 ' + JSON.stringify(l && { a: l.burnA, s: l.burnSrc }));
+      const h = lifeSumHtml(l, d).replace(/[​⁠]/g, ''); if (!/420kcal/.test(h) || !/入力した消費カロリー/.test(h)) bad.push('記録に出ない');
+      lifeAutoFill([{ date: d, activeKcal: 999, basalKcal: 1500 }], 'hk'); if (getLife(d).burnA !== 420) bad.push('ヘルスケアで上書き');
+      const a = adviceInput(true); if (!a.energy || a.energy.activeAvg !== 420) bad.push('自分で入れた値がAIの材料にない');
+      lifeAutoFill([{ date: addDays(todayStr(), -2), activeKcal: 333 }], 'hk'); const l2 = getLife(addDays(todayStr(), -2)); if (!l2 || l2.burnA !== 333 || l2.burnSrc !== 'hk' || !/ヘルスケアの消費カロリー/.test(lifeSumHtml(l2, l2.date))) bad.push('ヘルスケアの表示');
+    } catch (e) { bad.push('エラー ' + e.message); }
+    finally { closeModal(true); state = normalize(JSON.parse(keep)); save(); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-29 Androidのブラウザでは、ホームに「ホーム画面に追加」の案内を出す。×で閉じたら、開き直しても出ない。iPhone・パソコンには出さない
   { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), pA = await ctxA.newPage(), eA = []; pA.on('pageerror', (e) => eA.push(e.message));
     await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForFunction(() => typeof state !== 'undefined' && typeof render === 'function', null, { timeout: 15000 }).catch(() => {}); await pA.waitForTimeout(800);

@@ -4287,6 +4287,7 @@ function normalize(d) {
     steps:(l.steps === null || l.steps === undefined || l.steps === '') ? null : clamp(Math.round(num(l.steps)), 0, 200000),
     burnA:Number.isFinite(Number(l.burnA)) && l.burnA !== null && l.burnA !== '' ? clamp(Math.round(Number(l.burnA)), 0, 10000) : null, burnB:Number.isFinite(Number(l.burnB)) && l.burnB !== null && l.burnB !== '' ? clamp(Math.round(Number(l.burnB)), 0, 10000) : null, // 消費カロリー（ヘルスケア：活動・安静時）
     sleepM:l.sleepSrc === 'hk' && Number(l.sleepM) > 0 ? clamp(Math.round(Number(l.sleepM)), 0, 1440) : null, // ヘルスケア：実際に眠っていた分
+    burnSrc:l.burnSrc === 'hk' ? 'hk' : '', // 'hk'＝ヘルスケアから自動（空＝自分で入力）
     stepsSrc:['hk', 'motion'].includes(l.stepsSrc) ? l.stepsSrc : '', sleepSrc:l.sleepSrc === 'hk' ? 'hk' : '', exSrc:l.exSrc === 'hk' ? 'hk' : '', // ヘルスケア・歩数計から自動で入れた値（自分で直したら空にする）
     weight:(() => { const w = Number(l.weight); return Number.isFinite(w) && w >= 20 && w <= 250 ? Math.round(w * 10) / 10 : null; })(), // その日の体重（kg・任意）
     memo:String(l.memo||''), demo:!!l.demo
@@ -5225,10 +5226,11 @@ function lifeSumHtml(lf, date) {
   // 睡眠
   const sm = lf ? sleepMin(lf) : null;
   let sMain = '未記録', sSub = `必要 ${esc(fmtDur(g.sleep))}`, sCls = '';
-  if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `十分<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'good'; } }
+  if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `十分<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'good'; } if (lf.sleepSrc === 'hk') sSub += '<small>・ヘルスケア</small>'; }
   // 運動
   let eMain = '未記録', eSub = '', eCls = ''; // 2026-11-21 記録がない日は「未記録」（記録して0分なら「なし」）
-  if (lf && lf.exRecorded) { const k = exKcal(lf, g.weight), m = exTotal(lf); eMain = m ? `${k.toLocaleString()}kcal` : 'なし'; eSub = m ? `${esc(fmtMin(m))}<small>（体重${g.weight}kg${g.weightSet ? '' : '・仮'}で計算）</small>` : ''; eCls = m ? 'good' : ''; }
+  if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}<small>（${lf.burnSrc === 'hk' ? 'ヘルスケアの消費カロリー' : '入力した消費カロリー'}）</small>`; eCls = lf.burnA >= 150 || m ? 'good' : ''; } // 2026-11-30 消費カロリー（ヘルスケア・入力）があれば、それを出す
+  else if (lf && lf.exRecorded) { const k = exKcal(lf, g.weight), m = exTotal(lf); eMain = m ? `${k.toLocaleString()}kcal` : 'なし'; eSub = m ? `${esc(fmtMin(m))}<small>（体重${g.weight}kg${g.weightSet ? '' : '・仮'}で計算）</small>` : ''; eCls = m ? 'good' : ''; }
   // 食事（カロリーと、肌に必要なたんぱく質）
   let fMain = '未記録', fSub = `たんぱく質の目標 ${g.protein}g`, fCls = '';
   if (lf && lf.foods && lf.foods.length) {
@@ -12123,9 +12125,20 @@ async function photoTime(file) {
 //   health.day('YYYY-MM-DD') → Promise<{sleep:{bed:'HH:MM', wake:'HH:MM'}|null, steps:number|null, workouts:[{type:'walking'|'running'|..., minutes:number}]}>
 // Web版にはないので、そのときは「アプリ版で自動で取り込みます」と案内だけ出す。
 const HEALTH_TYPE = {walking:'ウォーキング', running:'ランニング', strength:'筋トレ', yoga:'ヨガ・ストレッチ', stretching:'ヨガ・ストレッチ', cycling:'自転車', swimming:'水泳', sports:'球技・スポーツ', dance:'ダンス'};
-const healthOK = () => !!(window.HadatomoNative && window.HadatomoNative.health && typeof window.HadatomoNative.health.day === 'function');
+// 2026-11-30 iPhoneアプリでヘルスケアの読み込みをオンにしている人は、記録の画面の「ヘルスケアから読み込む」も使える
+const healthOK = () => !!(typeof NKDEV !== 'undefined' && NKDEV && state.settings.hkSync) || !!(window.HadatomoNative && window.HadatomoNative.health && typeof window.HadatomoNative.health.day === 'function');
 async function healthDay(date) {
   if (!healthOK()) return null;
+  if (NKDEV && state.settings.hkSync) {
+    try {
+      const back = Math.round((new Date(todayStr()) - new Date(date)) / 864e5); if (!(back >= 0 && back <= 30)) return null;
+      const r = await NKDEV.health({days:back + 1}), x = ((r && r.days) || []).find(v => v && v.date === date); if (!x) return null;
+      const hm = v => isValidHM(v) ? v : '';
+      const m = {}; (x.workouts || []).forEach(w => { const k = HK_EX[w.kind] || 'その他'; m[k] = (m[k] || 0) + clamp(Math.round(num(w.minutes)), 1, 600); });
+      return {sleep:x.sleep ? {bed:hm(x.sleep.bed), wake:hm(x.sleep.wake), minutes:x.sleep.minutes} : null, steps:Number.isFinite(x.steps) ? Math.round(x.steps) : null,
+        workouts:Object.entries(m).map(([type, minutes]) => ({type, minutes:Math.min(600, minutes)})), burnA:Number.isFinite(x.activeKcal) ? Math.round(x.activeKcal) : null};
+    } catch (e) { return null; }
+  }
   try {
     const r = await window.HadatomoNative.health.day(date) || {};
     const hm = v => isValidHM(v) ? v : '';
@@ -12200,8 +12213,10 @@ function openLifeForm(id, part, forDate) {
       <div class="lf-row"><span>時間</span><span class="lf-in"><input class="input" id="ex-min" inputmode="numeric" placeholder="30" aria-label="運動の時間（分）"><em>分</em><button type="button" class="btn btn-soft btn-sm" id="ex-add">追加</button></span></div>
       <div class="lf-row lf-list"><div id="ex-list"></div></div>
       <label class="lf-row"><span>歩数</span><span class="lf-in"><input class="input" id="f_steps" name="steps" inputmode="numeric" value="${d.steps == null ? '' : esc(d.steps)}" placeholder="6500" aria-label="歩数"><em>歩</em></span></label>
+      <label class="lf-row"><span>消費カロリー</span><span class="lf-in"><input class="input" id="f_burn" name="burn" inputmode="numeric" value="${d.burnA == null ? '' : esc(d.burnA)}" placeholder="300" aria-label="運動・活動で消費したカロリー（kcal）"><em>kcal</em></span></label>
+      <p class="small muted lf-hint" style="margin:0;padding:0 14px 12px">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でヘルスケアをつなぐと、自動で入ります。' : ''}</p>
     </div>
-    <div class="field-error" data-err="exercise"></div><div class="field-error" data-err="steps"></div>
+    <div class="field-error" data-err="exercise"></div><div class="field-error" data-err="steps"></div><div class="field-error" data-err="burn"></div>
     ${(p => p && part ? `<button type="button" class="btn btn-soft lf-same" data-lsame="${esc(d.date || t)}|exercise">${sameLabel(d.date || t, p)}</button>` : '')(lifePrev(d.date || t, 'exercise'))}</div>
     <div class="form-grid" data-part="meal" ${show('meal')}>${part ? '' : '<div class="section-title">MEAL 食事</div>'}
     ${isPremium() ? `<div class="mpt-hd"><button type="button" class="mpt-hd-b" data-mhint>料理名を先に伝える（任意）</button><input type="text" class="input mpt-hint" id="meal-hint" maxlength="40" placeholder="例：とんかつ定食" aria-label="写真の料理名（任意）" autocomplete="off" enterkeyhint="done" hidden></div>` : ''}
@@ -12449,6 +12464,7 @@ function openLifeForm(id, part, forDate) {
     if (what === 'exercise' || what === 'all') {
       if (h.workouts.length && (force || !exercise.length)) { exercise = h.workouts.slice(); renderExercise(); }
       if (h.steps != null && (force || !form.elements.steps.value)) form.elements.steps.value = h.steps;
+      if (h.burnA != null && form.elements.burn && (force || !form.elements.burn.value)) form.elements.burn.value = h.burnA;
     }
 
   };
@@ -12468,6 +12484,8 @@ function openLifeForm(id, part, forDate) {
     const stepsRaw = toHalf(fe.steps.value).trim();
     let steps = null;
     if (stepsRaw) { if (!/^\d{1,6}$/.test(stepsRaw) || Number(stepsRaw) > 200000) errors.steps = '歩数は0〜200,000の整数（半角数字）で入力してください。'; else steps = Number(stepsRaw); }
+    const burnRaw = fe.burn ? toHalf(fe.burn.value).replace(/,/g, '').trim() : ''; let burnA = null; // 消費カロリー（運動・活動）
+    if (burnRaw) { if (!/^\d{1,5}$/.test(burnRaw) || Number(burnRaw) > 10000) errors.burn = '消費カロリーは0〜10,000の整数（半角数字）で入力してください。'; else burnA = Number(burnRaw); }
     const radio = n => { const r = $(`input[name="${n}"]:checked`, form); return r ? r.value : ''; };
     if (!showErrors(form, errors)) return;
     const mealPhotos = {};
@@ -12477,8 +12495,9 @@ function openLifeForm(id, part, forDate) {
       ...(() => { if (!foods.length) return {veg:d.veg || '', protein:d.protein || ''}; const tt = nutTotals(foods), g = nutNeeds();
         const lvl = (v, need) => v >= need * 0.7 ? 'しっかり' : v >= need * 0.3 ? '少し' : 'ほぼなし'; return {veg:lvl(tt.veg, g.veg), protein:lvl(tt.p, g.p)}; })(),
       sweets:d.sweets || '', water:d.water || '', tags:d.tags || [], // 「食事の内容」の入力欄はなし（前の値は残す）
-      foods:foods.map(normFood), mealPhotos, exercise:exercise.slice(), exRecorded:true /* 運動を入れていない日は「運動しなかった」として扱う */, steps, weight:d.weight == null ? null : d.weight, memo:fe.memo.value.trim()};
+      foods:foods.map(normFood), mealPhotos, exercise:exercise.slice(), exRecorded:true /* 運動を入れていない日は「運動しなかった」として扱う */, steps, burnA, weight:d.weight == null ? null : d.weight, memo:fe.memo.value.trim()};
     let backup = null;
+    if (ex) { if (data.burnA !== ex.burnA) data.burnSrc = ''; } else data.burnSrc = '';
     if (ex) { if (data.steps !== ex.steps) data.stepsSrc = ''; if (data.bed !== ex.bed || data.wake !== ex.wake) data.sleepSrc = ''; if (JSON.stringify(data.exercise) !== JSON.stringify(ex.exercise)) data.exSrc = ''; } // 自分で直した値は、ヘルスケアで上書きしない
     if (ex) { backup = Object.assign({}, ex); Object.assign(ex, data); } else state.lifeLogs.push(Object.assign({id:uid(), demo:false}, data));
     if (save()) { closeModal(); toast(part ? `${LIFE_PARTS[part].t}を記録しました` : '食事・運動・睡眠を記録しました'); render(); }
@@ -12946,7 +12965,7 @@ function adviceInput(forAI) { // forAI：AI（外部のサービス）に送る�
   // 2026-11-30 ヘルスケア（Apple）から読み込んだ睡眠・運動・消費カロリーは、AI（外部のサービス）には送らない（Appleの決まり：ヘルスケアのデータは本人の同意なく外部に渡さない）
   // ただし、設定の「AIの提案にも使う」をオンにした人は、まとめた数字だけを送る。アプリの中だけで作る提案には、いつも使う
   const hkStrip = !!forAI && !state.settings.hkAi;
-  const lifes = state.lifeLogs.filter(l => l.date >= from && l.date <= t).map(l => hkStrip && (l.sleepSrc === 'hk' || l.exSrc === 'hk' || l.burnA != null || l.burnB != null) ? Object.assign({}, l, l.sleepSrc === 'hk' ? {bed:'', wake:'', sleepM:null} : {}, l.exSrc === 'hk' ? {exercise:[], exRecorded:false} : {}, {burnA:null, burnB:null}) : l);
+  const lifes = state.lifeLogs.filter(l => l.date >= from && l.date <= t).map(l => hkStrip && (l.sleepSrc === 'hk' || l.exSrc === 'hk' || l.burnSrc === 'hk') ? Object.assign({}, l, l.sleepSrc === 'hk' ? {bed:'', wake:'', sleepM:null} : {}, l.exSrc === 'hk' ? {exercise:[], exRecorded:false} : {}, l.burnSrc === 'hk' ? {burnA:null, burnB:null} : {}) : l);
   const r1 = v => v == null ? null : Math.round(v * 10) / 10;
   const S = stats(logs), P = stats(prev);
   const sl = lifes.map(sleepMin).filter(v => v != null);
@@ -15001,7 +15020,7 @@ function lifeAutoFill(days, src) {
     let ch = false;
     if (Number.isFinite(x.steps) && x.steps > 0 && (l.steps == null || (l.stepsSrc && (l.stepsSrc === src || src === 'hk') && x.steps !== l.steps))) { l.steps = clamp(Math.round(x.steps), 0, 200000); l.stepsSrc = src; ch = true; }
     if (src === 'hk' && x.sleep && isValidHM(x.sleep.bed) && isValidHM(x.sleep.wake) && ((!l.bed && !l.wake) || l.sleepSrc === 'hk') && (l.bed !== x.sleep.bed || l.wake !== x.sleep.wake || l.sleepM !== x.sleep.minutes)) { l.bed = x.sleep.bed; l.wake = x.sleep.wake; l.sleepM = clamp(Math.round(num(x.sleep.minutes)), 0, 1440) || null; l.sleepSrc = 'hk'; ch = true; }
-    if (src === 'hk' && Number.isFinite(x.activeKcal) && x.activeKcal > 0) { const a = clamp(Math.round(x.activeKcal), 0, 10000), b = Number.isFinite(x.basalKcal) && x.basalKcal > 0 ? clamp(Math.round(x.basalKcal), 0, 10000) : null; if (a !== l.burnA || b !== l.burnB) { l.burnA = a; l.burnB = b; ch = true; } } // 消費カロリー（活動・安静時）
+    if (src === 'hk' && Number.isFinite(x.activeKcal) && x.activeKcal > 0 && (l.burnA == null || l.burnSrc === 'hk')) { const a = clamp(Math.round(x.activeKcal), 0, 10000), b = Number.isFinite(x.basalKcal) && x.basalKcal > 0 ? clamp(Math.round(x.basalKcal), 0, 10000) : null; if (a !== l.burnA || b !== l.burnB) { l.burnA = a; l.burnB = b; l.burnSrc = 'hk'; ch = true; } } // 自分で入れた値は上書きしない // 消費カロリー（活動・安静時）
     if (src === 'hk' && (x.workouts || []).length && (!(l.exercise || []).length || l.exSrc === 'hk')) {
       const m = {}; x.workouts.forEach(w => { const t = HK_EX[w.kind] || 'その他'; m[t] = (m[t] || 0) + clamp(Math.round(num(w.minutes)), 1, 600); });
       const ex = Object.entries(m).map(([type, minutes]) => ({type, minutes:Math.min(600, minutes)}));
