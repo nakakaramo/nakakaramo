@@ -1,0 +1,19 @@
+{
+  "name": "nakakaramo-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "ナカカラモ iPhoneアプリ（Capacitor）",
+  "scripts": {
+    "copy": "node scripts/copy-web.js",
+    "sync": "npm run copy && npx cap sync ios",
+    "open": "npx cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/cli": "^8.6.3",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4"
+  }
+}
