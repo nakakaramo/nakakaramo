@@ -1937,6 +1937,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       app && app.isApp === true && app.ad === '' && /準備中/.test(app.msg) && app.calls.join() === 'year' && !app.left && !e3.length
       && web && web.isApp === false && web.ad === true && web.co === true, JSON.stringify({ app, web, e3 }));
     await ctx3.close(); }
+  // 2026-11-29 Androidのブラウザでは、ホームに「ホーム画面に追加」の案内を出す。×で閉じたら、開き直しても出ない。iPhone・パソコンには出さない
+  { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), pA = await ctxA.newPage(), eA = []; pA.on('pageerror', (e) => eA.push(e.message));
+    await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForTimeout(1200);
+    await pA.evaluate(() => { state.settings.onboarded = true; state.settings.permAsked2 = true; save(); try { closeModal(true); } catch (e) {} document.querySelectorAll('.pm-ov,.au-ov').forEach((x) => x.remove()); location.hash = '#/home'; render(); }); await pA.waitForTimeout(400);
+    const shown = await pA.evaluate(() => !!document.querySelector('.a2hs-bn') && /ホーム画面に追加/.test(document.querySelector('.a2hs-bn').innerText));
+    await pA.click('.a2hs-bn [data-action="a2hs-banner-off"]').catch(() => {}); await pA.waitForTimeout(300);
+    await pA.reload(); await pA.waitForTimeout(1200); await pA.evaluate(() => { location.hash = '#/home'; render(); }); await pA.waitForTimeout(300);
+    const gone = await pA.evaluate(() => !document.querySelector('.a2hs-bn'));
+    await ctxA.close();
+    const webNone = await ev(() => { location.hash = '#/home'; render(); return !document.querySelector('.a2hs-bn'); });
+    check('Androidのブラウザだけ、ホーム画面に追加の案内を出し、閉じたら出さない', shown && gone && webNone && !eA.length, JSON.stringify({ shown, gone, webNone, eA })); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

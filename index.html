@@ -1186,6 +1186,7 @@ details.fold summary{transition:color .18s}
 .start-row:first-of-type{border-top:0}
 .start-row.done b{color:var(--muted);text-decoration:line-through}
 .start-row i{font-style:normal;color:var(--muted)}
+.a2hs-bn{display:flex;gap:10px;align-items:flex-start}
 .a2hs-steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
 .a2hs-steps li b{display:block;font-size:14px}
 .a2hs-steps li small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
@@ -4279,7 +4280,7 @@ function normalize(d) {
   out.settings.policyAgreed = typeof ds.policyAgreed === 'string' ? ds.policyAgreed.slice(0, 20) : ''; // プライバシーポリシーに同意した版（健康に関する情報の取り扱いを含む）
   out.settings.backupPaused = !!ds.backupPaused; // 同意しなかったので、クラウドへのバックアップを止めている
   out.settings.policySeen = typeof ds.policySeen === 'string' ? ds.policySeen.slice(0, 20) : ''; // 改定のお知らせを見た版
-  out.settings.startHidden = !!ds.startHidden; out.settings.a2hsDone = !!ds.a2hsDone; // はじめにやること
+  out.settings.startHidden = !!ds.startHidden; out.settings.a2hsDone = !!ds.a2hsDone; out.settings.a2hsBannerOff = !!ds.a2hsBannerOff; // はじめにやること（a2hsBannerOff：Androidのホーム画面追加の案内を閉じた）
   out.settings.remindDone = !!ds.remindDone; out.settings.remindHide = !!ds.remindHide; out.settings.dermHide = isValidYmd(ds.dermHide) ? ds.dermHide : ''; out.settings.comboHide = typeof ds.comboHide === 'string' ? ds.comboHide.slice(0, 400) : '';
   out.settings.wxPref = typeof ds.wxPref === 'string' && (PREFS_NAMES.includes(ds.wxPref) || ds.wxPref === '現在地') ? ds.wxPref : ''; // 天気の地域（都道府県 or 現在地）
   out.settings.wxPlace = typeof ds.wxPlace === 'string' ? ds.wxPlace.slice(0, 12) : '';
@@ -5257,6 +5258,7 @@ function viewHome() {
 
   let html = loadWarning ? `<div class="notice warn">${esc(loadWarning)}</div>` : '';
   html += trialBannerHtml();
+  html += installBannerHtml();
   html += `<section class="hero hero-home"><div class="hero-wx" id="top-wx">${wxTopInner()}</div>
     <div class="life-btns"><button class="btn btn-primary life-main" data-action="new-log">${todayLog ? `${icon('edit')}記録を編集` : `${icon('plus')}今日の肌を記録`}</button><button class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">${icon('moon')}睡眠</button><button class="btn btn-ghost btn-sm" data-action="life-part" data-id="exercise">${icon('run')}運動</button><button class="btn btn-ghost btn-sm" data-action="life-part" data-id="meal">${icon('meal')}食事</button></div></section>`;
 
@@ -15638,6 +15640,13 @@ const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: stan
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(run, 100); });
 })();
 if (!IS_APP && 'serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => { try { r.update(); } catch (e) { /* 何もしない */ } }).catch(() => {}); }); // 開くたびに、裏の仕組み（sw.js）の更新も確認する
+// 2026-11-29 Androidのブラウザで開いている人に、ホーム画面に追加するとアプリのように使えることを、ホームの上に1回だけ案内する（×で閉じたら出さない）
+function installBannerHtml() {
+  if (IS_APP || isStandalone() || state.settings.a2hsBannerOff || state.settings.a2hsDone) return '';
+  const d = geoDevice(); if (!d.android) return '';
+  const btn = installEvt ? '<button type="button" class="btn btn-primary btn-sm" data-action="install-app">ホーム画面に追加</button>' : '<a class="btn btn-soft btn-sm" href="#/settings">追加のしかた</a>';
+  return `<div class="notice a2hs-bn" role="note"><div style="flex:1;min-width:0"><b>アプリのように使えます</b><small style="display:block;margin-top:2px">ホーム画面に追加すると、1回のタップで開けて、お知らせも届きます。</small><div style="margin-top:8px">${btn}</div></div><button type="button" class="icon-btn" data-action="a2hs-banner-off" aria-label="この案内を閉じる"><span class="xi" aria-hidden="true"></span></button></div>`;
+}
 function installCardHtml() {
   if (isStandalone()) return `<div class="card"><div class="card-h"><h2>アプリとして使う</h2><span class="chip green">追加済み</span></div><p class="small muted">ホーム画面から開いています。電波が弱い場所でも、記録の画面を開けます。</p></div>`;
   const d = geoDevice();
@@ -16359,6 +16368,7 @@ const actions = {
     state.catalog = state.catalog.filter(x => x.id !== id);
     if (save()) { toast('商品を削除しました'); location.hash = '#/my'; }
   },
+  'a2hs-banner-off': () => { state.settings.a2hsBannerOff = true; save(); render(); },
   'install-app': async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* 何もしない */ } installEvt = null; render(); },
   'go-back': () => goBack('#/home'),
   'home-tab': k => { if (ui.homeTab === k) { window.scrollTo({top:0, behavior:'smooth'}); return; } if (!ui.htSlide) { const a = HOME_TABS.findIndex(x => x.k === ui.homeTab), b = HOME_TABS.findIndex(x => x.k === k); ui.htSlide = b > a ? 1 : -1; } ui.htFrom = ui.homeTab; ui.homeTab = k; try { sessionStorage.setItem('hadatomo_homeTab', k); } catch (e) { /* 何もしない */ } render(); swScrollTop(); },
