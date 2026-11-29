@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>ヘルスケアの歩数・睡眠・運動を読み込んで、肌の調子とあわせて記録し、その日のケアの提案に使います。読み込むだけで、ヘルスケアに書き込むことはありません。</string>
+	<string>ヘルスケアの歩数・睡眠・運動・消費カロリーを読み込んで、肌の調子とあわせて記録し、その日のケアの提案に使います。読み込むだけで、ヘルスケアに書き込むことはありません。</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>ナカカラモはヘルスケアにデータを書き込みません。</string>
 	<key>NSMotionUsageDescription</key>

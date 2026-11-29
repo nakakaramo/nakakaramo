@@ -1,7 +1,7 @@
 // ナカカラモ：iPhoneの機能へのアクセス（ヘルスケア・カメラ・写真・通知・モーションとフィットネス）
 // ・status   … 5つのアクセス許可の今の状態を返す
 // ・request  … 1つのアクセス許可を、iPhoneの確認画面で聞く（画面側で目的を説明してから呼ぶ）
-// ・health   … ヘルスケアから、日ごとの歩数・睡眠・運動を読む（読むだけ。書き込みはしない）
+// ・health   … ヘルスケアから、日ごとの歩数・睡眠・運動・消費カロリーを読む（読むだけ。書き込みはしない）
 // ・motion   … iPhoneの歩数計（モーションとフィットネス）から、日ごとの歩数・距離・上った階数を読む（7日分まで）
 // ・schedule … 通知（リマインダー）を登録し直す（このアプリが前に登録したものは消してから入れる）
 // ・openSettings … iPhoneの「設定」のナカカラモの画面を開く（拒否したあとに変えたいとき）
@@ -31,11 +31,13 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     private let pedometer = CMPedometer()
     private let idPrefix = "nk-"
 
-    // 読むデータ：歩数・睡眠・運動（ワークアウト）・運動時間
+    // 読むデータ：歩数・睡眠・運動（ワークアウト）・運動時間・消費カロリー（活動・安静時）
     private var readTypes: Set<HKObjectType> {
         var s = Set<HKObjectType>()
         if let t = HKObjectType.quantityType(forIdentifier: .stepCount) { s.insert(t) }
         if let t = HKObjectType.quantityType(forIdentifier: .appleExerciseTime) { s.insert(t) }
+        if let t = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned) { s.insert(t) }
+        if let t = HKObjectType.quantityType(forIdentifier: .basalEnergyBurned) { s.insert(t) }
         if let t = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { s.insert(t) }
         s.insert(HKObjectType.workoutType())
         return s
@@ -170,13 +172,15 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let group = DispatchGroup()
 
-        // 歩数（日ごとの合計）
-        if let stepType = HKQuantityType.quantityType(forIdentifier: .stepCount) {
+        // 日ごとの合計：歩数・活動で消費したカロリー・安静時の消費カロリー
+        let sums: [(HKQuantityTypeIdentifier, HKUnit, String)] = [(.stepCount, .count(), "steps"), (.activeEnergyBurned, .kilocalorie(), "activeKcal"), (.basalEnergyBurned, .kilocalorie(), "basalKcal")]
+        for (ident, unit, key) in sums {
+            guard let qt = HKQuantityType.quantityType(forIdentifier: ident) else { continue }
             group.enter()
-            let q = HKStatisticsCollectionQuery(quantityType: stepType, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end), options: .cumulativeSum, anchorDate: todayStart, intervalComponents: DateComponents(day: 1))
+            let q = HKStatisticsCollectionQuery(quantityType: qt, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end), options: .cumulativeSum, anchorDate: todayStart, intervalComponents: DateComponents(day: 1))
             q.initialResultsHandler = { _, res, _ in
                 res?.enumerateStatistics(from: start, to: end) { st, _ in
-                    if let v = st.sumQuantity()?.doubleValue(for: .count()), v > 0 { put(st.startDate, "steps", Int(v.rounded())) }
+                    if let v = st.sumQuantity()?.doubleValue(for: unit), v > 0 { put(st.startDate, key, Int(v.rounded())) }
                 }
                 group.leave()
             }
