@@ -2462,6 +2462,13 @@ img{image-rendering:auto}
 
 /* はじめの設定 */
 .pm-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+/* アクセス許可（設定） */
+.pmx-ask{text-align:center;display:flex;flex-direction:column;align-items:center}.pmx-ask .pm-big{width:84px;height:84px;margin:4px auto 14px}.pmx-ask .pm-big svg{width:40px;height:40px}.pmx-ask .pm-btns{padding-top:0}
+.pmx-row{display:grid;grid-template-columns:40px 1fr auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.pmx-t b{display:block;font-size:14px;font-weight:600}.pmx-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+.pmx-st{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.pmx-st.ok{color:var(--green-d)}.pmx-st.ng{color:var(--danger)}
+.pmx-act,.pmx-ex{grid-column:2/4}.pmx-sub{margin-top:8px}.pmx-note{margin:6px 0}
+.ar-row{padding:10px 0;border-bottom:1px solid var(--line)}.ar-row .nt-line{margin-top:8px}
 .pm-row:first-child{padding-top:2px}
 .pm-ic{flex:none;width:40px;height:40px;border-radius:12px;background:var(--green-p,#EEF5EF);color:var(--green-d);display:flex;align-items:center;justify-content:center}
 .pm-ic svg{width:20px;height:20px}
@@ -4278,6 +4285,7 @@ function normalize(d) {
     exercise:Array.isArray(l.exercise) ? l.exercise.filter(x => x && EX_TYPES.includes(x.type)).map(x => ({type:x.type, minutes:clamp(Math.round(num(x.minutes, 1)), 1, 600)})) : [],
     exRecorded:true, // 運動の記録がない日は「していない」
     steps:(l.steps === null || l.steps === undefined || l.steps === '') ? null : clamp(Math.round(num(l.steps)), 0, 200000),
+    stepsSrc:['hk', 'motion'].includes(l.stepsSrc) ? l.stepsSrc : '', sleepSrc:l.sleepSrc === 'hk' ? 'hk' : '', exSrc:l.exSrc === 'hk' ? 'hk' : '', // ヘルスケア・歩数計から自動で入れた値（自分で直したら空にする）
     weight:(() => { const w = Number(l.weight); return Number.isFinite(w) && w >= 20 && w <= 250 ? Math.round(w * 10) / 10 : null; })(), // その日の体重（kg・任意）
     memo:String(l.memo||''), demo:!!l.demo
   })) : [];
@@ -4298,6 +4306,8 @@ function normalize(d) {
   out.settings.ageBand = out.settings.birthDate ? ageBandOfBirth(out.settings.birthDate) : AGE_BANDS.includes(ds.ageBand) ? ds.ageBand : ''; // 年代（任意）。以前の「10代」は17歳以下か18歳以上かわからないので、未回答に戻す
   out.settings.nickname = typeof ds.nickname === 'string' ? ds.nickname.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) : ''; // アカウントに出す名前
   out.settings.avatar = ds.avatar && ds.avatar.t === 'img' && safeImg(ds.avatar.v) ? {t:'img', v:ds.avatar.v} : ds.avatar && ds.avatar.t === 'emoji' && AVATAR_EMOJI.includes(ds.avatar.v) ? {t:'emoji', v:ds.avatar.v, c:AVATAR_COLORS.includes(ds.avatar.c) ? ds.avatar.c : AVATAR_COLORS[0]} : null; // アカウントのアイコン
+  out.settings.hkSync = !!ds.hkSync; out.settings.motionSync = !!ds.motionSync; // iPhoneアプリ：ヘルスケア・歩数計から記録に入れる
+  out.settings.appRemind = ds.appRemind && typeof ds.appRemind === 'object' ? Object.fromEntries(Object.entries(ds.appRemind).filter(([k, v]) => ['care_am', 'care_pm', 'meal', 'ex'].includes(k) ? v && typeof v === 'object' : k === 'expiry').map(([k, v]) => [k, k === 'expiry' ? v !== false : {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : ''}])) : null; // iPhoneアプリのリマインダー
   out.settings.permAsked2 = !!ds.permAsked2; // 最初の「はじめの設定」（位置情報・お知らせ）を出したか
   out.settings.notify = ds.notify && typeof ds.notify === 'object' ? {on:!!ds.notify.on, time:/^\d{2}:\d{2}$/.test(ds.notify.time || '') ? ds.notify.time : '21:00', expiry:ds.notify.expiry !== false, always:!!ds.notify.always} : null; // お知らせ（通知）
   out.settings.gender = ['女性', '男性'].includes(ds.gender) ? ds.gender : ''; // 性別（3Dの顔の形に使う。任意）
@@ -4371,7 +4381,7 @@ function save() {
   SAVE_GEN++;
   if (!storageOK) return false;
   state.savedAt = Date.now(); try { recStamp(); } catch (e) { /* 何もしない */ }
-  try { localStorage.setItem(STORE_KEY, stateJSON()); widgetSoon(); setTimeout(syncSoon, 0); setTimeout(() => { try { notifySoon(); } catch (e) { /* 何もしない */ } }, 0); return true; }
+  try { localStorage.setItem(STORE_KEY, stateJSON()); widgetSoon(); setTimeout(syncSoon, 0); setTimeout(() => { try { notifySoon(); appRemindSoon(); } catch (e) { /* 何もしない */ } }, 0); return true; }
   catch (e) { toast('保存できませんでした。容量が不足している可能性があります（写真を減らしてください）。', 'error'); return false; }
 }
 // ---------- ウィジェット（スマホのホーム画面に置く小さな表示）用のデータ ----------
@@ -12465,6 +12475,7 @@ function openLifeForm(id, part, forDate) {
       sweets:d.sweets || '', water:d.water || '', tags:d.tags || [], // 「食事の内容」の入力欄はなし（前の値は残す）
       foods:foods.map(normFood), mealPhotos, exercise:exercise.slice(), exRecorded:true /* 運動を入れていない日は「運動しなかった」として扱う */, steps, weight:d.weight == null ? null : d.weight, memo:fe.memo.value.trim()};
     let backup = null;
+    if (ex) { if (data.steps !== ex.steps) data.stepsSrc = ''; if (data.bed !== ex.bed || data.wake !== ex.wake) data.sleepSrc = ''; if (JSON.stringify(data.exercise) !== JSON.stringify(ex.exercise)) data.exSrc = ''; } // 自分で直した値は、ヘルスケアで上書きしない
     if (ex) { backup = Object.assign({}, ex); Object.assign(ex, data); } else state.lifeLogs.push(Object.assign({id:uid(), demo:false}, data));
     if (save()) { closeModal(); toast(part ? `${LIFE_PARTS[part].t}を記録しました` : '食事・運動・睡眠を記録しました'); render(); }
     else { if (ex) Object.assign(ex, backup); else state.lifeLogs.pop(); }
@@ -12928,7 +12939,8 @@ function homeFaceData() { return logFaceData(logMap()[todayStr()]); }
 function adviceInput() {
   const t = todayStr(), from = addDays(t, -6), pFrom = addDays(t, -13), pTo = addDays(t, -7);
   const logs = logsInRange(from, t), prev = logsInRange(pFrom, pTo);
-  const lifes = state.lifeLogs.filter(l => l.date >= from && l.date <= t);
+  // 2026-11-30 ヘルスケア（Apple）から読み込んだ睡眠・運動は、AI（外部のサービス）には送らない（Appleの決まり：ヘルスケアのデータを外部に渡さない）
+  const lifes = state.lifeLogs.filter(l => l.date >= from && l.date <= t).map(l => l.sleepSrc === 'hk' || l.exSrc === 'hk' ? Object.assign({}, l, l.sleepSrc === 'hk' ? {bed:'', wake:''} : {}, l.exSrc === 'hk' ? {exercise:[], exRecorded:false} : {}) : l);
   const r1 = v => v == null ? null : Math.round(v * 10) / 10;
   const S = stats(logs), P = stats(prev);
   const sl = lifes.map(sleepMin).filter(v => v != null);
@@ -14896,6 +14908,7 @@ function notifySoon() {
   }, 3000);
 }
 function notifyCardHtml() {
+  if (NKDEV) return appRemindCardHtml(); // iPhoneアプリ：iPhoneの中で予約する通知（スキンケア・食事・運動のリマインダー）
   const c = notifyCfg(), busy = ui.notifyBusy; if (busy) c.on = true; /* 押したらすぐオンの見た目にする（許可の確認が終わるまで待たない） */
   let body;
   if (!acct.user) body = `<p class="small muted" style="margin:0 0 10px">記録のお知らせと、使用期限が近い化粧品のお知らせを受け取れます。使うにはログイン（無料）が必要です。</p><a class="btn btn-soft btn-sm" href="#/account/me">ログインする</a>`;
@@ -14906,6 +14919,162 @@ function notifyCardHtml() {
       <label class="check"><input type="checkbox" id="f_notify_exp" ${c.expiry ? 'checked' : ''}>使用期限が近い化粧品をお知らせ（7日前）</label>
       <button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" data-action="notify-test">テストのお知らせを送る</button></div>`;
   return `<div class="card notify-card" id="notify-card"><div class="card-h"><h2>お知らせ</h2></div>${body}</div>`;
+}
+// ===== 2026-11-30 iPhoneの機能へのアクセス：ヘルスケア・カメラ・写真・通知・モーションとフィットネス =====
+// ・iPhoneアプリ（App Store版）：NKDevice（アプリの中の仕組み）でiPhoneに許可を聞き、ヘルスケア・歩数計を読み、通知を予約する
+// ・ウェブ版：ブラウザからはヘルスケアと歩数計は読めないので「iPhoneアプリで使えます」と出す。カメラ・写真はブラウザの写真の選択、通知はこれまでのお知らせ（Web Push）
+// ・許可を聞く前に、何に使うかを説明する画面を出す。「今はしない」や拒否でも、ほかの機能はそのまま使える
+const NKDEV = (() => { try { return IS_APP && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function' ? window.Capacitor.registerPlugin('NKDevice') : null; } catch (e) { return null; } })();
+let DEV_PERM = null; // 最後に調べた許可の状態
+const PERM_DEFS = [
+  {k:'health', t:'ヘルスケア', ic:'heart', d:'Appleのヘルスケアから歩数・睡眠・運動を読み込んで、毎日の記録に自動で入れます。',
+    why:'Appleのヘルスケアから、<b>歩数・睡眠・運動（ワークアウト）</b>を読み込んで、その日の記録に自動で入れます。肌の調子と生活の関係を見たり、その日のケアを提案したりするのに使います。', li:['読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません', 'あとでヘルスケアの設定から、いつでも止められます']},
+  {k:'camera', t:'カメラ', ic:'camera', d:'肌・食事・スキンケア商品の写真を撮って記録します。',
+    why:'<b>肌・食事・スキンケア商品</b>の写真を撮って記録するときに使います。', li:['撮るのは、カメラのボタンを押したときだけです', '許可しなくても、写真の選択や手入力で記録できます']},
+  {k:'photos', t:'写真', ic:'image', d:'前に撮った肌や食事の写真を選んで記録します。選んだ写真だけを使います。'},
+  {k:'notifications', t:'通知', ic:'bell', d:'スキンケア・食事・運動のリマインダーを、決めた時刻にお知らせします。',
+    why:'<b>スキンケア・食事・運動のリマインダー</b>と、使用期限が近い化粧品を、決めた時刻にお知らせします。', li:['時刻と種類は、あとで自由に変えられます', 'その日もう記録していれば、夜のリマインダーは届きません']},
+  {k:'motion', t:'モーションとフィットネス', ic:'run', d:'iPhoneの歩数計から1日の歩数を読み込んで、運動の記録に入れます。',
+    why:'iPhoneの<b>歩数計</b>から、1日の歩数・歩いた距離を読み込んで、運動の記録に入れます。', li:['ヘルスケアを使わない人も、歩数を自動で記録できます', 'iPhoneに残っている7日分までを読み込みます']},
+];
+const PERM_LABEL = {granted:'許可済み', asked:'設定済み', limited:'一部の写真だけ', denied:'許可していません', restricted:'制限されています', notDetermined:'まだ選んでいません', unavailable:'この端末では使えません', web:'iPhoneアプリで使えます', picker:'選んだ写真だけ使う', prompt:'使うときに聞きます'};
+const PERM_OK = s => ['granted', 'asked', 'limited', 'picker'].includes(s);
+async function devPermRefresh() {
+  if (NKDEV) { try { DEV_PERM = await NKDEV.status(); } catch (e) { DEV_PERM = DEV_PERM || {}; } return DEV_PERM; }
+  const P = {health:'web', motion:'web', photos:'picker', camera:'prompt',
+    notifications:!('Notification' in window) ? 'unavailable' : ({granted:'granted', denied:'denied'})[Notification.permission] || 'notDetermined'};
+  try { if (navigator.permissions && navigator.permissions.query) { const c = await navigator.permissions.query({name:'camera'}); P.camera = ({granted:'granted', denied:'denied'})[c.state] || 'prompt'; } } catch (e) { /* 聞けないブラウザ */ }
+  return (DEV_PERM = P);
+}
+// アプリのリマインダー（通知）の設定
+const AR_KINDS = [
+  {k:'care_am', t:'朝のスキンケア', def:'07:30', body:'朝のスキンケアの時間です。使った物を記録しておきましょう', link:'#/home'},
+  {k:'care_pm', t:'夜のスキンケアと肌の記録', def:'21:30', body:'夜のスキンケアのあとに、今日の肌を記録しましょう', link:'#/new/skin', skipIf:d => state.skinLogs.some(l => !l.demo && l.date === d)},
+  {k:'meal', t:'食事の記録', def:'20:00', body:'今日の食事を記録しましょう。写真からでも記録できます', link:'#/new/meal', skipIf:d => { const l = getLife(d); return !!(l && (l.foods || []).length); }},
+  {k:'ex', t:'運動の記録', def:'18:30', body:'今日の運動を記録しましょう。歩くだけでも肌の調子に役立ちます', link:'#/new/exercise', skipIf:d => { const l = getLife(d); return !!(l && (l.exercise || []).length); }},
+];
+function appRemindCfg() {
+  const r = state.settings.appRemind || {}, o = {};
+  AR_KINDS.forEach(x => { const v = r[x.k] || {}; o[x.k] = {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : x.def}; });
+  o.expiry = r.expiry !== false; return o;
+}
+let AR_T = null;
+function appRemindSoon() { if (!NKDEV) return; clearTimeout(AR_T); AR_T = setTimeout(() => { appRemindSchedule().catch(() => {}); }, 1500); }
+// その日から7日分を、1回ずつの通知として入れ直す（その日にもう記録していれば、その日の分は入れない）
+async function appRemindSchedule() {
+  if (!NKDEV) return 0;
+  const st = await devPermRefresh(); if (st.notifications !== 'granted') return 0;
+  const c = appRemindCfg(), items = [], t0 = todayStr();
+  for (let i = 0; i < 7; i++) { const d = addDays(t0, i);
+    AR_KINDS.forEach(x => { if (!c[x.k].on || (i === 0 && x.skipIf && x.skipIf(d))) return; items.push({id:`${x.k}-${d}`, title:'ナカカラモ', body:x.body, date:d, time:c[x.k].time, link:x.link}); }); }
+  if (c.expiry) notifyInfo().exps.forEach(e => { const d = addDays(e.exp, -7); if (d >= t0) items.push({id:`exp-${e.id}`, title:'使用期限が近づいています', body:`「${e.name}」の使用期限の目安まで、あと7日です`, date:d, time:'09:00', link:'#/my'}); });
+  try { const r = await NKDEV.schedule({items:items.slice(0, 60)}); return r && r.count || 0; } catch (e) { return 0; }
+}
+// ヘルスケア・歩数計から、日ごとの記録に入れる（自分で入れた値は上書きしない。自動で入れた値は新しくする）
+const HK_EX = {walk:'ウォーキング', run:'ランニング', strength:'筋トレ', yoga:'ヨガ・ストレッチ', cycle:'自転車', swim:'水泳', sport:'球技・スポーツ', dance:'ダンス', other:'その他'};
+function lifeAutoFill(days, src) {
+  let n = 0;
+  (days || []).forEach(x => {
+    if (!x || !isValidYmd(x.date) || x.date > todayStr()) return;
+    let l = getLife(x.date); const fresh = !l;
+    const has = Number.isFinite(x.steps) && x.steps > 0 || (src === 'hk' && (x.sleep || (x.workouts || []).length));
+    if (!has) return;
+    if (fresh) l = blankLife(x.date);
+    let ch = false;
+    if (Number.isFinite(x.steps) && x.steps > 0 && (l.steps == null || (l.stepsSrc && (l.stepsSrc === src || src === 'hk') && x.steps !== l.steps))) { l.steps = clamp(Math.round(x.steps), 0, 200000); l.stepsSrc = src; ch = true; }
+    if (src === 'hk' && x.sleep && isValidHM(x.sleep.bed) && isValidHM(x.sleep.wake) && ((!l.bed && !l.wake) || l.sleepSrc === 'hk') && (l.bed !== x.sleep.bed || l.wake !== x.sleep.wake)) { l.bed = x.sleep.bed; l.wake = x.sleep.wake; l.sleepSrc = 'hk'; ch = true; }
+    if (src === 'hk' && (x.workouts || []).length && (!(l.exercise || []).length || l.exSrc === 'hk')) {
+      const m = {}; x.workouts.forEach(w => { const t = HK_EX[w.kind] || 'その他'; m[t] = (m[t] || 0) + clamp(Math.round(num(w.minutes)), 1, 600); });
+      const ex = Object.entries(m).map(([type, minutes]) => ({type, minutes:Math.min(600, minutes)}));
+      if (JSON.stringify(ex) !== JSON.stringify(l.exercise)) { l.exercise = ex; l.exRecorded = true; l.exSrc = 'hk'; ch = true; }
+    }
+    if (ch) { if (fresh) state.lifeLogs.push(l); n++; }
+  });
+  return n;
+}
+let HK_BUSY = false;
+async function appHealthSync(manual) {
+  if (!NKDEV || HK_BUSY || (!state.settings.hkSync && !state.settings.motionSync)) return 0;
+  HK_BUSY = true; let n = 0;
+  try {
+    if (state.settings.hkSync) { const r = await NKDEV.health({days:7}); n += lifeAutoFill(r && r.days, 'hk'); }
+    if (state.settings.motionSync) { const r = await NKDEV.motion({days:7}); n += lifeAutoFill(r && r.days, 'motion'); }
+    if (n) { save(); render(); }
+    if (manual) toast(n ? `${n}日分の記録に、歩数・睡眠・運動を入れました` : '新しく入れるデータはありませんでした');
+  } catch (e) { if (manual) toast('読み込めませんでした。少し待ってから、もう一度お試しください', 'error'); }
+  HK_BUSY = false; return n;
+}
+// 何に使うかを説明してから、iPhoneの許可の画面を出す
+function permAskSheet(k) {
+  const x = PERM_DEFS.find(p => p.k === k); if (!x || !NKDEV) return Promise.resolve(null);
+  return new Promise(res => {
+    openModal({title:x.t + 'の利用', size:'small', dismissable:true, body:`<div class="pmx-ask"><div class="pm-big">${icon(x.ic)}</div><p style="margin:0 0 10px">${x.why || esc(x.d)}</p>
+      ${x.li ? `<ul class="pm-li">${x.li.map(l => `<li>${icon('check')}<span>${esc(l)}</span></li>`).join('')}</ul>` : ''}
+      <p class="small muted" style="margin:10px 0 0">次に出るiPhoneの画面で、許可するかどうかを選べます。許可しなくても、ほかの機能はそのまま使えます。</p>
+      <div class="pm-btns" style="margin-top:14px"><button type="button" class="btn btn-primary" id="pmx-go">続ける</button><button type="button" class="pm-skip" id="pmx-no">今はしない</button></div></div>`});
+    let done = false; const fin = v => { if (done) return; done = true; res(v); };
+    const go = document.getElementById('pmx-go'), no = document.getElementById('pmx-no');
+    if (no) no.onclick = () => { closeModal(); fin(null); };
+    if (go) go.onclick = async () => { go.disabled = true; go.textContent = '確認中…'; let st = null; try { st = (await NKDEV.request({kind:k})).status; } catch (e) { st = null; } closeModal(); fin(st); };
+    setTimeout(() => { if (!document.getElementById('pmx-go')) fin(null); }, 600000);
+  });
+}
+async function permAsk(k) { const st = await permAskSheet(k); if (st == null) { permPaint(); return; } await permAfter(k, st); }
+// 許可されたあと：ヘルスケア・歩数計は記録に入れ始め、通知はリマインダーを入れる
+async function permAfter(k, st) {
+  if (k === 'health' && st !== 'unavailable') { state.settings.hkSync = true; save(); const n = await appHealthSync(); toast(n ? 'ヘルスケアの歩数・睡眠・運動を記録に入れました' : 'ヘルスケアとつなぎました。データがあれば自動で記録に入ります'); }
+  else if (k === 'motion' && st === 'granted') { state.settings.motionSync = true; save(); await appHealthSync(); toast('歩数計の歩数を記録に入れるようにしました'); }
+  else if (k === 'notifications' && st === 'granted') { const r = state.settings.appRemind || {}; if (!AR_KINDS.some(x => r[x.k] && r[x.k].on)) { state.settings.appRemind = Object.assign({}, r, {care_pm:{on:true, time:'21:30'}}); save(); } await appRemindSchedule(); toast('通知をオンにしました。時刻は下で変えられます'); }
+  else if (st === 'denied') toast('許可されませんでした。あとでiPhoneの「設定」から変えられます');
+  await devPermRefresh(); permPaint();
+}
+function permStatusHtml(s) { return `<span class="pmx-st ${PERM_OK(s) ? 'ok' : s === 'denied' || s === 'restricted' ? 'ng' : ''}">${esc(PERM_LABEL[s] || '確認中')}</span>`; }
+function permsCardHtml() {
+  const P = DEV_PERM || {}; if (!DEV_PERM) setTimeout(() => devPermRefresh().then(permPaint), 0);
+  const rows = PERM_DEFS.map(x => {
+    const s = P[x.k]; let act = '', extra = '';
+    if (NKDEV && s) {
+      if (s === 'notDetermined' && x.k !== 'photos') act = `<button type="button" class="btn btn-soft btn-sm" data-action="perm-ask" data-k="${x.k}">許可する</button>`;
+      else if (s === 'denied' || s === 'restricted') act = `<button type="button" class="btn btn-ghost btn-sm" data-action="perm-settings">「設定」で変える</button>`;
+      if (x.k === 'health' && s === 'asked') extra = `<label class="nt-row pmx-sub"><span><b>ヘルスケアから読み込む</b><small>歩数・睡眠・運動を、開いたときに自動で記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="hk-toggle" ${state.settings.hkSync ? 'checked' : ''}></label>
+        <p class="small muted pmx-note">読み込む項目は、iPhoneの「ヘルスケア」→右上の自分のアイコン→「アプリ」→「ナカカラモ」で変えられます。</p>${state.settings.hkSync || state.settings.motionSync ? '<button type="button" class="btn btn-ghost btn-sm" data-action="hk-sync-now">今すぐ読み込む</button>' : ''}`;
+      if (x.k === 'motion' && s === 'granted') extra = `<label class="nt-row pmx-sub"><span><b>歩数計から読み込む</b><small>ヘルスケアの歩数がない日に、iPhoneの歩数を記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="motion-toggle" ${state.settings.motionSync ? 'checked' : ''}></label>`;
+      if (x.k === 'photos') extra = `<p class="small muted pmx-note">写真を選ぶ画面で選んだ写真だけを、ナカカラモで使います。写真ライブラリ全体へのアクセスは必要ありません。</p>`;
+      if (x.k === 'camera' && s === 'denied') extra = `<p class="small muted pmx-note">カメラを使わなくても、写真の選択や手入力で記録できます。</p>`;
+    }
+    if (!NKDEV && x.k === 'notifications') extra = `<p class="small muted pmx-note">お知らせの設定は「お知らせ」から変えられます。</p>`;
+    return `<div class="pmx-row"><span class="pm-ic">${icon(x.ic)}</span><span class="pmx-t"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${permStatusHtml(s)}${act ? `<div class="pmx-act">${act}</div>` : ''}${extra ? `<div class="pmx-ex">${extra}</div>` : ''}</div>`;
+  }).join('');
+  const lead = NKDEV ? 'iPhoneの機能を使うための許可です。許可しなくても、ほかの機能はそのまま使えます。あとでiPhoneの「設定」→「ナカカラモ」からも変えられます。'
+    : 'ウェブ版では、カメラと写真はブラウザで使えます。ヘルスケアとモーションとフィットネスは、iPhoneアプリ（App Store版）で使えます。';
+  return `<div class="card" id="perms-card"><div class="card-h"><h2>アクセス許可</h2></div><p class="small muted" style="margin:0 0 6px">${lead}</p>${rows}</div>`;
+}
+function permPaint() { const c = document.getElementById('perms-card'); if (c) c.outerHTML = permsCardHtml(); const r = document.getElementById('ar-card'); if (r) r.outerHTML = appRemindCardHtml(); }
+// アプリの「お知らせ」：スキンケア・食事・運動のリマインダー（iPhoneの中で予約する通知）
+function appRemindCardHtml() {
+  const P = DEV_PERM || {}, s = P.notifications, c = appRemindCfg(); if (!DEV_PERM) setTimeout(() => devPermRefresh().then(permPaint), 0);
+  let body;
+  if (s !== 'granted') body = `<p class="small muted" style="margin:0 0 10px">スキンケア・食事・運動のリマインダーと、使用期限が近い化粧品を、決めた時刻にお知らせします。</p>
+    ${s === 'denied' ? '<p class="small" style="margin:0 0 10px">通知が許可されていません。iPhoneの「設定」→「ナカカラモ」→「通知」でオンにできます。</p><button type="button" class="btn btn-soft btn-sm" data-action="perm-settings">「設定」を開く</button>' : `<button type="button" class="btn btn-primary btn-sm" data-action="perm-ask" data-k="notifications" ${s ? '' : 'disabled'}>通知を使う</button>`}`;
+  else body = AR_KINDS.map(x => `<div class="ar-row"><label class="nt-row"><span><b>${esc(x.t)}</b></span><input type="checkbox" switch class="nt-sw" data-ar-on="${x.k}" ${c[x.k].on ? 'checked' : ''}></label>
+      <div class="nt-line" ${c[x.k].on ? '' : 'hidden'}><span>時刻</span><input type="time" class="input nt-time" data-ar-time="${x.k}" step="60" value="${esc(c[x.k].time)}" aria-label="${esc(x.t)}の時刻"></div></div>`).join('')
+    + `<label class="check" style="margin-top:10px"><input type="checkbox" data-ar-on="expiry" ${c.expiry ? 'checked' : ''}>使用期限が近い化粧品をお知らせ（7日前の朝9時）</label>
+    <p class="small muted" style="margin:8px 0 0">夜のスキンケア・食事・運動は、その日にもう記録していれば届きません。</p>`;
+  return `<div class="card notify-card" id="ar-card"><div class="card-h"><h2>お知らせ</h2></div>${body}</div>`;
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.dataset || (!t.dataset.arOn && !t.dataset.arTime)) return;
+  const r = Object.assign({}, state.settings.appRemind || {}), c = appRemindCfg();
+  if (t.dataset.arOn === 'expiry') r.expiry = t.checked;
+  else if (t.dataset.arOn) { const k = t.dataset.arOn; r[k] = {on:t.checked, time:c[k].time}; const ln = t.closest('.ar-row') && t.closest('.ar-row').querySelector('.nt-line'); if (ln) ln.hidden = !t.checked; }
+  else { const k = t.dataset.arTime, v = String(t.value || '').slice(0, 5); if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) { t.value = c[k].time; return; } r[k] = {on:c[k].on, time:v}; }
+  state.settings.appRemind = r; save(); appRemindSoon();
+});
+if (NKDEV) {
+  // 開いたとき・アプリに戻ったときに、ヘルスケア・歩数計の新しいデータを入れ、通知を入れ直す
+  const run = () => { devPermRefresh().then(() => { permPaint(); appRemindSoon(); }); appHealthSync(); };
+  setTimeout(run, 2500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(run, 600); });
 }
 // ===== はじめの設定：最初に開いたときに1回だけ、位置情報とお知らせの許可をまとめて聞く =====
 // iPhoneは、ボタンを押したときにしか通知の許可を聞けないので、ボタンを並べた画面を出す
@@ -14934,12 +15103,15 @@ async function permSheet(force) {
   const steps = [];
   if (navigator.geolocation && !(await geoGranted())) steps.push('geo');
   if (acct.user && pushSupported() && !(DEV.ios && !isStandalone()) && !notifyCfg().on && !(window.Notification && Notification.permission === 'denied')) steps.push('notify');
+  if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health'); } // iPhoneアプリ：通知（リマインダー）とヘルスケア
   if (!steps.length) return;
   const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov); lockScroll();
   let k = 0;
   const close = () => { ov.classList.remove('in'); setTimeout(() => { ov.remove(); unlockScroll(); render(); }, 300); };
   const next = () => { k++; if (k >= steps.length) close(); else paint(); };
   const T = {
+    anotify:{ic:'bell', t:'通知を受け取りますか？', d:'スキンケア・食事・運動のリマインダーを、決めた時刻にお知らせします。', li:['夜のスキンケアのあとに「今日の肌を記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻と種類は、あとで設定から変えられます'], ok:'通知を受け取る'},
+    health:{ic:'heart', t:'ヘルスケアとつなぎますか？', d:'Appleのヘルスケアから、歩数・睡眠・運動を読み込んで、毎日の記録に自動で入れます。', li:['肌の調子と、睡眠・運動の関係が分かります', '読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません'], ok:'ヘルスケアとつなぐ'},
     geo:{ic:'pin', t:'位置情報の利用を許可してください', d:'今いる場所の湿度・気温・紫外線を自動で調べて、その日の肌に合ったケアを提案します。', li:['乾燥する日は保湿を多めに', '紫外線が強い日は日焼け止めの塗り直しを', '位置は約100mに丸めて、この端末の中だけに保存します'], ok:'許可する'},
     notify:{ic:'bell', t:'お知らせを受け取りますか？', d:'記録を続けやすいように、ナカカラモからお知らせを送ります。', li:['決めた時刻に、その日まだ記録していないときだけ「記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻やオン・オフは、あとで設定から変えられます'], ok:'受け取る'}
   };
@@ -14955,7 +15127,8 @@ async function permSheet(force) {
         const g = (await wxGeo(true)) || (await ipLocate());
         if (g) { state.settings.wxPref = '現在地'; state.settings.wxLoc = g; state.wxGeoAt = todayStr(); state.wxFetched = ''; save(); WX_BUSY = false; wxPlaceName(g); wxFetch(true, false); toast(g.ip ? `おおよその場所（${g.place || '近くの地域'}）の天気を出します` : '位置情報を設定しました'); }
         else toast('位置情報を取得できませんでした。あとで設定から許可できます。', 'error');
-      } else await new Promise(res => { notifyEnable({early:res}).then(res); });
+      } else if (steps[k] === 'anotify' || steps[k] === 'health') { const kind = steps[k] === 'anotify' ? 'notifications' : 'health'; let st = null; try { st = (await NKDEV.request({kind})).status; } catch (e) { st = null; } if (st != null) await permAfter(kind, st); }
+      else await new Promise(res => { notifyEnable({early:res}).then(res); });
       next();
     };
   };
@@ -15493,7 +15666,7 @@ const LEGAL = {
   lawUpdated: '2026年11月29日', // 2026-11-29 iPhoneアプリ（Appleの支払い）を追記
   privacyNoticeDate: '2026年11月21日', // 改定のお知らせ・再同意の画面に出す日付（飲み薬・サプリの扱いを追記した日。Appleの支払いの追記では再同意は求めない）
   // 特定商取引法に基づく表記の最終改定日
-  privacyUpdated: '2026年11月29日', // 2026-11-29 Apple（App Store）の支払いを追記
+  privacyUpdated: '2026年11月30日', // 2026-11-30 iPhoneアプリのヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
   // プライバシーポリシーの最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記）。改定のお知らせにもこの日付を出す
   updated: '2026年11月29日', // 2026-11-29 iPhoneアプリ（Appleの支払い）の支払い・解約を追記
    // 最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記、2026-11-27 紹介した人の特典は、紹介された人が支払いを始めたときに付与）
@@ -15579,6 +15752,7 @@ function viewPrivacy() {
 <li><b>決済情報</b>：ウェブ版の支払いは決済代行会社Stripeの画面で行います。クレジットカード番号は運営者のサーバーに送られず、運営者は取得しません。運営者が受け取るのは、Stripe上の顧客番号・契約番号・支払いの状態です。iPhoneアプリの支払いはApple（App Store）で行い、運営者が受け取るのは、Appleが署名した購入の記録（取引番号・購入したプラン・有効期限・テスト購入かどうか・購入とアカウントを結びつけるための番号）だけです。Apple IDや支払い方法の情報は受け取りません。</li>
 <li><b>プロフィール</b>：答えた場合だけ、性別・生年月日・身長・体重。この端末に保存し、ログインしている場合は自動バックアップに含めます。生年月日は年代の計算に使い、研究への協力では年代だけを送ります（生年月日は送りません）。</li>
 <li><b>健康に関する情報</b>：肌の状態の記録、Myアイテムに登録した皮膚科の塗り薬・飲み薬・サプリメントの名前・主な成分・使う時間と期間、肌質診断で答えた妊娠中・授乳中かどうか。これらは、病歴などの「要配慮個人情報」にあたることがあります。ログインして自動バックアップを使う場合や、AIによる分析を使う場合は、本ポリシーに同意したうえで、運営者が下の「5. 外部に送信される情報」の送信先を通じて取り扱います。ログインせずに使う場合は、端末の中だけに保存され、運営者には送られません。</li>
+<li><b>iPhoneの機能から読み込む情報（iPhoneアプリ）</b>：利用者が許可した場合だけ、Appleのヘルスケアから歩数・睡眠（寝た時刻・起きた時刻・時間）・運動（ワークアウトの種類と時間）を、iPhoneの歩数計（モーションとフィットネス）から歩数を読み込み、日ごとの記録に入れます。ヘルスケアに書き込むことはありません。ヘルスケアから読み込んだ情報は、広告・マーケティングに使わず、AIによる分析を含め、第三者に提供しません。ログインして自動バックアップを使う場合は、ほかの記録と同じように保存されます。カメラ・写真は、利用者が撮った写真・選んだ写真だけを使います。通知（リマインダー）はiPhoneの中で予約し、運営者のサーバーには送りません。許可は、iPhoneの「設定」→「ナカカラモ」やヘルスケアの設定から、いつでも取り消せます。</li>
 <li><b>写真読み取りの情報</b>：プレミアムプランで「写真から読み取る」を使った場合、その写真（読み取りのためにAIへ送るだけで保存しません）と、1日あたりの利用回数。</li>
 <li><b>アクセス情報</b>：本サービスや外部サービスにアクセスする際、IPアドレス・ブラウザの種類などの情報が、各サーバーの通信記録として記録されることがあります。</li>
 <li><b>エラーの情報</b>：本サービスの画面で不具合（エラー）が起きたとき、エラーの内容・起きた画面の種類・ブラウザの種類・ログインしているかどうか。肌の記録・写真・メールアドレスなどは含みません。不具合を直すためだけに使い、30日で自動で消します。</li>
@@ -15943,7 +16117,7 @@ function widgetPreviewCard() {
 }
 // からだと肌・設定・プライバシーの中身を、カードごとに分ける（名前はカードの見出し）
 // ===== アカウントの設定：6つの区分（プロフィール・肌の情報・アプリ設定・データ・サービス・サポート）に分けて、項目を一覧で並べる =====
-const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['privacy', 'support']]];
+const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['privacy', 'support']]];
 function accPool() { // 前からある設定の枠（タイトル → 中身）
   const m = {}; ['body', 'settings', 'privacy'].forEach(k => accItems(k).forEach(x => { m[x.t] = x.html; })); return m;
 }
@@ -15963,6 +16137,7 @@ function accItemDefs() {
     preg: {t:'妊娠・授乳', icon:'heart', hide:st.gender === '男性', val:() => ({preg:'妊娠中', nursing:'授乳中', no:'どちらでもない'})[pregStatus()] || '未設定', html:() => card('妊娠・授乳', `<p class="small muted" style="margin:0 0 10px">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p><div class="pick-list" role="radiogroup" aria-label="妊娠・授乳">${DIAG_Q.find(q => q.k === 'preg').o.map(([v, l]) => `<button type="button" class="pick-row${pregStatus() === v ? ' on' : ''}" role="radio" aria-checked="${pregStatus() === v}" data-action="acc-preg" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
     concerns: {t:'肌悩み', icon:'spark', val:() => ck.length ? ck.length + '件' : '未設定', html:() => card('肌悩み', concernsPartHtml())},
     notify: {t:'お知らせ', icon:'bell', hide:NATIVE_APP, html:pick(/^お知らせ$/)},
+    perms: {t:'アクセス許可', icon:'shield', val:() => { const P = DEV_PERM; if (!P || !NKDEV) return ''; return `${PERM_DEFS.filter(x => PERM_OK(P[x.k])).length}/${PERM_DEFS.length} 許可`; }, html:() => permsCardHtml()},
     display: {t:'画面の表示', icon:'moon', val:() => ({auto:'自動', light:'ライト', dark:'ダーク'})[themePref()], html:pick(/^画面の表示$/)},
     install: {t:'アプリとして使う', icon:'grid', html:pick(/^アプリとして使う/)},
     reminder: {t:'記録のリマインダー', icon:'clock', hide:!NATIVE_APP, html:pick(/^記録のリマインダー$/)},
@@ -16248,6 +16423,7 @@ ${NATIVE_APP ? '' : '</template>'}
       <ul class="points small">
         <li><b>食品のバーコード</b>：食事の写真にバーコードが写っていた場合、その数字（JANコード）だけを食品データベース（Open Food Facts）に送り、栄養成分表示を受け取ります。写真そのものは送りません。</li><li><b>天気</b>：天気の地域を選んだ場合だけ、緯度・経度を天気サービス（Open-Meteo）に送り、湿度・気温・紫外線を受け取ります。都道府県を選んだときは県庁所在地の位置、「現在地」を選んで位置情報を許可したときは、約100mに丸めた今いる場所の位置です。現在地のときは、地名を表示するために同じ位置を地名の確認サービス（BigDataCloud）にも送ります。記録やアカウントの情報は送りません。位置はこの端末の中に保存します。</li><li><b>保存場所</b>：データは<b>このブラウザの中</b>（localStorage）に保存されます。ログインしている場合は、記録・Myアイテム・設定と写真を、あなたのアカウント（Supabase・東京）に自動でバックアップします。本人以外は読めません。</li>
         <li><b>肌写真</b>：撮った写真は肌の記録と一緒にこの端末に保存し、ログインしている場合だけ、本人だけが読み書きできる保存場所（Supabase Storage・東京）にバックアップします。アカウントを削除すると一緒に削除します。</li>
+        <li><b>ヘルスケア・歩数計（iPhoneアプリ）</b>：許可した場合だけ、歩数・睡眠・運動を読み込んで記録に入れます。ヘルスケアから読み込んだ情報は、AIの分析を含め、外部に送りません（ログインして自動バックアップを使う場合の保存を除く）。</li>
         <li><b>お知らせ（通知）</b>：設定でオンにした場合だけ、通知の宛先（ブラウザが作る送り先の情報）、お知らせの時刻、最後に肌を記録した日、化粧品の名前と使用期限の目安の日付をサーバーに保存し、決めた時刻にお知らせを送ります。記録の中身は送りません。オフにすると削除します。</li>
         <li><b>アカウント</b>：有料プランの申し込み・管理のため、ログインした場合だけ、メールアドレスと契約状況をサーバー（Supabase・東京リージョン）に保存します。決済はStripeの画面で行い、カード情報はナカカラモに保存されません。ログイン機能の部品は、プラン・アカウントの画面を開いたときに jsDelivr から読み込みます。</li>
         <li><b>食事の写真</b>：撮影した写真は端末内だけで使い、「保存する」にチェックしたものだけをこのブラウザ内に保存します。</li>
@@ -16418,6 +16594,11 @@ const actions = {
   'iap-restore': async () => { if (!window.NK_IAP) return; if (!acct.user) { toast('先にログインしてください', 'error'); return; } try { const n = await window.NK_IAP.restore(); toast(n ? '購入を復元しました' : '復元できる購入は見つかりませんでした'); if (isPremium()) document.getElementById('prem-sheet')?.remove(); } catch (e) { toast((e && e.message) || '復元できませんでした', 'error'); } },
   'iap-manage': async () => { try { await window.NK_IAP.manage(); } catch (e) { toast('画面を開けませんでした。iPhoneの「設定」→自分の名前→「サブスクリプション」から確認できます', 'error'); } },
   'a2hs-banner-off': () => { state.settings.a2hsBannerOff = true; save(); render(); },
+  'perm-ask': (id, el) => { permAsk(el.dataset.k); },
+  'perm-settings': () => { if (NKDEV) NKDEV.openSettings().catch(() => {}); },
+  'hk-toggle': (id, el) => { state.settings.hkSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
+  'motion-toggle': (id, el) => { state.settings.motionSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
+  'hk-sync-now': () => { appHealthSync(true); },
   'install-app': async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* 何もしない */ } installEvt = null; render(); },
   'go-back': () => goBack('#/home'),
   'home-tab': k => { if (ui.homeTab === k) { window.scrollTo({top:0, behavior:'smooth'}); return; } if (!ui.htSlide) { const a = HOME_TABS.findIndex(x => x.k === ui.homeTab), b = HOME_TABS.findIndex(x => x.k === k); ui.htSlide = b > a ? 1 : -1; } ui.htFrom = ui.homeTab; ui.homeTab = k; try { sessionStorage.setItem('hadatomo_homeTab', k); } catch (e) { /* 何もしない */ } render(); swScrollTop(); },

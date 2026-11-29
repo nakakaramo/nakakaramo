@@ -1331,7 +1331,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-20 プライバシーポリシーに飲み薬・サプリの扱いを書き足し、前から使っている人に1回だけ改定のお知らせを出す
   check('プライバシーポリシーの飲み薬・サプリの追記と、改定のお知らせ', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state);
     try { const pv = document.createElement('div'); pv.innerHTML = viewPrivacy(); const t = pv.textContent.replace(/[\u200b\s]/g, ''); /* 画面の切り替え（前の確認の残り）に左右されないように、中身を直接作る */
-      [['最終改定日：2026年11月29日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
+      [['最終改定日：2026年11月30日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
       if (/内服薬/.test(t)) bad.push('ポリシーに「内服薬」が残る');
       state.settings.policySeen = ''; state.myProducts = [{id: 'pp', name: 'テスト', brand: 'テスト', category: '化粧水・トナー', status: '使用中', timing: '朝', frequency: '毎日', startDate: todayStr(), purchases: []}]; state = normalize(JSON.parse(JSON.stringify(state))); if (!/pol-note/.test(policyNoticeHtml())) bad.push('前から使っている人に改定のお知らせが出ない');
       { const src = await (await fetch(location.href.split('#')[0])).text(); if (!/onboard \+ policyNoticeHtml\(\) \+ startHtml\(\)/.test(src)) bad.push('ホームに改定のお知らせを出す所がない'); }
@@ -1914,7 +1914,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-27 利用規約だけ変えたのに、プライバシーポリシーの最終改定日と改定のお知らせの日付まで変わっていた（文書ごとに日付を持つ）
   check('利用規約とプライバシーポリシーの最終改定日が、それぞれ正しい', await ev(async () => { const bad = [], T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/[​\s]/g, ''); };
-    try { if (!/最終改定日：2026年11月29日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年11月29日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年11月29日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
+    try { if (!/最終改定日：2026年11月29日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年11月30日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年11月29日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
       const keep = JSON.stringify(state); try { state.settings.policySeen = ''; state.settings.policyAgreed = ''; try { localStorage.removeItem(POL_LS); } catch (e) {} state.myProducts = [{id:'pq', name:'テスト', brand:'テスト', category:'化粧水・トナー', status:'使用中', timing:'朝', frequency:'毎日', startDate:todayStr(), purchases:[]}]; state = normalize(JSON.parse(JSON.stringify(state)));
         const n = T(policyNoticeHtml()); if (n && !/2026年11月21日に改定/.test(n)) bad.push('改定のお知らせの日付 ' + n.slice(0, 40)); } finally { state = normalize(JSON.parse(keep)); } }
     catch (e) { bad.push('エラー ' + e.message); }
@@ -1961,6 +1961,76 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       app && app.isApp === true && app.ad === '' && app.gs === '-h,-' && webG === true && app.aff && !/hb\.afl/.test(app.aff.url) && app.aff.on === false && app.aff.a8 === false && app.aff.rk === true && app.aff.partners === 0 && app.aff.prHidden === true && webAff === true && /準備中/.test(app.msg) && app.calls.join() === 'year' && !app.left && !e3.length
       && web && web.isApp === false && web.ad === true && web.co === true, JSON.stringify({ app, web, webG, webAff, e3 }));
     await ctx3.close(); }
+  // 2026-11-30 iPhoneアプリ：5つのアクセス許可（ヘルスケア・カメラ・写真・通知・モーションとフィットネス）。目的を説明してから聞く・拒否しても使える・設定に状態を出す。ウェブ版は今までどおり
+  { const ctx4 = await b.newContext({ viewport: { width: 390, height: 844 } }), p4 = await ctx4.newPage(), e4 = []; p4.on('pageerror', (e) => e4.push(e.message));
+    await p4.addInitScript(() => {
+      const st = { health: 'notDetermined', camera: 'denied', photos: 'limited', notifications: 'notDetermined', motion: 'granted' };
+      const Y = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+      window.__dev = { st, req: [], sched: null, opened: 0, Y };
+      const NKDevice = {
+        status: async () => Object.assign({}, st),
+        request: async ({ kind }) => { window.__dev.req.push(kind); st[kind] = kind === 'health' ? 'asked' : 'granted'; return { status: st[kind] }; },
+        health: async () => ({ days: [{ date: Y(0), steps: 8123, sleep: { bed: '23:40', wake: '07:10', minutes: 450 }, workouts: [{ kind: 'run', minutes: 30 }, { kind: 'walk', minutes: 20 }] }, { date: Y(1), steps: 5000 }] }),
+        motion: async () => ({ days: [{ date: Y(2), steps: 4321 }, { date: Y(1), steps: 9999 }] }),
+        schedule: async ({ items }) => { window.__dev.sched = items; return { count: items.length }; },
+        openSettings: async () => { window.__dev.opened++; },
+      };
+      const other = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), products: async () => ({ products: [] }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: (n) => n === 'NKDevice' ? NKDevice : other };
+    });
+    await p4.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await p4.goto(URL0); await p4.waitForTimeout(1500);
+    const bad = [];
+    try {
+      const T = () => p4.evaluate(() => (document.getElementById('perms-card') || { innerText: '' }).innerText.replace(/[​⁠]/g, ''));
+      await p4.evaluate(() => { location.hash = '#/account/s/perms'; }); await p4.waitForTimeout(800);
+      let t = await T();
+      if (!/ヘルスケア/.test(t) || !/モーションとフィットネス/.test(t) || !/写真/.test(t) || !/カメラ/.test(t) || !/通知/.test(t)) bad.push('5つが出ない');
+      if (!/許可していません/.test(t) || !/一部の写真だけ/.test(t) || !/許可済み/.test(t) || !/まだ選んでいません/.test(t)) bad.push('状態の表示 ' + t.slice(0, 200));
+      if (await p4.locator('#perms-card [data-action="perm-ask"][data-k="photos"]').count()) bad.push('写真に許可ボタン');
+      // 「今はしない」：iPhoneの画面は出さない
+      await p4.click('#perms-card [data-action="perm-ask"][data-k="notifications"]'); await p4.waitForSelector('#pmx-no');
+      if (!/リマインダー/.test(await p4.evaluate(() => document.querySelector('.pmx-ask').innerText))) bad.push('通知の目的の説明');
+      await p4.click('#pmx-no'); await p4.waitForTimeout(400);
+      if ((await p4.evaluate(() => window.__dev.req.length)) !== 0) bad.push('今はしないで聞いた');
+      // ヘルスケア：説明 → 許可 → 記録に入る（今日の歩数・睡眠・運動）
+      await p4.click('#perms-card [data-action="perm-ask"][data-k="health"]'); await p4.waitForSelector('#pmx-go');
+      if (!/書き込むことはありません/.test(await p4.evaluate(() => document.querySelector('.pmx-ask').innerText))) bad.push('ヘルスケアの説明');
+      await p4.click('#pmx-go'); await p4.waitForTimeout(1200);
+      const h = await p4.evaluate(() => { const l = getLife(window.__dev.Y(0)), l1 = getLife(window.__dev.Y(1)); return { req: window.__dev.req.join(), on: state.settings.hkSync, steps: l && l.steps, bed: l && l.bed, wake: l && l.wake, ex: l && l.exercise.map((e) => e.type + e.minutes).join(), s1: l1 && l1.steps, src: l && l.stepsSrc }; });
+      if (h.req !== 'health' || !h.on || h.steps !== 8123 || h.bed !== '23:40' || h.wake !== '07:10' || h.ex !== 'ランニング30,ウォーキング20' || h.s1 !== 5000 || h.src !== 'hk') bad.push('ヘルスケアの読み込み ' + JSON.stringify(h));
+      t = await T(); if (!/ヘルスケアから読み込む/.test(t)) bad.push('ヘルスケアのスイッチ');
+      // AIの分析には、ヘルスケアから入れた睡眠・運動を送らない
+      const ai = await p4.evaluate(() => { const a = adviceInput(); return { sd: a.sleep && a.sleep.days, ex: a.exercise && a.exercise.totalMin }; });
+      if (ai.sd !== 0 || ai.ex !== 0) bad.push('AIにヘルスケア ' + JSON.stringify(ai));
+      // 自分で直した歩数は上書きしない
+      await p4.evaluate(async () => { const l = getLife(window.__dev.Y(0)); l.steps = 1234; l.stepsSrc = ''; save(); state.settings.motionSync = true; await appHealthSync(); });
+      const m = await p4.evaluate(() => ({ s0: getLife(window.__dev.Y(0)).steps, s1: getLife(window.__dev.Y(1)).steps, s2: (getLife(window.__dev.Y(2)) || {}).steps, src2: (getLife(window.__dev.Y(2)) || {}).stepsSrc }));
+      if (m.s0 !== 1234 || m.s1 !== 5000 || m.s2 !== 4321 || m.src2 !== 'motion') bad.push('歩数計・上書き ' + JSON.stringify(m));
+      // 通知：許可 → 夜のリマインダーが入る
+      await p4.evaluate(() => { location.hash = '#/account/s/perms'; }); await p4.waitForTimeout(500);
+      await p4.click('#perms-card [data-action="perm-ask"][data-k="notifications"]'); await p4.waitForSelector('#pmx-go'); await p4.click('#pmx-go'); await p4.waitForTimeout(1200);
+      const n = await p4.evaluate(() => { const it = window.__dev.sched || []; return { n: it.length, pm: it.filter((x) => /^care_pm-/.test(x.id) && x.time === '21:30').length, on: state.settings.appRemind && state.settings.appRemind.care_pm && state.settings.appRemind.care_pm.on }; });
+      if (!n.on || n.pm < 6) bad.push('リマインダー ' + JSON.stringify(n));
+      // お知らせの画面（アプリ）：リマインダーの設定を変えると入れ直す
+      const card = await p4.evaluate(() => { const d = document.createElement('div'); d.innerHTML = notifyCardHtml(); document.body.appendChild(d); const ok = !!d.querySelector('[data-ar-on="ex"]') && !d.querySelector('[data-action="notify-toggle"]'); const cb = d.querySelector('[data-ar-on="ex"]'); cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true })); d.remove(); return ok; });
+      await p4.waitForTimeout(2200);
+      const n2 = await p4.evaluate(() => (window.__dev.sched || []).filter((x) => /^ex-/.test(x.id) && x.time === '18:30').length);
+      if (!card || n2 < 6) bad.push('お知らせの画面 ' + card + ' ' + n2);
+      // 拒否したもの：「設定」で変える
+      await p4.evaluate(() => { location.hash = '#/account/s/perms'; }); await p4.waitForTimeout(500);
+      await p4.click('#perms-card [data-action="perm-settings"]'); await p4.waitForTimeout(200);
+      if ((await p4.evaluate(() => window.__dev.opened)) !== 1) bad.push('設定を開く');
+      // 設定の一覧に「アクセス許可」と、許可の数
+      await p4.evaluate(() => { location.hash = '#/account'; }); await p4.waitForTimeout(600);
+      const row = await p4.evaluate(() => (document.getElementById('acc-it-perms') || { innerText: '' }).innerText);
+      if (!/アクセス許可/.test(row) || !/許可/.test(row.replace('アクセス許可', ''))) bad.push('一覧 ' + row);
+    } catch (e) { bad.push('エラー ' + e.message); }
+    const web = await ev(async () => { location.hash = '#/account/s/perms'; await new Promise((r) => setTimeout(r, 800)); const c = document.getElementById('perms-card'); const t = c ? c.innerText : ''; const nc = notifyCardHtml(); location.hash = '#/home'; return { t: (t.match(/iPhoneアプリで使えます/g) || []).length, btn: c ? c.querySelectorAll('[data-action="perm-ask"]').length : -1, nk: typeof NKDEV, notify: /notify-toggle|ログイン/.test(nc) && !/data-ar-on/.test(nc) }; });
+    if (web.t < 2 || web.btn !== 0 || !web.notify) bad.push('ウェブ版 ' + JSON.stringify(web));
+    if (e4.length) bad.push('エラー ' + e4.join(' / ').slice(0, 200));
+    if (bad.length) console.log('  ' + bad.join(' / '));
+    check('iPhoneアプリ：ヘルスケア・カメラ・写真・通知・モーションの許可（説明してから聞く・拒否しても使える・設定に状態）', !bad.length);
+    await ctx4.close(); }
   // 2026-11-29 Androidのブラウザでは、ホームに「ホーム画面に追加」の案内を出す。×で閉じたら、開き直しても出ない。iPhone・パソコンには出さない
   { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), pA = await ctxA.newPage(), eA = []; pA.on('pageerror', (e) => eA.push(e.message));
     await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForFunction(() => typeof state !== 'undefined' && typeof render === 'function', null, { timeout: 15000 }).catch(() => {}); await pA.waitForTimeout(800);
