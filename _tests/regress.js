@@ -1970,7 +1970,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const NKDevice = {
         status: async () => Object.assign({}, st),
         request: async ({ kind }) => { window.__dev.req.push(kind); st[kind] = kind === 'health' ? 'asked' : 'granted'; return { status: st[kind] }; },
-        health: async () => ({ days: [{ date: Y(0), steps: 8123, sleep: { bed: '23:40', wake: '07:10', minutes: 450 }, workouts: [{ kind: 'run', minutes: 30 }, { kind: 'walk', minutes: 20 }] }, { date: Y(1), steps: 5000 }] }),
+        health: async () => ({ days: [{ date: Y(0), steps: 8123, activeKcal: 350, basalKcal: 1400, sleep: { bed: '23:40', wake: '07:10', minutes: 420 }, workouts: [{ kind: 'run', minutes: 30 }, { kind: 'walk', minutes: 20 }] }, { date: Y(1), steps: 5000 }] }),
         motion: async () => ({ days: [{ date: Y(2), steps: 4321 }, { date: Y(1), steps: 9999 }] }),
         schedule: async ({ items }) => { window.__dev.sched = items; return { count: items.length }; },
         openSettings: async () => { window.__dev.opened++; },
@@ -1999,9 +1999,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const h = await p4.evaluate(() => { const l = getLife(window.__dev.Y(0)), l1 = getLife(window.__dev.Y(1)); return { req: window.__dev.req.join(), on: state.settings.hkSync, steps: l && l.steps, bed: l && l.bed, wake: l && l.wake, ex: l && l.exercise.map((e) => e.type + e.minutes).join(), s1: l1 && l1.steps, src: l && l.stepsSrc }; });
       if (h.req !== 'health' || !h.on || h.steps !== 8123 || h.bed !== '23:40' || h.wake !== '07:10' || h.ex !== 'ランニング30,ウォーキング20' || h.s1 !== 5000 || h.src !== 'hk') bad.push('ヘルスケアの読み込み ' + JSON.stringify(h));
       t = await T(); if (!/ヘルスケアから読み込む/.test(t)) bad.push('ヘルスケアのスイッチ');
-      // AIの分析には、ヘルスケアから入れた睡眠・運動を送らない
-      const ai = await p4.evaluate(() => { const a = adviceInput(); return { sd: a.sleep && a.sleep.days, ex: a.exercise && a.exercise.totalMin }; });
-      if (ai.sd !== 0 || ai.ex !== 0) bad.push('AIにヘルスケア ' + JSON.stringify(ai));
+      // 2026-11-30 ヘルスケアの睡眠（実際に眠った分）・消費カロリーを、アプリの中の提案に使う。AIには、本人がオンにしたときだけ送る
+      const ai = await p4.evaluate(() => { const l = getLife(window.__dev.Y(0)), loc = adviceInput(), a = adviceInput(true); state.settings.hkAi = true; const on = adviceInput(true); state.settings.hkAi = false;
+        return { burnA: l.burnA, burnB: l.burnB, sm: sleepMin(l), locSl: loc.sleep.days, locE: loc.energy && loc.energy.activeAvg, locAct: loc.exercise.activeDays, sd: a.sleep.days, ex: a.exercise.totalMin, e: a.energy, onSl: on.sleep.days, onE: on.energy && on.energy.activeAvg }; });
+      if (ai.burnA !== 350 || ai.burnB !== 1400 || ai.sm !== 420 || ai.locSl !== 1 || ai.locE !== 350 || ai.locAct < 1 || ai.sd !== 0 || ai.ex !== 0 || ai.e !== null || ai.onSl !== 1 || ai.onE !== 350) bad.push('睡眠・消費カロリーとAI ' + JSON.stringify(ai));
+      t = await T(); if (!/AIの提案にも使う/.test(t)) bad.push('AIの同意のスイッチ');
       // 自分で直した歩数は上書きしない
       await p4.evaluate(async () => { const l = getLife(window.__dev.Y(0)); l.steps = 1234; l.stepsSrc = ''; save(); state.settings.motionSync = true; await appHealthSync(); });
       const m = await p4.evaluate(() => ({ s0: getLife(window.__dev.Y(0)).steps, s1: getLife(window.__dev.Y(1)).steps, s2: (getLife(window.__dev.Y(2)) || {}).steps, src2: (getLife(window.__dev.Y(2)) || {}).stepsSrc }));

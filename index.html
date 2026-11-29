@@ -3151,7 +3151,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261130042224'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261130051555'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4285,6 +4285,8 @@ function normalize(d) {
     exercise:Array.isArray(l.exercise) ? l.exercise.filter(x => x && EX_TYPES.includes(x.type)).map(x => ({type:x.type, minutes:clamp(Math.round(num(x.minutes, 1)), 1, 600)})) : [],
     exRecorded:true, // 運動の記録がない日は「していない」
     steps:(l.steps === null || l.steps === undefined || l.steps === '') ? null : clamp(Math.round(num(l.steps)), 0, 200000),
+    burnA:Number.isFinite(Number(l.burnA)) && l.burnA !== null && l.burnA !== '' ? clamp(Math.round(Number(l.burnA)), 0, 10000) : null, burnB:Number.isFinite(Number(l.burnB)) && l.burnB !== null && l.burnB !== '' ? clamp(Math.round(Number(l.burnB)), 0, 10000) : null, // 消費カロリー（ヘルスケア：活動・安静時）
+    sleepM:l.sleepSrc === 'hk' && Number(l.sleepM) > 0 ? clamp(Math.round(Number(l.sleepM)), 0, 1440) : null, // ヘルスケア：実際に眠っていた分
     stepsSrc:['hk', 'motion'].includes(l.stepsSrc) ? l.stepsSrc : '', sleepSrc:l.sleepSrc === 'hk' ? 'hk' : '', exSrc:l.exSrc === 'hk' ? 'hk' : '', // ヘルスケア・歩数計から自動で入れた値（自分で直したら空にする）
     weight:(() => { const w = Number(l.weight); return Number.isFinite(w) && w >= 20 && w <= 250 ? Math.round(w * 10) / 10 : null; })(), // その日の体重（kg・任意）
     memo:String(l.memo||''), demo:!!l.demo
@@ -4306,7 +4308,8 @@ function normalize(d) {
   out.settings.ageBand = out.settings.birthDate ? ageBandOfBirth(out.settings.birthDate) : AGE_BANDS.includes(ds.ageBand) ? ds.ageBand : ''; // 年代（任意）。以前の「10代」は17歳以下か18歳以上かわからないので、未回答に戻す
   out.settings.nickname = typeof ds.nickname === 'string' ? ds.nickname.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) : ''; // アカウントに出す名前
   out.settings.avatar = ds.avatar && ds.avatar.t === 'img' && safeImg(ds.avatar.v) ? {t:'img', v:ds.avatar.v} : ds.avatar && ds.avatar.t === 'emoji' && AVATAR_EMOJI.includes(ds.avatar.v) ? {t:'emoji', v:ds.avatar.v, c:AVATAR_COLORS.includes(ds.avatar.c) ? ds.avatar.c : AVATAR_COLORS[0]} : null; // アカウントのアイコン
-  out.settings.hkSync = !!ds.hkSync; out.settings.motionSync = !!ds.motionSync; // iPhoneアプリ：ヘルスケア・歩数計から記録に入れる
+  out.settings.hkSync = !!ds.hkSync; out.settings.motionSync = !!ds.motionSync; out.settings.hkAi = !!ds.hkAi; // hkAi：ヘルスケアの睡眠・消費カロリーをAIの提案にも使う（本人の同意）
+  // iPhoneアプリ：ヘルスケア・歩数計から記録に入れる
   out.settings.appRemind = ds.appRemind && typeof ds.appRemind === 'object' ? Object.fromEntries(Object.entries(ds.appRemind).filter(([k, v]) => ['care_am', 'care_pm', 'meal', 'ex'].includes(k) ? v && typeof v === 'object' : k === 'expiry').map(([k, v]) => [k, k === 'expiry' ? v !== false : {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : ''}])) : null; // iPhoneアプリのリマインダー
   out.settings.permAsked2 = !!ds.permAsked2; // 最初の「はじめの設定」（位置情報・お知らせ）を出したか
   out.settings.notify = ds.notify && typeof ds.notify === 'object' ? {on:!!ds.notify.on, time:/^\d{2}:\d{2}$/.test(ds.notify.time || '') ? ds.notify.time : '21:00', expiry:ds.notify.expiry !== false, always:!!ds.notify.always} : null; // お知らせ（通知）
@@ -4535,6 +4538,7 @@ function condAiNote(pred) {
   return pred ? `過去${n}日分の記録から「${COND_LABELS[pred]}」を選びました。違うときは押して直してください。` : '';
 }
 function sleepMin(l) {
+  if (l && l.sleepSrc === 'hk' && l.sleepM > 0 && l.bed && l.wake) return l.sleepM; // ヘルスケア：実際に眠っていた時間（途中で起きた時間を除く）
   if (!l || !l.bed || !l.wake) return null;
   const [bh,bm] = l.bed.split(':').map(Number), [wh,wm] = l.wake.split(':').map(Number);
   let d = (wh*60+wm) - (bh*60+bm);
@@ -12936,11 +12940,13 @@ function closeFace3dFull() {
 function homeFaceData() { return logFaceData(logMap()[todayStr()]); }
 // ---------- 改善ポイント（ホームの「今日の肌記録」の下） ----------
 // 直近7日の記録をまとめる（AIに送るのも、この数値のまとめだけ。メモや写真は送らない）
-function adviceInput() {
+function adviceInput(forAI) { // forAI：AI（外部のサービス）に送るときだけ true
   const t = todayStr(), from = addDays(t, -6), pFrom = addDays(t, -13), pTo = addDays(t, -7);
   const logs = logsInRange(from, t), prev = logsInRange(pFrom, pTo);
-  // 2026-11-30 ヘルスケア（Apple）から読み込んだ睡眠・運動は、AI（外部のサービス）には送らない（Appleの決まり：ヘルスケアのデータを外部に渡さない）
-  const lifes = state.lifeLogs.filter(l => l.date >= from && l.date <= t).map(l => l.sleepSrc === 'hk' || l.exSrc === 'hk' ? Object.assign({}, l, l.sleepSrc === 'hk' ? {bed:'', wake:''} : {}, l.exSrc === 'hk' ? {exercise:[], exRecorded:false} : {}) : l);
+  // 2026-11-30 ヘルスケア（Apple）から読み込んだ睡眠・運動・消費カロリーは、AI（外部のサービス）には送らない（Appleの決まり：ヘルスケアのデータは本人の同意なく外部に渡さない）
+  // ただし、設定の「AIの提案にも使う」をオンにした人は、まとめた数字だけを送る。アプリの中だけで作る提案には、いつも使う
+  const hkStrip = !!forAI && !state.settings.hkAi;
+  const lifes = state.lifeLogs.filter(l => l.date >= from && l.date <= t).map(l => hkStrip && (l.sleepSrc === 'hk' || l.exSrc === 'hk' || l.burnA != null || l.burnB != null) ? Object.assign({}, l, l.sleepSrc === 'hk' ? {bed:'', wake:'', sleepM:null} : {}, l.exSrc === 'hk' ? {exercise:[], exRecorded:false} : {}, {burnA:null, burnB:null}) : l);
   const r1 = v => v == null ? null : Math.round(v * 10) / 10;
   const S = stats(logs), P = stats(prev);
   const sl = lifes.map(sleepMin).filter(v => v != null);
@@ -12960,7 +12966,14 @@ function adviceInput() {
       face:(() => { const f = faceFindings(7); return f.days ? {days:f.days, acneKinds:f.acne.kinds, concerns:Object.fromEntries(Object.entries(f.conc).map(([c, o]) => [c, {maxLevel:o.max, days:o.days, areas:[...o.areas]}])), summary:faceFindingsText(f)} : null; })(), // 3Dの顔に入れた記録
       today:L ? {cond:COND_LABELS[L.condition], acne:L.acneCount, redness:L.redness, dryness:L.dryness, oil:L.oil, areas:L.areas.map(areaName)} : null},
     sleep:{days:sl.length, avgHours:sl.length ? r1(avg(sl) / 60) : null, minHours:sl.length ? r1(Math.min(...sl) / 60) : null, avgBedtime:beds.length ? (() => { const m = Math.round(avg(beds)) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; })() : null},
-    exercise:{recordedDays:lifes.filter(l => l.exRecorded).length, activeDays:lifes.filter(l => l.exRecorded && exTotal(l) > 0).length, totalMin:lifes.reduce((a, l) => a + (l.exRecorded ? exTotal(l) : 0), 0)},
+    exercise:{recordedDays:lifes.filter(l => l.exRecorded || l.burnA != null).length, activeDays:lifes.filter(l => (l.exRecorded && exTotal(l) > 0) || (l.burnA != null && l.burnA >= 300)).length, totalMin:lifes.reduce((a, l) => a + (l.exRecorded ? exTotal(l) : 0), 0)}, // 活動で300kcal以上消費した日も「動いた日」に数える（ヘルスケア）
+    energy:(() => { // 消費カロリー（ヘルスケア）と、食事でとったカロリー（2食以上を記録した日）
+      const bd = lifes.filter(l => l.burnA != null); if (!bd.length) return null;
+      const tb = bd.filter(l => l.burnB != null), full = bd.filter(l => { const ms = new Set((l.foods || []).map(f => f.meal)); return ms.size >= 2 && (l.date !== t || ms.has('dinner')); });
+      const fullT = full.filter(l => l.burnB != null);
+      return {days:bd.length, activeAvg:Math.round(avg(bd.map(l => l.burnA))), totalAvg:tb.length ? Math.round(avg(tb.map(l => l.burnA + l.burnB))) : null, highDays:bd.filter(l => l.burnA >= 400).length,
+        intakeAvg:fullT.length >= 2 ? Math.round(avg(fullT.map(l => nutTotals(l.foods).kcal))) : null, balanceAvg:fullT.length >= 2 ? Math.round(avg(fullT.map(l => nutTotals(l.foods).kcal - l.burnA - l.burnB))) : null};
+    })(),
     meal:(() => {
       const fd = lifes.filter(l => (l.foods || []).length), g = lifeGoals();
       /* 2026-11-20 1日の量の平均は、2食以上を記録した日だけで出す（今日の途中・1食だけの日を入れると「たんぱく質が足りない」と出てしまっていた） */
@@ -13187,7 +13200,7 @@ function adviceLocal(d) {
     : LN.dry || LN.sens ? {title:'肌にやさしい運動を', text:'乾燥・赤みが出やすい肌は、強い日差しの中の運動で荒れやすくなります。記録すると、あなたの運動に合わせて変わります。', good:['ストレッチ', '10分の散歩'], avoid:['日差しの強い時間の屋外運動']}
     : {title:'運動も記録を', text:'記録すると、運動と肌の関係がわかります。', good:['10分の散歩', 'ストレッチ'], avoid:['汗をそのままにする']};
   else if (ex.activeDays < 3) move = {title:'体を少し動かす', text:`運動した日は${ex.activeDays}日。10分の散歩からで大丈夫です。`, good:['10分の散歩', 'ストレッチ', '階段を使う'], avoid:['長時間座りっぱなし']};
-  else move = {title:'運動を続けよう', text:`1週間で${ex.activeDays}日・${ex.totalMin}分。汗をかいたら早めに洗顔を。`, good:['運動後すぐの洗顔・保湿', '屋外では日焼け止め'], avoid:['汗をそのままにする']};
+  else move = {title:'運動を続けよう', text:`1週間で${ex.activeDays}日${ex.totalMin ? `・${ex.totalMin}分` : ''}。${d.energy ? `活動で1日平均${d.energy.activeAvg}kcal消費しています。` : ''}汗をかいたら早めに洗顔を。`, good:['運動後すぐの洗顔・保湿', '屋外では日焼け止め'], avoid:['汗をそのままにする']};
   // ④ 食事（足りない栄養と、おすすめの食べ物）
   let meal;
   if (!ml.days) meal = LN.acne && (LN.acneStated || !LN.dull) ? {title:'ビタミンB群でニキビ予防', text:'皮脂のバランスに関わるビタミンB2・B6を意識しましょう。記録すると、足りない栄養に合わせて変わります。', good:['納豆', '卵', 'まぐろ', 'バナナ'], avoid:['菓子パン', '炭酸ジュース', 'ポテトチップス']}
@@ -13195,6 +13208,7 @@ function adviceLocal(d) {
     : LN.dry ? {title:'良い脂でうるおいを', text:'乾燥しやすい肌は、うるおいを保つ脂質とビタミンAが大切です。記録すると、足りない栄養に合わせて変わります。', good:['鮭', 'アーモンド', 'にんじん', 'ほうれん草'], avoid:['お酒', 'ポテトチップス']}
     : LN.sens ? {title:'腸を整えて肌あれ予防', text:'腸内環境を整える食べ物は、肌あれしにくい体づくりを助けます。記録すると、足りない栄養に合わせて変わります。', good:['ヨーグルト', '納豆', '鮭', 'ブロッコリー'], avoid:['辛い物', 'お酒']}
     : {title:'食事も記録を', text:'記録すると、足りない栄養がわかります。', good:['納豆', '鮭', 'ブロッコリー'], avoid:['菓子パン', '炭酸ジュース']};
+  else if (d.energy && d.energy.balanceAvg != null && d.energy.balanceAvg < -500) meal = {title:'消費に対して食べる量が少なめ', text:`食事は1日平均${d.energy.intakeAvg}kcal、消費は${d.energy.intakeAvg - d.energy.balanceAvg}kcal（ヘルスケア）。肌の材料が足りなくなりやすいので、たんぱく質の多い物を1品足しましょう。`, good:['卵', '納豆', '鮭', 'ヨーグルト', '豆腐'], avoid:['食事を抜く', '菓子パンだけの食事']};
   else if (ml.avgProtein != null && ml.avgProtein < ml.proteinGoal * 0.8) meal = {title:'たんぱく質が足りません', text:`たんぱく質が1日${ml.avgProtein}g（目安${ml.proteinGoal}g）。毎食、手のひら1枚分を足しましょう。`, good:['卵', '納豆', '鶏むね肉', '鮭', '豆腐', 'ギリシャヨーグルト'], avoid:['菓子パン', 'カップ麺']};
   else if (ml.foodDays >= 3 && ml.vitCDays < 3) meal = {title:'ビタミンCが少なめかも', text:`ビタミンCの多い物を食べた日は${ml.vitCDays}日。毎日少しずつとりましょう。`, good:['キウイ', 'ブロッコリー', 'パプリカ', 'いちご', 'みかん'], avoid:['炭酸ジュース', 'ポテトチップス']};
   else if (ml.avgVeg != null && ml.avgVeg < 250) meal = {title:'野菜をもう一品', text:`野菜が1日${ml.avgVeg}g（目安350g）。あと1品足しましょう。`, good:['ブロッコリー', 'ほうれん草', 'にんじん', 'トマト', 'まいたけ'], avoid:['ラーメン単品', 'ポテトチップス']};
@@ -13340,7 +13354,7 @@ function adviceRecSig() {
   const skin = state.skinLogs.map(l => Object.assign({}, l, {photo:l.photo ? 1 : 0, photos:undefined}));
   const prods = state.myProducts.filter(p => !p.demo).map(p => [p.id, p.name, p.ingredients, p.status, p.category, p.timing, p.frequency, p.ng ? 1 : 0]);
   const t = todayStr(), w = state.weather[t], wx = w ? [Math.round((w.hum || 0) / 10), Math.round(w.uv || 0), Math.round((w.tmin || 0) / 3), Math.round((w.tmax || 0) / 3)] : null; /* 日付・天気が変わったら分析し直す（湿度10%・気温3℃ごと。少しの予報の変化では使わない） */
-  const st = state.settings || {}, str = JSON.stringify([t, wx, skin, state.lifeLogs, prods, st.concernKeys, st.skinType, st.sensitive, st.sleepNeed]);
+  const st = state.settings || {}, str = JSON.stringify([t, wx, skin, state.lifeLogs, prods, st.concernKeys, st.skinType, st.sensitive, st.sleepNeed, !!st.hkAi]);
   let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return 'r' + h;
 }
 function adviceSig(d) { const str = todayStr() + JSON.stringify(d); let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return String(h); }
@@ -13535,7 +13549,7 @@ function refreshAdvice() { adviceRepaint(); if (isPremium()) runAdvice(false); }
 // プレミアムの人は、記録が変わったときだけ自動でAIに分析してもらう（同じ記録なら前の結果を使う）
 async function runAdvice(force) {
   if (adviceBusy || !isPremium()) return;
-  const d = adviceInput(), sig = adviceRecSig(), c = adviceCache();
+  const d = adviceInput(true), sig = adviceRecSig(), c = adviceCache();
   if (!force && c && (c.rsig === sig || (c.failSig === sig && Date.now() - (c.failAt || 0) < 10 * 60 * 1000))) return; // 記録が変わっていなければAIは使わない（ページを開き直しても使わない）。失敗したときは10分たったら自動でもう一度
   if (!force && c && c.at && Date.now() - c.at < ADVICE_GAP) { clearTimeout(runAdvice.t); runAdvice.t = setTimeout(() => runAdvice(false), ADVICE_GAP - (Date.now() - c.at) + 500); return; } // 続けて何度も直したときは、少し待ってから1回だけ分析する
   if (!d.skin.days && !d.sleep.days && !d.meal.days && !d.exercise.recordedDays) return;
@@ -14025,6 +14039,7 @@ function pcLinks(map, lm, from, to, metric) {
   cmp('sleep', '睡眠', sl, '6時間未満の日', '6時間以上の日', '睡眠を記録');
   const ex = d => { const l = lm[d]; return l && l.exRecorded ? exTotal(l) >= 20 : null; };
   cmp('exercise', '運動', ex, '20分以上運動した日', 'それ以外の日', '運動を記録');
+  if (dates.some(d => lm[d] && lm[d].burnA != null)) cmp('burn', '消費カロリー', d => { const l = lm[d]; return l && l.burnA != null ? l.burnA >= 300 : null; }, '活動で300kcal以上消費した日', 'それ以外の日', ''); // ヘルスケア
   // 生理周期・ストレス（肌の記録の「影響しそうなこと」）
   if (PERIOD_ON && (state.skinLogs.some(l => (l.factors || []).some(f => /生理/.test(f))) || state.settings.gender === '女性')) {
     cmp('cycle', '生理前', d => { const l = map[d]; return l ? (l.factors || []).includes('生理前') : null; }, '生理前の日', 'それ以外の日', '肌の記録で「生理前」を選ぶ');
@@ -14144,10 +14159,11 @@ function personalAnalysis() {
   const links = pcLinks(map, lm, addDays(t, -59), t, metric), changes = pcProductChanges(map, metric);
   // ⑤ 生活の今の様子
   const lifeD = lifeInRange(addDays(t, -13), t), sl = avg(lifeD.map(l => sleepMin(l)).filter(v => v != null)), slN = lifeD.filter(l => sleepMin(l) != null).length;
-  const exDays = lifeD.filter(l => l.exRecorded && exTotal(l) >= 20).length, exRec = lifeD.filter(l => l.exRecorded).length;
+  const exDays = lifeD.filter(l => (l.exRecorded && exTotal(l) >= 20) || (l.burnA != null && l.burnA >= 300)).length, exRec = lifeD.filter(l => l.exRecorded || l.burnA != null).length; // 活動で300kcal以上消費した日（ヘルスケア）も数える
+  const burnD = lifeD.filter(l => l.burnA != null), burn = burnD.length >= 3 ? Math.round(avg(burnD.map(l => l.burnA))) : null;
   const foodDays = lifeD.filter(l => (l.foods || []).length), g = lifeGoals();
   const prot = foodDays.length >= 3 ? avg(foodDays.map(l => nutTotals(l.foods).p)) : null, veg = foodDays.length >= 3 ? avg(foodDays.map(l => nutTotals(l.foods).veg)) : null;
-  const life = {sl, slN, exDays, exRec, foodN:foodDays.length, prot, veg, protGoal:g.protein, sleepNeed:g.sleep};
+  const life = {sl, slN, exDays, exRec, foodN:foodDays.length, prot, veg, protGoal:g.protein, sleepNeed:g.sleep, burn, burnN:burnD.length};
   // ⑥ 長い目で見た変化（4週ずつ比べる）
   let long = null;
   if (L28.length >= 8 && P28.length >= 8) { const a = avg(P28.map(metric.f)), b = avg(L28.map(metric.f)); long = {a, b, diff:b - a, better:b - a >= metric.th / 2, worse:b - a <= -metric.th / 2, label:metric.l}; }
@@ -14215,7 +14231,8 @@ function viewMycare() {
   // 生活
   const L = A.life, life = [];
   life.push(L.slN >= 3 ? `睡眠：最近2週間の平均${fmtHM(L.sl)}${L.sl < L.sleepNeed - 45 ? `（目安の${fmtHM(L.sleepNeed)}より短め。15分ずつ早く寝る）` : '（よい状態です）'}` : '睡眠：記録が足りません');
-  life.push(L.exRec >= 3 ? `運動：2週間で${L.exDays}日（20分以上）${L.exDays < 4 ? '。週2〜3回、20〜30分歩く' : '。このまま続けましょう'}` : '運動：記録が足りません');
+  life.push(L.exRec >= 3 ? `運動：2週間で${L.exDays}日（${L.burnN ? '20分以上の運動か、活動で300kcal以上' : '20分以上'}）${L.exDays < 4 ? '。週2〜3回、20〜30分歩く' : '。このまま続けましょう'}` : '運動：記録が足りません');
+  if (L.burn != null) life.push(`消費カロリー：活動で1日平均${L.burn}kcal（ヘルスケア）${L.burn < 150 ? '。座る時間が長い日は、こまめに立って歩く' : ''}`);
   life.push(L.foodN >= 3 ? `食事：たんぱく質が1日平均${Math.round(L.prot)}g（目安${L.protGoal}g）${L.prot < L.protGoal * 0.8 ? '。卵・納豆・魚を1品足す' : ''}${L.veg != null && L.veg < 250 ? `。野菜は平均${Math.round(L.veg)}g（目安350g）` : ''}` : '食事：記録が足りません');
   if (A.stage !== 'none') h += `<h2 class="pc-sec">生活</h2><div class="card"><ul class="pc-ul">${life.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
   // 生活と肌の関係
@@ -14551,6 +14568,7 @@ function reportBodyHtml() {
       <dt>野菜「しっかり」</dt><dd>${lifeW.some(l => l.veg) ? lifeW.filter(l => l.veg === 'しっかり').length + '日' : '記録なし'}</dd>
       <dt>甘いもの「多め」</dt><dd>${lifeW.some(l => l.sweets) ? lifeW.filter(l => l.sweets === '多め').length + '日' : '記録なし'}</dd><dt>食事の内容</dt><dd>${esc(tagSummary(lifeW))}</dd>
       <dt>運動</dt><dd>${(() => { const e = lifeW.filter(l => l.exRecorded); return e.length ? `${e.filter(l => exTotal(l) > 0).length}日・合計 ${esc(fmtMin(e.reduce((a, l) => a + exTotal(l), 0)))}` : '記録なし'; })()}</dd>
+      ${lifeW.some(l => l.burnA != null) ? `<dt>消費カロリー（活動）</dt><dd>1日平均 ${Math.round(avg(lifeW.filter(l => l.burnA != null).map(l => l.burnA))).toLocaleString()}kcal</dd>` : ''}
       <dt>平均歩数</dt><dd>${(() => { const st = lifeW.filter(l => l.steps != null).map(l => l.steps); return st.length ? Math.round(avg(st)).toLocaleString() + '歩' : '記録なし'; })()}</dd>
       <dt>栄養（目安・1日平均）</dt><dd>${(() => { const n = lifeW.filter(l => l.foods.length); if (!n.length) return '記録なし'; const tt = n.map(l => nutTotals(l.foods)); const a = k => avg(tt.map(x => x[k])); return esc(nutLine({kcal:a('kcal'), p:a('p'), f:a('f'), c:a('c'), veg:a('veg')})) + `<div class="small muted">${n.length}日分の記録から計算した概算です</div>`; })()}</dd></dl>`
       : '<p class="small muted">記録なし</p>'}</div>`;
@@ -14927,8 +14945,8 @@ function notifyCardHtml() {
 const NKDEV = (() => { try { return IS_APP && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function' ? window.Capacitor.registerPlugin('NKDevice') : null; } catch (e) { return null; } })();
 let DEV_PERM = null; // 最後に調べた許可の状態
 const PERM_DEFS = [
-  {k:'health', t:'ヘルスケア', ic:'heart', d:'Appleのヘルスケアから歩数・睡眠・運動を読み込んで、毎日の記録に自動で入れます。',
-    why:'Appleのヘルスケアから、<b>歩数・睡眠・運動（ワークアウト）</b>を読み込んで、その日の記録に自動で入れます。肌の調子と生活の関係を見たり、その日のケアを提案したりするのに使います。', li:['読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません', 'あとでヘルスケアの設定から、いつでも止められます']},
+  {k:'health', t:'ヘルスケア', ic:'heart', d:'Appleのヘルスケアから歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。',
+    why:'Appleのヘルスケアから、<b>歩数・睡眠・運動（ワークアウト）・消費カロリー</b>を読み込んで、その日の記録に自動で入れます。肌の調子と生活の関係を見たり、その日のケアを提案したりするのに使います。', li:['読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません', 'あとでヘルスケアの設定から、いつでも止められます']},
   {k:'camera', t:'カメラ', ic:'camera', d:'肌・食事・スキンケア商品の写真を撮って記録します。',
     why:'<b>肌・食事・スキンケア商品</b>の写真を撮って記録するときに使います。', li:['撮るのは、カメラのボタンを押したときだけです', '許可しなくても、写真の選択や手入力で記録できます']},
   {k:'photos', t:'写真', ic:'image', d:'前に撮った肌や食事の写真を選んで記録します。選んだ写真だけを使います。'},
@@ -14977,12 +14995,13 @@ function lifeAutoFill(days, src) {
   (days || []).forEach(x => {
     if (!x || !isValidYmd(x.date) || x.date > todayStr()) return;
     let l = getLife(x.date); const fresh = !l;
-    const has = Number.isFinite(x.steps) && x.steps > 0 || (src === 'hk' && (x.sleep || (x.workouts || []).length));
+    const has = Number.isFinite(x.steps) && x.steps > 0 || (src === 'hk' && (x.sleep || (x.workouts || []).length || x.activeKcal > 0));
     if (!has) return;
     if (fresh) l = blankLife(x.date);
     let ch = false;
     if (Number.isFinite(x.steps) && x.steps > 0 && (l.steps == null || (l.stepsSrc && (l.stepsSrc === src || src === 'hk') && x.steps !== l.steps))) { l.steps = clamp(Math.round(x.steps), 0, 200000); l.stepsSrc = src; ch = true; }
-    if (src === 'hk' && x.sleep && isValidHM(x.sleep.bed) && isValidHM(x.sleep.wake) && ((!l.bed && !l.wake) || l.sleepSrc === 'hk') && (l.bed !== x.sleep.bed || l.wake !== x.sleep.wake)) { l.bed = x.sleep.bed; l.wake = x.sleep.wake; l.sleepSrc = 'hk'; ch = true; }
+    if (src === 'hk' && x.sleep && isValidHM(x.sleep.bed) && isValidHM(x.sleep.wake) && ((!l.bed && !l.wake) || l.sleepSrc === 'hk') && (l.bed !== x.sleep.bed || l.wake !== x.sleep.wake || l.sleepM !== x.sleep.minutes)) { l.bed = x.sleep.bed; l.wake = x.sleep.wake; l.sleepM = clamp(Math.round(num(x.sleep.minutes)), 0, 1440) || null; l.sleepSrc = 'hk'; ch = true; }
+    if (src === 'hk' && Number.isFinite(x.activeKcal) && x.activeKcal > 0) { const a = clamp(Math.round(x.activeKcal), 0, 10000), b = Number.isFinite(x.basalKcal) && x.basalKcal > 0 ? clamp(Math.round(x.basalKcal), 0, 10000) : null; if (a !== l.burnA || b !== l.burnB) { l.burnA = a; l.burnB = b; ch = true; } } // 消費カロリー（活動・安静時）
     if (src === 'hk' && (x.workouts || []).length && (!(l.exercise || []).length || l.exSrc === 'hk')) {
       const m = {}; x.workouts.forEach(w => { const t = HK_EX[w.kind] || 'その他'; m[t] = (m[t] || 0) + clamp(Math.round(num(w.minutes)), 1, 600); });
       const ex = Object.entries(m).map(([type, minutes]) => ({type, minutes:Math.min(600, minutes)}));
@@ -15000,7 +15019,7 @@ async function appHealthSync(manual) {
     if (state.settings.hkSync) { const r = await NKDEV.health({days:7}); n += lifeAutoFill(r && r.days, 'hk'); }
     if (state.settings.motionSync) { const r = await NKDEV.motion({days:7}); n += lifeAutoFill(r && r.days, 'motion'); }
     if (n) { save(); render(); }
-    if (manual) toast(n ? `${n}日分の記録に、歩数・睡眠・運動を入れました` : '新しく入れるデータはありませんでした');
+    if (manual) toast(n ? `${n}日分の記録に、歩数・睡眠・運動・消費カロリーを入れました` : '新しく入れるデータはありませんでした');
   } catch (e) { if (manual) toast('読み込めませんでした。少し待ってから、もう一度お試しください', 'error'); }
   HK_BUSY = false; return n;
 }
@@ -15037,6 +15056,7 @@ function permsCardHtml() {
       if (s === 'notDetermined' && x.k !== 'photos') act = `<button type="button" class="btn btn-soft btn-sm" data-action="perm-ask" data-k="${x.k}">許可する</button>`;
       else if (s === 'denied' || s === 'restricted') act = `<button type="button" class="btn btn-ghost btn-sm" data-action="perm-settings">「設定」で変える</button>`;
       if (x.k === 'health' && s === 'asked') extra = `<label class="nt-row pmx-sub"><span><b>ヘルスケアから読み込む</b><small>歩数・睡眠・運動を、開いたときに自動で記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="hk-toggle" ${state.settings.hkSync ? 'checked' : ''}></label>
+        <label class="nt-row pmx-sub"><span><b>AIの提案にも使う</b><small>オンにすると、プレミアムのAIの提案に、ヘルスケアの睡眠と消費カロリー（1週間の平均などの数字だけ）を、GoogleのAI（Gemini）に送って使います。オフのときは、アプリの中で作る提案だけに使います</small></span><input type="checkbox" switch class="nt-sw" data-action="hkai-toggle" ${state.settings.hkAi ? 'checked' : ''}></label>
         <p class="small muted pmx-note">読み込む項目は、iPhoneの「ヘルスケア」→右上の自分のアイコン→「アプリ」→「ナカカラモ」で変えられます。</p>${state.settings.hkSync || state.settings.motionSync ? '<button type="button" class="btn btn-ghost btn-sm" data-action="hk-sync-now">今すぐ読み込む</button>' : ''}`;
       if (x.k === 'motion' && s === 'granted') extra = `<label class="nt-row pmx-sub"><span><b>歩数計から読み込む</b><small>ヘルスケアの歩数がない日に、iPhoneの歩数を記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="motion-toggle" ${state.settings.motionSync ? 'checked' : ''}></label>`;
       if (x.k === 'photos') extra = `<p class="small muted pmx-note">写真を選ぶ画面で選んだ写真だけを、ナカカラモで使います。写真ライブラリ全体へのアクセスは必要ありません。</p>`;
@@ -15111,7 +15131,7 @@ async function permSheet(force) {
   const next = () => { k++; if (k >= steps.length) close(); else paint(); };
   const T = {
     anotify:{ic:'bell', t:'通知を受け取りますか？', d:'スキンケア・食事・運動のリマインダーを、決めた時刻にお知らせします。', li:['夜のスキンケアのあとに「今日の肌を記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻と種類は、あとで設定から変えられます'], ok:'通知を受け取る'},
-    health:{ic:'heart', t:'ヘルスケアとつなぎますか？', d:'Appleのヘルスケアから、歩数・睡眠・運動を読み込んで、毎日の記録に自動で入れます。', li:['肌の調子と、睡眠・運動の関係が分かります', '読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません'], ok:'ヘルスケアとつなぐ'},
+    health:{ic:'heart', t:'ヘルスケアとつなぎますか？', d:'Appleのヘルスケアから、歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。', li:['肌の調子と、睡眠・運動の関係が分かります', '読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません'], ok:'ヘルスケアとつなぐ'},
     geo:{ic:'pin', t:'位置情報の利用を許可してください', d:'今いる場所の湿度・気温・紫外線を自動で調べて、その日の肌に合ったケアを提案します。', li:['乾燥する日は保湿を多めに', '紫外線が強い日は日焼け止めの塗り直しを', '位置は約100mに丸めて、この端末の中だけに保存します'], ok:'許可する'},
     notify:{ic:'bell', t:'お知らせを受け取りますか？', d:'記録を続けやすいように、ナカカラモからお知らせを送ります。', li:['決めた時刻に、その日まだ記録していないときだけ「記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻やオン・オフは、あとで設定から変えられます'], ok:'受け取る'}
   };
@@ -15752,7 +15772,7 @@ function viewPrivacy() {
 <li><b>決済情報</b>：ウェブ版の支払いは決済代行会社Stripeの画面で行います。クレジットカード番号は運営者のサーバーに送られず、運営者は取得しません。運営者が受け取るのは、Stripe上の顧客番号・契約番号・支払いの状態です。iPhoneアプリの支払いはApple（App Store）で行い、運営者が受け取るのは、Appleが署名した購入の記録（取引番号・購入したプラン・有効期限・テスト購入かどうか・購入とアカウントを結びつけるための番号）だけです。Apple IDや支払い方法の情報は受け取りません。</li>
 <li><b>プロフィール</b>：答えた場合だけ、性別・生年月日・身長・体重。この端末に保存し、ログインしている場合は自動バックアップに含めます。生年月日は年代の計算に使い、研究への協力では年代だけを送ります（生年月日は送りません）。</li>
 <li><b>健康に関する情報</b>：肌の状態の記録、Myアイテムに登録した皮膚科の塗り薬・飲み薬・サプリメントの名前・主な成分・使う時間と期間、肌質診断で答えた妊娠中・授乳中かどうか。これらは、病歴などの「要配慮個人情報」にあたることがあります。ログインして自動バックアップを使う場合や、AIによる分析を使う場合は、本ポリシーに同意したうえで、運営者が下の「5. 外部に送信される情報」の送信先を通じて取り扱います。ログインせずに使う場合は、端末の中だけに保存され、運営者には送られません。</li>
-<li><b>iPhoneの機能から読み込む情報（iPhoneアプリ）</b>：利用者が許可した場合だけ、Appleのヘルスケアから歩数・睡眠（寝た時刻・起きた時刻・時間）・運動（ワークアウトの種類と時間）を、iPhoneの歩数計（モーションとフィットネス）から歩数を読み込み、日ごとの記録に入れます。ヘルスケアに書き込むことはありません。ヘルスケアから読み込んだ情報は、広告・マーケティングに使わず、AIによる分析を含め、第三者に提供しません。ログインして自動バックアップを使う場合は、ほかの記録と同じように保存されます。カメラ・写真は、利用者が撮った写真・選んだ写真だけを使います。通知（リマインダー）はiPhoneの中で予約し、運営者のサーバーには送りません。許可は、iPhoneの「設定」→「ナカカラモ」やヘルスケアの設定から、いつでも取り消せます。</li>
+<li><b>iPhoneの機能から読み込む情報（iPhoneアプリ）</b>：利用者が許可した場合だけ、Appleのヘルスケアから歩数・睡眠（寝た時刻・起きた時刻・時間）・運動（ワークアウトの種類と時間）・消費カロリー（活動・安静時）を、iPhoneの歩数計（モーションとフィットネス）から歩数を読み込み、日ごとの記録に入れます。ヘルスケアに書き込むことはありません。ヘルスケアから読み込んだ情報は、本サービスの記録とおすすめケアのためだけに使い、広告・マーケティングに使わず、第三者に提供しません。ただし、利用者が設定で「AIの提案にも使う」をオンにした場合に限り、睡眠と消費カロリーのまとめ（1週間の平均などの数字）を、AIによる分析のために下の「5. 外部に送信される情報」のGoogleのAIに送ります。ログインして自動バックアップを使う場合は、ほかの記録と同じように保存されます。カメラ・写真は、利用者が撮った写真・選んだ写真だけを使います。通知（リマインダー）はiPhoneの中で予約し、運営者のサーバーには送りません。許可は、iPhoneの「設定」→「ナカカラモ」やヘルスケアの設定から、いつでも取り消せます。</li>
 <li><b>写真読み取りの情報</b>：プレミアムプランで「写真から読み取る」を使った場合、その写真（読み取りのためにAIへ送るだけで保存しません）と、1日あたりの利用回数。</li>
 <li><b>アクセス情報</b>：本サービスや外部サービスにアクセスする際、IPアドレス・ブラウザの種類などの情報が、各サーバーの通信記録として記録されることがあります。</li>
 <li><b>エラーの情報</b>：本サービスの画面で不具合（エラー）が起きたとき、エラーの内容・起きた画面の種類・ブラウザの種類・ログインしているかどうか。肌の記録・写真・メールアドレスなどは含みません。不具合を直すためだけに使い、30日で自動で消します。</li>
@@ -16423,7 +16443,7 @@ ${NATIVE_APP ? '' : '</template>'}
       <ul class="points small">
         <li><b>食品のバーコード</b>：食事の写真にバーコードが写っていた場合、その数字（JANコード）だけを食品データベース（Open Food Facts）に送り、栄養成分表示を受け取ります。写真そのものは送りません。</li><li><b>天気</b>：天気の地域を選んだ場合だけ、緯度・経度を天気サービス（Open-Meteo）に送り、湿度・気温・紫外線を受け取ります。都道府県を選んだときは県庁所在地の位置、「現在地」を選んで位置情報を許可したときは、約100mに丸めた今いる場所の位置です。現在地のときは、地名を表示するために同じ位置を地名の確認サービス（BigDataCloud）にも送ります。記録やアカウントの情報は送りません。位置はこの端末の中に保存します。</li><li><b>保存場所</b>：データは<b>このブラウザの中</b>（localStorage）に保存されます。ログインしている場合は、記録・Myアイテム・設定と写真を、あなたのアカウント（Supabase・東京）に自動でバックアップします。本人以外は読めません。</li>
         <li><b>肌写真</b>：撮った写真は肌の記録と一緒にこの端末に保存し、ログインしている場合だけ、本人だけが読み書きできる保存場所（Supabase Storage・東京）にバックアップします。アカウントを削除すると一緒に削除します。</li>
-        <li><b>ヘルスケア・歩数計（iPhoneアプリ）</b>：許可した場合だけ、歩数・睡眠・運動を読み込んで記録に入れます。ヘルスケアから読み込んだ情報は、AIの分析を含め、外部に送りません（ログインして自動バックアップを使う場合の保存を除く）。</li>
+        <li><b>ヘルスケア・歩数計（iPhoneアプリ）</b>：許可した場合だけ、歩数・睡眠・運動・消費カロリーを読み込んで、記録とおすすめケアに使います。ヘルスケアから読み込んだ情報は外部に送りません（ログインして自動バックアップを使う場合の保存と、「AIの提案にも使う」をオンにした場合のAIの分析を除く）。</li>
         <li><b>お知らせ（通知）</b>：設定でオンにした場合だけ、通知の宛先（ブラウザが作る送り先の情報）、お知らせの時刻、最後に肌を記録した日、化粧品の名前と使用期限の目安の日付をサーバーに保存し、決めた時刻にお知らせを送ります。記録の中身は送りません。オフにすると削除します。</li>
         <li><b>アカウント</b>：有料プランの申し込み・管理のため、ログインした場合だけ、メールアドレスと契約状況をサーバー（Supabase・東京リージョン）に保存します。決済はStripeの画面で行い、カード情報はナカカラモに保存されません。ログイン機能の部品は、プラン・アカウントの画面を開いたときに jsDelivr から読み込みます。</li>
         <li><b>食事の写真</b>：撮影した写真は端末内だけで使い、「保存する」にチェックしたものだけをこのブラウザ内に保存します。</li>
@@ -16599,6 +16619,7 @@ const actions = {
   'hk-toggle': (id, el) => { state.settings.hkSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
   'motion-toggle': (id, el) => { state.settings.motionSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
   'hk-sync-now': () => { appHealthSync(true); },
+  'hkai-toggle': (id, el) => { state.settings.hkAi = el.checked; save(); toast(el.checked ? 'AIの提案にも、ヘルスケアの睡眠・消費カロリーを使います' : 'ヘルスケアのデータは、アプリの中の提案だけに使います'); },
   'install-app': async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* 何もしない */ } installEvt = null; render(); },
   'go-back': () => goBack('#/home'),
   'home-tab': k => { if (ui.homeTab === k) { window.scrollTo({top:0, behavior:'smooth'}); return; } if (!ui.htSlide) { const a = HOME_TABS.findIndex(x => x.k === ui.homeTab), b = HOME_TABS.findIndex(x => x.k === k); ui.htSlide = b > a ? 1 : -1; } ui.htFrom = ui.homeTab; ui.homeTab = k; try { sessionStorage.setItem('hadatomo_homeTab', k); } catch (e) { /* 何もしない */ } render(); swScrollTop(); },
