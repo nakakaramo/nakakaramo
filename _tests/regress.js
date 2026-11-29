@@ -1949,13 +1949,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { await startCheckout('year'); } catch (e) { msg += '|' + e.message; }
       // 2026-11-29 アプリでは「Googleで続行」を出さない（アプリの中ではGoogleが断る・Appleの審査で「Appleでサインイン」も求められる）
       CLOUD.google = true; const gs = []; for (const m of ['login', 'signup']) { openAuth(m); await new Promise((r) => setTimeout(r, 300)); const ov = document.querySelector('.au-ov'); gs.push(ov ? (ov.querySelector('[data-au="google"]') ? 'G' : '-') + (/パスワードを忘れた場合」からパスワードを作る/.test(ov.innerText.replace(/[\u200b\u2060]/g, '')) ? 'h' : '') : 'none'); document.querySelectorAll('.au-ov').forEach((x) => x.remove()); }
-      return { isApp: IS_APP, ad, msg, calls, left, gs: gs.join(), sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller) };
+      // 2026-11-30 アプリでは、アフィリエイト（PR）のリンク・提携ブランドを出さない（お店へのリンクはふつうのリンク）
+      const pt = document.createElement('span'); pt.className = 'pr-tag'; pt.textContent = 'PR'; document.body.appendChild(pt); const prHidden = getComputedStyle(pt).display === 'none'; pt.remove();
+      const aff = { url: affUrl('https://search.rakuten.co.jp/search/mall/x/'), on: affOn(), a8: affSite('a8'), rk: affSite('rakuten'), partners: (await partnersLoad()).length, prHidden };
+      return { isApp: IS_APP, ad, msg, calls, left, gs: gs.join(), aff, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller) };
     }).catch((e) => ({ err: e.message }));
+    const webAff = await ev(() => /hb\.afl\.rakuten/.test(affUrl('https://search.rakuten.co.jp/search/mall/x/')) && affOn() === true && !document.documentElement.classList.contains('is-app'));
     const webG = await ev(async () => { const k = CLOUD.google; CLOUD.google = true; openAuth('login'); await new Promise((r) => setTimeout(r, 300)); const ov = document.querySelector('.au-ov'); const g = !!(ov && ov.querySelector('[data-au="google"]')); document.querySelectorAll('.au-ov').forEach((x) => x.remove()); CLOUD.google = k; return g; });
     const web = await ev(() => { const o = { e: ADS.enabled, s: ADS.slot, p: ADS.preview }; ADS.enabled = false; ADS.preview = true; const ad = adSlot('home'); ADS.enabled = o.e; ADS.slot = o.s; ADS.preview = o.p; return { isApp: IS_APP, ad: !!ad && /広告/.test(ad), co: /callBilling\('checkout'/.test(startCheckout.toString()) }; });
     check('iPhoneアプリ版は広告を出さず、お申し込みはアプリ内課金だけ（ウェブ版は今までどおり広告・Stripe）',
-      app && app.isApp === true && app.ad === '' && app.gs === '-h,-' && webG === true && /準備中/.test(app.msg) && app.calls.join() === 'year' && !app.left && !e3.length
-      && web && web.isApp === false && web.ad === true && web.co === true, JSON.stringify({ app, web, webG, e3 }));
+      app && app.isApp === true && app.ad === '' && app.gs === '-h,-' && webG === true && app.aff && !/hb\.afl/.test(app.aff.url) && app.aff.on === false && app.aff.a8 === false && app.aff.rk === true && app.aff.partners === 0 && app.aff.prHidden === true && webAff === true && /準備中/.test(app.msg) && app.calls.join() === 'year' && !app.left && !e3.length
+      && web && web.isApp === false && web.ad === true && web.co === true, JSON.stringify({ app, web, webG, webAff, e3 }));
     await ctx3.close(); }
   // 2026-11-29 Androidのブラウザでは、ホームに「ホーム画面に追加」の案内を出す。×で閉じたら、開き直しても出ない。iPhone・パソコンには出さない
   { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), pA = await ctxA.newPage(), eA = []; pA.on('pageerror', (e) => eA.push(e.message));

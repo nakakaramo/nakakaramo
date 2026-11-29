@@ -452,6 +452,7 @@ label.btn{position:relative}
 .ph{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:var(--radius-s);padding:10px;background:var(--surface)}
 .ph + .ph{margin-top:8px}
 .ph img{width:56px;height:56px;object-fit:contain;border-radius:6px;background:#fff;flex:none}
+.is-app .pr-tag{display:none!important}
 .pr-tag{display:inline-block;font-size:11px;font-weight:700;border:1px solid currentColor;border-radius:4px;padding:0 4px;margin-right:4px;color:var(--muted)}
 
 /* ---------- Logs ---------- */
@@ -3143,7 +3144,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261129234953'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261130034031'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3186,6 +3187,7 @@ window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if
    ・広告サービスと契約するまでは enabled:false のままにします（preview:true の間は「広告枠」の位置だけ表示） */
 // 2026-11-29 iPhoneアプリ（App Store版）として動いているか。アプリ版は広告なし・お支払いはAppleのアプリ内課金にする
 const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+if (IS_APP) document.documentElement.classList.add('is-app'); // アプリ版だけの見た目（PRの印を出さない など）
 const CO_BTN = IS_APP ? '申し込む' : '申し込む（カードの入力へ）'; // 申し込みボタンの文字（アプリ版はAppleの確認画面が出る）
 // 2026-11-29 iPhoneアプリ版：Appleのアプリ内課金（StoreKit 2）。買ったら、Appleの署名付きの購入情報をサーバー（billing の apple_verify）で確かめてプレミアムにする
 // ・買うときにアカウントID（appAccountToken）を付けるので、ほかの人のアカウントでは使えない。ウェブ版でも同じアカウントならプレミアムになる
@@ -6864,6 +6866,7 @@ function shortenOldNames() {
 let PARTNERS = null;
 async function partnersLoad() {
   if (PARTNERS) return PARTNERS;
+  if (IS_APP) return (PARTNERS = []); // アプリでは提携ブランド（PR）を出さない
   try { const r = await fetch('partners.json?d=' + todayStr(), {cache:'no-cache'}); if (!r.ok) throw new Error('x'); const j = await r.json(); PARTNERS = (Array.isArray(j) ? j : j.items || []).filter(x => x && x.name && /^https:\/\//.test(x.url || '')); }
   catch (e) { PARTNERS = []; }
   return PARTNERS;
@@ -6875,10 +6878,12 @@ const AFF = {
   amazon:'',    // Amazonアソシエイトのトラッキングタグ（例：nakakaramo-22）
   vcSid:'', vcPid:'', // バリューコマース（Yahoo!ショッピング）の sid と pid
 };
-const affSite = k => k === 'a8' ? true : k === 'rakuten' ? !!AFF.rakuten : k === 'amazon' ? !!AFF.amazon : k === 'yahoo' ? !!(AFF.vcSid && AFF.vcPid) : false; // アフィリエイトの設定ができているサイトだけ出す
-const affOn = () => !!(AFF.rakuten || AFF.amazon || (AFF.vcSid && AFF.vcPid));
+// 2026-11-30 iPhoneアプリでは、アフィリエイト（PR）のリンクと提携ブランドの紹介を出さない。お店へのリンクは、ふつうのリンク（紹介料なし）にする
+const affSite = k => k === 'a8' ? !IS_APP : k === 'rakuten' ? !!AFF.rakuten : k === 'amazon' ? !!AFF.amazon : k === 'yahoo' ? !!(AFF.vcSid && AFF.vcPid) : false; // アフィリエイトの設定ができているサイトだけ出す
+const affOn = () => !IS_APP && !!(AFF.rakuten || AFF.amazon || (AFF.vcSid && AFF.vcPid));
 function affUrl(url) {
   const u = String(url || ''); if (!/^https?:\/\//.test(u)) return '';
+  if (IS_APP) return u;
   if (AFF.rakuten && /(^https?:\/\/)([a-z0-9-]+\.)*rakuten\.co\.jp\//i.test(u)) return `https://hb.afl.rakuten.co.jp/hgc/${AFF.rakuten}/?pc=${encodeURIComponent(u)}&m=${encodeURIComponent(u)}`;
   if (AFF.vcSid && AFF.vcPid && /shopping\.yahoo\.co\.jp|store\.shopping\.yahoo/i.test(u)) return `https://ck.jp.ap.valuecommerce.com/servlet/referral?sid=${AFF.vcSid}&pid=${AFF.vcPid}&vc_url=${encodeURIComponent(u)}`;
   if (AFF.amazon && /amazon\.co\.jp/i.test(u)) return u + (u.includes('?') ? '&' : '?') + 'tag=' + encodeURIComponent(AFF.amazon);
