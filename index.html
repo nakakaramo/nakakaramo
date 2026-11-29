@@ -3141,7 +3141,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261128234913'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261129200528'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3182,10 +3182,12 @@ window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if
 /* ---------- 広告（無料プランだけに表示。プレミアムでは表示しない） ----------
    ・肌の記録・グラフ・レポート・食事などの「健康に関わる画面」には表示しません
    ・広告サービスと契約するまでは enabled:false のままにします（preview:true の間は「広告枠」の位置だけ表示） */
+// 2026-11-29 iPhoneアプリ（App Store版）として動いているか。アプリ版は広告なし・お支払いはAppleのアプリ内課金にする
+const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const ADS = {enabled:false, preview:false, client:'ca-pub-6557443241119064', slot:''}; // 審査に通ったら、広告ユニットの番号を slot に入れて enabled:true にする
 const AD_PLACES = ['home', 'search', 'ingredients', 'stores'];
 function adSlot(place) {
-  if (isPremium() || !AD_PLACES.includes(place)) return '';
+  if (IS_APP || isPremium() || !AD_PLACES.includes(place)) return '';
   if (ADS.enabled && ADS.client && ADS.slot) {
     return `<div class="ad-box"><div class="ad-label"><span>広告</span><a href="#/plan">${PREMIUM_NAME}で広告なし</a></div>
       <ins class="adsbygoogle" style="display:block" data-ad-client="${esc(ADS.client)}" data-ad-slot="${esc(ADS.slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>`;
@@ -3195,7 +3197,7 @@ function adSlot(place) {
 }
 let adsScriptLoaded = !!document.querySelector('script[src*="adsbygoogle.js"]'); // <head> で読み込み済みなら、もう一度読み込まない
 function fillAds() {
-  if (!ADS.enabled || !ADS.client || isPremium()) return;
+  if (IS_APP || !ADS.enabled || !ADS.client || isPremium()) return;
   const slots = $$('ins.adsbygoogle:not([data-adsbygoogle-status])');
   if (!slots.length) return;
   if (!adsScriptLoaded) {
@@ -15180,7 +15182,7 @@ function openPremiumSheet(feature) {
       for (let i = 0; i < 20 && !acct.client; i++) await new Promise(r => setTimeout(r, 300));
       if (!acct.client) throw new Error('サーバーに接続できませんでした。インターネットの接続を確認してください。');
       btn.textContent = 'お支払いの画面へ移動しています…';
-      const d = await callBilling('checkout', {plan:PS_PLAN === 'year' ? 'year' : 'month'}); goExternal(d.url);
+      await startCheckout(PS_PLAN);
     } catch (err) { toast(err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err), 'error'); btn.disabled = false; btn.textContent = '申し込む（カードの入力へ）'; }
   };
 }
@@ -15190,6 +15192,17 @@ function openPremiumSheet(feature) {
 // 通信の返事が来ないまま「準備しています…」で止まらないように、時間を区切る
 function withTO(pr, ms = 25000) { return Promise.race([pr, new Promise((_, rej) => setTimeout(() => rej(new Error('fetch timeout')), ms))]); } // どこからでも使えるように関数で
 let extLeaving = 0;
+// 2026-11-29 申し込み：ウェブ版はStripeの決済画面へ、iPhoneアプリ版はAppleのアプリ内課金（アプリの外の決済画面へは移らない）
+async function startCheckout(plan) {
+  if (IS_APP) {
+    const iap = window.NK_IAP;
+    if (!iap || typeof iap.purchase !== 'function') throw new Error('iPhoneアプリでのお申し込みは、まだ準備中です。');
+    await iap.purchase(plan === 'year' ? 'year' : 'month');
+    setTimeout(pollSub, 0);
+    return;
+  }
+  const d = await callBilling('checkout', {plan:plan === 'year' ? 'year' : 'month'}); goExternal(d.url);
+}
 function goExternal(url) { extLeaving = Date.now(); location.href = url; setTimeout(() => { if (extLeaving && document.visibilityState === 'visible') extBack(); }, 8000); }
 function extBack() {
   if (!extLeaving) return; extLeaving = 0;
@@ -15287,7 +15300,7 @@ function viewPlan(query) {
     const stateTxt = !acct.subLoaded ? '<span class="muted">読み込み中…</span>' : !paidPremium() && grantActive() ? `${gi.kind === 'trial' ? '無料お試し中' : 'お友だち紹介で無料'}（${fmtEnd(gi.end)}まで・あと${daysLeft(gi.end)}日）` : isPremium() ? (ownerFree ? '有効（運営者の確認用・無料）' : s.cancel_at_period_end ? `<span style="color:var(--warn)">解約手続き済み（${esc(end)}で終了）</span>` : `有効${end ? `（次回の更新日：${esc(end)}）` : ''}`)
       : s && ['past_due','unpaid','incomplete'].includes(s.status) ? '<span style="color:var(--danger)">お支払いを確認できていません</span>' : '未契約';
     html += `<div class="card"><dl class="kv"><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd><dt>メールアドレス</dt><dd>${esc(acct.user.email || '')}</dd><dt>状態</dt><dd>${stateTxt}</dd></dl>
-      ${s && !ownerFree && s.stripe_customer_id ? `<button class="btn btn-ghost btn-sm" style="margin-top:12px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button><p class="hint">Stripe（決済サービス）の画面が開きます。</p>` : ''}
+      ${s && !ownerFree && s.stripe_customer_id && IS_APP ? `<p class="hint" style="margin-top:12px">契約内容の確認・解約は、お申し込みをしたウェブ版でできます。</p>` : ''}${s && !ownerFree && s.stripe_customer_id && !IS_APP ? `<button class="btn btn-ghost btn-sm" style="margin-top:12px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button><p class="hint">Stripe（決済サービス）の画面が開きます。</p>` : ''}
       <div class="page-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
   } else html += `<div class="card"><div class="card-h"><h2>アカウント</h2></div><dl class="kv"><dt>メールアドレス</dt><dd>${esc(acct.user.email || '')}</dd><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd></dl>
     <div class="page-actions" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
@@ -15624,7 +15637,7 @@ const isStandalone = () => (window.matchMedia && matchMedia('(display-mode: stan
   window.addEventListener('resize', () => setTimeout(run, 100)); window.addEventListener('orientationchange', () => setTimeout(run, 300));
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(run, 100); });
 })();
-if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => { try { r.update(); } catch (e) { /* 何もしない */ } }).catch(() => {}); }); // 開くたびに、裏の仕組み（sw.js）の更新も確認する
+if (!IS_APP && 'serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', {updateViaCache:'none'}).then(r => { try { r.update(); } catch (e) { /* 何もしない */ } }).catch(() => {}); }); // 開くたびに、裏の仕組み（sw.js）の更新も確認する
 function installCardHtml() {
   if (isStandalone()) return `<div class="card"><div class="card-h"><h2>アプリとして使う</h2><span class="chip green">追加済み</span></div><p class="small muted">ホーム画面から開いています。電波が弱い場所でも、記録の画面を開けます。</p></div>`;
   const d = geoDevice();
@@ -16520,7 +16533,7 @@ const actions = {
     if (!cb || !cb.checked) { toast('内容を確認し、同意のチェックを入れてください', 'error'); return; }
     if (acct.busy) return;
     acct.busy = true; render();
-    try { const d = await callBilling('checkout', {plan:acct.plan}); goExternal(d.url); }
+    try { await startCheckout(acct.plan); }
     catch (e) { toast(e.message, 'error'); acct.busy = false; render(); }
   },
   'my-photo-menu': id => { const p = getMy(id); if (!p) return; const inp = document.getElementById('myph-in');

@@ -1919,6 +1919,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (f !== 'index.html' && !/診断や治療の代わりにはなりません/.test(h)) bad.push(`${f} に注意書きがない`); }
     if (bad.length) console.log('  ' + bad.join(' / '));
     check('記事のページ：アプリの保存を壊さない・効能をうたわない・サイトマップにある', !bad.length); }
+  // 2026-11-29 iPhoneアプリ版：広告を出さない・アプリの外の決済画面へ移らない（アプリ内課金だけ）。ウェブ版は今までどおり
+  { const ctx3 = await b.newContext({ viewport: { width: 390, height: 844 } }), p3 = await ctx3.newPage(), e3 = []; p3.on('pageerror', (e) => e3.push(e.message));
+    await p3.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }; });
+    await p3.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await p3.goto(URL0); await p3.waitForTimeout(1200);
+    const app = await p3.evaluate(async () => {
+      ADS.enabled = true; ADS.slot = '123'; ADS.preview = true;
+      const ad = adSlot('home'); let msg = '', calls = [], left = false;
+      const og = goExternal; window.goExternal = () => { left = true; };
+      try { await startCheckout('month'); } catch (e) { msg = e.message; }
+      window.NK_IAP = { purchase: async (pl) => { calls.push(pl); } };
+      try { await startCheckout('year'); } catch (e) { msg += '|' + e.message; }
+      return { isApp: IS_APP, ad, msg, calls, left, sw: !!(navigator.serviceWorker && navigator.serviceWorker.controller) };
+    }).catch((e) => ({ err: e.message }));
+    const web = await ev(() => { const o = { e: ADS.enabled, s: ADS.slot, p: ADS.preview }; ADS.enabled = false; ADS.preview = true; const ad = adSlot('home'); ADS.enabled = o.e; ADS.slot = o.s; ADS.preview = o.p; return { isApp: IS_APP, ad: !!ad && /広告/.test(ad), co: /callBilling\('checkout'/.test(startCheckout.toString()) }; });
+    check('iPhoneアプリ版は広告を出さず、お申し込みはアプリ内課金だけ（ウェブ版は今までどおり広告・Stripe）',
+      app && app.isApp === true && app.ad === '' && /準備中/.test(app.msg) && app.calls.join() === 'year' && !app.left && !e3.length
+      && web && web.isApp === false && web.ad === true && web.co === true, JSON.stringify({ app, web, e3 }));
+    await ctx3.close(); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
