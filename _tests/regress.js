@@ -75,7 +75,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-16 戻るボタンは画面の中の丸いボタンではなく、上の見出しの前に「＜」を付けて、見出しごと押すと戻る
   check('戻るは上の見出しの「＜」にまとめ、画面の中の丸い戻るボタンを出さない', await ev(async () => {
     const until = async (f, ms = 8000) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < ms) await new Promise((r) => setTimeout(r, 100)); return f(); }; // 2026-11-23 重いときは画面の切りかえが遅れるので、決まった時間ではなく、そうなるまで待つ（たまたま落ちるのを防ぐ） 2026-11-26 それでもたまに落ちたので、待つ上限を8秒にのばした
-    location.hash = '#/account'; await new Promise((r) => setTimeout(r, 300)); await until(() => location.hash === '#/account' && !REWIND); // 2026-11-26 主なページへ移るときの履歴の巻き戻し（最長0.7秒）が終わる前に次へ進むと、その移動が無視されるので、終わるまで待つ
+    for (let a = 0; a < 3; a++) { location.hash = '#/account'; await new Promise((r) => setTimeout(r, 300)); await until(() => location.hash === '#/account' && !REWIND); await new Promise((r) => setTimeout(r, 1000)); if (location.hash === '#/account' && !REWIND) break; } // 2026-11-29 とても重いときは、巻き戻しの予備の時計（0.7秒）が先に鳴って、あとから前の画面（#/routine）に戻ってしまうことがあった。1秒待って、まだアカウントの画面にいるか確かめ、ずれていたらやり直す（確かめる内容は同じ） 2026-11-26 主なページへ移るときの履歴の巻き戻し（最長0.7秒）が終わる前に次へ進むと、その移動が無視されるので、終わるまで待つ
     location.hash = '#/account/me'; await new Promise((r) => setTimeout(r, 400));
     await until(() => { const x = document.querySelector('.topbar .top-title'); return location.hash === '#/account/me' && !!x && x.classList.contains('tt-back') && !!document.querySelector('.topbar .tt-bk .tt-chev'); });
     const h = document.querySelector('.topbar .top-title'), bk = document.querySelector('#main .back');
