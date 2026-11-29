@@ -766,10 +766,12 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     state = normalize(JSON.parse(keep)); window.isPremium = keepPrem; render(); if (bad.length) console.log('  ' + bad); return !bad.length; }));
   // 2026-11-19 献立のAIを、開くたびに作り直さない（サーバーが返さない storeNote を条件にしていて、毎回AIを使い1日の上限まで使っていた）
   check('献立のAIは、記録・時間帯が同じなら作り直さない', await ev(async () => {
+    // 2026-11-30 前のテストの画面で自動で始まった献立づくり（本物の通信）が終わる前に試すと、たまたま「作っている途中」で何もしないことがあったので、終わるまで待つ
+    for (let i = 0; i < 300 && menuBusy; i++) await new Promise((r) => setTimeout(r, 100));
     const keepCV = callVision, keepPrem = window.isPremium; window.isPremium = () => true; let n = 0;
     callVision = async () => { n++; return {result: {meals: [{meal: '昼', when: '今日', plans: [{label: '和食', dishes: [{name: '焼き魚', role: '主菜'}]}]}], note: ''}}; };
     localStorage.removeItem(MENU_KEY); await runMenu(false); await runMenu(false); await runMenu(false); const ok = n === 1;
-    callVision = keepCV; window.isPremium = keepPrem; localStorage.removeItem(MENU_KEY); if (!ok) console.log('  AI回数 ' + n); return ok; }));
+    callVision = keepCV; window.isPremium = keepPrem; localStorage.removeItem(MENU_KEY); if (!ok) console.log('  AI回数 ' + n + (menuBusy ? '（作っている途中のまま）' : '')); return ok; }));
   // 2026-11-19 食べ物の写真の読み取り：撮った時刻で食事を決める・結果を出す・チェックした物を栄養つきで保存・数字がない物は追加できない・読み取れない／通信エラーのときは案内を出す
   // 2026-11-26 食事写真の解析を作り直した（AIは食材と重さだけ・栄養は食品成分表で計算）。同じ確かめを新しい形で続ける：分からない料理は追加しない・表示を読めた商品は表示の値
   const ING = (name, cook, g) => ({name, cook, g, gmin: Math.round(g * 0.8), gmax: Math.round(g * 1.25), conf: 0.8, role: '食材'});
