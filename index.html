@@ -3151,7 +3151,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261130063005'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261130070020'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -16913,9 +16913,9 @@ const actions = {
     const row = a => a.map(q).join(',');
     const skin = [row(['日付','肌の調子(1-5)','肌の調子','ニキビの数','ニキビの種類','赤み(0-5)','乾燥(0-5)','皮脂(0-5)','使った化粧品','メモ'])].concat(logsAsc().map(l => row([l.date, l.condition, COND_LABELS[l.condition], l.acneCount, l.acneTypes.join('・'), l.redness, l.dryness, l.oil,
       l.usedProducts.map(id => (getMy(id) || {}).name || '').filter(Boolean).join('・'), l.memo])));
-    const life = [row(['日付','就寝','起床','睡眠(分)','運動(分)','運動の内容','歩数','エネルギー(kcal)','たんぱく質(g)','脂質(g)','炭水化物(g)','野菜(g)','メモ'])].concat(state.lifeLogs.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => {
+    const life = [row(['日付','就寝','起床','睡眠(分)','運動(分)','運動の内容','歩数','消費カロリー(kcal)','エネルギー(kcal)','たんぱく質(g)','脂質(g)','炭水化物(g)','野菜(g)','メモ'])].concat(state.lifeLogs.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => {
       const n = nutTotals(l.foods || []), sm = sleepMin(l);
-      return row([l.date, l.bed, l.wake, sm == null ? '' : sm, l.exercise.reduce((a, e) => a + e.minutes, 0), l.exercise.map(e => `${e.type}${e.minutes}分`).join('・'), l.steps == null ? '' : l.steps,
+      return row([l.date, l.bed, l.wake, sm == null ? '' : sm, l.exercise.reduce((a, e) => a + e.minutes, 0), l.exercise.map(e => `${e.type}${e.minutes}分`).join('・'), l.steps == null ? '' : l.steps, l.burnA == null ? '' : l.burnA, // 2026-11-30 消費カロリー（ヘルスケア・入力）も書き出す
         Math.round(n.kcal || 0), Math.round(n.p || 0), Math.round(n.f || 0), Math.round(n.c || 0), Math.round(n.veg || 0), l.memo]);
     }));
     const dl = (name, lines) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };

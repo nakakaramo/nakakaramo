@@ -2047,6 +2047,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); }
     finally { closeModal(true); state = normalize(JSON.parse(keep)); save(); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
+  // 2026-11-30 書き出し（CSV）に、消費カロリーが入っていなかった
+  check('記録の書き出し（CSV）に消費カロリーが入る', await ev(async () => { const keep = JSON.stringify(state), files = []; const oc = URL.createObjectURL;
+    try { const d = addDays(todayStr(), -3); const l = blankLife(d); l.burnA = 512; l.exRecorded = true; state.lifeLogs = [l];
+      URL.createObjectURL = (b) => { files.push(b); return 'blob:x'; }; actions['export-csv'](); await new Promise((r) => setTimeout(r, 700));
+      const txt = files[1] ? await files[1].text() : ''; const [h, r] = txt.replace(/^﻿/, '').split('\r\n'); const i = h.split(',').indexOf('消費カロリー(kcal)');
+      return i > 0 && r.split(',')[i] === '512'; }
+    catch (e) { console.log('  ' + e.message); return false; }
+    finally { URL.createObjectURL = oc; state = normalize(JSON.parse(keep)); save(); } }));
   // 2026-11-29 Androidのブラウザでは、ホームに「ホーム画面に追加」の案内を出す。×で閉じたら、開き直しても出ない。iPhone・パソコンには出さない
   { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), pA = await ctxA.newPage(), eA = []; pA.on('pageerror', (e) => eA.push(e.message));
     await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForFunction(() => typeof state !== 'undefined' && typeof render === 'function', null, { timeout: 15000 }).catch(() => {}); await pA.waitForTimeout(800);
