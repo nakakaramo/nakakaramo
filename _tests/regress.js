@@ -1939,15 +1939,32 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await ctx3.close(); }
   // 2026-11-29 Androidのブラウザでは、ホームに「ホーム画面に追加」の案内を出す。×で閉じたら、開き直しても出ない。iPhone・パソコンには出さない
   { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 }, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36' }), pA = await ctxA.newPage(), eA = []; pA.on('pageerror', (e) => eA.push(e.message));
-    await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForTimeout(1200);
+    await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForFunction(() => typeof state !== 'undefined' && typeof render === 'function', null, { timeout: 15000 }).catch(() => {}); await pA.waitForTimeout(800);
     await pA.evaluate(() => { state.settings.onboarded = true; state.settings.permAsked2 = true; save(); try { closeModal(true); } catch (e) {} document.querySelectorAll('.pm-ov,.au-ov').forEach((x) => x.remove()); location.hash = '#/home'; render(); }); await pA.waitForTimeout(400);
-    const shown = await pA.evaluate(() => !!document.querySelector('.a2hs-bn') && /ホーム画面に追加/.test(document.querySelector('.a2hs-bn').innerText));
+    const shown = await pA.waitForFunction(() => { if (!document.querySelector('.a2hs-bn')) { if (location.hash !== '#/home') location.hash = '#/home'; render(); } const el = document.querySelector('.a2hs-bn'); return !!el && /ホーム画面に追加/.test(el.innerText.replace(/[\u200b\u2060]/g, '')); }, null, { timeout: 8000, polling: 500 }).then(() => true).catch(async () => { console.log('  （a2hs：' + await pA.evaluate(() => JSON.stringify({ h: location.hash, off: state.settings.a2hsBannerOff, done: state.settings.a2hsDone, bn: !!document.querySelector('.a2hs-bn'), t: (document.querySelector('.a2hs-bn') || {}).innerText, ib: installBannerHtml().slice(0, 30), sa: isStandalone(), app: IS_APP })) + '）'); return false; });
     await pA.click('.a2hs-bn [data-action="a2hs-banner-off"]').catch(() => {}); await pA.waitForTimeout(300);
     await pA.reload(); await pA.waitForTimeout(1200); await pA.evaluate(() => { location.hash = '#/home'; render(); }); await pA.waitForTimeout(300);
     const gone = await pA.evaluate(() => !document.querySelector('.a2hs-bn'));
     await ctxA.close();
     const webNone = await ev(() => { location.hash = '#/home'; render(); return !document.querySelector('.a2hs-bn'); });
     check('Androidのブラウザだけ、ホーム画面に追加の案内を出し、閉じたら出さない', shown && gone && webNone && !eA.length, JSON.stringify({ shown, gone, webNone, eA })); }
+  // 2026-11-29 iPhoneアプリ版：Appleで買ったら、アカウントIDを付けて買い、Appleの購入情報をサーバー（apple_verify）で確かめる。申し込みの画面はAppleの説明・復元ボタン
+  { const ctxI = await b.newContext({ viewport: { width: 390, height: 844 } }), pI = await ctxI.newPage(), eI = []; pI.on('pageerror', (e) => eI.push(e.message));
+    await pI.addInitScript(() => { window.__iap = []; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: (n) => ({ purchase: async (o) => { window.__iap.push(['purchase', o]); return { status: 'ok', jws: 'J1' }; }, restore: async () => ({ jws: ['J2', 'J3'] }), entitlements: async () => ({ jws: [] }), manage: async () => {}, addListener: () => {} }) }; });
+    await pI.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pI.goto(URL0); await pI.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pI.waitForTimeout(800);
+    const r = await pI.evaluate(async () => {
+      const calls = []; window.callBilling = async (a, b) => { calls.push([a, b]); return { ok: true }; }; window.refreshSub = async () => {};
+      acct.user = { id: 'abcd-1234', email: 't@example.com' };
+      await startCheckout('year'); const n = await window.NK_IAP.restore();
+      acct.sub = null; openPremiumSheet(); const sh = document.getElementById('prem-sheet'); const txt = sh ? sh.innerText.replace(/[​⁠]/g, '') : '';
+      return { calls, buy: window.__iap, n, btn: sh && sh.querySelector('.ps-go').textContent, apple: /Apple ID/.test(txt), stripe: /Stripe/.test(txt), restoreBtn: !!(sh && sh.querySelector('[data-action="iap-restore"]')) };
+    }).catch((e) => ({ err: e.message }));
+    await ctxI.close();
+    const web = await ev(() => { acct.sub = null; const u = acct.user; acct.user = { id: 'w', email: 'w@example.com' }; openPremiumSheet(); const sh = document.getElementById('prem-sheet'); const o = { btn: sh && sh.querySelector('.ps-go').textContent, restore: !!(sh && sh.querySelector('[data-action="iap-restore"]')) }; sh && sh.remove(); acct.user = u; return o; });
+    const ok = r && r.buy && r.buy[0] && r.buy[0][1].id === 'com.nakakaramo.app.premium.yearly' && r.buy[0][1].account === 'abcd-1234'
+      && r.calls.some((c) => c[0] === 'apple_verify' && c[1].jws[0] === 'J1') && r.calls.some((c) => c[0] === 'apple_verify' && c[1].jws.length === 2) && r.n === 2
+      && r.btn === '申し込む' && r.apple && !r.stripe && r.restoreBtn && web && web.btn === '申し込む（カードの入力へ）' && !web.restore && !eI.length;
+    check('iPhoneアプリ版は、Appleで買ってアカウントに反映し、申し込みの画面はAppleの説明と「復元」（ウェブ版はStripeのまま）', ok, JSON.stringify({ r, web, eI })); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

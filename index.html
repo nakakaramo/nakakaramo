@@ -3142,7 +3142,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261129211439'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261129225221'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3185,6 +3185,29 @@ window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if
    ・広告サービスと契約するまでは enabled:false のままにします（preview:true の間は「広告枠」の位置だけ表示） */
 // 2026-11-29 iPhoneアプリ（App Store版）として動いているか。アプリ版は広告なし・お支払いはAppleのアプリ内課金にする
 const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+const CO_BTN = IS_APP ? '申し込む' : '申し込む（カードの入力へ）'; // 申し込みボタンの文字（アプリ版はAppleの確認画面が出る）
+// 2026-11-29 iPhoneアプリ版：Appleのアプリ内課金（StoreKit 2）。買ったら、Appleの署名付きの購入情報をサーバー（billing の apple_verify）で確かめてプレミアムにする
+// ・買うときにアカウントID（appAccountToken）を付けるので、ほかの人のアカウントでは使えない。ウェブ版でも同じアカウントならプレミアムになる
+const IAP_IDS = {month:'com.nakakaramo.app.premium.monthly', year:'com.nakakaramo.app.premium.yearly'};
+if (IS_APP && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
+  const NKStore = window.Capacitor.registerPlugin('NKStore');
+  const send = async list => { list = (list || []).filter(Boolean); if (!list.length || !acct.user) return null; const r = await callBilling('apple_verify', {jws:list}); await refreshSub(); render(); return r; };
+  window.NK_IAP = {
+    async purchase(plan) {
+      if (!acct.user) throw new Error('先にログインしてください');
+      const r = await NKStore.purchase({id:IAP_IDS[plan] || IAP_IDS.month, account:acct.user.id});
+      if (r.status === 'cancel') throw new Error('お申し込みを中止しました（請求は発生していません）');
+      if (r.status === 'pending') throw new Error('お支払いの承認を待っています。承認されると自動で反映されます');
+      if (r.status !== 'ok') throw new Error('お申し込みを完了できませんでした');
+      const v = await send([r.jws]);
+      if (v && v.ok === false) throw new Error(v.error || 'お申し込みを確認できませんでした');
+    },
+    async restore() { const r = await NKStore.restore(); const n = (r.jws || []).length; if (!n) return 0; await send(r.jws); return n; },
+    async sync() { try { const r = await NKStore.entitlements(); await send(r.jws); } catch (e) { /* 何もしない */ } },
+    manage() { return NKStore.manage(); },
+  };
+  NKStore.addListener('transaction', d => { send([d && d.jws]).catch(() => {}); }); // 更新・返金などがアプリの外で起きたとき
+}
 const ADS = {enabled:false, preview:false, client:'ca-pub-6557443241119064', slot:''}; // 審査に通ったら、広告ユニットの番号を slot に入れて enabled:true にする
 const AD_PLACES = ['home', 'search', 'ingredients', 'stores'];
 function adSlot(place) {
@@ -15030,6 +15053,7 @@ async function deviceCheck() {
 }
 async function refreshSub() {
   if (!acct.client || !acct.user) { acct.sub = null; acct.subLoaded = true; rerenderAcct(); return; }
+  if (IS_APP && window.NK_IAP && !acct.iapSynced) { acct.iapSynced = acct.user.id; setTimeout(() => window.NK_IAP.sync(), 0); } // アプリ版：開いたとき1回、Appleの購入（更新された分など）をサーバーに反映する
   try { await Promise.race([deviceCheck(), new Promise(r => setTimeout(r, 5000))]); } catch (e) { /* 何もしない（5秒で先に進む） */ }
   try {
     const {data, error} = await acct.client.from('subscriptions').select('*').eq('user_id', acct.user.id).maybeSingle();
@@ -15159,8 +15183,8 @@ function openPremiumSheet(feature) {
     <form id="ps-form" novalidate ${logged ? '' : 'hidden'}>
       ${logged ? `<p class="small muted ps-me">${esc(acct.user.email || '')} で申し込みます</p>` : ''}
       <label class="ps-agree"><input type="checkbox" name="agree"> <span><a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a>を確認し、選んだ期間（1か月または1年）ごとに自動で更新されること（解約はアカウントからいつでも可能）に同意します</span></label>
-      <button type="submit" class="btn btn-primary ps-go">申し込む（カードの入力へ）</button>
-      <p class="small muted ps-foot">クレジットカード・デビットカード・Apple Pay・Google Payで支払えます。支払いは、決済サービスStripeの安全な画面で行い、カード番号はナカカラモには保存されません。</p>
+      <button type="submit" class="btn btn-primary ps-go">${CO_BTN}</button>
+      <p class="small muted ps-foot">${IS_APP ? 'お支払いはApple IDで行います。自動で更新され、iPhoneの「設定」→自分の名前→「サブスクリプション」から、いつでも解約できます。' : 'クレジットカード・デビットカード・Apple Pay・Google Payで支払えます。支払いは、決済サービスStripeの安全な画面で行い、カード番号はナカカラモには保存されません。'}</p>${IS_APP ? '<button type="button" class="btn btn-ghost btn-sm" data-action="iap-restore">以前の購入を復元</button>' : ''}
     </form></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
   const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 220); };
@@ -15183,10 +15207,19 @@ function openPremiumSheet(feature) {
       if (acct.status !== 'ready') await initCloud();
       for (let i = 0; i < 20 && !acct.client; i++) await new Promise(r => setTimeout(r, 300));
       if (!acct.client) throw new Error('サーバーに接続できませんでした。インターネットの接続を確認してください。');
-      btn.textContent = 'お支払いの画面へ移動しています…';
+      btn.textContent = IS_APP ? 'Appleの確認画面を開いています…' : 'お支払いの画面へ移動しています…';
       await startCheckout(PS_PLAN);
-    } catch (err) { toast(err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err), 'error'); btn.disabled = false; btn.textContent = '申し込む（カードの入力へ）'; }
+    } catch (err) { toast(err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err), 'error'); btn.disabled = false; btn.textContent = CO_BTN; }
   };
+}
+// 2026-11-29 契約の管理：どこで申し込んだか（Apple / ウェブ版のStripe）で、解約・変更の場所を分ける
+function subManageHtml(s, small) {
+  const cls = small ? 'btn btn-ghost btn-sm' : 'btn btn-ghost', mt = small ? 12 : 14;
+  if (s && s.source === 'apple') return IS_APP
+    ? `<button class="${cls}" style="margin-top:${mt}px" data-action="iap-manage">サブスクリプションの管理・解約</button><p class="hint">Appleの画面が開きます。月額と年額の切り替え・解約もここからできます。</p>`
+    : `<p class="hint" style="margin-top:${mt}px">iPhoneアプリで申し込んだ契約です。解約・変更は、iPhoneの「設定」→自分の名前→「サブスクリプション」からできます。</p>`;
+  if (IS_APP) return `<p class="hint" style="margin-top:${mt}px">契約内容の確認・解約は、お申し込みをしたウェブ版でできます。</p>`;
+  return `<button class="${cls}" style="margin-top:${mt}px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button><p class="hint">Stripe（決済サービス）の画面が開きます。月額と年額の切り替え・解約もここからできます。解約すると、次回の更新日以降は請求されません。</p>`;
 }
 // ===== 外の画面（Stripeなど）へ移るとき =====
 // ホーム画面に追加したアプリでは、外の画面がアプリの上に重なって開き、「×」で閉じるとこの画面にそのまま戻る。
@@ -15209,7 +15242,7 @@ function goExternal(url) { extLeaving = Date.now(); location.href = url; setTime
 function extBack() {
   if (!extLeaving) return; extLeaving = 0;
   acct.busy = false;
-  document.querySelectorAll('.ps-go').forEach(b => { b.disabled = false; b.textContent = '申し込む（カードの入力へ）'; });
+  document.querySelectorAll('.ps-go').forEach(b => { b.disabled = false; b.textContent = CO_BTN; });
   document.querySelectorAll('.hap-ov input').forEach(i => { i.checked = false; });
   if (acct.user) refreshSub(); else render();
 }
@@ -15302,7 +15335,7 @@ function viewPlan(query) {
     const stateTxt = !acct.subLoaded ? '<span class="muted">読み込み中…</span>' : !paidPremium() && grantActive() ? `${gi.kind === 'trial' ? '無料お試し中' : 'お友だち紹介で無料'}（${fmtEnd(gi.end)}まで・あと${daysLeft(gi.end)}日）` : isPremium() ? (ownerFree ? '有効（運営者の確認用・無料）' : s.cancel_at_period_end ? `<span style="color:var(--warn)">解約手続き済み（${esc(end)}で終了）</span>` : `有効${end ? `（次回の更新日：${esc(end)}）` : ''}`)
       : s && ['past_due','unpaid','incomplete'].includes(s.status) ? '<span style="color:var(--danger)">お支払いを確認できていません</span>' : '未契約';
     html += `<div class="card"><dl class="kv"><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd><dt>メールアドレス</dt><dd>${esc(acct.user.email || '')}</dd><dt>状態</dt><dd>${stateTxt}</dd></dl>
-      ${s && !ownerFree && s.stripe_customer_id && IS_APP ? `<p class="hint" style="margin-top:12px">契約内容の確認・解約は、お申し込みをしたウェブ版でできます。</p>` : ''}${s && !ownerFree && s.stripe_customer_id && !IS_APP ? `<button class="btn btn-ghost btn-sm" style="margin-top:12px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button><p class="hint">Stripe（決済サービス）の画面が開きます。</p>` : ''}
+      ${s && !ownerFree && (s.source === 'apple' || (s.stripe_customer_id && IS_APP)) ? subManageHtml(s, true) : ''}${s && !ownerFree && s.source !== 'apple' && s.stripe_customer_id && !IS_APP ? `<button class="btn btn-ghost btn-sm" style="margin-top:12px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button><p class="hint">Stripe（決済サービス）の画面が開きます。</p>` : ''}
       <div class="page-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
   } else html += `<div class="card"><div class="card-h"><h2>アカウント</h2></div><dl class="kv"><dt>メールアドレス</dt><dd>${esc(acct.user.email || '')}</dd><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd></dl>
     <div class="page-actions" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
@@ -15317,11 +15350,10 @@ function viewPlan(query) {
     const end = s.current_period_end ? fmtDate(ymd(new Date(s.current_period_end))) : '確認中';
     html += `<div class="card"><div class="card-h"><h2>${PREMIUM_NAME}プランをご利用中</h2></div>
       <dl class="kv"><dt>状態</dt><dd>${s.cancel_at_period_end ? `<span style="color:var(--warn)">解約手続き済み：${esc(end)}で終了します（それまでは使えます）</span>` : `有効（次回の更新日：${esc(end)}）`}</dd></dl>
-      <button class="btn btn-ghost" style="margin-top:14px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button>
-      <p class="hint">Stripe（決済サービス）の画面が開きます。月額と年額の切り替え・解約もここからできます。解約すると、次回の更新日以降は請求されません。</p></div>`;
+      ${subManageHtml(s)}</div>`;
     return done(html + refCard);
   }
-  if (s && ['past_due','unpaid','incomplete'].includes(s.status)) {
+  if (s && s.source !== 'apple' && ['past_due','unpaid','incomplete'].includes(s.status)) {
     html += `<div class="notice red">お支払いを確認できていません。カード情報を確認してください。</div><button class="btn btn-primary" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・カード変更</button>`;
     return done(html);
   }
@@ -15338,16 +15370,16 @@ function viewPlan(query) {
       <dl class="kv">
         <dt>サービス</dt><dd>${esc(SERVICE)} ${PREMIUM_NAME}</dd>
         <dt>料金</dt><dd>${priceText()}</dd>
-        <dt>支払い方法</dt><dd>クレジットカード・デビットカード・Apple Pay・Google Pay（次のStripeの画面で選びます）</dd>
+        <dt>支払い方法</dt><dd>${IS_APP ? 'Apple ID（App Storeに登録している支払い方法）' : 'クレジットカード・デビットカード・Apple Pay・Google Pay（次のStripeの画面で選びます）'}</dd>
         <dt>支払いの時期</dt><dd>${yearSel ? '申し込み時に1年分をお支払いいただき、以降は毎年、申し込み日と同じ日に自動でお支払いいただきます' : '申し込み時に1か月分をお支払いいただき、以降は毎月、申し込み日と同じ日に自動でお支払いいただきます'}</dd>
         <dt>契約期間</dt><dd>${yearSel ? '1年ごと' : '1か月ごと'}の自動更新です。解約するまで続きます</dd>
-        <dt>解約の方法</dt><dd>このページの「契約内容の確認・解約」から、いつでも手続きできます。解約後も、お支払い済みの期間の終わりまで使えます</dd>
+        <dt>解約の方法</dt><dd>${IS_APP ? 'iPhoneの「設定」→自分の名前→「サブスクリプション」から、いつでも手続きできます。' : 'このページの「契約内容の確認・解約」から、いつでも手続きできます。'}解約後も、お支払い済みの期間の終わりまで使えます</dd>
         <dt>返金</dt><dd>期間の途中で解約しても、日割りでの返金はありません</dd>
       </dl>
       <p class="small" style="margin-top:8px"><a href="#/law" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>
       <label class="check agree-line" style="margin-top:14px"><input type="checkbox" id="acct-agree"><span>上記の内容と、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>・<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意します</span></label>
-      <div class="stack-actions" style="margin-top:14px"><button class="btn btn-primary" data-action="acct-checkout" ${acct.busy || !acct.price ? 'disabled' : ''}>同意して、決済画面へ進む</button><button class="btn btn-ghost" data-action="acct-confirm-cancel">やめる</button></div>
-      <p class="hint">次の画面（Stripe）でカード情報を入力し、ボタンを押すと申し込みが確定します。</p>`}
+      <div class="stack-actions" style="margin-top:14px"><button class="btn btn-primary" data-action="acct-checkout" ${acct.busy || !acct.price ? 'disabled' : ''}>${IS_APP ? '同意して申し込む' : '同意して、決済画面へ進む'}</button><button class="btn btn-ghost" data-action="acct-confirm-cancel">やめる</button></div>
+      <p class="hint">${IS_APP ? 'Appleの確認画面で承認すると、申し込みが確定します。' : '次の画面（Stripe）でカード情報を入力し、ボタンを押すと申し込みが確定します。'}</p>${IS_APP ? '<button type="button" class="btn btn-ghost btn-sm" data-action="iap-restore">以前の購入を復元</button>' : ''}`}
     </div>`;
   return done(html + refCard);
 }
@@ -16368,6 +16400,8 @@ const actions = {
     state.catalog = state.catalog.filter(x => x.id !== id);
     if (save()) { toast('商品を削除しました'); location.hash = '#/my'; }
   },
+  'iap-restore': async () => { if (!window.NK_IAP) return; if (!acct.user) { toast('先にログインしてください', 'error'); return; } try { const n = await window.NK_IAP.restore(); toast(n ? '購入を復元しました' : '復元できる購入は見つかりませんでした'); if (isPremium()) document.getElementById('prem-sheet')?.remove(); } catch (e) { toast((e && e.message) || '復元できませんでした', 'error'); } },
+  'iap-manage': async () => { try { await window.NK_IAP.manage(); } catch (e) { toast('画面を開けませんでした。iPhoneの「設定」→自分の名前→「サブスクリプション」から確認できます', 'error'); } },
   'a2hs-banner-off': () => { state.settings.a2hsBannerOff = true; save(); render(); },
   'install-app': async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* 何もしない */ } installEvt = null; render(); },
   'go-back': () => goBack('#/home'),
