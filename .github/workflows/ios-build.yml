@@ -5,6 +5,8 @@ on:
   push:
     branches: [ios-app]
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -60,6 +62,10 @@ jobs:
           shoot account 0 6_account
           shoot plan 0 7_plan
           xcrun simctl list devices | grep "$DEV"
+      - name: save screenshots to branch ci-shots
+        if: always()
+        run: |
+          cd shots && git init -q && git checkout -q --orphan ci-shots && git add . && git -c user.name=ci -c user.email=ci@nakakaramo.com commit -qm "iPhone simulator screenshots ${GITHUB_SHA::7}" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: iphone-screenshots, path: shots }
