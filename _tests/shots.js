@@ -26,6 +26,8 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
       if (!ok) continue; await p.waitForTimeout(700);
       const changed = await p.evaluate((b0) => { const m = document.getElementById('modal-root'); return !m || !!m.innerHTML || location.hash !== b0 || !!document.querySelector('.au-ov,.pm-ov,#confirm-root *'); }, ok).catch(() => false);
       if (changed) await shot(h + '__' + L[i]);
+      // 2026-12-01 お問い合わせ（履歴を1つ足す横のページ）は、ボタンで閉じてから次へ（消すだけだと足した履歴が残り、次の画面の「戻る」でページの外へ出て、真っ白な写真になるため）
+      if (await p.evaluate(() => { const c = document.querySelector('.sp-ov [data-sp="close"]'); if (c) c.click(); return !!c; }).catch(() => false)) await p.waitForTimeout(400);
       if (!(await p.evaluate(() => typeof render === 'function' && !!document.getElementById('modal-root')).catch(() => false))) { await p.goto(URL0); await p.waitForTimeout(1000); await p.evaluate(() => { window.isPremium = () => true; window.open = () => null; }); }
     }
   }
