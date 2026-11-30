@@ -8,7 +8,9 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         guard let windowScene = scene as? UIWindowScene else { return }
 
         window = UIWindow(windowScene: windowScene)
-        window?.rootViewController = CAPBridgeViewController()
+        // 2026-12-01 必ず MainViewController を使う（ここが CAPBridgeViewController のままだと、
+        // アプリ内課金（NKStore）とiPhoneの機能（NKDevice）が登録されず、購入・ヘルスケア・通知が動かない）
+        window?.rootViewController = MainViewController()
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

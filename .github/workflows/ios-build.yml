@@ -30,6 +30,9 @@ jobs:
           grep -q 'scrollView.bounces = true' $f || ng 'スクロールのバウンスが止まったまま'
           # 2026-12-01 キーボードはWebKit本来（Safari）の出方
           grep -q 'setKeyboardShouldRequireUserInteraction(nil)' $f || ng 'キーボードの出方がSafariと違う'
+          # 2026-12-01 起動時の画面は MainViewController（課金・ヘルスケアの登録がある方）
+          grep -q 'rootViewController = MainViewController()' ios/App/App/SceneDelegate.swift || ng '起動画面が MainViewController になっていない（課金・ヘルスケアが動かない）'
+          ! grep -q 'rootViewController = CAPBridgeViewController()' ios/App/App/SceneDelegate.swift || ng '起動画面が CAPBridgeViewController のまま'
           # 確認用の画面切り替えは開発ビルドだけ（App Storeの版には入れない）
           awk '/#if DEBUG/{d=1} /#endif/{d=0} /NKRoute/ && !d {bad=1} END{exit bad}' $f || ng '確認用の仕組みが本番ビルドに入っている'
           echo OK
