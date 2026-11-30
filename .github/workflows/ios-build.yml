@@ -1,4 +1,5 @@
 # iPhoneアプリ（ios-app ブランチ）が、Macでちゃんとビルドできるかを確かめる（署名なし・シミュレーター用）
+# 2026-12-01 ビルドのあと、iPhoneのシミュレーターでアプリを開き、各画面のスクショを撮って保存する（見た目の確認用）
 name: iOS build check
 on:
   push:
@@ -14,11 +15,22 @@ jobs:
         with: { ref: main, path: nakakaramo }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: same feel as Safari (regress check)
+      - name: same look and feel as Safari (regress check)
         working-directory: nakakaramo-ios
         run: |
-          # 2026-11-30 左端スワイプで戻る（Safariと同じ）が消えていないか
-          grep -q 'allowsBackForwardNavigationGestures = true' ios/App/App/MainViewController.swift || { echo 'NG: 左端スワイプで戻る が無効になっています'; exit 1; }
+          f=ios/App/App/MainViewController.swift
+          ng() { echo "NG: $1"; exit 1; }
+          # 2026-11-30 左端スワイプで戻る（Safariと同じ）
+          grep -q 'allowsBackForwardNavigationGestures = true' $f || ng '左端スワイプで戻る が無効'
+          # 2026-12-01 Safariの表示倍率125%と同じ大きさ
+          grep -q 'safariPageZoom: CGFloat = 1.25' $f && grep -q 'pageZoom = MainViewController.safariPageZoom' $f || ng '画面の大きさがSafari 125%になっていない'
+          # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
+          grep -q 'scrollView.bounces = true' $f || ng 'スクロールのバウンスが止まったまま'
+          # 2026-12-01 キーボードはWebKit本来（Safari）の出方
+          grep -q 'setKeyboardShouldRequireUserInteraction(nil)' $f || ng 'キーボードの出方がSafariと違う'
+          # 確認用の画面切り替えは開発ビルドだけ（App Storeの版には入れない）
+          awk '/#if DEBUG/{d=1} /#endif/{d=0} /NKRoute/ && !d {bad=1} END{exit bad}' $f || ng '確認用の仕組みが本番ビルドに入っている'
+          echo OK
       - name: install and sync
         working-directory: nakakaramo-ios
         run: |
@@ -27,5 +39,27 @@ jobs:
       - name: build (simulator, no signing)
         working-directory: nakakaramo-ios/ios/App
         run: |
-          xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -60
+          xcodebuild -project App.xcodeproj -scheme App -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -configuration Debug -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -60
           exit ${PIPESTATUS[0]}
+      - name: screenshots on iPhone simulator
+        run: |
+          set -x
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          DEV=$(xcrun simctl list devices available | grep -E 'iPhone 1[67] Pro \(' | head -1 | grep -oE '[0-9A-F-]{36}')
+          [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          shoot() { xcrun simctl terminate "$DEV" com.nakakaramo.app || true; xcrun simctl launch "$DEV" com.nakakaramo.app -NKRoute "$1" -NKScroll "$2"; sleep 9; xcrun simctl io "$DEV" screenshot "shots/$3.png"; }
+          shoot home 0 1_home
+          shoot home 700 2_home_scrolled
+          shoot log 0 3_log
+          shoot routine 0 4_routine
+          shoot my 0 5_my
+          shoot account 0 6_account
+          shoot plan 0 7_plan
+          xcrun simctl list devices | grep "$DEV"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: iphone-screenshots, path: shots }
