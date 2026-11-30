@@ -5,5 +5,7 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(NKStorePlugin())
         bridge?.registerPluginInstance(NKDevicePlugin())
+        // 2026-11-30 Safariと同じ操作感にする：画面の左端から右へスワイプすると、前の画面に戻る
+        webView?.allowsBackForwardNavigationGestures = true
     }
 }

@@ -14,6 +14,11 @@ jobs:
         with: { ref: main, path: nakakaramo }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: same feel as Safari (regress check)
+        working-directory: nakakaramo-ios
+        run: |
+          # 2026-11-30 左端スワイプで戻る（Safariと同じ）が消えていないか
+          grep -q 'allowsBackForwardNavigationGestures = true' ios/App/App/MainViewController.swift || { echo 'NG: 左端スワイプで戻る が無効になっています'; exit 1; }
       - name: install and sync
         working-directory: nakakaramo-ios
         run: |
