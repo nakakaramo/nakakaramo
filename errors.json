@@ -1,4 +1,14 @@
 {
-  "rows": [],
-  "fetched_at": "2026-11-26T16:01:52Z"
+  "rows": [
+    {
+      "msg": "Uncaught TypeError: Cannot set properties of null (setting 'innerHTML')",
+      "src": "/:14903:26",
+      "page": "#/",
+      "ver": "2026.11.15",
+      "n": 2,
+      "last": "2026-12-01T05:02:43.34444+00:00",
+      "stack": "TypeError: Cannot set properties of null (setting 'innerHTML')\n    at <anonymous>:14903:26\n    at GetUserDefinedFunctionsAndVariables (about:blank:1029:39)\n    at GetInlineScripts (about:blank:675:48)\n    at about:blank:1:1"
+    }
+  ],
+  "fetched_at": "2026-12-01T06:40:48Z"
 }
