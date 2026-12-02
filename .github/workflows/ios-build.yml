@@ -60,15 +60,30 @@ jobs:
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
-          shoot() { xcrun simctl terminate "$DEV" com.nakakaramo.app || true; xcrun simctl launch "$DEV" com.nakakaramo.app -NKRoute "$1" -NKScroll "$2"; sleep 9; xcrun simctl io "$DEV" screenshot "shots/$3.png"; C=$(xcrun simctl get_app_container "$DEV" com.nakakaramo.app data); cat "$C/Documents/nk-debug.txt" >> shots/debug.txt || echo "$3 no-debug" >> shots/debug.txt; }
-          shoot - 0 0_first_launch
+          # $1 画面 $2 スクロール $3 名前 $4 待つ秒数（初回起動は遅いので長め）
+          shoot() { xcrun simctl terminate "$DEV" com.nakakaramo.app || true; C=$(xcrun simctl get_app_container "$DEV" com.nakakaramo.app data 2>/dev/null); [ -n "$C" ] && rm -f "$C/Documents/nk-debug.txt"; xcrun simctl launch "$DEV" com.nakakaramo.app -NKRoute "$1" -NKScroll "$2"; sleep ${4:-10}; xcrun simctl io "$DEV" screenshot "shots/$3.png"; C=$(xcrun simctl get_app_container "$DEV" com.nakakaramo.app data); echo -n "$3 " >> shots/debug.txt; cat "$C/Documents/nk-debug.txt" >> shots/debug.txt 2>/dev/null || echo "no-debug" >> shots/debug.txt; }
+          shoot - 0 0_first_launch 16
           shoot home 0 1_home
           shoot home 700 2_home_scrolled
           shoot log 0 3_log
           shoot routine 0 4_routine
           shoot my 0 5_my
           shoot account 0 6_account
+          shoot account/s/perms 0 6b_perms
+          shoot account/s/sources 0 6c_sources
           shoot plan 0 7_plan
+          xcrun simctl shutdown "$DEV" || true
+          # 2026-12-03 Apple審査 4.0：iPhone用アプリをiPadで動かしたときも確かめる（審査はiPad Pro 11インチでも行われる）
+          IPAD=$(xcrun simctl list devices available | grep -E 'iPad Pro 11-inch' | head -1 | grep -oE '[0-9A-F-]{36}')
+          [ -n "$IPAD" ] || IPAD=$(xcrun simctl list devices available | grep -E 'iPad' | head -1 | grep -oE '[0-9A-F-]{36}')
+          if [ -n "$IPAD" ]; then
+            DEV=$IPAD; xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b; xcrun simctl install "$DEV" "$APP"
+            shoot - 0 ipad_0_first_launch 20
+            shoot home 0 ipad_1_home
+            shoot routine 0 ipad_4_routine
+            shoot account/s/perms 0 ipad_6b_perms
+            shoot plan 0 ipad_7_plan
+          else echo "iPad simulator not found" >> shots/debug.txt; fi
           xcrun simctl list devices | grep "$DEV"
       - name: save screenshots to branch ci-shots
         if: always()
