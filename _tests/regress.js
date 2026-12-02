@@ -2136,7 +2136,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const hosts = (h) => { const t = document.createElement('div'); t.innerHTML = h; return [...t.querySelectorAll('a[href^="http"]')].map((a) => new URL(a.href).hostname); };
       const official = (hs) => hs.length >= 2 && hs.every((x) => /(^|\.)(mhlw\.go\.jp|mext\.go\.jp|env\.go\.jp|dermatol\.or\.jp|minds\.jcqhc\.or\.jp)$/.test(x));
       // おすすめケア（プレミアムの画面）の中身を、そのまま作って確かめる（ほかの確かめの影響を受けないように）
-      const ip0 = window.isPremium, tab0 = ui.homeTab; window.isPremium = () => true; ui.homeTab = 'care'; let homeH = ''; try { homeH = viewHome(); } catch (e) { homeH = 'ERR ' + e.message; } window.isPremium = ip0; ui.homeTab = tab0;
+      const ip0 = window.isPremium, tab0 = ui.homeTab, ac0 = { status: acct.status, subLoaded: acct.subLoaded }; window.isPremium = () => true; ui.homeTab = 'care'; acct.status = 'ready'; acct.subLoaded = true; let homeH = ''; try { homeH = viewHome(); } catch (e) { homeH = 'ERR ' + e.message; } window.isPremium = ip0; ui.homeTab = tab0; Object.assign(acct, ac0);
       const tmp = document.createElement('div'); tmp.innerHTML = homeH; const care = [...tmp.querySelectorAll('.cite-card')].find((c) => /このおすすめの出典/.test(c.textContent.replace(/[\u200b\u2060]/g, ''))); const careHs = care ? hosts(care.outerHTML) : [];
       let mycare = ''; try { mycare = viewMycare(); } catch (e) { mycare = 'ERR ' + e.message; }
       location.hash = '#/account/s/sources'; await new Promise((x) => setTimeout(x, 800)); const acc = [...document.querySelectorAll('.cite-card')].find((c) => /情報の出典/.test(c.textContent.replace(/[\u200b\u2060]/g, '')));
@@ -2155,6 +2155,18 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return [...d.querySelectorAll('.pmx-row')].map((r) => Math.round(r.querySelector('.pmx-t').getBoundingClientRect().width)); }).catch((e) => [String(e.message)]);
     await ctxN.close();
     check('せまい画面でも、アクセス許可の説明が1文字ずつ縦に並ばない（説明の幅が十分ある）', w.length >= 5 && w.every((x) => typeof x === 'number' && x >= 110), JSON.stringify(w)); }
+  // 2026-12-03 本物のアプリと同じ形（registerPlugin が無く、window.Capacitor.Plugins にアプリの仕組みがある）でも、課金とヘルスケアにつながる
+  // （今まではつながらず、iPadの審査で「iPhoneアプリで使えます」と出て、Apple ヘルスケアの連携がわからないと指摘された）
+  { const ctxR = await b.newContext({ viewport: { width: 390, height: 844 } }), pR = await ctxR.newPage(), eR = []; pR.on('pageerror', (e) => eR.push(e.message));
+    await pR.addInitScript(() => { window.__calls = [];
+      const mk = (name, methods) => { const o = { addListener: (ev, cb) => ({ remove() {} }) }; methods.forEach((m) => { o[m] = async (opt) => { window.__calls.push(name + '.' + m); return m === 'status' ? { health: 'notDetermined', motion: 'granted', photos: 'limited', camera: 'granted', notifications: 'denied' } : m === 'entitlements' ? { jws: [] } : {}; }; }); return o; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins,
+        Plugins: { NKDevice: mk('NKDevice', ['status', 'request', 'health', 'motion', 'schedule', 'openSettings']), NKStore: mk('NKStore', ['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
+    await pR.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pR.goto(URL0); await pR.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pR.waitForTimeout(800);
+    const r = await pR.evaluate(async () => { location.hash = '#/account/s/perms'; await new Promise((x) => setTimeout(x, 900)); const c = document.getElementById('perms-card'); const t = c ? c.innerText.replace(/[\u200b\u2060]/g, '') : '';
+      return { nkdev: !!NKDEV, iap: !!window.NK_IAP, web: /iPhoneアプリで使えます/.test(t), apple: /Apple ヘルスケア/.test(t), st: /まだ選んでいません/.test(t) && /許可済み/.test(t), calls: window.__calls.slice(0, 6) }; }).catch((e) => ({ err: e.message }));
+    await ctxR.close();
+    check('本物のアプリと同じ形（Capacitor.Plugins）でも、アプリの課金とApple ヘルスケアなどの許可につながる', r && r.nkdev && r.iap && !r.web && r.apple && r.st && r.calls.includes('NKDevice.status') && !eR.length, JSON.stringify({ r, eR })); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

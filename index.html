@@ -3152,7 +3152,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261130070020'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261203092343'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3218,8 +3218,16 @@ const CO_BTN = IS_APP ? '申し込む' : '申し込む（カードの入力へ�
 // 2026-11-29 iPhoneアプリ版：Appleのアプリ内課金（StoreKit 2）。買ったら、Appleの署名付きの購入情報をサーバー（billing の apple_verify）で確かめてプレミアムにする
 // ・買うときにアカウントID（appAccountToken）を付けるので、ほかの人のアカウントでは使えない。ウェブ版でも同じアカウントならプレミアムになる
 const IAP_IDS = {month:'com.nakakaramo.app.premium.monthly', year:'com.nakakaramo.app.premium.yearly'};
-if (IS_APP && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function') {
-  const NKStore = window.Capacitor.registerPlugin('NKStore');
+// 2026-12-03 アプリの中の仕組み（NKStore・NKDevice）を取り出す。アプリはCapacitorのJSライブラリ（@capacitor/core）を読み込まないので
+// registerPlugin が無く、今まで課金とヘルスケアがつながっていなかった（Apple審査 2.5.1・iPadで「iPhoneアプリで使えます」と出た原因）。
+// アプリ（iOS）が用意する window.Capacitor.Plugins の方を使う（registerPlugin があるときはそちら）
+function nkNativePlugin(name) {
+  try { const C = window.Capacitor; if (!IS_APP || !C) return null;
+    if (typeof C.registerPlugin === 'function') return C.registerPlugin(name);
+    const p = C.Plugins && C.Plugins[name]; return p && typeof p === 'object' ? p : null; } catch (e) { return null; }
+}
+if (nkNativePlugin('NKStore')) {
+  const NKStore = nkNativePlugin('NKStore');
   const send = async list => { list = (list || []).filter(Boolean); if (!list.length || !acct.user) return null; const r = await callBilling('apple_verify', {jws:list}); await refreshSub(); render(); return r; };
   window.NK_IAP = {
     async purchase(plan) {
@@ -15002,7 +15010,7 @@ function notifyCardHtml() {
 // ・iPhoneアプリ（App Store版）：NKDevice（アプリの中の仕組み）でiPhoneに許可を聞き、ヘルスケア・歩数計を読み、通知を予約する
 // ・ウェブ版：ブラウザからはヘルスケアと歩数計は読めないので「iPhoneアプリで使えます」と出す。カメラ・写真はブラウザの写真の選択、通知はこれまでのお知らせ（Web Push）
 // ・許可を聞く前に、何に使うかを説明する画面を出す。「今はしない」や拒否でも、ほかの機能はそのまま使える
-const NKDEV = (() => { try { return IS_APP && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function' ? window.Capacitor.registerPlugin('NKDevice') : null; } catch (e) { return null; } })();
+const NKDEV = nkNativePlugin('NKDevice');
 let DEV_PERM = null; // 最後に調べた許可の状態
 const PERM_DEFS = [
   {k:'health', t:'Apple ヘルスケア', ic:'heart', d:'Apple ヘルスケアから歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。',
