@@ -41,6 +41,8 @@ jobs:
         run: |
           npm ci
           WEB_SRC=../nakakaramo npm run sync
+          # 2026-12-03 インストール直後の初回起動でも125%になるよう、ページの先頭に大きさの処理が入っていること
+          grep -q "var Z=1.25,m=document.querySelector('meta\[name=viewport\]')" ios/App/App/public/index.html || { echo 'NG: アプリのページに125%の処理が入っていない（初回起動で100%になる）'; exit 1; }
       - name: build (simulator, no signing)
         working-directory: nakakaramo-ios/ios/App
         run: |
@@ -59,6 +61,7 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           mkdir -p shots
           shoot() { xcrun simctl terminate "$DEV" com.nakakaramo.app || true; xcrun simctl launch "$DEV" com.nakakaramo.app -NKRoute "$1" -NKScroll "$2"; sleep 9; xcrun simctl io "$DEV" screenshot "shots/$3.png"; C=$(xcrun simctl get_app_container "$DEV" com.nakakaramo.app data); cat "$C/Documents/nk-debug.txt" >> shots/debug.txt || echo "$3 no-debug" >> shots/debug.txt; }
+          shoot - 0 0_first_launch
           shoot home 0 1_home
           shoot home 700 2_home_scrolled
           shoot log 0 3_log
