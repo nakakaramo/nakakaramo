@@ -1381,7 +1381,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       state.settings.onboarded = true; document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
       state.skinLogs.push({id: 'demo-x', date: todayStr(), demo: true, condition: 3}); // デモデータがあるときの「デモデータを削除」
       location.hash = '#/account'; await w(400); render(); await w(200);
-      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重']], ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['プライバシー', 'お問い合わせ']]];
+      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重']], ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
       const hs = [...document.querySelectorAll('#main .acc-grp-h')].map((h) => h.textContent.trim());
       if (hs.join(',') !== want.map((x) => x[0]).join(',')) bad.push('区分の見出しが違う：' + hs.join(','));
       [...document.querySelectorAll('#main .acc-grp-h')].forEach((h, i) => { const rows = [...h.nextElementSibling.querySelectorAll('.acc-row b')].map((b) => b.textContent.trim()); if (want[i] && rows.join(',') !== want[i][1].join(',')) bad.push(`「${h.textContent}」の項目が違う：${rows.join(',')}`); });
@@ -1989,14 +1989,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!/ヘルスケア/.test(t) || !/モーションとフィットネス/.test(t) || !/写真/.test(t) || !/カメラ/.test(t) || !/通知/.test(t)) bad.push('5つが出ない');
       if (!/許可していません/.test(t) || !/一部の写真だけ/.test(t) || !/許可済み/.test(t) || !/まだ選んでいません/.test(t)) bad.push('状態の表示 ' + t.slice(0, 200));
       if (await p4.locator('#perms-card [data-action="perm-ask"][data-k="photos"]').count()) bad.push('写真に許可ボタン');
-      // 「今はしない」：iPhoneの画面は出さない
-      await p4.click('#perms-card [data-action="perm-ask"][data-k="notifications"]'); await p4.waitForSelector('#pmx-no');
-      if (!/リマインダー/.test(await p4.evaluate(() => document.querySelector('.pmx-ask').innerText))) bad.push('通知の目的の説明');
-      await p4.click('#pmx-no'); await p4.waitForTimeout(400);
-      if ((await p4.evaluate(() => window.__dev.req.length)) !== 0) bad.push('今はしないで聞いた');
+      // 2026-12-03 Apple審査 5.1.1(iv)：説明は「次へ」だけ（「今はしない」は出さない）。説明だけではiPhoneに聞かない
+      await p4.click('#perms-card [data-action="perm-ask"][data-k="notifications"]'); await p4.waitForSelector('#pmx-go');
+      if (!/リマインダー/.test(await p4.evaluate(() => document.querySelector('.pm-ov.pmx-one').innerText))) bad.push('通知の目的の説明');
+      if (await p4.locator('#pmx-no').count()) bad.push('今はしないが出る');
+      if ((await p4.evaluate(() => window.__dev.req.length)) !== 0) bad.push('説明だけで聞いた');
+      await p4.evaluate(() => { document.querySelector('.pm-ov.pmx-one').remove(); unlockScroll(); });
       // ヘルスケア：説明 → 許可 → 記録に入る（今日の歩数・睡眠・運動）
       await p4.click('#perms-card [data-action="perm-ask"][data-k="health"]'); await p4.waitForSelector('#pmx-go');
-      if (!/書き込むことはありません/.test(await p4.evaluate(() => document.querySelector('.pmx-ask').innerText))) bad.push('ヘルスケアの説明');
+      if (!/書き込むことはありません/.test(await p4.evaluate(() => document.querySelector('.pm-ov.pmx-one').innerText))) bad.push('ヘルスケアの説明');
       await p4.click('#pmx-go'); await p4.waitForTimeout(1200);
       const h = await p4.evaluate(() => { const l = getLife(window.__dev.Y(0)), l1 = getLife(window.__dev.Y(1)); return { req: window.__dev.req.join(), on: state.settings.hkSync, steps: l && l.steps, bed: l && l.bed, wake: l && l.wake, ex: l && l.exercise.map((e) => e.type + e.minutes).join(), s1: l1 && l1.steps, src: l && l.stepsSrc }; });
       if (h.req !== 'health' || !h.on || h.steps !== 8123 || h.bed !== '23:40' || h.wake !== '07:10' || h.ex !== 'ランニング30,ウォーキング20' || h.s1 !== 5000 || h.src !== 'hk') bad.push('ヘルスケアの読み込み ' + JSON.stringify(h));
@@ -2135,9 +2136,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const hosts = (h) => { const t = document.createElement('div'); t.innerHTML = h; return [...t.querySelectorAll('a[href^="http"]')].map((a) => new URL(a.href).hostname); };
       const official = (hs) => hs.length >= 2 && hs.every((x) => /(^|\.)(mhlw\.go\.jp|mext\.go\.jp|env\.go\.jp|dermatol\.or\.jp|minds\.jcqhc\.or\.jp)$/.test(x));
       const ip0 = isPremium; isPremium = () => true; // おすすめケアはプレミアムの画面
-      location.hash = '#/home'; render(); await new Promise((x) => setTimeout(x, 400));
-      const tb = [...document.querySelectorAll('.home-tabs .ht')].find((x) => /おすすめケア/.test(x.textContent)); if (tb) tb.click(); await new Promise((x) => setTimeout(x, 700));
-      const care = document.querySelector('.home-pane .cite-card'); const careHs = care ? hosts(care.outerHTML) : []; isPremium = ip0; ui.homeTab = 'today';
+      closeModal(true); document.querySelectorAll('.pm-ov,.au-ov,#prem-sheet').forEach((x) => x.remove()); unlockScroll();
+      location.hash = '#/home'; await new Promise((x) => setTimeout(x, 400)); ui.homeTab = 'care'; render(); await new Promise((x) => setTimeout(x, 700));
+      const tb = [...document.querySelectorAll('.home-tabs .ht')].find((x) => /おすすめケア/.test(x.textContent)); if (tb && tb.getAttribute('aria-selected') !== 'true') { tb.click(); await new Promise((x) => setTimeout(x, 700)); }
+      const care = [...document.querySelectorAll('.cite-card')].find((c) => /このおすすめの出典/.test(c.textContent.replace(/[\u200b\u2060]/g, ''))); const careHs = care ? hosts(care.outerHTML) : []; isPremium = ip0; ui.homeTab = 'today';
       let mycare = ''; try { mycare = viewMycare(); } catch (e) { mycare = 'ERR ' + e.message; }
       location.hash = '#/account/s/sources'; await new Promise((x) => setTimeout(x, 800)); const acc = [...document.querySelectorAll('.cite-card')].find((c) => /情報の出典/.test(c.textContent.replace(/[\u200b\u2060]/g, '')));
       const accOK = !!(acc && acc.querySelectorAll('a').length >= 7);
