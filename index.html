@@ -2466,7 +2466,8 @@ img{image-rendering:auto}
 .pmx-ask{text-align:center;display:flex;flex-direction:column;align-items:center}.pmx-ask .pm-big{width:84px;height:84px;margin:4px auto 14px}.pmx-ask .pm-big svg{width:40px;height:40px}.pmx-ask .pm-btns{padding-top:0}
 .pmx-row{display:grid;grid-template-columns:40px 1fr auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .pmx-t b{display:block;font-size:14px;font-weight:600}.pmx-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
-.pmx-st{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.pmx-st.ok{color:var(--green-d)}.pmx-st.ng{color:var(--danger)}
+.pmx-st{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.pmx-row>.pmx-t{min-width:0}.pmx-row>.pmx-st{white-space:normal;max-width:7.5em;text-align:right;line-height:1.35}@media (max-width:400px){.pmx-row{grid-template-columns:40px minmax(0,1fr)}.pmx-row>.pmx-st{grid-column:2;max-width:none;text-align:left}} /* 2026-12-03 幅がせまい画面（iPad・小さいiPhone）で、右の状態の文字が長いと、左の説明が1文字ずつ縦に並んでいた（Apple審査 4.0） */.pmx-st.ok{color:var(--green-d)}.pmx-st.ng{color:var(--danger)}
+.cite-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}.cite-list li{display:grid;gap:2px}.cite-list a{color:var(--accent,var(--primary));text-decoration:underline;text-underline-offset:2px;overflow-wrap:anywhere}.cite-list small{color:var(--muted);font-size:12.5px}.cite-line{margin:8px 4px 0;overflow-wrap:anywhere}.cite-line a{color:inherit;text-decoration:underline}
 .pmx-act,.pmx-ex{grid-column:2/4}.pmx-sub{margin-top:8px}.pmx-note{margin:6px 0}
 .ar-row{padding:10px 0;border-bottom:1px solid var(--line)}.ar-row .nt-line{margin-top:8px}
 .pm-row:first-child{padding-top:2px}
@@ -3195,6 +3196,24 @@ window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if
 // 2026-11-29 iPhoneアプリ（App Store版）として動いているか。アプリ版は広告なし・お支払いはAppleのアプリ内課金にする
 const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 if (IS_APP) document.documentElement.classList.add('is-app'); // アプリ版だけの見た目（PRの印を出さない など）
+// 2026-12-03 アプリ版：「新しいタブで開く」画面内リンク（#/terms・#/privacy・#/law）は、アプリには新しいタブが無いため押しても何も起きなかった
+// （Apple審査 3.1.2 で「購入画面の利用規約・プライバシーポリシーが反応しない」と指摘）。アプリでは、今の画面の上に重ねて開く（閉じると元の画面に戻る）
+if (IS_APP) document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[target="_blank"][href^="#/"]'); if (!a) return;
+  e.preventDefault(); e.stopPropagation(); openPageOverlay(a.getAttribute('href').slice(2));
+}, true);
+function openPageOverlay(r) {
+  const V = {terms: viewTerms, privacy: viewPrivacy, law: viewLaw}[r];
+  if (!V) { location.hash = '#/' + r; return null; }
+  const tmp = document.createElement('div'); tmp.innerHTML = V();
+  tmp.querySelector('a.back')?.remove();
+  const h = tmp.querySelector('.page-head h1'), title = h ? h.textContent : '';
+  if (h) h.remove();
+  tmp.querySelectorAll('a[href^="#/"]').forEach(x => { x.target = '_blank'; }); // 中の「利用規約」などのボタンも、重ねて開く
+  const m = openModal({title, body: tmp.innerHTML, dismissable: true});
+  const bd = m && m.closest('.modal-backdrop'); if (bd) bd.style.zIndex = 4500; // 購入の画面（z-index 4000）より上に出す
+  return m;
+}
 const CO_BTN = IS_APP ? '申し込む' : '申し込む（カードの入力へ）'; // 申し込みボタンの文字（アプリ版はAppleの確認画面が出る）
 // 2026-11-29 iPhoneアプリ版：Appleのアプリ内課金（StoreKit 2）。買ったら、Appleの署名付きの購入情報をサーバー（billing の apple_verify）で確かめてプレミアムにする
 // ・買うときにアカウントID（appAccountToken）を付けるので、ほかの人のアカウントでは使えない。ウェブ版でも同じアカウントならプレミアムになる
@@ -4188,7 +4207,7 @@ function maHtml(st, opt) {
       ${d.label && d.useLabel !== false ? '' : `<button type="button" class="btn btn-ghost btn-sm ma-add" data-maadd="${d.id}">${icon('plus')}食材を追加</button>`}
     </div>`; }).join('')}
     <details class="ma-more"><summary>その他の栄養素（ビタミン・ミネラル・食物繊維）</summary>${maNutTable(t, miss)}</details>
-    <p class="ma-foot">重さは写真からの推定です（「実測」にした食材を除く）。栄養は${FDB_SRC}の値から計算しています。食材・重さ・調理法を直すと、すぐ計算し直します。</p>
+    <p class="ma-foot">重さは写真からの推定です（「実測」にした食材を除く）。栄養は<a href="${HEALTH_CITES.food.u}" target="_blank" rel="noopener noreferrer">${FDB_SRC}</a>の値から計算しています。食材・重さ・調理法を直すと、すぐ計算し直します。</p>
     ${opt.actions || ''}
   </div>`;
 }
@@ -4285,10 +4304,10 @@ function normalize(d) {
     exercise:Array.isArray(l.exercise) ? l.exercise.filter(x => x && EX_TYPES.includes(x.type)).map(x => ({type:x.type, minutes:clamp(Math.round(num(x.minutes, 1)), 1, 600)})) : [],
     exRecorded:true, // 運動の記録がない日は「していない」
     steps:(l.steps === null || l.steps === undefined || l.steps === '') ? null : clamp(Math.round(num(l.steps)), 0, 200000),
-    burnA:Number.isFinite(Number(l.burnA)) && l.burnA !== null && l.burnA !== '' ? clamp(Math.round(Number(l.burnA)), 0, 10000) : null, burnB:Number.isFinite(Number(l.burnB)) && l.burnB !== null && l.burnB !== '' ? clamp(Math.round(Number(l.burnB)), 0, 10000) : null, // 消費カロリー（ヘルスケア：活動・安静時）
-    sleepM:l.sleepSrc === 'hk' && Number(l.sleepM) > 0 ? clamp(Math.round(Number(l.sleepM)), 0, 1440) : null, // ヘルスケア：実際に眠っていた分
-    burnSrc:l.burnSrc === 'hk' ? 'hk' : '', // 'hk'＝ヘルスケアから自動（空＝自分で入力）
-    stepsSrc:['hk', 'motion'].includes(l.stepsSrc) ? l.stepsSrc : '', sleepSrc:l.sleepSrc === 'hk' ? 'hk' : '', exSrc:l.exSrc === 'hk' ? 'hk' : '', // ヘルスケア・歩数計から自動で入れた値（自分で直したら空にする）
+    burnA:Number.isFinite(Number(l.burnA)) && l.burnA !== null && l.burnA !== '' ? clamp(Math.round(Number(l.burnA)), 0, 10000) : null, burnB:Number.isFinite(Number(l.burnB)) && l.burnB !== null && l.burnB !== '' ? clamp(Math.round(Number(l.burnB)), 0, 10000) : null, // 消費カロリー（Apple ヘルスケア：活動・安静時）
+    sleepM:l.sleepSrc === 'hk' && Number(l.sleepM) > 0 ? clamp(Math.round(Number(l.sleepM)), 0, 1440) : null, // Apple ヘルスケア：実際に眠っていた分
+    burnSrc:l.burnSrc === 'hk' ? 'hk' : '', // 'hk'＝Apple ヘルスケアから自動（空＝自分で入力）
+    stepsSrc:['hk', 'motion'].includes(l.stepsSrc) ? l.stepsSrc : '', sleepSrc:l.sleepSrc === 'hk' ? 'hk' : '', exSrc:l.exSrc === 'hk' ? 'hk' : '', // Apple ヘルスケア・歩数計から自動で入れた値（自分で直したら空にする）
     weight:(() => { const w = Number(l.weight); return Number.isFinite(w) && w >= 20 && w <= 250 ? Math.round(w * 10) / 10 : null; })(), // その日の体重（kg・任意）
     memo:String(l.memo||''), demo:!!l.demo
   })) : [];
@@ -5226,10 +5245,10 @@ function lifeSumHtml(lf, date) {
   // 睡眠
   const sm = lf ? sleepMin(lf) : null;
   let sMain = '未記録', sSub = `必要 ${esc(fmtDur(g.sleep))}`, sCls = '';
-  if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `十分<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'good'; } if (lf.sleepSrc === 'hk') sSub += '<small>・ヘルスケア</small>'; }
+  if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `十分<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'good'; } if (lf.sleepSrc === 'hk') sSub += '<small>・Apple ヘルスケア</small>'; }
   // 運動
   let eMain = '未記録', eSub = '', eCls = ''; // 2026-11-21 記録がない日は「未記録」（記録して0分なら「なし」）
-  if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}<small>（${lf.burnSrc === 'hk' ? 'ヘルスケアの消費カロリー' : '入力した消費カロリー'}）</small>`; eCls = lf.burnA >= 150 || m ? 'good' : ''; } // 2026-11-30 消費カロリー（ヘルスケア・入力）があれば、それを出す
+  if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}<small>（${lf.burnSrc === 'hk' ? 'Apple ヘルスケアの消費カロリー' : '入力した消費カロリー'}）</small>`; eCls = lf.burnA >= 150 || m ? 'good' : ''; } // 2026-11-30 消費カロリー（Apple ヘルスケア・入力）があれば、それを出す
   else if (lf && lf.exRecorded) { const k = exKcal(lf, g.weight), m = exTotal(lf); eMain = m ? `${k.toLocaleString()}kcal` : 'なし'; eSub = m ? `${esc(fmtMin(m))}<small>（体重${g.weight}kg${g.weightSet ? '' : '・仮'}で計算）</small>` : ''; eCls = m ? 'good' : ''; }
   // 食事（カロリーと、肌に必要なたんぱく質）
   let fMain = '未記録', fSub = `たんぱく質の目標 ${g.protein}g`, fCls = '';
@@ -5315,7 +5334,7 @@ function viewHome() {
       <div class="t3-grid">${side}<div class="t3-fc"><div class="f3-stage t3-stage"><canvas id="face3d-home" aria-label="今日の記録を3Dの顔で表示"></canvas><div class="f3-tip" id="t3-tip" hidden></div><div class="f3-load" id="t3-load"><span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span></div></div></div></div>
       ${lifeLine}</div>`;
   const ctH = careTodayHtml(); // 「今の肌に合う成分」は、おすすめケアの「肌のケア」の中へ
-  const careCard = mycareMiniHtml() + (ctH || `<div class="card"><div class="advice" id="advice-box">${adviceHtml()}</div></div>`) + `<div class="card"><div class="menu-box" id="menu-box">${menuHtml()}</div></div>`;
+  const careCard = mycareMiniHtml() + (ctH || `<div class="card"><div class="advice" id="advice-box">${adviceHtml()}</div></div>`) + `<div class="card"><div class="menu-box" id="menu-box">${menuHtml()}</div></div>` + citeCardHtml(CITE_ALL);
 
   let activeCard;
   if (active.length) {
@@ -9126,6 +9145,27 @@ const CARE_REFS = {
   kokusen:{t:'国民生活センター（化粧品の事故・トラブル事例）', u:'https://www.kokusen.go.jp/'}
 };
 
+// 2026-12-03 健康・生活に関するおすすめと計算の出典（Apple審査 1.4.1：健康の情報には、見つけやすい出典のリンクを付ける）
+// おすすめケア・自分のケア・食事の栄養・アカウントの「情報の出典」に表示する
+const HEALTH_CITES = {
+  derm:{t:'日本皮膚科学会「尋常性痤瘡・酒皶治療ガイドライン2023」', u:'https://minds.jcqhc.or.jp/summary/c00827/', d:'ニキビ・赤みのケアの考え方'},
+  dermqa:{t:'日本皮膚科学会「皮膚科Q&A」', u:'https://qa.dermatol.or.jp/', d:'乾燥・保湿・シミなど、毎日のスキンケアの基本'},
+  uv:{t:'環境省「紫外線環境保健マニュアル2020」', u:'https://www.env.go.jp/content/900410651.pdf', d:'紫外線の強さ（UV指数）と日焼け止め・塗り直し'},
+  sleep:{t:'厚生労働省「健康づくりのための睡眠ガイド2023」', u:'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/kenkou/suimin', d:'睡眠時間の目安'},
+  move:{t:'厚生労働省「健康づくりのための身体活動・運動ガイド2023」', u:'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/kenkou/undou/index.html', d:'歩数・運動の目安'},
+  food:{t:'文部科学省「日本食品標準成分表（八訂）増補2023年」', u:'https://www.mext.go.jp/a_menu/syokuhinseibun/index.htm', d:'食事の栄養の計算'},
+  dri:{t:'厚生労働省「日本人の食事摂取基準（2025年版）」', u:'https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/kenkou/eiyou/syokuji_kijyun.html', d:'1日の栄養・カロリーの目安'}
+};
+const CITE_ALL = Object.keys(HEALTH_CITES);
+function citeLinks(keys) { return keys.filter(k => HEALTH_CITES[k]).map(k => { const c = HEALTH_CITES[k]; return `<li><a href="${c.u}" target="_blank" rel="noopener noreferrer">${esc(c.t)} ↗</a><small>${esc(c.d)}</small></li>`; }).join(''); }
+function citeCardHtml(keys, title) {
+  return `<div class="card cite-card"><div class="card-h"><h2>${esc(title || 'このおすすめの出典')}</h2></div>
+    <p class="small muted" style="margin:0 0 8px">おすすめと計算は、次の公的な資料・診療ガイドラインを参考にしています。押すと元の資料を開きます。</p>
+    <ul class="cite-list">${citeLinks(keys || CITE_ALL)}</ul>
+    <p class="small muted" style="margin:8px 0 0">記録からの目安で、診断ではありません。肌の症状が強い・続くときは皮膚科に相談してください。</p></div>`;
+}
+function citeLineHtml(keys) { return `<p class="small muted cite-line">出典：${keys.filter(k => HEALTH_CITES[k]).map(k => `<a href="${HEALTH_CITES[k].u}" target="_blank" rel="noopener noreferrer">${esc(HEALTH_CITES[k].t)}</a>`).join('、')}</p>`; }
+
 // 成分マスター
 // k:キー ja:日本語名 en:英語名 inci:INCI名・表示名・別名（商品の成分表示と照らし合わせる） cs:対応する肌悩み
 // mech:主な作用 eff:期待できる効果 ev:根拠の強さ conc:濃度（根拠があるときだけ。ないときは空）
@@ -12198,7 +12238,7 @@ function openLifeForm(id, part, forDate) {
     ${part ? '' : '<p class="small muted">分かる項目だけで大丈夫です。未入力の項目は「記録なし」として扱います。</p>'}
     ${d.date ? `<input type="hidden" id="f_date" name="date" value="${esc(d.date)}">` : field('日付', `<input type="date" class="input" id="f_date" name="date" value="${esc(d.date)}" max="${t}">`, {name:'date', required:true, hint:'睡眠は「この日の朝に起きた睡眠」を記録します'})}
     <div class="form-grid" data-part="sleep" ${show('sleep')}>${part ? '' : '<div class="section-title">SLEEP 睡眠</div>'}
-    ${healthOK() ? `<button type="button" class="btn btn-soft btn-sm health-btn" data-health="sleep">${icon('moon')}ヘルスケアから読み込む</button>` : ''}
+    ${healthOK() ? `<button type="button" class="btn btn-soft btn-sm health-btn" data-health="sleep">${icon('moon')}Apple ヘルスケアから読み込む</button>` : ''}
     <div class="lf-rows">
       <label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed)}"></label>
       <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake)}"></label>
@@ -12207,14 +12247,14 @@ function openLifeForm(id, part, forDate) {
     <div class="field-error" data-err="bed"></div><div class="field-error" data-err="wake"></div>
     ${(p => p && part ? `<button type="button" class="btn btn-soft lf-same" data-lsame="${esc(d.date || t)}|sleep">${sameLabel(d.date || t, p)}</button>` : '')(lifePrev(d.date || t, 'sleep'))}</div>
     <div class="form-grid" data-part="exercise" ${show('exercise')}>${part ? '' : '<div class="section-title">EXERCISE 運動</div>'}
-    ${healthOK() ? `<button type="button" class="btn btn-soft btn-sm health-btn" data-health="exercise">${icon('chart')}ヘルスケアから読み込む</button>` : ''}
+    ${healthOK() ? `<button type="button" class="btn btn-soft btn-sm health-btn" data-health="exercise">${icon('chart')}Apple ヘルスケアから読み込む</button>` : ''}
     <div class="lf-rows" data-field="exercise">
       <label class="lf-row"><span>運動種目</span><select class="select" id="ex-type" aria-label="運動種目">${EX_TYPES.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
       <div class="lf-row"><span>時間</span><span class="lf-in"><input class="input" id="ex-min" inputmode="numeric" placeholder="30" aria-label="運動の時間（分）"><em>分</em><button type="button" class="btn btn-soft btn-sm" id="ex-add">追加</button></span></div>
       <div class="lf-row lf-list"><div id="ex-list"></div></div>
       <label class="lf-row"><span>歩数</span><span class="lf-in"><input class="input" id="f_steps" name="steps" inputmode="numeric" value="${d.steps == null ? '' : esc(d.steps)}" placeholder="6500" aria-label="歩数"><em>歩</em></span></label>
       <label class="lf-row"><span>消費カロリー</span><span class="lf-in"><input class="input" id="f_burn" name="burn" inputmode="numeric" value="${d.burnA == null ? '' : esc(d.burnA)}" placeholder="300" aria-label="運動・活動で消費したカロリー（kcal）"><em>kcal</em></span></label>
-      <p class="small muted lf-hint" style="margin:0;padding:0 14px 12px">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でヘルスケアをつなぐと、自動で入ります。' : ''}</p>
+      <p class="small muted lf-hint" style="margin:0;padding:0 14px 12px">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'Apple ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でApple ヘルスケアをつなぐと、自動で入ります。' : ''}</p>
     </div>
     <div class="field-error" data-err="exercise"></div><div class="field-error" data-err="steps"></div><div class="field-error" data-err="burn"></div>
     ${(p => p && part ? `<button type="button" class="btn btn-soft lf-same" data-lsame="${esc(d.date || t)}|exercise">${sameLabel(d.date || t, p)}</button>` : '')(lifePrev(d.date || t, 'exercise'))}</div>
@@ -12226,7 +12266,7 @@ function openLifeForm(id, part, forDate) {
     <div id="mpt-info"></div>
     ${(part === 'meal' ? [FOOD_MEALS.find(x => x.k === slot0)].concat(FOOD_MEALS.filter(x => x.k !== slot0)) : FOOD_MEALS).map(mealBlock).join('')}
     <div class="nut-card" id="nut-total"></div>
-    <p class="hint" style="margin-top:-8px">${esc(NUT_NOTE)}</p>
+    <p class="hint" style="margin-top:-8px">${esc(NUT_NOTE)}</p>${citeLineHtml(['food', 'dri'])}
     ${field('メモ', `<textarea class="textarea" id="f_memo" name="memo" maxlength="300" placeholder="例：夜遅くにラーメン、飲み会、寝つきが悪かった">${esc(d.memo)}</textarea>`, {name:'memo'})}
   </div></form>`, footer:`<button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" form="life-form" class="btn btn-primary">保存する</button>`});
   const form = $('#life-form');
@@ -12498,7 +12538,7 @@ function openLifeForm(id, part, forDate) {
       foods:foods.map(normFood), mealPhotos, exercise:exercise.slice(), exRecorded:true /* 運動を入れていない日は「運動しなかった」として扱う */, steps, burnA, weight:d.weight == null ? null : d.weight, memo:fe.memo.value.trim()};
     let backup = null;
     if (ex) { if (data.burnA !== ex.burnA) data.burnSrc = ''; } else data.burnSrc = '';
-    if (ex) { if (data.steps !== ex.steps) data.stepsSrc = ''; if (data.bed !== ex.bed || data.wake !== ex.wake) data.sleepSrc = ''; if (JSON.stringify(data.exercise) !== JSON.stringify(ex.exercise)) data.exSrc = ''; } // 自分で直した値は、ヘルスケアで上書きしない
+    if (ex) { if (data.steps !== ex.steps) data.stepsSrc = ''; if (data.bed !== ex.bed || data.wake !== ex.wake) data.sleepSrc = ''; if (JSON.stringify(data.exercise) !== JSON.stringify(ex.exercise)) data.exSrc = ''; } // 自分で直した値は、Apple ヘルスケアで上書きしない
     if (ex) { backup = Object.assign({}, ex); Object.assign(ex, data); } else state.lifeLogs.push(Object.assign({id:uid(), demo:false}, data));
     if (save()) { closeModal(); toast(part ? `${LIFE_PARTS[part].t}を記録しました` : '食事・運動・睡眠を記録しました'); render(); }
     else { if (ex) Object.assign(ex, backup); else state.lifeLogs.pop(); }
@@ -12985,8 +13025,8 @@ function adviceInput(forAI) { // forAI：AI（外部のサービス）に送る�
       face:(() => { const f = faceFindings(7); return f.days ? {days:f.days, acneKinds:f.acne.kinds, concerns:Object.fromEntries(Object.entries(f.conc).map(([c, o]) => [c, {maxLevel:o.max, days:o.days, areas:[...o.areas]}])), summary:faceFindingsText(f)} : null; })(), // 3Dの顔に入れた記録
       today:L ? {cond:COND_LABELS[L.condition], acne:L.acneCount, redness:L.redness, dryness:L.dryness, oil:L.oil, areas:L.areas.map(areaName)} : null},
     sleep:{days:sl.length, avgHours:sl.length ? r1(avg(sl) / 60) : null, minHours:sl.length ? r1(Math.min(...sl) / 60) : null, avgBedtime:beds.length ? (() => { const m = Math.round(avg(beds)) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; })() : null},
-    exercise:{recordedDays:lifes.filter(l => l.exRecorded || l.burnA != null).length, activeDays:lifes.filter(l => (l.exRecorded && exTotal(l) > 0) || (l.burnA != null && l.burnA >= 300)).length, totalMin:lifes.reduce((a, l) => a + (l.exRecorded ? exTotal(l) : 0), 0)}, // 活動で300kcal以上消費した日も「動いた日」に数える（ヘルスケア）
-    energy:(() => { // 消費カロリー（ヘルスケア）と、食事でとったカロリー（2食以上を記録した日）
+    exercise:{recordedDays:lifes.filter(l => l.exRecorded || l.burnA != null).length, activeDays:lifes.filter(l => (l.exRecorded && exTotal(l) > 0) || (l.burnA != null && l.burnA >= 300)).length, totalMin:lifes.reduce((a, l) => a + (l.exRecorded ? exTotal(l) : 0), 0)}, // 活動で300kcal以上消費した日も「動いた日」に数える（Apple ヘルスケア）
+    energy:(() => { // 消費カロリー（Apple ヘルスケア）と、食事でとったカロリー（2食以上を記録した日）
       const bd = lifes.filter(l => l.burnA != null); if (!bd.length) return null;
       const tb = bd.filter(l => l.burnB != null), full = bd.filter(l => { const ms = new Set((l.foods || []).map(f => f.meal)); return ms.size >= 2 && (l.date !== t || ms.has('dinner')); });
       const fullT = full.filter(l => l.burnB != null);
@@ -13227,7 +13267,7 @@ function adviceLocal(d) {
     : LN.dry ? {title:'良い脂でうるおいを', text:'乾燥しやすい肌は、うるおいを保つ脂質とビタミンAが大切です。記録すると、足りない栄養に合わせて変わります。', good:['鮭', 'アーモンド', 'にんじん', 'ほうれん草'], avoid:['お酒', 'ポテトチップス']}
     : LN.sens ? {title:'腸を整えて肌あれ予防', text:'腸内環境を整える食べ物は、肌あれしにくい体づくりを助けます。記録すると、足りない栄養に合わせて変わります。', good:['ヨーグルト', '納豆', '鮭', 'ブロッコリー'], avoid:['辛い物', 'お酒']}
     : {title:'食事も記録を', text:'記録すると、足りない栄養がわかります。', good:['納豆', '鮭', 'ブロッコリー'], avoid:['菓子パン', '炭酸ジュース']};
-  else if (d.energy && d.energy.balanceAvg != null && d.energy.balanceAvg < -500) meal = {title:'消費に対して食べる量が少なめ', text:`食事は1日平均${d.energy.intakeAvg}kcal、消費は${d.energy.intakeAvg - d.energy.balanceAvg}kcal（ヘルスケア）。肌の材料が足りなくなりやすいので、たんぱく質の多い物を1品足しましょう。`, good:['卵', '納豆', '鮭', 'ヨーグルト', '豆腐'], avoid:['食事を抜く', '菓子パンだけの食事']};
+  else if (d.energy && d.energy.balanceAvg != null && d.energy.balanceAvg < -500) meal = {title:'消費に対して食べる量が少なめ', text:`食事は1日平均${d.energy.intakeAvg}kcal、消費は${d.energy.intakeAvg - d.energy.balanceAvg}kcal（Apple ヘルスケア）。肌の材料が足りなくなりやすいので、たんぱく質の多い物を1品足しましょう。`, good:['卵', '納豆', '鮭', 'ヨーグルト', '豆腐'], avoid:['食事を抜く', '菓子パンだけの食事']};
   else if (ml.avgProtein != null && ml.avgProtein < ml.proteinGoal * 0.8) meal = {title:'たんぱく質が足りません', text:`たんぱく質が1日${ml.avgProtein}g（目安${ml.proteinGoal}g）。毎食、手のひら1枚分を足しましょう。`, good:['卵', '納豆', '鶏むね肉', '鮭', '豆腐', 'ギリシャヨーグルト'], avoid:['菓子パン', 'カップ麺']};
   else if (ml.foodDays >= 3 && ml.vitCDays < 3) meal = {title:'ビタミンCが少なめかも', text:`ビタミンCの多い物を食べた日は${ml.vitCDays}日。毎日少しずつとりましょう。`, good:['キウイ', 'ブロッコリー', 'パプリカ', 'いちご', 'みかん'], avoid:['炭酸ジュース', 'ポテトチップス']};
   else if (ml.avgVeg != null && ml.avgVeg < 250) meal = {title:'野菜をもう一品', text:`野菜が1日${ml.avgVeg}g（目安350g）。あと1品足しましょう。`, good:['ブロッコリー', 'ほうれん草', 'にんじん', 'トマト', 'まいたけ'], avoid:['ラーメン単品', 'ポテトチップス']};
@@ -14251,7 +14291,7 @@ function viewMycare() {
   const L = A.life, life = [];
   life.push(L.slN >= 3 ? `睡眠：最近2週間の平均${fmtHM(L.sl)}${L.sl < L.sleepNeed - 45 ? `（目安の${fmtHM(L.sleepNeed)}より短め。15分ずつ早く寝る）` : '（よい状態です）'}` : '睡眠：記録が足りません');
   life.push(L.exRec >= 3 ? `運動：2週間で${L.exDays}日（${L.burnN ? '20分以上の運動か、活動で300kcal以上' : '20分以上'}）${L.exDays < 4 ? '。週2〜3回、20〜30分歩く' : '。このまま続けましょう'}` : '運動：記録が足りません');
-  if (L.burn != null) life.push(`消費カロリー：活動で1日平均${L.burn}kcal（ヘルスケア）${L.burn < 150 ? '。座る時間が長い日は、こまめに立って歩く' : ''}`);
+  if (L.burn != null) life.push(`消費カロリー：活動で1日平均${L.burn}kcal（Apple ヘルスケア）${L.burn < 150 ? '。座る時間が長い日は、こまめに立って歩く' : ''}`);
   life.push(L.foodN >= 3 ? `食事：たんぱく質が1日平均${Math.round(L.prot)}g（目安${L.protGoal}g）${L.prot < L.protGoal * 0.8 ? '。卵・納豆・魚を1品足す' : ''}${L.veg != null && L.veg < 250 ? `。野菜は平均${Math.round(L.veg)}g（目安350g）` : ''}` : '食事：記録が足りません');
   if (A.stage !== 'none') h += `<h2 class="pc-sec">生活</h2><div class="card"><ul class="pc-ul">${life.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
   // 生活と肌の関係
@@ -14261,6 +14301,7 @@ function viewMycare() {
     ${lack.length ? `<p class="small muted" style="margin-top:8px">${lack.map(x => x.same ? `${esc(x.label)}は、いつも「${esc(x.same)}」なので、比べられません` : `${esc(x.label)}は記録が足りません（あと${x.need}日ほど）`).join('。')}。</p>` : ''}</div>`;
   const ch = A.changes.filter(c => c.enough);
   if (A.changes.length) h += `<h2 class="pc-sec">使い始めた物の前後</h2><div class="card">${ch.length ? ch.map(c => `<div class="pc-ln"><b>${pnLink(c.p)}</b><p>使う前と後で、${esc(A.metric.l)}は${Math.abs(c.diff) < A.metric.th / 2 ? '大きく変わっていません' : c.diff > 0 ? '良くなっています' : '悪くなっています'}。${c.others.length ? `同じ時期に「${pnLink(c.others[0])}」も使い始めたので、どちらの影響か分かりません。` : ''}</p></div>`).join('') : ''}${A.changes.some(c => !c.enough) ? `<p class="small muted">${A.changes.filter(c => !c.enough).map(c => `「${pnLink(c.p)}」`).join('')}は記録が足りず、まだ比べられません。</p>` : ''}</div>`;
+  h += citeLineHtml(['derm', 'dermqa', 'uv', 'sleep', 'move', 'food', 'dri']);
   h += `<p class="small muted pg-foot" style="margin:14px 4px 0">記録からの目安で、診断ではありません。処方薬は皮膚科の指示を優先し、症状が強い・続くときは皮膚科へ。</p>`;
   return h;
 }
@@ -14964,15 +15005,15 @@ function notifyCardHtml() {
 const NKDEV = (() => { try { return IS_APP && window.Capacitor && typeof window.Capacitor.registerPlugin === 'function' ? window.Capacitor.registerPlugin('NKDevice') : null; } catch (e) { return null; } })();
 let DEV_PERM = null; // 最後に調べた許可の状態
 const PERM_DEFS = [
-  {k:'health', t:'ヘルスケア', ic:'heart', d:'Appleのヘルスケアから歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。',
-    why:'Appleのヘルスケアから、<b>歩数・睡眠・運動（ワークアウト）・消費カロリー</b>を読み込んで、その日の記録に自動で入れます。肌の調子と生活の関係を見たり、その日のケアを提案したりするのに使います。', li:['読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません', 'あとでヘルスケアの設定から、いつでも止められます']},
+  {k:'health', t:'Apple ヘルスケア', ic:'heart', d:'Apple ヘルスケアから歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。',
+    why:'Apple ヘルスケアから、<b>歩数・睡眠・運動（ワークアウト）・消費カロリー</b>を読み込んで、その日の記録に自動で入れます。肌の調子と生活の関係を見たり、その日のケアを提案したりするのに使います。', li:['読み込むだけで、Apple ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません', 'あとでApple ヘルスケアの設定から、いつでも止められます']},
   {k:'camera', t:'カメラ', ic:'camera', d:'肌・食事・スキンケア商品の写真を撮って記録します。',
     why:'<b>肌・食事・スキンケア商品</b>の写真を撮って記録するときに使います。', li:['撮るのは、カメラのボタンを押したときだけです', '許可しなくても、写真の選択や手入力で記録できます']},
   {k:'photos', t:'写真', ic:'image', d:'前に撮った肌や食事の写真を選んで記録します。選んだ写真だけを使います。'},
   {k:'notifications', t:'通知', ic:'bell', d:'スキンケア・食事・運動のリマインダーを、決めた時刻にお知らせします。',
     why:'<b>スキンケア・食事・運動のリマインダー</b>と、使用期限が近い化粧品を、決めた時刻にお知らせします。', li:['時刻と種類は、あとで自由に変えられます', 'その日もう記録していれば、夜のリマインダーは届きません']},
   {k:'motion', t:'モーションとフィットネス', ic:'run', d:'iPhoneの歩数計から1日の歩数を読み込んで、運動の記録に入れます。',
-    why:'iPhoneの<b>歩数計</b>から、1日の歩数・歩いた距離を読み込んで、運動の記録に入れます。', li:['ヘルスケアを使わない人も、歩数を自動で記録できます', 'iPhoneに残っている7日分までを読み込みます']},
+    why:'iPhoneの<b>歩数計</b>から、1日の歩数・歩いた距離を読み込んで、運動の記録に入れます。', li:['Apple ヘルスケアを使わない人も、歩数を自動で記録できます', 'iPhoneに残っている7日分までを読み込みます']},
 ];
 const PERM_LABEL = {granted:'許可済み', asked:'設定済み', limited:'一部の写真だけ', denied:'許可していません', restricted:'制限されています', notDetermined:'まだ選んでいません', unavailable:'この端末では使えません', web:'iPhoneアプリで使えます', picker:'選んだ写真だけ使う', prompt:'使うときに聞きます'};
 const PERM_OK = s => ['granted', 'asked', 'limited', 'picker'].includes(s);
@@ -15042,25 +15083,27 @@ async function appHealthSync(manual) {
   } catch (e) { if (manual) toast('読み込めませんでした。少し待ってから、もう一度お試しください', 'error'); }
   HK_BUSY = false; return n;
 }
-// 何に使うかを説明してから、iPhoneの許可の画面を出す
+// 何に使うかを説明してから、iPhoneの許可の画面を出す（このシートはiPhoneアプリ版だけ）
+// 2026-12-03 Apple審査 5.1.1(iv)：説明のあとは必ずiPhoneの許可の画面へ進む。ボタンは「次へ」1つだけ（「許可する」という言葉や「今はしない」・閉じるボタンは使わない）
 function permAskSheet(k) {
   const x = PERM_DEFS.find(p => p.k === k); if (!x || !NKDEV) return Promise.resolve(null);
   return new Promise(res => {
-    openModal({title:x.t + 'の利用', size:'small', dismissable:true, body:`<div class="pmx-ask"><div class="pm-big">${icon(x.ic)}</div><p style="margin:0 0 10px">${x.why || esc(x.d)}</p>
+    document.querySelector('.pm-ov.pmx-one')?.remove();
+    const ov = document.createElement('div'); ov.className = 'pm-ov pmx-one'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="pm-in"><div class="pm-dots"></div><div class="pm-big">${icon(x.ic)}</div><h2>${esc(x.t)}の利用について</h2><p class="pm-d">${x.why || esc(x.d)}</p>
       ${x.li ? `<ul class="pm-li">${x.li.map(l => `<li>${icon('check')}<span>${esc(l)}</span></li>`).join('')}</ul>` : ''}
-      <p class="small muted" style="margin:10px 0 0">次に出るiPhoneの画面で、許可するかどうかを選べます。許可しなくても、ほかの機能はそのまま使えます。</p>
-      <div class="pm-btns" style="margin-top:14px"><button type="button" class="btn btn-primary" id="pmx-go">続ける</button><button type="button" class="pm-skip" id="pmx-no">今はしない</button></div></div>`});
-    let done = false; const fin = v => { if (done) return; done = true; res(v); };
-    const go = document.getElementById('pmx-go'), no = document.getElementById('pmx-no');
-    if (no) no.onclick = () => { closeModal(); fin(null); };
-    if (go) go.onclick = async () => { go.disabled = true; go.textContent = '確認中…'; let st = null; try { st = (await NKDEV.request({kind:k})).status; } catch (e) { st = null; } closeModal(); fin(st); };
-    setTimeout(() => { if (!document.getElementById('pmx-go')) fin(null); }, 600000);
+      <p class="small muted" style="margin:10px 0 0;text-align:center">次に出るiPhoneの画面で、許可するかどうかを選べます。許可しなくても、ほかの機能はそのまま使えます。</p>
+      <div class="pm-btns"><button type="button" class="btn btn-primary pm-go" id="pmx-go">次へ</button></div></div>`;
+    document.body.appendChild(ov); lockScroll(); requestAnimationFrame(() => ov.classList.add('in'));
+    const go = ov.querySelector('#pmx-go');
+    go.onclick = async () => { go.disabled = true; go.textContent = '確認中…'; let st = null; try { st = (await NKDEV.request({kind:k})).status; } catch (e) { st = null; }
+      ov.classList.remove('in'); setTimeout(() => { ov.remove(); unlockScroll(); }, 300); res(st); };
   });
 }
 async function permAsk(k) { const st = await permAskSheet(k); if (st == null) { permPaint(); return; } await permAfter(k, st); }
 // 許可されたあと：ヘルスケア・歩数計は記録に入れ始め、通知はリマインダーを入れる
 async function permAfter(k, st) {
-  if (k === 'health' && st !== 'unavailable') { state.settings.hkSync = true; save(); const n = await appHealthSync(); toast(n ? 'ヘルスケアの歩数・睡眠・運動を記録に入れました' : 'ヘルスケアとつなぎました。データがあれば自動で記録に入ります'); }
+  if (k === 'health' && st !== 'unavailable') { state.settings.hkSync = true; save(); const n = await appHealthSync(); toast(n ? 'Apple ヘルスケアの歩数・睡眠・運動を記録に入れました' : 'Apple ヘルスケアとつなぎました。データがあれば自動で記録に入ります'); }
   else if (k === 'motion' && st === 'granted') { state.settings.motionSync = true; save(); await appHealthSync(); toast('歩数計の歩数を記録に入れるようにしました'); }
   else if (k === 'notifications' && st === 'granted') { const r = state.settings.appRemind || {}; if (!AR_KINDS.some(x => r[x.k] && r[x.k].on)) { state.settings.appRemind = Object.assign({}, r, {care_pm:{on:true, time:'21:30'}}); save(); } await appRemindSchedule(); toast('通知をオンにしました。時刻は下で変えられます'); }
   else if (st === 'denied') toast('許可されませんでした。あとでiPhoneの「設定」から変えられます');
@@ -15074,10 +15117,10 @@ function permsCardHtml() {
     if (NKDEV && s) {
       if (s === 'notDetermined' && x.k !== 'photos') act = `<button type="button" class="btn btn-soft btn-sm" data-action="perm-ask" data-k="${x.k}">許可する</button>`;
       else if (s === 'denied' || s === 'restricted') act = `<button type="button" class="btn btn-ghost btn-sm" data-action="perm-settings">「設定」で変える</button>`;
-      if (x.k === 'health' && s === 'asked') extra = `<label class="nt-row pmx-sub"><span><b>ヘルスケアから読み込む</b><small>歩数・睡眠・運動を、開いたときに自動で記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="hk-toggle" ${state.settings.hkSync ? 'checked' : ''}></label>
-        <label class="nt-row pmx-sub"><span><b>AIの提案にも使う</b><small>オンにすると、プレミアムのAIの提案に、ヘルスケアの睡眠と消費カロリー（1週間の平均などの数字だけ）を、GoogleのAI（Gemini）に送って使います。オフのときは、アプリの中で作る提案だけに使います</small></span><input type="checkbox" switch class="nt-sw" data-action="hkai-toggle" ${state.settings.hkAi ? 'checked' : ''}></label>
+      if (x.k === 'health' && s === 'asked') extra = `<label class="nt-row pmx-sub"><span><b>Apple ヘルスケアから読み込む</b><small>歩数・睡眠・運動を、開いたときに自動で記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="hk-toggle" ${state.settings.hkSync ? 'checked' : ''}></label>
+        <label class="nt-row pmx-sub"><span><b>AIの提案にも使う</b><small>オンにすると、プレミアムのAIの提案に、Apple ヘルスケアの睡眠と消費カロリー（1週間の平均などの数字だけ）を、GoogleのAI（Gemini）に送って使います。オフのときは、アプリの中で作る提案だけに使います</small></span><input type="checkbox" switch class="nt-sw" data-action="hkai-toggle" ${state.settings.hkAi ? 'checked' : ''}></label>
         <p class="small muted pmx-note">読み込む項目は、iPhoneの「ヘルスケア」→右上の自分のアイコン→「アプリ」→「ナカカラモ」で変えられます。</p>${state.settings.hkSync || state.settings.motionSync ? '<button type="button" class="btn btn-ghost btn-sm" data-action="hk-sync-now">今すぐ読み込む</button>' : ''}`;
-      if (x.k === 'motion' && s === 'granted') extra = `<label class="nt-row pmx-sub"><span><b>歩数計から読み込む</b><small>ヘルスケアの歩数がない日に、iPhoneの歩数を記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="motion-toggle" ${state.settings.motionSync ? 'checked' : ''}></label>`;
+      if (x.k === 'motion' && s === 'granted') extra = `<label class="nt-row pmx-sub"><span><b>歩数計から読み込む</b><small>Apple ヘルスケアの歩数がない日に、iPhoneの歩数を記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="motion-toggle" ${state.settings.motionSync ? 'checked' : ''}></label>`;
       if (x.k === 'photos') extra = `<p class="small muted pmx-note">写真を選ぶ画面で選んだ写真だけを、ナカカラモで使います。写真ライブラリ全体へのアクセスは必要ありません。</p>`;
       if (x.k === 'camera' && s === 'denied') extra = `<p class="small muted pmx-note">カメラを使わなくても、写真の選択や手入力で記録できます。</p>`;
     }
@@ -15085,7 +15128,7 @@ function permsCardHtml() {
     return `<div class="pmx-row"><span class="pm-ic">${icon(x.ic)}</span><span class="pmx-t"><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span>${permStatusHtml(s)}${act ? `<div class="pmx-act">${act}</div>` : ''}${extra ? `<div class="pmx-ex">${extra}</div>` : ''}</div>`;
   }).join('');
   const lead = NKDEV ? 'iPhoneの機能を使うための許可です。許可しなくても、ほかの機能はそのまま使えます。あとでiPhoneの「設定」→「ナカカラモ」からも変えられます。'
-    : 'ウェブ版では、カメラと写真はブラウザで使えます。ヘルスケアとモーションとフィットネスは、iPhoneアプリ（App Store版）で使えます。';
+    : 'ウェブ版では、カメラと写真はブラウザで使えます。Apple ヘルスケアとモーションとフィットネスは、iPhoneアプリ（App Store版）で使えます。';
   return `<div class="card" id="perms-card"><div class="card-h"><h2>アクセス許可</h2></div><p class="small muted" style="margin:0 0 6px">${lead}</p>${rows}</div>`;
 }
 function permPaint() { const c = document.getElementById('perms-card'); if (c) c.outerHTML = permsCardHtml(); const r = document.getElementById('ar-card'); if (r) r.outerHTML = appRemindCardHtml(); }
@@ -15142,24 +15185,26 @@ async function permSheet(force) {
   const steps = [];
   if (navigator.geolocation && !(await geoGranted())) steps.push('geo');
   if (acct.user && pushSupported() && !(DEV.ios && !isStandalone()) && !notifyCfg().on && !(window.Notification && Notification.permission === 'denied')) steps.push('notify');
-  if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health'); } // iPhoneアプリ：通知（リマインダー）とヘルスケア
+  if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health'); } // iPhoneアプリ：通知（リマインダー）とApple ヘルスケア
   if (!steps.length) return;
   const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov); lockScroll();
   let k = 0;
   const close = () => { ov.classList.remove('in'); setTimeout(() => { ov.remove(); unlockScroll(); render(); }, 300); };
   const next = () => { k++; if (k >= steps.length) close(); else paint(); };
   const T = {
-    anotify:{ic:'bell', t:'通知を受け取りますか？', d:'スキンケア・食事・運動のリマインダーを、決めた時刻にお知らせします。', li:['夜のスキンケアのあとに「今日の肌を記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻と種類は、あとで設定から変えられます'], ok:'通知を受け取る'},
-    health:{ic:'heart', t:'ヘルスケアとつなぎますか？', d:'Appleのヘルスケアから、歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。', li:['肌の調子と、睡眠・運動の関係が分かります', '読み込むだけで、ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません'], ok:'ヘルスケアとつなぐ'},
-    geo:{ic:'pin', t:'位置情報の利用を許可してください', d:'今いる場所の湿度・気温・紫外線を自動で調べて、その日の肌に合ったケアを提案します。', li:['乾燥する日は保湿を多めに', '紫外線が強い日は日焼け止めの塗り直しを', '位置は約100mに丸めて、この端末の中だけに保存します'], ok:'許可する'},
+    anotify:{ic:'bell', t:'通知を受け取りますか？', tApp:'通知の利用について', d:'スキンケア・食事・運動のリマインダーを、決めた時刻にお知らせします。', li:['夜のスキンケアのあとに「今日の肌を記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻と種類は、あとで設定から変えられます'], ok:'通知を受け取る'},
+    health:{ic:'heart', t:'Apple ヘルスケアとつなぎますか？', tApp:'Apple ヘルスケアとの連携について', d:'Apple ヘルスケアから、歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。', li:['肌の調子と、睡眠・運動の関係が分かります', '読み込むだけで、Apple ヘルスケアに書き込むことはありません', '広告や、ほかの会社への提供には使いません'], ok:'Apple ヘルスケアとつなぐ'},
+    geo:{ic:'pin', t:'位置情報の利用を許可してください', tApp:'位置情報の利用について', d:'今いる場所の湿度・気温・紫外線を自動で調べて、その日の肌に合ったケアを提案します。', li:['乾燥する日は保湿を多めに', '紫外線が強い日は日焼け止めの塗り直しを', '位置は約100mに丸めて、この端末の中だけに保存します'], ok:'許可する'},
     notify:{ic:'bell', t:'お知らせを受け取りますか？', d:'記録を続けやすいように、ナカカラモからお知らせを送ります。', li:['決めた時刻に、その日まだ記録していないときだけ「記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻やオン・オフは、あとで設定から変えられます'], ok:'受け取る'}
   };
   const paint = () => {
     const x = T[steps[k]];
     ov.innerHTML = `<div class="pm-in"><div class="pm-dots">${steps.length > 1 ? steps.map((_, i) => `<i class="${i === k ? 'on' : ''}"></i>`).join('') : ''}</div>
-      <div class="pm-big">${icon(x.ic)}</div><h2>${x.t}</h2><p class="pm-d">${x.d}</p><ul class="pm-li">${x.li.map(l => `<li>${icon('check')}<span>${l}</span></li>`).join('')}</ul>
-      <div class="pm-btns"><button type="button" class="btn btn-primary pm-go">${x.ok}</button><button type="button" class="pm-skip">今はしない</button></div></div>`;
-    ov.querySelector('.pm-skip').onclick = next;
+      <div class="pm-big">${icon(x.ic)}</div><h2>${IS_APP && x.tApp ? x.tApp : x.t}</h2><p class="pm-d">${x.d}</p><ul class="pm-li">${x.li.map(l => `<li>${icon('check')}<span>${l}</span></li>`).join('')}</ul>
+      ${IS_APP ? '<p class="small muted" style="margin:10px 0 0;text-align:center">次に出るiPhoneの画面で、許可するかどうかを選べます。許可しなくても、ほかの機能はそのまま使えます。</p>' : ''}
+      <div class="pm-btns"><button type="button" class="btn btn-primary pm-go">${IS_APP ? '次へ' : x.ok}</button>${IS_APP ? '' : '<button type="button" class="pm-skip">今はしない</button>'}</div></div>`;
+    // 2026-12-03 Apple審査 5.1.1(iv)：アプリ版は説明のあと必ずiPhoneの許可の画面へ進む（「次へ」だけ。「許可する」「今はしない」は出さない）
+    const sk = ov.querySelector('.pm-skip'); if (sk) sk.onclick = next;
     ov.querySelector('.pm-go').onclick = async e => {
       const b = e.currentTarget; b.disabled = true; b.textContent = '確認中…';
       if (steps[k] === 'geo') {
@@ -15705,7 +15750,7 @@ const LEGAL = {
   lawUpdated: '2026年11月29日', // 2026-11-29 iPhoneアプリ（Appleの支払い）を追記
   privacyNoticeDate: '2026年11月21日', // 改定のお知らせ・再同意の画面に出す日付（飲み薬・サプリの扱いを追記した日。Appleの支払いの追記では再同意は求めない）
   // 特定商取引法に基づく表記の最終改定日
-  privacyUpdated: '2026年11月30日', // 2026-11-30 iPhoneアプリのヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
+  privacyUpdated: '2026年12月3日', // 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
   // プライバシーポリシーの最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記）。改定のお知らせにもこの日付を出す
   updated: '2026年11月29日', // 2026-11-29 iPhoneアプリ（Appleの支払い）の支払い・解約を追記
    // 最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記、2026-11-27 紹介した人の特典は、紹介された人が支払いを始めたときに付与）
@@ -15791,7 +15836,7 @@ function viewPrivacy() {
 <li><b>決済情報</b>：ウェブ版の支払いは決済代行会社Stripeの画面で行います。クレジットカード番号は運営者のサーバーに送られず、運営者は取得しません。運営者が受け取るのは、Stripe上の顧客番号・契約番号・支払いの状態です。iPhoneアプリの支払いはApple（App Store）で行い、運営者が受け取るのは、Appleが署名した購入の記録（取引番号・購入したプラン・有効期限・テスト購入かどうか・購入とアカウントを結びつけるための番号）だけです。Apple IDや支払い方法の情報は受け取りません。</li>
 <li><b>プロフィール</b>：答えた場合だけ、性別・生年月日・身長・体重。この端末に保存し、ログインしている場合は自動バックアップに含めます。生年月日は年代の計算に使い、研究への協力では年代だけを送ります（生年月日は送りません）。</li>
 <li><b>健康に関する情報</b>：肌の状態の記録、Myアイテムに登録した皮膚科の塗り薬・飲み薬・サプリメントの名前・主な成分・使う時間と期間、肌質診断で答えた妊娠中・授乳中かどうか。これらは、病歴などの「要配慮個人情報」にあたることがあります。ログインして自動バックアップを使う場合や、AIによる分析を使う場合は、本ポリシーに同意したうえで、運営者が下の「5. 外部に送信される情報」の送信先を通じて取り扱います。ログインせずに使う場合は、端末の中だけに保存され、運営者には送られません。</li>
-<li><b>iPhoneの機能から読み込む情報（iPhoneアプリ）</b>：利用者が許可した場合だけ、Appleのヘルスケアから歩数・睡眠（寝た時刻・起きた時刻・時間）・運動（ワークアウトの種類と時間）・消費カロリー（活動・安静時）を、iPhoneの歩数計（モーションとフィットネス）から歩数を読み込み、日ごとの記録に入れます。ヘルスケアに書き込むことはありません。ヘルスケアから読み込んだ情報は、本サービスの記録とおすすめケアのためだけに使い、広告・マーケティングに使わず、第三者に提供しません。ただし、利用者が設定で「AIの提案にも使う」をオンにした場合に限り、睡眠と消費カロリーのまとめ（1週間の平均などの数字）を、AIによる分析のために下の「5. 外部に送信される情報」のGoogleのAIに送ります。ログインして自動バックアップを使う場合は、ほかの記録と同じように保存されます。カメラ・写真は、利用者が撮った写真・選んだ写真だけを使います。通知（リマインダー）はiPhoneの中で予約し、運営者のサーバーには送りません。許可は、iPhoneの「設定」→「ナカカラモ」やヘルスケアの設定から、いつでも取り消せます。</li>
+<li><b>iPhoneの機能から読み込む情報（iPhoneアプリ）</b>：利用者が許可した場合だけ、Apple ヘルスケアから歩数・睡眠（寝た時刻・起きた時刻・時間）・運動（ワークアウトの種類と時間）・消費カロリー（活動・安静時）を、iPhoneの歩数計（モーションとフィットネス）から歩数を読み込み、日ごとの記録に入れます。Apple ヘルスケアに書き込むことはありません。Apple ヘルスケアから読み込んだ情報は、本サービスの記録とおすすめケアのためだけに使い、広告・マーケティングに使わず、第三者に提供しません。ただし、利用者が設定で「AIの提案にも使う」をオンにした場合に限り、睡眠と消費カロリーのまとめ（1週間の平均などの数字）を、AIによる分析のために下の「5. 外部に送信される情報」のGoogleのAIに送ります。ログインして自動バックアップを使う場合は、ほかの記録と同じように保存されます。カメラ・写真は、利用者が撮った写真・選んだ写真だけを使います。通知（リマインダー）はiPhoneの中で予約し、運営者のサーバーには送りません。許可は、iPhoneの「設定」→「ナカカラモ」やApple ヘルスケアの設定から、いつでも取り消せます。</li>
 <li><b>写真読み取りの情報</b>：プレミアムプランで「写真から読み取る」を使った場合、その写真（読み取りのためにAIへ送るだけで保存しません）と、1日あたりの利用回数。</li>
 <li><b>アクセス情報</b>：本サービスや外部サービスにアクセスする際、IPアドレス・ブラウザの種類などの情報が、各サーバーの通信記録として記録されることがあります。</li>
 <li><b>エラーの情報</b>：本サービスの画面で不具合（エラー）が起きたとき、エラーの内容・起きた画面の種類・ブラウザの種類・ログインしているかどうか。肌の記録・写真・メールアドレスなどは含みません。不具合を直すためだけに使い、30日で自動で消します。</li>
@@ -16156,7 +16201,7 @@ function widgetPreviewCard() {
 }
 // からだと肌・設定・プライバシーの中身を、カードごとに分ける（名前はカードの見出し）
 // ===== アカウントの設定：6つの区分（プロフィール・肌の情報・アプリ設定・データ・サービス・サポート）に分けて、項目を一覧で並べる =====
-const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['privacy', 'support']]];
+const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['sources', 'privacy', 'support']]];
 function accPool() { // 前からある設定の枠（タイトル → 中身）
   const m = {}; ['body', 'settings', 'privacy'].forEach(k => accItems(k).forEach(x => { m[x.t] = x.html; })); return m;
 }
@@ -16184,6 +16229,7 @@ function accItemDefs() {
     data: {t:'データ', icon:'note', html:pick(/^データ$/)},
     about: {t:'ナカカラモについて', icon:'leaf', html:pick(/について$/)},
     research: {t:'研究への協力', icon:'flask', val:() => r.on ? '協力中' : 'オフ', html:pick(/^研究への協力/)},
+    sources: {t:'情報の出典', icon:'book', html:() => citeCardHtml(CITE_ALL, '情報の出典')},
     privacy: {t:'プライバシー', icon:'shield', html:pick(/^プライバシー$/)},
     support: {t:'お問い合わせ', icon:'chat', action:'support-open'}
   };
@@ -16462,7 +16508,7 @@ ${NATIVE_APP ? '' : '</template>'}
       <ul class="points small">
         <li><b>食品のバーコード</b>：食事の写真にバーコードが写っていた場合、その数字（JANコード）だけを食品データベース（Open Food Facts）に送り、栄養成分表示を受け取ります。写真そのものは送りません。</li><li><b>天気</b>：天気の地域を選んだ場合だけ、緯度・経度を天気サービス（Open-Meteo）に送り、湿度・気温・紫外線を受け取ります。都道府県を選んだときは県庁所在地の位置、「現在地」を選んで位置情報を許可したときは、約100mに丸めた今いる場所の位置です。現在地のときは、地名を表示するために同じ位置を地名の確認サービス（BigDataCloud）にも送ります。記録やアカウントの情報は送りません。位置はこの端末の中に保存します。</li><li><b>保存場所</b>：データは<b>このブラウザの中</b>（localStorage）に保存されます。ログインしている場合は、記録・Myアイテム・設定と写真を、あなたのアカウント（Supabase・東京）に自動でバックアップします。本人以外は読めません。</li>
         <li><b>肌写真</b>：撮った写真は肌の記録と一緒にこの端末に保存し、ログインしている場合だけ、本人だけが読み書きできる保存場所（Supabase Storage・東京）にバックアップします。アカウントを削除すると一緒に削除します。</li>
-        <li><b>ヘルスケア・歩数計（iPhoneアプリ）</b>：許可した場合だけ、歩数・睡眠・運動・消費カロリーを読み込んで、記録とおすすめケアに使います。ヘルスケアから読み込んだ情報は外部に送りません（ログインして自動バックアップを使う場合の保存と、「AIの提案にも使う」をオンにした場合のAIの分析を除く）。</li>
+        <li><b>Apple ヘルスケア・歩数計（iPhoneアプリ）</b>：許可した場合だけ、歩数・睡眠・運動・消費カロリーを読み込んで、記録とおすすめケアに使います。Apple ヘルスケアから読み込んだ情報は外部に送りません（ログインして自動バックアップを使う場合の保存と、「AIの提案にも使う」をオンにした場合のAIの分析を除く）。</li>
         <li><b>お知らせ（通知）</b>：設定でオンにした場合だけ、通知の宛先（ブラウザが作る送り先の情報）、お知らせの時刻、最後に肌を記録した日、化粧品の名前と使用期限の目安の日付をサーバーに保存し、決めた時刻にお知らせを送ります。記録の中身は送りません。オフにすると削除します。</li>
         <li><b>アカウント</b>：有料プランの申し込み・管理のため、ログインした場合だけ、メールアドレスと契約状況をサーバー（Supabase・東京リージョン）に保存します。決済はStripeの画面で行い、カード情報はナカカラモに保存されません。ログイン機能の部品は、プラン・アカウントの画面を開いたときに jsDelivr から読み込みます。</li>
         <li><b>食事の写真</b>：撮影した写真は端末内だけで使い、「保存する」にチェックしたものだけをこのブラウザ内に保存します。</li>
@@ -16638,7 +16684,7 @@ const actions = {
   'hk-toggle': (id, el) => { state.settings.hkSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
   'motion-toggle': (id, el) => { state.settings.motionSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
   'hk-sync-now': () => { appHealthSync(true); },
-  'hkai-toggle': (id, el) => { state.settings.hkAi = el.checked; save(); toast(el.checked ? 'AIの提案にも、ヘルスケアの睡眠・消費カロリーを使います' : 'ヘルスケアのデータは、アプリの中の提案だけに使います'); },
+  'hkai-toggle': (id, el) => { state.settings.hkAi = el.checked; save(); toast(el.checked ? 'AIの提案にも、Apple ヘルスケアの睡眠・消費カロリーを使います' : 'Apple ヘルスケアのデータは、アプリの中の提案だけに使います'); },
   'install-app': async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* 何もしない */ } installEvt = null; render(); },
   'go-back': () => goBack('#/home'),
   'home-tab': k => { if (ui.homeTab === k) { window.scrollTo({top:0, behavior:'smooth'}); return; } if (!ui.htSlide) { const a = HOME_TABS.findIndex(x => x.k === ui.homeTab), b = HOME_TABS.findIndex(x => x.k === k); ui.htSlide = b > a ? 1 : -1; } ui.htFrom = ui.homeTab; ui.homeTab = k; try { sessionStorage.setItem('hadatomo_homeTab', k); } catch (e) { /* 何もしない */ } render(); swScrollTop(); },
@@ -16915,7 +16961,7 @@ const actions = {
       l.usedProducts.map(id => (getMy(id) || {}).name || '').filter(Boolean).join('・'), l.memo])));
     const life = [row(['日付','就寝','起床','睡眠(分)','運動(分)','運動の内容','歩数','消費カロリー(kcal)','エネルギー(kcal)','たんぱく質(g)','脂質(g)','炭水化物(g)','野菜(g)','メモ'])].concat(state.lifeLogs.slice().sort((a, b) => a.date.localeCompare(b.date)).map(l => {
       const n = nutTotals(l.foods || []), sm = sleepMin(l);
-      return row([l.date, l.bed, l.wake, sm == null ? '' : sm, l.exercise.reduce((a, e) => a + e.minutes, 0), l.exercise.map(e => `${e.type}${e.minutes}分`).join('・'), l.steps == null ? '' : l.steps, l.burnA == null ? '' : l.burnA, // 2026-11-30 消費カロリー（ヘルスケア・入力）も書き出す
+      return row([l.date, l.bed, l.wake, sm == null ? '' : sm, l.exercise.reduce((a, e) => a + e.minutes, 0), l.exercise.map(e => `${e.type}${e.minutes}分`).join('・'), l.steps == null ? '' : l.steps, l.burnA == null ? '' : l.burnA, // 2026-11-30 消費カロリー（Apple ヘルスケア・入力）も書き出す
         Math.round(n.kcal || 0), Math.round(n.p || 0), Math.round(n.f || 0), Math.round(n.c || 0), Math.round(n.veg || 0), l.memo]);
     }));
     const dl = (name, lines) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], {type:'text/csv'})); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };

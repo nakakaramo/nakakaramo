@@ -1333,7 +1333,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-20 プライバシーポリシーに飲み薬・サプリの扱いを書き足し、前から使っている人に1回だけ改定のお知らせを出す
   check('プライバシーポリシーの飲み薬・サプリの追記と、改定のお知らせ', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state);
     try { const pv = document.createElement('div'); pv.innerHTML = viewPrivacy(); const t = pv.textContent.replace(/[\u200b\s]/g, ''); /* 画面の切り替え（前の確認の残り）に左右されないように、中身を直接作る */
-      [['最終改定日：2026年11月30日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
+      [['最終改定日：2026年12月3日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
       if (/内服薬/.test(t)) bad.push('ポリシーに「内服薬」が残る');
       state.settings.policySeen = ''; state.myProducts = [{id: 'pp', name: 'テスト', brand: 'テスト', category: '化粧水・トナー', status: '使用中', timing: '朝', frequency: '毎日', startDate: todayStr(), purchases: []}]; state = normalize(JSON.parse(JSON.stringify(state))); if (!/pol-note/.test(policyNoticeHtml())) bad.push('前から使っている人に改定のお知らせが出ない');
       { const src = await (await fetch(location.href.split('#')[0])).text(); if (!/onboard \+ policyNoticeHtml\(\) \+ startHtml\(\)/.test(src)) bad.push('ホームに改定のお知らせを出す所がない'); }
@@ -1916,7 +1916,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-27 利用規約だけ変えたのに、プライバシーポリシーの最終改定日と改定のお知らせの日付まで変わっていた（文書ごとに日付を持つ）
   check('利用規約とプライバシーポリシーの最終改定日が、それぞれ正しい', await ev(async () => { const bad = [], T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/[​\s]/g, ''); };
-    try { if (!/最終改定日：2026年11月29日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年11月30日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年11月29日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
+    try { if (!/最終改定日：2026年11月29日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年12月3日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年11月29日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
       const keep = JSON.stringify(state); try { state.settings.policySeen = ''; state.settings.policyAgreed = ''; try { localStorage.removeItem(POL_LS); } catch (e) {} state.myProducts = [{id:'pq', name:'テスト', brand:'テスト', category:'化粧水・トナー', status:'使用中', timing:'朝', frequency:'毎日', startDate:todayStr(), purchases:[]}]; state = normalize(JSON.parse(JSON.stringify(state)));
         const n = T(policyNoticeHtml()); if (n && !/2026年11月21日に改定/.test(n)) bad.push('改定のお知らせの日付 ' + n.slice(0, 40)); } finally { state = normalize(JSON.parse(keep)); } }
     catch (e) { bad.push('エラー ' + e.message); }
@@ -2085,6 +2085,76 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       && r.calls.some((c) => c[0] === 'apple_verify' && c[1].jws[0] === 'J1') && r.calls.some((c) => c[0] === 'apple_verify' && c[1].jws.length === 2) && r.n === 2
       && r.btn === '申し込む' && r.apple && !r.stripe && r.restoreBtn && web && web.btn === '申し込む（カードの入力へ）' && !web.restore && !eI.length;
     check('iPhoneアプリ版は、Appleで買ってアカウントに反映し、申し込みの画面はAppleの説明と「復元」（ウェブ版はStripeのまま）', ok, JSON.stringify({ r, web, eI })); }
+  // 2026-12-03 Apple審査 3.1.2：アプリ版の購入画面で「利用規約」「プライバシーポリシー」を押しても反応しなかった（新しいタブで開くリンクだったため）。押すと上に重ねて開き、閉じると購入画面に戻る
+  { const ctxL = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), pL = await ctxL.newPage(), eL = []; pL.on('pageerror', (e) => eL.push(e.message));
+    await pL.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: () => ({ addListener: () => {} }) }; });
+    await pL.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pL.goto(URL0); await pL.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pL.waitForTimeout(800);
+    const res = {};
+    for (const [k, title] of [['terms', '利用規約'], ['privacy', 'プライバシーポリシー'], ['law', '特定商取引法']]) {
+      await pL.evaluate(() => { closeModal(true); acct.sub = null; acct.user = { id: 'u1', email: 'u@example.com' }; openPremiumSheet(); });
+      await pL.waitForTimeout(400);
+      const hash0 = await pL.evaluate(() => location.hash);
+      await pL.locator(`#prem-sheet .ps-agree a[href="#/${k}"]`).click({ timeout: 3000 }).catch((e) => eL.push('click ' + k + ' ' + e.message.split('\n')[0]));
+      await pL.waitForTimeout(500);
+      const o = await pL.evaluate(() => { const m = document.querySelector('#modal-root .modal'); const bd = m && m.closest('.modal-backdrop'); const top = bd ? document.elementFromPoint(innerWidth / 2, innerHeight - 120) : null;
+        return { title: m ? m.querySelector('#modal-title').textContent.replace(/[\u200b\u2060]/g, '') : '', len: m ? m.querySelector('.modal-body').innerText.length : 0, onTop: !!(top && bd.contains(top)), agreeOn: document.querySelector('#prem-sheet input[name="agree"]')?.checked, hash: location.hash }; });
+      await pL.evaluate(() => closeModal(true)); await pL.waitForTimeout(200);
+      o.sheetBack = await pL.evaluate(() => !!document.getElementById('prem-sheet'));
+      o.sameHash = o.hash === hash0; res[k] = o;
+      res[k].ok = o.title.includes(title) && o.len > 300 && o.onTop && o.agreeOn === false && o.sheetBack && o.sameHash;
+    }
+    await ctxL.close();
+    const webLink = await ev(() => { acct.sub = null; acct.user = acct.user || { id: 'w', email: 'w@example.com' }; openPremiumSheet(); const a = document.querySelector('#prem-sheet .ps-agree a[href="#/terms"]'); const t = a && a.target; document.getElementById('prem-sheet')?.remove(); return t; });
+    check('アプリ版の購入画面で「利用規約」「プライバシーポリシー」「特定商取引法」を押すと上に重ねて開き、閉じると購入画面に戻る（ウェブ版は新しいタブのまま）', ['terms', 'privacy', 'law'].every((k) => res[k] && res[k].ok) && webLink === '_blank' && !eL.length, JSON.stringify({ res, webLink, eL })); }
+  // 2026-12-03 Apple審査 5.1.1(iv)：アプリ版の許可の前の説明は、ボタン「次へ」1つだけで、必ずiPhoneの許可の画面へ進む（「許可する」「今はしない」・閉じるは出さない）。ウェブ版はそのまま
+  { const ctxP = await b.newContext({ viewport: { width: 390, height: 844 } }), pP = await ctxP.newPage(), eP = []; pP.on('pageerror', (e) => eP.push(e.message));
+    await pP.addInitScript(() => { window.__req = []; const NKDevice = { status: async () => ({ health: 'notDetermined', notifications: 'notDetermined', camera: 'notDetermined', photos: 'notDetermined', motion: 'notDetermined' }), request: async (o) => { window.__req.push(o.kind); return { status: 'denied' }; }, health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({}), openSettings: async () => ({}) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: (n) => n === 'NKDevice' ? NKDevice : { addListener: () => {} } }; });
+    await pP.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pP.goto(URL0); await pP.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pP.waitForTimeout(800);
+    const app = await pP.evaluate(async () => {
+      document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); closeModal(true);
+      const out = {};
+      for (const k of ['health', 'camera', 'notifications', 'motion']) {
+        const pr = permAskSheet(k); await new Promise((r) => setTimeout(r, 200));
+        const ov = document.querySelector('.pm-ov.pmx-one'); const btns = ov ? [...ov.querySelectorAll('button')].map((b) => b.textContent.trim()) : [];
+        out[k] = { btns, text: ov ? ov.innerText : '', modal: !!document.querySelector('#modal-root .modal') };
+        ov && ov.querySelector('#pmx-go').click(); const st = await pr; out[k].st = st; await new Promise((r) => setTimeout(r, 350)); out[k].gone = !document.querySelector('.pm-ov.pmx-one');
+      }
+      state.settings.permAsked2 = false; state.settings.onboarded = true; state.settings.wxLoc = null; await permSheet(true); await new Promise((r) => setTimeout(r, 300));
+      const ov = document.querySelector('.pm-ov'); out.first = { btns: ov ? [...ov.querySelectorAll('button')].map((b) => b.textContent.trim()) : [], title: ov ? ov.querySelector('h2').textContent : '' };
+      ov && ov.remove(); unlockScroll(); return { out, req: window.__req };
+    }).catch((e) => ({ err: e.message }));
+    await ctxP.close();
+    const web = await ev(async () => { document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); closeModal(true); state.settings.permAsked2 = false; state.settings.onboarded = true; const loc = state.settings.wxLoc; state.settings.wxLoc = null; await permSheet(true); await new Promise((r) => setTimeout(r, 300)); const ov = document.querySelector('.pm-ov'); const o = { btns: ov ? [...ov.querySelectorAll('button')].map((b) => b.textContent.trim()) : [] }; ov && ov.remove(); unlockScroll(); state.settings.wxLoc = loc; return o; });
+    const o = app && app.out; const four = o && ['health', 'camera', 'notifications', 'motion'].every((k) => o[k] && o[k].btns.length === 1 && o[k].btns[0] === '次へ' && !o[k].modal && !/今はしない/.test(o[k].text) && o[k].st === 'denied' && o[k].gone);
+    const ok = four && app.req.join() === 'health,camera,notifications,motion' && o.first.btns.length === 1 && o.first.btns[0] === '次へ' && !/許可してください/.test(o.first.title)
+      && web && web.btns.includes('今はしない') && !eP.length;
+    check('アプリ版の許可の前の説明は「次へ」だけで必ずiPhoneの許可へ進む（今はしない・許可する・閉じるなし）。ウェブ版はそのまま', ok, JSON.stringify({ app, web, eP })); }
+  // 2026-12-03 Apple審査 1.4.1：健康のおすすめ・計算には、見つけやすい出典のリンクを付ける（おすすめケア・自分のケア・食事・アカウントの「情報の出典」）
+  { const r = await ev(async () => {
+      const hosts = (h) => { const t = document.createElement('div'); t.innerHTML = h; return [...t.querySelectorAll('a[href^="http"]')].map((a) => new URL(a.href).hostname); };
+      const official = (hs) => hs.length >= 2 && hs.every((x) => /(^|\.)(mhlw\.go\.jp|mext\.go\.jp|env\.go\.jp|dermatol\.or\.jp|minds\.jcqhc\.or\.jp)$/.test(x));
+      const ip0 = isPremium; isPremium = () => true; // おすすめケアはプレミアムの画面
+      location.hash = '#/home'; render(); await new Promise((x) => setTimeout(x, 400));
+      const tb = [...document.querySelectorAll('.home-tabs .ht')].find((x) => /おすすめケア/.test(x.textContent)); if (tb) tb.click(); await new Promise((x) => setTimeout(x, 700));
+      const care = document.querySelector('.home-pane .cite-card'); const careHs = care ? hosts(care.outerHTML) : []; isPremium = ip0; ui.homeTab = 'today';
+      let mycare = ''; try { mycare = viewMycare(); } catch (e) { mycare = 'ERR ' + e.message; }
+      location.hash = '#/account/s/sources'; await new Promise((x) => setTimeout(x, 800)); const acc = [...document.querySelectorAll('.cite-card')].find((c) => /情報の出典/.test(c.textContent.replace(/[\u200b\u2060]/g, '')));
+      const accOK = !!(acc && acc.querySelectorAll('a').length >= 7);
+      const tb2 = [...document.querySelectorAll('.home-tabs .ht')]; void tb2;
+      location.hash = '#/home'; await new Promise((x) => setTimeout(x, 300));
+      return { care: official(careHs) && careHs.length >= 7, careN: careHs.length, mycare: official(hosts(mycare)), acc: accOK, accRow: !!accItemDefs().sources };
+    });
+    // 食事の記録の画面にも出典が出る
+    const meal = await ev(async () => { try { openLifeForm(null, 'meal'); } catch (e) { return 'ERR ' + e.message; } await new Promise((x) => setTimeout(x, 300)); const m = document.querySelector('#modal-root .modal'); const t = m ? [...m.querySelectorAll('.cite-line a')].map((a) => new URL(a.href).hostname).join() : ''; closeModal(true); return t; });
+    check('健康のおすすめ・計算に、公的な資料への出典リンクが見つけやすく出る（おすすめケア・自分のケア・食事・アカウントの「情報の出典」）', r && r.care && r.mycare && r.acc && r.accRow && /mext\.go\.jp/.test(meal) && /mhlw\.go\.jp/.test(meal), JSON.stringify({ r, meal })); }
+  // 2026-12-03 Apple審査 4.0（iPadで窮屈）：アクセス許可の行で、右の状態の文字が長いと左の説明が1文字ずつ縦に並んでいた。せまい幅（300px）でも説明の幅が十分ある
+  { const ctxN = await b.newContext({ viewport: { width: 300, height: 700 } }), pN = await ctxN.newPage();
+    await pN.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pN.goto(URL0); await pN.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pN.waitForTimeout(600);
+    const w = await pN.evaluate(async () => { await devPermRefresh(); const d = document.createElement('div'); d.style.cssText = 'width:268px'; d.innerHTML = permsCardHtml(); document.querySelector('#view, main, body').appendChild(d); await new Promise((r) => setTimeout(r, 100));
+      return [...d.querySelectorAll('.pmx-row')].map((r) => Math.round(r.querySelector('.pmx-t').getBoundingClientRect().width)); }).catch((e) => [String(e.message)]);
+    await ctxN.close();
+    check('せまい画面でも、アクセス許可の説明が1文字ずつ縦に並ばない（説明の幅が十分ある）', w.length >= 5 && w.every((x) => typeof x === 'number' && x >= 110), JSON.stringify(w)); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
