@@ -2135,11 +2135,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   { const r = await ev(async () => {
       const hosts = (h) => { const t = document.createElement('div'); t.innerHTML = h; return [...t.querySelectorAll('a[href^="http"]')].map((a) => new URL(a.href).hostname); };
       const official = (hs) => hs.length >= 2 && hs.every((x) => /(^|\.)(mhlw\.go\.jp|mext\.go\.jp|env\.go\.jp|dermatol\.or\.jp|minds\.jcqhc\.or\.jp)$/.test(x));
-      const ip0 = isPremium; isPremium = () => true; // おすすめケアはプレミアムの画面
-      closeModal(true); document.querySelectorAll('.pm-ov,.au-ov,#prem-sheet').forEach((x) => x.remove()); unlockScroll();
-      location.hash = '#/home'; await new Promise((x) => setTimeout(x, 400)); ui.homeTab = 'care'; render(); await new Promise((x) => setTimeout(x, 700));
-      const tb = [...document.querySelectorAll('.home-tabs .ht')].find((x) => /おすすめケア/.test(x.textContent)); if (tb && tb.getAttribute('aria-selected') !== 'true') { tb.click(); await new Promise((x) => setTimeout(x, 700)); }
-      const care = [...document.querySelectorAll('.cite-card')].find((c) => /このおすすめの出典/.test(c.textContent.replace(/[\u200b\u2060]/g, ''))); const careHs = care ? hosts(care.outerHTML) : []; isPremium = ip0; ui.homeTab = 'today';
+      // おすすめケア（プレミアムの画面）の中身を、そのまま作って確かめる（ほかの確かめの影響を受けないように）
+      const ip0 = window.isPremium, tab0 = ui.homeTab; window.isPremium = () => true; ui.homeTab = 'care'; let homeH = ''; try { homeH = viewHome(); } catch (e) { homeH = 'ERR ' + e.message; } window.isPremium = ip0; ui.homeTab = tab0;
+      const tmp = document.createElement('div'); tmp.innerHTML = homeH; const care = [...tmp.querySelectorAll('.cite-card')].find((c) => /このおすすめの出典/.test(c.textContent.replace(/[\u200b\u2060]/g, ''))); const careHs = care ? hosts(care.outerHTML) : [];
       let mycare = ''; try { mycare = viewMycare(); } catch (e) { mycare = 'ERR ' + e.message; }
       location.hash = '#/account/s/sources'; await new Promise((x) => setTimeout(x, 800)); const acc = [...document.querySelectorAll('.cite-card')].find((c) => /情報の出典/.test(c.textContent.replace(/[\u200b\u2060]/g, '')));
       const accOK = !!(acc && acc.querySelectorAll('a').length >= 7);
