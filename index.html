@@ -3159,7 +3159,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261203140650'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261203152528'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -16298,6 +16298,10 @@ function bdOpen() {
   const box = document.getElementById('bd-box'), btn = document.querySelector('#bd-pick .bd-pick-btn'); if (!box || !swState) return;
   box.innerHTML = `${wheelHtml(swState.v.birthDate, !!swState.v.birthDate)}<div class="bd-acts">${swState.v.birthDate ? '<button type="button" class="btn btn-ghost" data-action="bd-none">答えない</button>' : ''}<button type="button" class="btn btn-primary" data-action="bd-done">決定</button></div>`;
   box.hidden = false; if (btn) btn.hidden = true; whInit();
+  // 開いたら、回すところと「決定」が下のボタンに隠れないところまでシートを送る（せまい画面・アプリでは、開いた直後は「決定」が下のボタンの裏にあった）
+  const mb = box.closest('.modal-body'); if (!mb) return;
+  const foot = document.getElementById('sw-foot'), lim = Math.min(mb.getBoundingClientRect().bottom, foot ? foot.getBoundingClientRect().top : Infinity);
+  const over = box.getBoundingClientRect().bottom + 12 - lim; if (over > 0) mb.scrollTop += over;
 }
 function bdClose(bd) {
   if (!swState) return; const v = swState.v;

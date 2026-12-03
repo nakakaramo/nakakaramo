@@ -2226,6 +2226,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (swState.v.birthDate !== '' || !/まだ選んでいません/.test(pick().textContent)) bad.push('「答えない」で消えない'); }
     try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; Object.assign(state.settings, JSON.parse(keep)); save(); render();
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-03 せまい画面（iPhone SE・アプリの125%）で生年月日の「選ぶ」を押すと、回すところの下半分と「決定」が下のボタンの裏に隠れていた
+  { const ctxB = await b.newContext({ viewport: { width: 375, height: 667 } }), pB = await ctxB.newPage();
+    await pB.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pB.goto(URL0); await pB.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pB.waitForTimeout(800);
+    const r = await pB.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(500);
+      document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(400);
+      const foot = document.getElementById('sw-foot').getBoundingClientRect().top, mb = document.querySelector('#modal-root .modal-body').getBoundingClientRect(), d = document.querySelector('[data-action="bd-done"]').getBoundingClientRect(), wh = document.getElementById('bd-wheel').getBoundingClientRect();
+      return { ok: d.bottom <= Math.min(foot, mb.bottom) + 1 && wh.top >= mb.top - 1, foot: Math.round(foot), done: Math.round(d.bottom), wheel: Math.round(wh.top), body: Math.round(mb.top) }; }).catch((e) => ({ err: e.message }));
+    await ctxB.close();
+    check('せまい画面でも、生年月日の「選ぶ」を押すと回すところと「決定」が全部見える', r && r.ok === true, JSON.stringify(r)); }
   // 2026-12-03 iPhoneアプリ：位置情報はiPhoneから直接取る（ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出ていた）
   { const ctxG = await b.newContext({ viewport: { width: 390, height: 844 } }), pG = await ctxG.newPage(), eG = []; pG.on('pageerror', (e) => eG.push(e.message));
     await pG.addInitScript(() => { window.__calls = [];
