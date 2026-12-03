@@ -25,9 +25,10 @@ jobs:
           # 2026-11-30 左端スワイプで戻る（Safariと同じ）
           grep -q 'allowsBackForwardNavigationGestures = true' $f || ng '左端スワイプで戻る が無効'
           # 2026-12-01 Safariの表示倍率125%と同じ大きさ
-          grep -q 'safariPageZoom: CGFloat = 1.25' $f && grep -q 'web.pageZoom = z' $f && grep -q 'observe(\\.isLoading' $f || ng '画面の大きさがSafari 125%（pageZoom）になっていない'
+          grep -q 'safariPageZoom: CGFloat = 1.25' $f && grep -q 'CGAffineTransform(scaleX: z, y: z)' $f || ng '画面の大きさがSafari 125%（部品ごと拡大）になっていない'
           # 2026-12-03 表示幅（viewport）を書き換える拡大は使わない（スクロール中に上の帯がずれ、タブが上にくっつかなかった）
           ! grep -q "'initial-scale=' + s" $f || ng '表示の倍率を変えて拡大している（スクロールで固定の帯がずれる）'
+          ! grep -q 'pageZoom = ' $f || ng 'pageZoom で拡大している（文字が戻り、右が切れる）'
           ! grep -q "var Z=1.25" scripts/copy-web.js || ng 'ページに表示幅を書き換える処理を入れている'
           grep -q 'refreshControl = rc' $f || ng '引っぱって読み込み直す動きがない'
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
@@ -68,7 +69,6 @@ jobs:
           shoot() { xcrun simctl terminate "$DEV" com.nakakaramo.app || true; C=$(xcrun simctl get_app_container "$DEV" com.nakakaramo.app data 2>/dev/null); [ -n "$C" ] && rm -f "$C/Documents/nk-debug.txt"; xcrun simctl launch "$DEV" com.nakakaramo.app -NKRoute "$1" -NKScroll "$2" ${5:+-NKZoomMode $5}; sleep ${4:-10}; xcrun simctl io "$DEV" screenshot "shots/$3.png"; C=$(xcrun simctl get_app_container "$DEV" com.nakakaramo.app data); echo -n "$3 " >> shots/debug.txt; cat "$C/Documents/nk-debug.txt" >> shots/debug.txt 2>/dev/null || echo "no-debug" >> shots/debug.txt; }
           shoot - 0 0_first_launch 16
           # 2026-12-03 拡大のやり方の比べ（A：ページのまま／B：幅を決める／C：上限だけ外す）
-          for M in A B C; do shoot home 0 z${M}_home 10 $M; shoot home 700 z${M}_scrolled 10 $M; shoot account/s/perms 0 z${M}_perms 10 $M; done
           shoot home 0 1_home
           shoot home 700 2_home_scrolled
           shoot log 0 3_log
