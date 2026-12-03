@@ -2167,6 +2167,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return { nkdev: !!NKDEV, iap: !!window.NK_IAP, web: /iPhoneアプリで使えます/.test(t), apple: /Apple ヘルスケア/.test(t), st: /まだ選んでいません/.test(t) && /許可済み/.test(t), calls: window.__calls.slice(0, 6) }; }).catch((e) => ({ err: e.message }));
     await ctxR.close();
     check('本物のアプリと同じ形（Capacitor.Plugins）でも、アプリの課金とApple ヘルスケアなどの許可につながる', r && r.nkdev && r.iap && !r.web && r.apple && r.st && r.calls.includes('NKDevice.status') && !eR.length, JSON.stringify({ r, eR })); }
+  // 2026-12-03 iPadで動かしたとき（320×568くらい）でも、許可の前の説明の「次へ」が画面の中に見えて押せる（Apple審査 4.0・5.1.1）。アプリ版の画面にStripe（ほかの支払い方法）を出さない（Apple 3.1.1）
+  { const ctxS = await b.newContext({ viewport: { width: 320, height: 568 } }), pS = await ctxS.newPage(), eS = []; pS.on('pageerror', (e) => eS.push(e.message));
+    await pS.addInitScript(() => { const o = (m) => { const x = { addListener: () => ({ remove() {} }) }; m.forEach((k) => { x[k] = async () => (k === 'status' ? { health: 'notDetermined', motion: 'unavailable', photos: 'notDetermined', camera: 'notDetermined', notifications: 'notDetermined' } : k === 'entitlements' ? { jws: [] } : { status: 'denied' }); }); return x; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o(['status', 'request', 'health', 'motion', 'schedule', 'openSettings']), NKStore: o(['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
+    await pS.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pS.goto(URL0); await pS.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pS.waitForTimeout(800);
+    const r = await pS.evaluate(async () => { document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); closeModal(true);
+      state.settings.permAsked2 = false; state.settings.onboarded = true; state.settings.wxLoc = null; await permSheet(true); await new Promise((x) => setTimeout(x, 500));
+      const go = document.querySelector('.pm-ov .pm-go'); const bx = go && go.getBoundingClientRect(); const visible = !!(bx && bx.bottom <= innerHeight + 1 && bx.top >= 0 && document.elementFromPoint(bx.left + bx.width / 2, bx.top + bx.height / 2) === go);
+      document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); unlockScroll();
+      const ans = SUPPORT_FAQ.map((x) => x[1]).join(' ');
+      location.hash = '#/plan'; await new Promise((x) => setTimeout(x, 700)); const plan = (document.getElementById('main') || document.body).innerText;
+      return { visible, faqStripe: /Stripe|クレジットカード・デビットカード/.test(ans), planStripe: /Stripe/.test(plan) }; }).catch((e) => ({ err: e.message }));
+    await ctxS.close();
+    const web = await ev(() => /Stripe/.test(SUPPORT_FAQ.map((x) => x[1]).join(' ')));
+    check('せまく背の低い画面でも、許可の前の説明の「次へ」が見えて押せる。アプリ版の画面にStripeを出さない（ウェブ版はそのまま）', r && r.visible && !r.faqStripe && !r.planStripe && web === true && !eS.length, JSON.stringify({ r, web, eS })); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
