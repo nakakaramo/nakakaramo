@@ -25,7 +25,11 @@ jobs:
           # 2026-11-30 左端スワイプで戻る（Safariと同じ）
           grep -q 'allowsBackForwardNavigationGestures = true' $f || ng '左端スワイプで戻る が無効'
           # 2026-12-01 Safariの表示倍率125%と同じ大きさ
-          grep -q 'safariPageZoom: CGFloat = 1.25' $f && grep -q 'addUserScript(WKUserScript(source: MainViewController.zoomScript, injectionTime: .atDocumentStart' $f || ng '画面の大きさがSafari 125%になっていない'
+          grep -q 'safariPageZoom: CGFloat = 1.25' $f && grep -q 'web.pageZoom = z' $f && grep -q 'observe(\\.isLoading' $f || ng '画面の大きさがSafari 125%（pageZoom）になっていない'
+          # 2026-12-03 表示幅（viewport）を書き換える拡大は使わない（スクロール中に上の帯がずれ、タブが上にくっつかなかった）
+          ! grep -q 'initial-scale=' $f || ng '表示幅を書き換えて拡大している（スクロールで固定の帯がずれる）'
+          ! grep -q "var Z=1.25" scripts/copy-web.js || ng 'ページに表示幅を書き換える処理を入れている'
+          grep -q 'refreshControl = rc' $f || ng '引っぱって読み込み直す動きがない'
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
           grep -q 'scrollView.bounces = true' $f || ng 'スクロールのバウンスが止まったまま'
           # 2026-12-01 キーボードはWebKit本来（Safari）の出方
@@ -42,7 +46,7 @@ jobs:
           npm ci
           WEB_SRC=../nakakaramo npm run sync
           # 2026-12-03 インストール直後の初回起動でも125%になるよう、ページの先頭に大きさの処理が入っていること
-          grep -q "var Z=1.25,m=document.querySelector('meta\[name=viewport\]')" ios/App/App/public/index.html || { echo 'NG: アプリのページに125%の処理が入っていない（初回起動で100%になる）'; exit 1; }
+          grep -q 'name="viewport" content="width=device-width' ios/App/App/public/index.html || { echo 'NG: アプリのページの表示幅の設定がウェブ版と違う'; exit 1; }
       - name: build (simulator, no signing)
         working-directory: nakakaramo-ios/ios/App
         run: |
