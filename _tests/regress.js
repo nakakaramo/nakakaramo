@@ -1968,6 +1968,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await ctx3.close(); }
   // 2026-11-30 iPhoneアプリ：5つのアクセス許可（ヘルスケア・カメラ・写真・通知・モーションとフィットネス）。目的を説明してから聞く・拒否しても使える・設定に状態を出す。ウェブ版は今までどおり
   { const ctx4 = await b.newContext({ viewport: { width: 390, height: 844 } }), p4 = await ctx4.newPage(), e4 = []; p4.on('pageerror', (e) => e4.push(e.message));
+    await p4.addInitScript(() => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ } }); // 2026-12-03 アプリを最初に開いたときの許可（すぐ聞く）は済んだ人として試す
     await p4.addInitScript(() => {
       const st = { health: 'notDetermined', camera: 'denied', photos: 'limited', notifications: 'notDetermined', motion: 'granted' };
       const Y = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -2092,6 +2093,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('iPhoneアプリ版は、Appleで買ってアカウントに反映し、申し込みの画面はAppleの説明と「復元」（ウェブ版はStripeのまま）', ok, JSON.stringify({ r, web, eI })); }
   // 2026-12-03 Apple審査 3.1.2：アプリ版の購入画面で「利用規約」「プライバシーポリシー」を押しても反応しなかった（新しいタブで開くリンクだったため）。押すと上に重ねて開き、閉じると購入画面に戻る
   { const ctxL = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }), pL = await ctxL.newPage(), eL = []; pL.on('pageerror', (e) => eL.push(e.message));
+    await pL.addInitScript(() => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ } }); // 2026-12-03 アプリを最初に開いたときの許可（すぐ聞く）は済んだ人として試す
     await pL.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: () => ({ addListener: () => {} }) }; });
     await pL.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pL.goto(URL0); await pL.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pL.waitForTimeout(800); // 2026-12-03 アプリは最初に開くと許可の画面が先に出るので、ここでは前から使っている人として閉じておく
     await pL.waitForTimeout(700); await pL.evaluate(() => { document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ } state.settings.permAsked2 = true; save(); }).catch(() => {});
@@ -2114,6 +2116,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('アプリ版の購入画面で「利用規約」「プライバシーポリシー」「特定商取引法」を押すと上に重ねて開き、閉じると購入画面に戻る（ウェブ版は新しいタブのまま）', ['terms', 'privacy', 'law'].every((k) => res[k] && res[k].ok) && webLink === '_blank' && !eL.length, JSON.stringify({ res, webLink, eL })); }
   // 2026-12-03 Apple審査 5.1.1(iv)：アプリ版の許可の前の説明は、ボタン「次へ」1つだけで、必ずiPhoneの許可の画面へ進む（「許可する」「今はしない」・閉じるは出さない）。ウェブ版はそのまま
   { const ctxP = await b.newContext({ viewport: { width: 390, height: 844 } }), pP = await ctxP.newPage(), eP = []; pP.on('pageerror', (e) => eP.push(e.message));
+    await pP.addInitScript(() => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ } }); // 2026-12-03 アプリを最初に開いたときの許可（すぐ聞く）は済んだ人として試す
     await pP.addInitScript(() => { window.__req = []; const NKDevice = { status: async () => ({ health: 'notDetermined', notifications: 'notDetermined', camera: 'notDetermined', photos: 'notDetermined', motion: 'notDetermined' }), request: async (o) => { window.__req.push(o.kind); return { status: 'denied' }; }, health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({}), openSettings: async () => ({}) };
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', registerPlugin: (n) => n === 'NKDevice' ? NKDevice : { addListener: () => {} } }; });
     await pP.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pP.goto(URL0); await pP.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pP.waitForTimeout(800);
@@ -2237,25 +2240,47 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return { ok: d.bottom <= Math.min(foot, mb.bottom) + 1 && wh.top >= mb.top - 1, foot: Math.round(foot), done: Math.round(d.bottom), wheel: Math.round(wh.top), body: Math.round(mb.top) }; }).catch((e) => ({ err: e.message }));
     await ctxB.close();
     check('せまい画面でも、生年月日の「選ぶ」を押すと回すところと「決定」が全部見える', r && r.ok === true, JSON.stringify(r)); }
-  // 2026-12-03 iPhoneアプリは、インストールして最初に開いたとき、先に許可の画面を出し、終わったら「はじめの質問」。ウェブ版は今までどおり「はじめの質問」から
+  // 2026-12-03 iPhoneアプリは、インストールして最初に開いたとき、説明の画面なしでiPhoneの許可をそのまま順に聞き、終わったら「はじめの質問」（「次へ」を押すのは面倒）。ウェブ版は今までどおり「はじめの質問」から
   { const ctxF = await b.newContext({ viewport: { width: 390, height: 844 } }), pF = await ctxF.newPage(), eF = []; pF.on('pageerror', (e) => eF.push(e.message));
     await pF.addInitScript(() => { window.__calls = []; const st = { health: 'notDetermined', motion: 'unavailable', photos: 'notDetermined', camera: 'notDetermined', notifications: 'notDetermined', location: 'notDetermined' };
       const mk = (name, methods) => { const o = { addListener: () => ({ remove() {} }) }; methods.forEach((m) => { o[m] = async (opt) => { window.__calls.push(name + '.' + m + (opt && opt.kind ? ':' + opt.kind : '')); if (m === 'request') { st[opt.kind === 'notifications' ? 'notifications' : opt.kind] = opt.kind === 'health' ? 'asked' : 'granted'; return { status: 'granted' }; } if (m === 'location') { st.location = 'granted'; return { lat: 35.68, lon: 139.77, acc: 60 }; } return m === 'status' ? Object.assign({}, st) : m === 'entitlements' ? { jws: [] } : {}; }; }); return o; };
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins,
         Plugins: { NKDevice: mk('NKDevice', ['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'location']), NKStore: mk('NKStore', ['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
     await pF.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pF.goto(URL0); await pF.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {});
-    const r = await pF.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = { order: [] };
-      for (let i = 0; i < 30 && !document.querySelector('.pm-ov, #sw-body'); i++) await w(100);
-      out.first = document.querySelector('.pm-ov') ? 'perm' : document.querySelector('#sw-body') ? 'wizard' : 'none';
-      for (let i = 0; i < 5; i++) { const go = document.querySelector('.pm-ov .pm-go'); if (!go) break; out.order.push((document.querySelector('.pm-ov h2') || {}).textContent); go.click(); await w(900); }
-      for (let i = 0; i < 20 && !document.querySelector('#sw-body'); i++) await w(100);
-      out.wizardAfter = !!document.querySelector('#sw-body'); out.calls = window.__calls.filter((c) => /request|location/.test(c)); return out; }).catch((e) => ({ err: e.message }));
+    const r = await pF.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = {};
+      let sawOverlay = false; for (let i = 0; i < 60 && !document.querySelector('#sw-body'); i++) { if (document.querySelector('.pm-ov')) sawOverlay = true; await w(100); }
+      out.overlay = sawOverlay || !!document.querySelector('.pm-ov'); out.wizardAfter = !!document.querySelector('#sw-body');
+      out.calls = window.__calls.filter((c) => /request|location/.test(c)); return out; }).catch((e) => ({ err: e.message }));
     await ctxF.close();
     const ctxW = await b.newContext({ viewport: { width: 390, height: 844 } }), pW = await ctxW.newPage();
     await pW.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pW.goto(URL0); await pW.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {});
     const web = await pW.evaluate(async () => { for (let i = 0; i < 30 && !document.querySelector('.pm-ov, #sw-body'); i++) await new Promise((x) => setTimeout(x, 100)); return document.querySelector('.pm-ov') ? 'perm' : document.querySelector('#sw-body') ? 'wizard' : 'none'; }).catch((e) => 'err ' + e.message);
     await ctxW.close();
-    check('アプリを最初に開いたときは、先に許可の画面（位置情報→通知→Apple ヘルスケア）、そのあと「はじめの質問」。ウェブ版は「はじめの質問」から', r && r.first === 'perm' && r.order.length === 3 && r.wizardAfter && r.calls.includes('NKDevice.location') && r.calls.includes('NKDevice.request:notifications') && r.calls.includes('NKDevice.request:health') && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
+    check('アプリを最初に開いたときは、説明の画面なしでiPhoneの許可（位置情報→通知→Apple ヘルスケア）をそのまま順に聞き、そのあと「はじめの質問」。ウェブ版は「はじめの質問」から', r && r.overlay === false && r.wizardAfter && JSON.stringify([...new Set(r.calls)]) === JSON.stringify(['NKDevice.location', 'NKDevice.request:notifications', 'NKDevice.request:health']) && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
+  // 2026-12-03 プレミアムの「AIにいつでも相談」の文字は出さない
+  check('プレミアムの機能の一覧に「AIにいつでも相談」が出ない', await ev(() => { const html = careLockHtml('おすすめケア') + premFeatsHtml(); return !/いつでも相談/.test(html) && !PREM_FEATS.some((f) => /いつでも相談/.test(f)); }) === true);
+  // 2026-12-03 料金の画面：ログインする前から、自動更新・解約のしかた・利用規約・プライバシーポリシー・特定商取引法の表記が見える（ウェブ版・アプリ版）
+  { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
+      if (app) await pg.addInitScript(() => { const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), products: async () => ({ products: [] }), status: async () => ({ health: 'asked', notifications: 'granted', location: 'granted', motion: 'unavailable' }) };
+        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+      await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900);
+      const r = await pg.evaluate(async () => { document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } acct.user = null; openPremiumSheet(); await new Promise((x) => setTimeout(x, 400));
+        const L = document.querySelector('#prem-sheet .ps-legal'); if (!L || !L.offsetParent) return 'no-legal';
+        const hrefs = [...L.querySelectorAll('a')].map((a) => a.getAttribute('href')).join(',');
+        return hrefs === '#/terms,#/privacy,#/law' && /自動で更新/.test(L.textContent) && /解約/.test(L.textContent) ? true : hrefs + ' ' + L.textContent; }).catch((e) => 'err ' + e.message);
+      await cx.close(); return r; };
+    const w1 = await one(false), a1 = await one(true);
+    check('料金の画面で、ログインする前から自動更新・解約・利用規約・プライバシーポリシー・特定商取引法の表記が見える（ウェブ版・アプリ版）', w1 === true && a1 === true, 'web=' + w1 + ' app=' + a1); }
+  // 2026-12-03 アプリの引っぱって更新は、iPhone標準のくるくる（振動つき）。ページのくるくるは出さず、更新の中身だけ nkPullRefresh で呼べる
+  { const cx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
+    await pg.addInitScript(() => { const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({ health: 'asked', notifications: 'granted', location: 'granted' }) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900);
+    const r = await pg.evaluate(async () => { document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } scrollTo(0, 0);
+      const page = document.getElementById('page'), t = (type, y) => { const tt = new Touch({ identifier: 1, target: page, clientX: 200, clientY: y }); page.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [tt], changedTouches: [tt], bubbles: true, cancelable: true })); };
+      t('touchstart', 150); for (let y = 160; y <= 420; y += 20) { t('touchmove', y); await new Promise((x) => setTimeout(x, 16)); } const moved = page.style.transform || ''; t('touchend', 420);
+      const ok = typeof window.nkPullRefresh === 'function' ? await window.nkPullRefresh() : 'none'; return { moved, ok }; }).catch((e) => ({ err: e.message }));
+    await cx.close();
+    check('アプリでは、引っぱってもページの緑のくるくるは出ず（iPhone標準のくるくるだけ）、更新はページの nkPullRefresh でできる', r && r.moved === '' && r.ok === true, JSON.stringify(r)); }
   // 2026-12-03 iPhoneアプリ：位置情報はiPhoneから直接取る（ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出ていた）
   { const ctxG = await b.newContext({ viewport: { width: 390, height: 844 } }), pG = await ctxG.newPage(), eG = []; pG.on('pageerror', (e) => eG.push(e.message));
     await pG.addInitScript(() => { window.__calls = [];

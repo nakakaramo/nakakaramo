@@ -1133,6 +1133,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .pf.open .pf-more{display:none}
 .ps-list{margin:0 0 14px;padding:12px 14px 12px 32px;background:var(--green-l,#E5F2EA);border-radius:14px;font-size:13.5px;line-height:1.7}
 #ps-form{display:flex;flex-direction:column;gap:10px}.ps-note,.ps-me{margin:0}
+.ps-legal{margin:12px 0 0;text-align:center;line-height:1.7}.ps-legal a{color:var(--green-d);text-decoration:underline}
 .ps-agree{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.6}.ps-agree input{margin-top:3px;width:18px;height:18px;flex:none}
 .ps-go{width:100%;justify-content:center;min-height:50px;font-size:16px}.ps-foot{margin:0;text-align:center}
 .period-btn{display:flex;cursor:pointer}.period-btn input{position:absolute;opacity:0;pointer-events:none}
@@ -3159,7 +3160,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261203161306'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261203192212'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -15218,7 +15219,7 @@ async function geoGranted() {
   return false;
 }
 // 一般的なアプリと同じ、1画面に1つずつの許可の画面（位置情報 → お知らせ）
-async function permSheet(force, onDone) {
+async function permSheet(force, onDone, direct) {
   if (!force && (state.settings.permAsked2 || !state.settings.onboarded)) return;
   if (document.querySelector('#modal-root .modal, .au-ov, .pm-ov')) return; // ほかの画面が開いているときは出さない
   state.settings.permAsked2 = true; save();
@@ -15228,6 +15229,17 @@ async function permSheet(force, onDone) {
   if (acct.user && pushSupported() && !(DEV.ios && !isStandalone()) && !notifyCfg().on && !(window.Notification && Notification.permission === 'denied')) steps.push('notify');
   if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health'); } // iPhoneアプリ：通知（リマインダー）とApple ヘルスケア
   if (!steps.length) return fin();
+  // それぞれの許可を聞く（説明の画面の「次へ」と、2026-12-03 アプリを最初に開いたときの「説明なしですぐ聞く」で同じことをする）
+  const run = async step => {
+    if (step === 'geo') {
+      const g = (await wxGeo(true)) || (direct ? null : await ipLocate());
+      if (g) { state.settings.wxPref = '現在地'; state.settings.wxLoc = g; state.wxGeoAt = todayStr(); state.wxFetched = ''; save(); WX_BUSY = false; wxPlaceName(g); wxFetch(true, false); if (!direct) toast(g.ip ? `おおよその場所（${g.place || '近くの地域'}）の天気を出します` : '位置情報を設定しました'); }
+      else if (!direct) toast('位置情報を取得できませんでした。あとで設定から許可できます。', 'error');
+    } else if (step === 'anotify' || step === 'health') { const kind = step === 'anotify' ? 'notifications' : 'health'; let st = null; try { st = (await NKDEV.request({kind})).status; } catch (e) { st = null; } if (st != null) await permAfter(kind, st); }
+    else await new Promise(res => { notifyEnable({early:res}).then(res); });
+  };
+  // 2026-12-03 アプリを最初に開いたときは、説明の画面を出さずに、iPhoneの許可の画面（位置情報→通知→Apple ヘルスケア）をそのまま順に出す
+  if (direct && IS_APP) { for (const st of steps) { try { await run(st); } catch (e) { /* 何もしない */ } } render(); return fin(); }
   const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov); lockScroll();
   let k = 0;
   const close = () => { ov.classList.remove('in'); setTimeout(() => { ov.remove(); unlockScroll(); render(); fin(); }, 300); };
@@ -15248,12 +15260,7 @@ async function permSheet(force, onDone) {
     const sk = ov.querySelector('.pm-skip'); if (sk) sk.onclick = next;
     ov.querySelector('.pm-go').onclick = async e => {
       const b = e.currentTarget; b.disabled = true; b.textContent = '確認中…';
-      if (steps[k] === 'geo') {
-        const g = (await wxGeo(true)) || (await ipLocate());
-        if (g) { state.settings.wxPref = '現在地'; state.settings.wxLoc = g; state.wxGeoAt = todayStr(); state.wxFetched = ''; save(); WX_BUSY = false; wxPlaceName(g); wxFetch(true, false); toast(g.ip ? `おおよその場所（${g.place || '近くの地域'}）の天気を出します` : '位置情報を設定しました'); }
-        else toast('位置情報を取得できませんでした。あとで設定から許可できます。', 'error');
-      } else if (steps[k] === 'anotify' || steps[k] === 'health') { const kind = steps[k] === 'anotify' ? 'notifications' : 'health'; let st = null; try { st = (await NKDEV.request({kind})).status; } catch (e) { st = null; } if (st != null) await permAfter(kind, st); }
-      else await new Promise(res => { notifyEnable({early:res}).then(res); });
+      await run(steps[k]);
       next();
     };
   };
@@ -15452,7 +15459,7 @@ const VISION_VERSION = '2026-11-27-guard1'; // サーバーの関数 vision の�
 const AI_NOTE = '自動で読み取った推定です。必ず内容を確認・修正してから使ってください。';
 const AI_CAT = {'化粧水':'化粧水・トナー','乳液':'乳液','美容液':'美容液・アンプル','クリーム':'クリーム','日焼け止め':'日焼け止め','洗顔料':'洗顔','クレンジング':'クレンジング','パック':'シートマスク・パック'};
 // ===== 月額・年額の選び方と、プレミアムの機能（少しだけ見せて、下はぼかす） =====
-const PREM_FEATS = ['カメラで化粧品を簡単登録', '食事写真から栄養を自動計算', '記録をもとに、肌ケアと献立を提案', '詳細分析・成分相性マップ', 'AIにいつでも相談', '広告なし'];
+const PREM_FEATS = ['カメラで化粧品を簡単登録', '食事写真から栄養を自動計算', '記録をもとに、肌ケアと献立を提案', '詳細分析・成分相性マップ', '広告なし'];
 function premFeatsHtml() {
   return `<div class="pf open" data-pf><ul class="pf-l">${PREM_FEATS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
 }
@@ -15484,7 +15491,8 @@ function openPremiumSheet(feature) {
     <h2 id="ps-t">${PREMIUM_NAME}プラン</h2><p class="ps-price"><span class="ps-cancel">料金はすべて税込です</span></p>
     ${planCardsHtml(PS_PLAN, (acct.price && acct.price.amount) || 600, (acct.price && acct.price.year && acct.price.year.amount) || 6000, 'radio')}
     ${logged ? '' : `<div class="ps-auth"><p class="small ps-note" hidden><b>新しく登録すると、3日間${PREMIUM_NAME}を無料で試せます</b>（カードの登録はいりません。終わると自動で無料プランに戻ります）。登録済みの人はログインしてください。</p>
-      <div class="auth-entry"><button type="button" class="btn btn-primary" data-psauth="signup">新規登録</button><button type="button" class="btn btn-ghost" data-psauth="login">ログイン</button></div></div>`}
+      <div class="auth-entry"><button type="button" class="btn btn-primary" data-psauth="signup">新規登録</button><button type="button" class="btn btn-ghost" data-psauth="login">ログイン</button></div>
+      <p class="small muted ps-legal">選んだ期間（1か月または1年）ごとに自動で更新されます。${IS_APP ? '解約は、iPhoneの「設定」→自分の名前→「サブスクリプション」からいつでもできます（期間が終わる24時間前までに解約すると、次は更新されません）。' : '解約はアカウントからいつでもできます。'}<br><a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a></p></div>`}
     <form id="ps-form" novalidate ${logged ? '' : 'hidden'}>
       ${logged ? `<p class="small muted ps-me">${esc(acct.user.email || '')} で申し込みます</p>` : ''}
       <label class="ps-agree"><input type="checkbox" name="agree"> <span><a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a>を確認し、選んだ期間（1か月または1年）ごとに自動で更新されること（解約はアカウントからいつでも可能）に同意します</span></label>
@@ -17782,7 +17790,10 @@ function ptrRepaint() {
   document.addEventListener('focusout', () => setTimeout(q, 80));
 })();
 (function lockBottomNav() { const nav = document.getElementById('bottom-nav'); if (nav) nav.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive:false}); })();
+// 2026-12-03 iPhoneアプリは、引っぱって更新をiPhone標準のくるくる（カチッと振動つき）でする。ページのくるくるは出さず、更新の中身だけここを呼ぶ
+window.nkPullRefresh = () => Promise.race([ptrRefresh(), new Promise(r => setTimeout(r, 12000))]).catch(() => {}).then(() => true);
 (function pullToRefresh() {
+  if (IS_APP) return; // アプリはiPhone標準のくるくるを使う（2つ出ないように）
   const page = document.getElementById('page'), ptr = document.getElementById('ptr'); if (!page || !ptr) return;
   const arc = ptr.querySelector('.ptr-arc'), svg = ptr.querySelector('svg');
   const MAX = 170, GO = 78, HOLD = 60; // 引っぱれる最大・更新が始まる距離・更新中に保つ位置（px）
@@ -17885,10 +17896,10 @@ document.title = SERVICE;
 restoreBroken();
 render();
 // はじめて開いたときは、先に「はじめの質問」を出す
-// 2026-12-03 iPhoneアプリは、インストールして最初に開いたとき、先に許可の画面（位置情報・通知・Apple ヘルスケア）を出してから「はじめの質問」
+// 2026-12-03 iPhoneアプリは、インストールして最初に開いたとき、先にiPhoneの許可の画面（位置情報・通知・Apple ヘルスケア）を説明なしでそのまま出してから「はじめの質問」
 if (!state.settings.onboarded && !EMBED) setTimeout(() => {
   if ($('#modal-root').innerHTML || document.getElementById('login-gate')) return;
-  if (IS_APP && NKDEV && !state.settings.permAsked2) permSheet(true, () => { if (!state.settings.onboarded && !$('#modal-root').innerHTML && !document.getElementById('login-gate')) openSetupWizard(); });
+  if (IS_APP && NKDEV && !state.settings.permAsked2) permSheet(true, () => { if (!state.settings.onboarded && !$('#modal-root').innerHTML && !document.getElementById('login-gate')) openSetupWizard(); }, true);
   else openSetupWizard();
 }, 400);
 // シートが出ているときは、ブラウザのいちばん上の色（theme-color）も一緒に薄暗くする
