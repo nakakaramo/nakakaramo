@@ -13,7 +13,7 @@ class MainViewController: CAPBridgeViewController {
     private var zoomObs: [NSKeyValueObservation] = []
 
     // 2026-12-03 拡大のしかたを、Safariの「ぁあ 125%」と同じ仕組み（WKWebView.pageZoom）に変えた。
-    //   前は「表示の幅を狭くして、画面を1.25倍に拡大する」やり方（viewport の initial-scale）だったため、
+    //   前は「表示の幅を狭くして、画面を1.25倍に拡大する」やり方（ページの表示幅の設定を書き換える）だったため、
     //   スクロール中に上の固定の帯がずれて見えたり、上にくっつくタブ（今日の記録｜おすすめケア）が流れていったりした（実機の録画で確認）。
     //   pageZoom はページを読み込むたびに元に戻るので、読み込みのたびに入れ直す。
     //   小さい画面（iPhone SE・mini、iPadで動かしたとき）は、ページの幅が320ptより狭くならない範囲で拡大する（Apple審査 4.0）
