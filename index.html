@@ -3215,7 +3215,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261203192212'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261204071036'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6119,7 +6119,7 @@ function openSetupWizard(mode) {
   swState.i = 0;
   const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) md.classList.add('sw-full'); // 2026-12-04 1画面に1問の全画面（メシトラのような形）
   const root = $('#modal-root');
-  root.querySelector('.modal-head [data-action="close-modal"]').setAttribute('data-action', 'setup-later');
+  { const hx = root.querySelector('.modal-head [data-action="close-modal"]'); if (hx) hx.remove(); } // 全画面では上の見出しを出さない（閉じるのは右上の「あとで」）
   if (!root._sw) { root.addEventListener('click', swClick); root._sw = 1; }
   swPaint();
 }
