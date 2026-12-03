@@ -3159,7 +3159,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261203152528'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261203161306'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -15218,18 +15218,19 @@ async function geoGranted() {
   return false;
 }
 // 一般的なアプリと同じ、1画面に1つずつの許可の画面（位置情報 → お知らせ）
-async function permSheet(force) {
+async function permSheet(force, onDone) {
   if (!force && (state.settings.permAsked2 || !state.settings.onboarded)) return;
   if (document.querySelector('#modal-root .modal, .au-ov, .pm-ov')) return; // ほかの画面が開いているときは出さない
   state.settings.permAsked2 = true; save();
+  const fin = () => { if (typeof onDone === 'function') { try { onDone(); } catch (e) { /* 何もしない */ } } };
   const steps = [];
   if (navigator.geolocation && !(await geoGranted())) steps.push('geo');
   if (acct.user && pushSupported() && !(DEV.ios && !isStandalone()) && !notifyCfg().on && !(window.Notification && Notification.permission === 'denied')) steps.push('notify');
   if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health'); } // iPhoneアプリ：通知（リマインダー）とApple ヘルスケア
-  if (!steps.length) return;
+  if (!steps.length) return fin();
   const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov); lockScroll();
   let k = 0;
-  const close = () => { ov.classList.remove('in'); setTimeout(() => { ov.remove(); unlockScroll(); render(); }, 300); };
+  const close = () => { ov.classList.remove('in'); setTimeout(() => { ov.remove(); unlockScroll(); render(); fin(); }, 300); };
   const next = () => { k++; if (k >= steps.length) close(); else paint(); };
   const T = {
     anotify:{ic:'bell', t:'通知を受け取りますか？', tApp:'通知の利用について', d:'スキンケア・食事・運動のリマインダーを、決めた時刻にお知らせします。', li:['夜のスキンケアのあとに「今日の肌を記録しましょう」', '使用期限が近い化粧品を7日前にお知らせ', '時刻と種類は、あとで設定から変えられます'], ok:'通知を受け取る'},
@@ -17884,7 +17885,12 @@ document.title = SERVICE;
 restoreBroken();
 render();
 // はじめて開いたときは、先に「はじめの質問」を出す
-if (!state.settings.onboarded && !EMBED) setTimeout(() => { if (!$('#modal-root').innerHTML && !document.getElementById('login-gate')) openSetupWizard(); }, 400);
+// 2026-12-03 iPhoneアプリは、インストールして最初に開いたとき、先に許可の画面（位置情報・通知・Apple ヘルスケア）を出してから「はじめの質問」
+if (!state.settings.onboarded && !EMBED) setTimeout(() => {
+  if ($('#modal-root').innerHTML || document.getElementById('login-gate')) return;
+  if (IS_APP && NKDEV && !state.settings.permAsked2) permSheet(true, () => { if (!state.settings.onboarded && !$('#modal-root').innerHTML && !document.getElementById('login-gate')) openSetupWizard(); });
+  else openSetupWizard();
+}, 400);
 // シートが出ているときは、ブラウザのいちばん上の色（theme-color）も一緒に薄暗くする
 (() => {
   const metas = [...document.querySelectorAll('meta[name="theme-color"]')], orig = metas.map(m => m.content); let last = '';
