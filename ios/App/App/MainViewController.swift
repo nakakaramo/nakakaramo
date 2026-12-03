@@ -7,7 +7,18 @@ import WebKit
 //   ウェブ版（Safari）とアプリの見た目・動きの違いは、ページ（HTML・CSS・JS）ではなく、
 //   Capacitor がアプリの表示部品（WKWebView）に入れている「Safariと違う初期設定」から来ていた。
 //   その設定だけをSafariと同じに戻す（ページのファイルは一切変えない）
+// 部品ごと拡大したときも、ページに「上の時刻・電池の帯」「下のバー」の高さ（セーフエリア）を正しく伝えるための表示部品
+// （拡大した部品は、iPhoneから見るとセーフエリアが0になり、「<」ボタンが時刻と重なった。入れ物のセーフエリアを拡大率で割って伝える）
+class NKWebView: WKWebView {
+    var nkSafeInsets: UIEdgeInsets = .zero { didSet { if nkSafeInsets != oldValue { safeAreaInsetsDidChange() } } }
+    override var safeAreaInsets: UIEdgeInsets { nkSafeInsets }
+}
+
 class MainViewController: CAPBridgeViewController {
+    override open func webView(with frame: CGRect, configuration: WKWebViewConfiguration) -> WKWebView {
+        return NKWebView(frame: frame, configuration: configuration)
+    }
+
     // Safariの表示倍率（「ぁあ」の％）。ウェブ版をSafari 125%で見たときと同じ大きさにする
     static let safariPageZoom: CGFloat = 1.25
 
@@ -45,11 +56,18 @@ class MainViewController: CAPBridgeViewController {
         layoutScaledWebView()
     }
 
+    override open func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        layoutScaledWebView()
+    }
+
     private func layoutScaledWebView() {
         guard let web = webView, web.superview === view else { return }
         let b = view.bounds; guard b.width > 0, b.height > 0 else { return }
         let z = targetZoom()
         let size = CGSize(width: b.width / z, height: b.height / z)
+        let sa = view.safeAreaInsets
+        (web as? NKWebView)?.nkSafeInsets = UIEdgeInsets(top: sa.top / z, left: sa.left / z, bottom: sa.bottom / z, right: sa.right / z)
         if abs(web.bounds.width - size.width) < 0.01 && abs(web.bounds.height - size.height) < 0.01 && abs(web.transform.a - z) < 0.001 { return }
         web.transform = .identity
         web.bounds = CGRect(origin: .zero, size: size)
@@ -103,7 +121,7 @@ class MainViewController: CAPBridgeViewController {
         if route != "-" { DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) { web.evaluateJavaScript(js, completionHandler: nil) } }
         // 7.5秒後と13秒後に記録する（インストール直後の初回起動は読み込みが遅いので、あとの方で上書き）
         for t in [7.5, 13.0] { DispatchQueue.main.asyncAfter(deadline: .now() + t) {
-            web.evaluateJavaScript("JSON.stringify({clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,vvScale:(window.visualViewport||{}).scale,vvWidth:(window.visualViewport||{}).width,scale:\(String(format: "%.3f", web.transform.a)),webW:\(String(format: "%.1f", web.bounds.width)),tabsTop:(function(){var t=document.querySelector('.home-tabs');return t?Math.round(t.getBoundingClientRect().top):null})(),IS_APP:typeof IS_APP!=='undefined'?IS_APP:null,NKDEV:typeof NKDEV!=='undefined'?!!NKDEV:null,perm:typeof DEV_PERM!=='undefined'?DEV_PERM:null,isApp:!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),idiom:'\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone")',ready:document.readyState,innerWidth:innerWidth,screenWidth:screen.width,dpr:devicePixelRatio,viewport:(document.querySelector('meta[name=viewport]')||{}).content,bodyFont:getComputedStyle(document.body).fontSize,scrollY:scrollY,hash:location.hash,nkStore:!!(window.Capacitor&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable('NKStore')),nkDevice:!!(window.Capacitor&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable('NKDevice')),safeTop:getComputedStyle(document.documentElement).getPropertyValue('--sat')})") { result, _ in
+            web.evaluateJavaScript("JSON.stringify({clientWidth:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,vvScale:(window.visualViewport||{}).scale,vvWidth:(window.visualViewport||{}).width,scale:\(String(format: "%.3f", web.transform.a)),webW:\(String(format: "%.1f", web.bounds.width)),safeTopCss:getComputedStyle(document.documentElement).getPropertyValue('--sat'),envTop:(function(){var d=document.createElement('div');d.style.cssText='position:fixed;top:0;height:env(safe-area-inset-top);width:1px';document.body.appendChild(d);var h=d.getBoundingClientRect().height;d.remove();return h})(),tabsTop:(function(){var t=document.querySelector('.home-tabs');return t?Math.round(t.getBoundingClientRect().top):null})(),IS_APP:typeof IS_APP!=='undefined'?IS_APP:null,NKDEV:typeof NKDEV!=='undefined'?!!NKDEV:null,perm:typeof DEV_PERM!=='undefined'?DEV_PERM:null,isApp:!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),idiom:'\(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone")',ready:document.readyState,innerWidth:innerWidth,screenWidth:screen.width,dpr:devicePixelRatio,viewport:(document.querySelector('meta[name=viewport]')||{}).content,bodyFont:getComputedStyle(document.body).fontSize,scrollY:scrollY,hash:location.hash,nkStore:!!(window.Capacitor&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable('NKStore')),nkDevice:!!(window.Capacitor&&Capacitor.isPluginAvailable&&Capacitor.isPluginAvailable('NKDevice')),safeTop:getComputedStyle(document.documentElement).getPropertyValue('--sat')})") { result, _ in
                 let text = "\(route) scroll=\(scrollY) bounces=\(web.scrollView.bounces) \(result ?? "nil")\n"
                 if let dir = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first {
                     try? text.write(to: dir.appendingPathComponent("nk-debug.txt"), atomically: true, encoding: .utf8)

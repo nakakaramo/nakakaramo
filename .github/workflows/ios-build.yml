@@ -29,6 +29,8 @@ jobs:
           # 2026-12-03 表示幅（viewport）を書き換える拡大は使わない（スクロール中に上の帯がずれ、タブが上にくっつかなかった）
           ! grep -q "'initial-scale=' + s" $f || ng '表示の倍率を変えて拡大している（スクロールで固定の帯がずれる）'
           ! grep -q 'pageZoom = ' $f || ng 'pageZoom で拡大している（文字が戻り、右が切れる）'
+          # 2026-12-03 部品ごと拡大しても、上下のセーフエリア（時刻の帯・下のバー）をページに伝える（「<」が時刻と重なった）
+          grep -q 'override var safeAreaInsets: UIEdgeInsets { nkSafeInsets }' $f && grep -q 'return NKWebView(frame: frame, configuration: configuration)' $f || ng 'セーフエリアがページに伝わらない'
           ! grep -q "var Z=1.25" scripts/copy-web.js || ng 'ページに表示幅を書き換える処理を入れている'
           grep -q 'refreshControl = rc' $f || ng '引っぱって読み込み直す動きがない'
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
