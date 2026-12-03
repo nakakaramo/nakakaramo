@@ -1142,6 +1142,8 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .agree-line{display:flex!important;align-items:flex-start;gap:10px}.agree-line>span{flex:1;min-width:0;line-height:1.6}
 /* iPhoneの上（時計・電池の場所）に、スクロールした中身が重ならないように、背景色で隠す */
 body::before{content:'';position:fixed;left:0;right:0;top:0;height:var(--sat);background:var(--bg);z-index:3000;pointer-events:none}
+/* 2026-12-03 朝・昼・夜の背景のグラデーション（html[data-tod] body::before）の方が強く効いて、上の帯がグラデーションの帯になっていた。上の帯は、いつも地の色1色にする */
+html[data-tod] body::before{background:var(--bg)}
 /* 下からページ（シート）が出ているときは、いちばん上（時計・電池のところ）も一緒に薄暗くする */
 body:has(#modal-root .modal-backdrop:not(.closing))::before,body:has(#drawer-root.open)::before{background:#A9ABA6;background:color-mix(in srgb,rgb(30,36,32) 38%,var(--bg))}
 /* iPhoneのSafariは、画面のいちばん上にある色で上のバーの色を決めるので、シートが出ている間は上に薄暗い帯を置く・ページの地の色も薄暗くする */
@@ -1548,6 +1550,11 @@ html[data-theme="dark"] .adv-box.good{background:rgba(90,150,110,.16)}html[data-
 .sw-opt small{display:block;font-size:11.5px;font-weight:500;opacity:.75;margin-top:2px}
 .ld-arrow[hidden]{display:flex!important;visibility:hidden}
 .sw-nums{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.bd-pick-btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.bd-pick-btn b{font-weight:600}.bd-pick-btn b.muted{font-weight:500;color:var(--muted)}
+.bd-pick-btn span{flex:none;color:var(--green-d);font-weight:700;font-size:14px}
+.bd-acts{display:flex;gap:10px;margin-top:4px}.bd-acts .btn{flex:1}
+.bd-note{text-align:center;margin:8px 0 0}
 .sw-nums label{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
 .sw-nums .unit{display:flex;align-items:center;gap:6px}
 .sw-err{color:var(--danger);font-size:12.5px;text-align:center;margin:10px 0 0}
@@ -3152,7 +3159,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261203103116'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261203140650'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6465,7 +6472,7 @@ function swStepHtml(step) {
     <div class="auth-entry sw-entry"><button type="button" class="btn btn-primary" data-swauth="signup">新規登録</button><button type="button" class="btn btn-ghost" data-swauth="login">ログイン</button></div>
     ${swState.authMsg ? `<p class="small sw-auth-msg">${esc(swState.authMsg)}</p>` : ''}`; }
   if (step === 'gender') h = `<p class="sw-q">性別</p>` + swOpts('gender', [['男性', '男性'], ['女性', '女性'], ['', '回答しない', 1]], v.gender);
-  if (step === 'age') h = `<p class="sw-q">生年月日</p><p class="sw-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。答えないときは、そのままで大丈夫です</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted" style="text-align:center;margin:2px 0 0">回して選んでください。答えないときは、さわらずにそのままで大丈夫です</p>`;
+  if (step === 'age') h = `<p class="sw-q">生年月日</p><p class="sw-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。答えないときは、そのままで大丈夫です</p>${bdPickHtml(v.birthDate)}`;
   if (step === 'body') h = `<p class="sw-q">身長と体重を教えてください</p><p class="sw-sub">1日のたんぱく質の目安（体重×1g）などに使います。空欄でも大丈夫です</p>
     <div class="sw-nums"><label>身長<span class="unit"><input class="input" id="sw-h" inputmode="decimal" placeholder="例：160" value="${esc(v.height)}">cm</span></label><label>体重<span class="unit"><input class="input" id="sw-w" inputmode="decimal" placeholder="例：52" value="${esc(v.weight)}">kg</span></label></div>`;
   const dq = (k, first) => { const q = DIAG_Q.find(x => x.k === k); return `<p class="sw-sec${first ? ' sw-sec1' : ''}">${esc(q.q)}${q.multi ? '<small>（いくつでも）</small>' : ''}</p>` + swOpts(k, q.o, q.multi ? (Array.isArray(v[k]) ? v[k] : []) : (v[k] || ''), q.multi); };
@@ -15011,6 +15018,30 @@ function notifyCardHtml() {
 // ・ウェブ版：ブラウザからはヘルスケアと歩数計は読めないので「iPhoneアプリで使えます」と出す。カメラ・写真はブラウザの写真の選択、通知はこれまでのお知らせ（Web Push）
 // ・許可を聞く前に、何に使うかを説明する画面を出す。「今はしない」や拒否でも、ほかの機能はそのまま使える
 const NKDEV = nkNativePlugin('NKDevice');
+// 2026-12-03 iPhoneアプリ：位置情報は、ページの仕組み（navigator.geolocation）ではなくiPhoneから直接取る。
+// ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出て、2回押すことになっていた
+(function nkNativeGeo() {
+  if (!NKDEV || typeof NKDEV.location !== 'function') return;
+  const fail = (ng, code) => { if (typeof ng === 'function') ng({code, message:'', PERMISSION_DENIED:1, POSITION_UNAVAILABLE:2, TIMEOUT:3}); };
+  const geo = {
+    getCurrentPosition(ok, ng, opt) {
+      const o = opt || {};
+      NKDEV.location({precise:!!o.enableHighAccuracy, maxAge:Math.max(0, (o.maximumAge || 0) / 1000), timeout:Math.max(3, (o.timeout || 15000) / 1000)}).then(r => {
+        if (r && typeof r.lat === 'number' && typeof r.lon === 'number') ok({coords:{latitude:r.lat, longitude:r.lon, accuracy:r.acc || 100, altitude:null, altitudeAccuracy:null, heading:null, speed:null}, timestamp:Date.now()});
+        else fail(ng, (r && r.code) || 2);
+      }).catch(() => fail(ng, 2));
+    },
+    watchPosition(ok, ng, opt) { geo.getCurrentPosition(ok, ng, opt); return 1; },
+    clearWatch() {}
+  };
+  try { Object.defineProperty(navigator, 'geolocation', {value:geo, configurable:true}); } catch (e) { return; }
+  const P = navigator.permissions;
+  if (P && typeof P.query === 'function') {
+    const q0 = P.query.bind(P);
+    const map = {granted:'granted', denied:'denied', restricted:'denied'};
+    try { P.query = d => d && d.name === 'geolocation' ? NKDEV.status().then(st => ({state:map[st && st.location] || 'prompt', onchange:null})).catch(() => ({state:'prompt', onchange:null})) : q0(d); } catch (e) { /* 何もしない */ }
+  }
+})();
 let DEV_PERM = null; // 最後に調べた許可の状態
 const PERM_DEFS = [
   {k:'health', t:'Apple ヘルスケア', ic:'heart', d:'Apple ヘルスケアから歩数・睡眠・運動・消費カロリーを読み込んで、毎日の記録とおすすめケアに使います。',
@@ -15182,6 +15213,7 @@ function permRefresh() { const b = document.getElementById('perm-body'); if (b) 
 // 位置情報が許可されているか（iPhoneのホーム画面アプリは答えが不正確なことがあるので、保存した位置もみる）
 async function geoGranted() {
   if (state.settings.wxLoc && state.settings.wxPref === '現在地') return true;
+  if (NKDEV && typeof NKDEV.location === 'function') { try { return (await devPermRefresh()).location === 'granted'; } catch (e) { return false; } } // iPhoneアプリ：iPhoneの許可の状態をそのまま使う
   try { if (navigator.permissions && navigator.permissions.query) return (await navigator.permissions.query({name:'geolocation'})).state === 'granted'; } catch (e) { /* 何もしない */ }
   return false;
 }
@@ -16252,6 +16284,26 @@ function accNumHtml(k) {
 }
 // 生年月日：年・月・日を、指でくるくる回して選ぶ（iPhoneの時刻の選び方と同じ形）
 const WH_H = 40;
+// 2026-12-03 肌質診断の生年月日：回して選ぶところは、「選ぶ」を押したときだけ出す。
+// いつも出していると、シートを下へスクロールしようとした指が日付の上に乗ったとき、日付だけが回ってシートが下がらず、
+// 回したことで生年月日を答えたことにもなっていた（録画）
+function bdLabel(bd) { const m = BD_RE.exec(bd || ''); return m ? `${Number(m[1])}年${Number(m[2])}月${Number(m[3])}日` : ''; }
+function bdPickHtml(bd) {
+  const t = bdLabel(bd);
+  return `<div class="bd-pick" id="bd-pick"><button type="button" class="bd-pick-btn" data-action="bd-open">${t ? `<b>${esc(t)}</b><span>変える</span>` : '<b class="muted">まだ選んでいません</b><span>選ぶ</span>'}</button>
+    <div class="bd-box" id="bd-box" hidden></div>
+    <p class="small muted bd-note">答えないときは、そのままで大丈夫です</p></div>`;
+}
+function bdOpen() {
+  const box = document.getElementById('bd-box'), btn = document.querySelector('#bd-pick .bd-pick-btn'); if (!box || !swState) return;
+  box.innerHTML = `${wheelHtml(swState.v.birthDate, !!swState.v.birthDate)}<div class="bd-acts">${swState.v.birthDate ? '<button type="button" class="btn btn-ghost" data-action="bd-none">答えない</button>' : ''}<button type="button" class="btn btn-primary" data-action="bd-done">決定</button></div>`;
+  box.hidden = false; if (btn) btn.hidden = true; whInit();
+}
+function bdClose(bd) {
+  if (!swState) return; const v = swState.v;
+  if (bd !== undefined) { v.birthDate = bd || ''; if (v.birthDate) v.ageBand = ageBandOfBirth(v.birthDate); }
+  const wrap = document.getElementById('bd-pick'); if (wrap) wrap.outerHTML = bdPickHtml(v.birthDate);
+}
 function wheelHtml(bd, touched) { // bd：今の生年月日（なければ2000年1月1日の位置から）
   const m = BD_RE.exec(bd || ''), ty = Number(todayStr().slice(0, 4));
   const y0 = m ? Number(m[1]) : 2000, mo0 = m ? Number(m[2]) : 1, d0 = m ? Number(m[3]) : 1;
@@ -16784,6 +16836,9 @@ const actions = {
   'life-goal': () => openLifeGoal(),
   'acc-preg': (v) => { const st = state.settings; st.preg = ['preg', 'nursing', 'no'].includes(v) ? v : ''; st.pregAt = todayStr(); if (st.diag && st.diag.a) st.diag.a.preg = st.preg; if (save()) { hapticSaved(); render(); setTimeout(() => { if (parseRoute().id === 's/preg') location.hash = '#/account'; }, 280); } },
   'acc-gender': (v) => { state.settings.gender = ['男性', '女性'].includes(v) ? v : ''; if (save()) { hapticSaved(); if (researchState().on) researchSend(); render(); setTimeout(() => { if (parseRoute().id === 's/gender') location.hash = '#/account'; }, 280); } },
+  'bd-open': () => bdOpen(),
+  'bd-done': () => { const w = document.getElementById('bd-wheel'); if (w) w.dataset.touched = '1'; bdClose(whBirth() || ''); },
+  'bd-none': () => bdClose(''),
   'acc-birth-save': () => { const y = whVal('y'), mo = whVal('m'), max = new Date(y, mo, 0).getDate(), d = Math.min(whVal('d'), max), bd = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
     if (!validBirth(bd)) { toast('生年月日を正しく選んでください', 'error'); return; } if (birthSet(bd)) { toast('保存しました'); location.hash = '#/account'; } },
   'acc-birth-clear': () => { if (birthSet('')) { toast('生年月日を消しました'); location.hash = '#/account'; } },
@@ -17686,7 +17741,11 @@ function ptrRepaint() {
   const fix = () => {
     raf = 0; const nav = document.getElementById('bottom-nav'); if (!nav) return;
     if (nav.style.transform && !nav.dataset.pin) return; // 右へなぞって戻る動きなど、ほかの動きの最中は触らない
-    const top = vv.offsetTop, off = typing() || vv.scale > 1.01 ? 0 : Math.round(window.innerHeight - top - vv.height);
+    // 2026-12-03 画面の端で「びよん」と弾んでいる間（一番上で下へ・一番下で上へ引っぱったとき）は、見えている画面が一時的にずれるだけなので、
+    // バーと上の帯は動かさない（動かすと、下のバーが画面の途中に浮いたり画面の外へ消え、上の帯が画面の途中に出ていた：ウェブ版・アプリ版の録画）
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight), sy = window.scrollY;
+    const bounce = sy < 0 || sy > maxY + 1 || vv.offsetTop < -0.5 || (vv.offsetTop > 0.5 && sy >= maxY - 2);
+    const top = bounce ? 0 : vv.offsetTop, off = bounce || typing() || vv.scale > 1.01 ? 0 : Math.round(window.innerHeight - top - vv.height);
     const key = `${off}|${Math.round(top)}`; if (key === last) return; last = key;
     if (Math.abs(off) > 2 && Math.abs(off) < 600) { nav.style.transform = `translate3d(0,${-off}px,0)`; nav.dataset.pin = '1'; }
     else if (nav.dataset.pin) { nav.style.transform = ''; delete nav.dataset.pin; }

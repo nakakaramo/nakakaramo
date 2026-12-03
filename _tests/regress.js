@@ -1446,7 +1446,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         if (state.settings[k] !== want) bad.push(`${nm}が保存されない（${state.settings[k]}）`);
         if (!new RegExp(String(want) + unit).test((document.getElementById('acc-it-' + k) || {}).textContent || '')) bad.push(`${nm}が一覧に出ない`); }
       // はじめの質問：年代ではなく生年月日
-      { const tmp = document.createElement('div'); swState = {v: {birthDate: ''}}; tmp.innerHTML = swStepHtml('age'); swState = null; if (!tmp.querySelector('.wh .wh-y') || tmp.querySelector('input[type="date"]') || /20代/.test(tmp.textContent)) bad.push('はじめの質問の生年月日が、回して選ぶ形になっていない'); }
+      { const tmp = document.createElement('div'); swState = {v: {birthDate: ''}}; tmp.innerHTML = swStepHtml('age'); swState = null; if (!tmp.querySelector('#bd-pick [data-action="bd-open"]') || tmp.querySelector('.wh') || tmp.querySelector('input[type="date"]') || /20代/.test(tmp.textContent)) bad.push('はじめの質問の生年月日が、「選ぶ」を押してから回して選ぶ形になっていない'); }
       // ログイン：まちがいの知らせはログインボタンのすぐ上・見えない空白や全角が入っていても通る・入れ直すと消える
       if (authErrMsg({message: 'Invalid login credentials'}) !== 'メールアドレスまたはパスワードを正しく入力してください') bad.push('メールアドレス・パスワードがちがうときの知らせが違う');
       const pr = openAuth('login'); await w(350); const ov = document.querySelector('.au-ov');
@@ -1505,7 +1505,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       // いちばん最初
       state.settings.onboarded = false; openSetupWizard(); await w(400);
       const f = secs(); for (const k of ['gender', 'age', 'body', 'skin', 'concerns']) if (!f.includes(k)) bad.push('いちばん最初の質問に「' + ({gender: '性別', age: '生年月日', body: '身長・体重', skin: '肌質', concerns: '肌悩み'})[k] + '」がない');
-      if (!document.querySelector('#sw-body #bd-wheel .wh-y')) bad.push('いちばん最初の生年月日が、回して選ぶ形になっていない');
+      if (document.querySelector('#sw-body #bd-wheel') || !document.querySelector('#sw-body [data-action="bd-open"]')) bad.push('いちばん最初の生年月日が、はじめから回すところを出している（シートをスクロールする指で回ってしまう）');
+      document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150);
+      if (!document.querySelector('#sw-body #bd-wheel .wh-y')) bad.push('「選ぶ」を押しても、生年月日を回して選ぶところが出ない');
       if (!document.getElementById('sw-h') || !document.getElementById('sw-w')) bad.push('いちばん最初に身長・体重を聞かない');
       // 「あとで」で閉じた人（まだ最初の質問を終えていない）が、あとで「肌質診断をする」を押したときも、全部の質問を出す
       { const k0 = JSON.stringify(state.settings); try { closeModal(true); } catch (e) {} swState = null; state.settings.onboarded = true; state.settings.surveyDone = false; state.settings.diag = null; openSetupWizard(); await w(400); const f2 = secs(); if (!['gender', 'age', 'body', 'skin', 'concerns'].every((k) => f2.includes(k))) bad.push('「あとで」で閉じた人が、あとで診断するときに全部の質問が出ない：' + f2.join(',')); try { closeModal(true); } catch (e) {} swState = null; Object.assign(state.settings, JSON.parse(k0)); state.settings.onboarded = false; openSetupWizard(); await w(400); }
@@ -1513,6 +1515,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       document.getElementById('sw-h').value = '158'; document.getElementById('sw-w').value = '50';
       const ans = (k, v) => { const b = document.querySelector(`#sw-body [data-sw="${k}"][data-v="${v}"]`); if (b) b.click(); };
       ans('gender', '女性'); ans('tight', 'yes'); ans('oilDay', 'little'); ans('oilDay', document.querySelector('#sw-body [data-sw="oilDay"]').dataset.v); ans('acne', 'rare'); ans('red', 'rare'); ans('sens', 'no');
+      if (!document.getElementById('bd-wheel')) { document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150); }
       const wh = document.getElementById('bd-wheel'); const col = (k) => wh.querySelector('.wh-' + k), idx = (k, v) => [...col(k).querySelectorAll('.wh-it')].findIndex((x) => Number(x.dataset.v) === v);
       if (whBirth() !== '') bad.push('生年月日にさわっていないのに、2000年1月1日として保存されてしまう');
       wh.dispatchEvent(new Event('pointerdown')); whTo(col('y'), idx('y', 1995)); whTo(col('m'), idx('m', 7)); whTo(col('d'), idx('d', 3)); await w(200);
@@ -2182,6 +2185,62 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await ctxS.close();
     const web = await ev(() => /Stripe/.test(SUPPORT_FAQ.map((x) => x[1]).join(' ')));
     check('せまく背の低い画面でも、許可の前の説明の「次へ」が見えて押せる。アプリ版の画面にStripeを出さない（ウェブ版はそのまま）', r && r.visible && !r.faqStripe && !r.planStripe && web === true && !eS.length, JSON.stringify({ r, web, eS })); }
+  // 2026-12-03 上の帯（時計・電池のところ）が、朝・昼・夜の背景のグラデーションの帯になっていた。いつも地の色1色にする
+  check('上の帯（時計・電池のところ）は、朝・昼・夜のどれでもグラデーションにならず地の色1色', await ev(() => { const h = document.documentElement, keep = h.dataset.tod, out = [];
+    for (const t of ['morning', 'day', 'night', 'evening']) { h.dataset.tod = t; const cs = getComputedStyle(document.body, '::before'); out.push(t + ':' + cs.backgroundImage + ':' + cs.zIndex); }
+    if (keep === undefined) delete h.dataset.tod; else h.dataset.tod = keep;
+    return out.every((x) => /:none:3000$/.test(x)) || out.join(' / '); }) === true);
+  // 2026-12-03 画面の端で弾んでいる間（一番上で下へ・一番下で上へ引っぱる）に、下のバーが画面の途中に浮く・画面の外へ消える／上の帯が画面の途中に出る（ウェブ版・アプリ版の録画）
+  { const ctxV = await b.newContext({ viewport: { width: 390, height: 844 } }), pV = await ctxV.newPage(), eV = []; pV.on('pageerror', (e) => eV.push(e.message));
+    await pV.addInitScript(() => { const vv = new EventTarget(); Object.assign(vv, { offsetTop: 0, offsetLeft: 0, pageTop: 0, scale: 1, width: 390, height: 844 }); window.__vv = vv;
+      try { Object.defineProperty(window, 'visualViewport', { get: () => vv, configurable: true }); } catch (e) { /* 何もしない */ } });
+    await pV.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pV.goto(URL0); await pV.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pV.waitForTimeout(800);
+    const r = await pV.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), vv = window.__vv, nav = document.getElementById('bottom-nav'), out = {};
+      document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
+      const at = async (top, hh) => { vv.offsetTop = top; vv.height = hh; vv.dispatchEvent(new Event('scroll')); await w(80); return { nav: nav.style.transform || '', top: document.documentElement.style.getPropertyValue('--vv-top') || '' }; };
+      scrollTo(0, 0); out.topBounce = await at(-120, innerHeight); // 一番上で下へ引っぱって弾んでいる
+      scrollTo(0, document.documentElement.scrollHeight); await w(50); out.botBounce = await at(140, innerHeight); // 一番下で上へ引っぱって弾んでいる
+      scrollTo(0, 0); out.rest = await at(0, innerHeight);
+      out.pin = await at(0, innerHeight - 80); // 弾んでいないときのずれ（見えている画面が短い）は、今までどおり合わせる
+      await at(0, innerHeight); return out; }).catch((e) => ({ err: e.message }));
+    await ctxV.close();
+    const ok = r && !r.err && r.topBounce.nav === '' && r.botBounce.nav === '' && /^(0px)?$/.test(r.topBounce.top) && /^(0px)?$/.test(r.botBounce.top) && r.rest.nav === '' && /translate3d\(0(px)?, -80px/.test(r.pin.nav) && !eV.length;
+    check('画面の端で弾んでいる間は、下のバーと上の帯が動かない（途中に浮かない・消えない）', ok, JSON.stringify(r) + eV.join(' / ')); }
+  // 2026-12-03 肌質診断：シートを下へスクロールする指が生年月日の上に乗っても、日付が回らない（「選ぶ」を押したときだけ回すところを出す）。決定・答えない
+  check('肌質診断の生年月日は「選ぶ」を押してから回す。決定で入り、答えないで消える', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms)), keep = JSON.stringify(state.settings);
+    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(400);
+    if (document.querySelector('#sw-body #bd-wheel, #sw-body .wh-col')) bad.push('はじめから回すところが出ている');
+    const pick = () => document.querySelector('#sw-body #bd-pick'); if (!pick() || !/まだ選んでいません/.test(pick().textContent)) bad.push('「まだ選んでいません」が出ない');
+    document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150);
+    const wh = document.getElementById('bd-wheel'); if (!wh) bad.push('「選ぶ」で回すところが出ない');
+    else { const col = (k) => wh.querySelector('.wh-' + k), idx = (k, v) => [...col(k).querySelectorAll('.wh-it')].findIndex((x) => Number(x.dataset.v) === v);
+      whTo(col('y'), idx('y', 1992)); whTo(col('m'), idx('m', 11)); whTo(col('d'), idx('d', 8)); await w(200);
+      document.querySelector('#sw-body [data-action="bd-done"]').click(); await w(100);
+      if (swState.v.birthDate !== '1992-11-08') bad.push('決定しても入らない：' + swState.v.birthDate);
+      if (document.getElementById('bd-wheel')) bad.push('決定しても回すところが閉じない');
+      if (!/1992年11月8日/.test(pick().textContent)) bad.push('決定した日が表示されない');
+      swGrab(); if (swState.v.birthDate !== '1992-11-08') bad.push('ほかの答えを読み直すと、決定した生年月日が消える');
+      document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150);
+      if (whVal('y') !== 1992 || whVal('m') !== 11 || whVal('d') !== 8) bad.push('もう一度開くと、決定した日の位置になっていない');
+      document.querySelector('#sw-body [data-action="bd-none"]').click(); await w(100);
+      if (swState.v.birthDate !== '' || !/まだ選んでいません/.test(pick().textContent)) bad.push('「答えない」で消えない'); }
+    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; Object.assign(state.settings, JSON.parse(keep)); save(); render();
+    return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-03 iPhoneアプリ：位置情報はiPhoneから直接取る（ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出ていた）
+  { const ctxG = await b.newContext({ viewport: { width: 390, height: 844 } }), pG = await ctxG.newPage(), eG = []; pG.on('pageerror', (e) => eG.push(e.message));
+    await pG.addInitScript(() => { window.__calls = [];
+      const mk = (name, methods) => { const o = { addListener: () => ({ remove() {} }) }; methods.forEach((m) => { o[m] = async (opt) => { window.__calls.push(name + '.' + m); return m === 'status' ? { health: 'asked', motion: 'granted', photos: 'granted', camera: 'granted', notifications: 'granted', location: 'granted' } : m === 'location' ? { lat: 35.68, lon: 139.77, acc: 65 } : m === 'entitlements' ? { jws: [] } : {}; }; }); return o; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins,
+        Plugins: { NKDevice: mk('NKDevice', ['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'location']), NKStore: mk('NKStore', ['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
+    await pG.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pG.goto(URL0); await pG.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pG.waitForTimeout(800);
+    const r = await pG.evaluate(async () => { const pos = await new Promise((res) => navigator.geolocation.getCurrentPosition((p) => res(p.coords.latitude + ',' + p.coords.longitude), (e) => res('err' + e.code), { timeout: 3000 }));
+      const wx = await wxGeo(true); state.settings.wxLoc = null; const granted = await geoGranted();
+      let q = null; try { q = navigator.permissions ? (await navigator.permissions.query({ name: 'geolocation' })).state : 'none'; } catch (e) { q = 'err'; }
+      return { pos, wx: wx && wx.lat + ',' + wx.lon, granted, q, native: window.__calls.filter((c) => c === 'NKDevice.location').length }; }).catch((e) => ({ err: e.message }));
+    await ctxG.close();
+    // ウェブ版（アプリの仕組みが無い）は、今までどおりページの位置情報を使う
+    const web = await ev(() => !NKDEV && navigator.geolocation && /Geolocation/.test(Object.prototype.toString.call(navigator.geolocation)));
+    check('iPhoneアプリの位置情報は、iPhoneから直接取る（「localhost」の2回目の確認を出さない）。ウェブ版は今までどおり', r && r.pos === '35.68,139.77' && r.wx === '35.68,139.77' && r.granted === true && (r.q === 'granted' || r.q === 'none') && r.native >= 2 && web === true && !eG.length, JSON.stringify(r) + ' web=' + web + ' ' + eG.join(' / ')); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
