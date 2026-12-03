@@ -5,7 +5,10 @@
 // ・motion   … iPhoneの歩数計（モーションとフィットネス）から、日ごとの歩数・距離・上った階数を読む（7日分まで）
 // ・schedule … 通知（リマインダー）を登録し直す（このアプリが前に登録したものは消してから入れる）
 // ・openSettings … iPhoneの「設定」のナカカラモの画面を開く（拒否したあとに変えたいとき）
+// ・location … 今いる場所を、iPhoneの位置情報から直接取る（2026-12-03：ページの位置情報だと、iPhoneの許可のあとに
+//              「"localhost"が現在地の使用を求めています」がもう一度出ていた。アプリの許可1回だけで済むようにする）
 import Foundation
+import CoreLocation
 import UIKit
 import Capacitor
 import HealthKit
@@ -25,11 +28,13 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "motion", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "schedule", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "location", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
     private let pedometer = CMPedometer()
     private let idPrefix = "nk-"
+    private lazy var geo = NKLocation()
 
     // 読むデータ：歩数・睡眠・運動（ワークアウト）・運動時間・消費カロリー（活動・安静時）
     private var readTypes: Set<HKObjectType> {
@@ -95,7 +100,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         healthStatus { h in
             self.notifyStatus { n in
                 DispatchQueue.main.async {
-                    call.resolve(["health": h, "camera": self.cameraStatus(), "photos": self.photosStatus(), "notifications": n, "motion": self.motionStatus()])
+                    call.resolve(["health": h, "camera": self.cameraStatus(), "photos": self.photosStatus(), "notifications": n, "motion": self.motionStatus(), "location": NKLocation.status()])
                 }
             }
         }
@@ -123,6 +128,8 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
                 self.notifyStatus { st in call.resolve(["status": st]) }
             }
+        case "location":
+            DispatchQueue.main.async { self.geo.authorize { call.resolve(["status": $0]) } }
         case "motion":
             guard CMPedometer.isStepCountingAvailable() else { return call.resolve(["status": "unavailable"]) }
             // 歩数計は、はじめてデータを読むときにiPhoneが許可を聞く
@@ -132,6 +139,23 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
             }
         default:
             call.reject("知らない種類です")
+        }
+    }
+
+    // ===== 今いる場所（許可がまだなら、iPhoneの許可の画面を1回だけ出してから取る） =====
+    // 答え：{lat, lon, acc} または {code}（1=許可されていない 2=取れなかった 3=時間切れ）。ページの位置情報と同じ番号
+    @objc func location(_ call: CAPPluginCall) {
+        let precise = call.getBool("precise") ?? false
+        let maxAge = call.getDouble("maxAge") ?? 1800
+        let timeout = call.getDouble("timeout") ?? 15
+        DispatchQueue.main.async {
+            self.geo.authorize { st in
+                if st != "granted" { return call.resolve(["code": 1]) }
+                self.geo.locate(precise: precise, maxAge: maxAge, timeout: timeout) { loc, code in
+                    if let loc { call.resolve(["lat": loc.coordinate.latitude, "lon": loc.coordinate.longitude, "acc": loc.horizontalAccuracy]) }
+                    else { call.resolve(["code": code]) }
+                }
+            }
         }
     }
 
@@ -297,3 +321,59 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 }
+
+// iPhoneの位置情報（アプリを使っている間だけ）。許可を聞く・今の場所を1回取る
+final class NKLocation: NSObject, CLLocationManagerDelegate {
+    private let mgr = CLLocationManager()
+    private var authWaiters: [(String) -> Void] = []
+    private var locWaiters: [(CLLocation?, Int) -> Void] = []
+    private var timer: Timer?
+
+    override init() { super.init(); mgr.delegate = self }
+
+    static func status() -> String {
+        guard CLLocationManager.locationServicesEnabled() else { return "denied" }
+        switch CLLocationManager().authorizationStatus {
+        case .authorizedWhenInUse, .authorizedAlways: return "granted"
+        case .denied: return "denied"
+        case .restricted: return "restricted"
+        default: return "notDetermined"
+        }
+    }
+
+    func authorize(_ done: @escaping (String) -> Void) {
+        let st = NKLocation.status()
+        if st != "notDetermined" { return done(st) }
+        authWaiters.append(done)
+        if authWaiters.count == 1 { mgr.requestWhenInUseAuthorization() }
+    }
+
+    func locate(precise: Bool, maxAge: Double, timeout: Double, _ done: @escaping (CLLocation?, Int) -> Void) {
+        if let l = mgr.location, -l.timestamp.timeIntervalSinceNow < maxAge { return done(l, 0) }
+        locWaiters.append(done)
+        if locWaiters.count > 1 { return }
+        mgr.desiredAccuracy = precise ? kCLLocationAccuracyNearestTenMeters : kCLLocationAccuracyHundredMeters
+        mgr.requestLocation()
+        timer?.invalidate()
+        timer = Timer.scheduledTimer(withTimeInterval: max(3, timeout), repeats: false) { [weak self] _ in self?.finish(nil, 3) }
+    }
+
+    private func finish(_ l: CLLocation?, _ code: Int) {
+        timer?.invalidate(); timer = nil
+        let w = locWaiters; locWaiters = []
+        w.forEach { $0(l, code) }
+    }
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let st = NKLocation.status()
+        if st == "notDetermined" || authWaiters.isEmpty { return }
+        let w = authWaiters; authWaiters = []
+        w.forEach { $0(st) }
+    }
+    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) { finish(locations.last, 0) }
+    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+        let code = (error as? CLError)?.code == .denied ? 1 : 2
+        finish(nil, code)
+    }
+}
+
