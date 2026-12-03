@@ -2044,7 +2044,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-30 消費カロリー：ウェブ版・ヘルスケアを許可していない人は自分で入力（記録の画面）。入れた値は記録に出て、提案に使い、ヘルスケアで上書きしない
   check('消費カロリーを自分で入力でき、記録に出て、ヘルスケアで上書きされない', await ev(async () => { const bad = [], keep = JSON.stringify(state), w = (ms) => new Promise((r) => setTimeout(r, ms));
     try { const d = addDays(todayStr(), -1); state.lifeLogs = state.lifeLogs.filter((l) => l.date !== d); save();
-      openLifeForm(null, 'exercise', d); await w(400); const f = document.getElementById('life-form'); if (!f || !f.elements.burn) { bad.push('入力欄がない'); return false; }
+      // 2026-12-04 見回り：開いた直後にほかの知らせの画面が重なると、入力欄が見つからずにたまたま落ちていた。入力欄が出るまで待ち、出なければ開き直す
+      let f = null; for (let i = 0; i < 5 && !(f && f.elements.burn); i++) { if (i) closeModal(true); openLifeForm(null, 'exercise', d); for (let k = 0; k < 10 && !((f = document.getElementById('life-form')) && f.elements.burn); k++) await w(100); if (f && f.elements.burn) { await w(300); f = document.getElementById('life-form'); } }
+      if (!f || !f.elements.burn) { bad.push('入力欄がない（' + ((document.querySelector('#modal-title') || {}).textContent || '画面なし') + '）'); throw new Error('入力欄がない'); }
       f.elements.burn.value = 'abc'; f.requestSubmit(); await w(300); if (!/消費カロリーは/.test((f.querySelector('[data-err="burn"]') || {}).textContent || '')) bad.push('まちがいの知らせ');
       f.elements.burn.value = '４２０'; f.requestSubmit(); await w(400);
       const l = getLife(d); if (!l || l.burnA !== 420 || l.burnSrc !== '') bad.push('保存 ' + JSON.stringify(l && { a: l.burnA, s: l.burnSrc }));
