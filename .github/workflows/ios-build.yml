@@ -32,7 +32,8 @@ jobs:
           # 2026-12-03 部品ごと拡大しても、上下のセーフエリア（時刻の帯・下のバー）をページに伝える（「<」が時刻と重なった）
           grep -q 'override var safeAreaInsets: UIEdgeInsets { nkSafeInsets }' $f && grep -q 'return NKWebView(frame: frame, configuration: configuration)' $f || ng 'セーフエリアがページに伝わらない'
           ! grep -q "var Z=1.25" scripts/copy-web.js || ng 'ページに表示幅を書き換える処理を入れている'
-          ! grep -q 'UIRefreshControl()' $f || ng 'iPhoneのくるくるも出していて、引っぱって更新のくるくるが2つ出る'
+          grep -q 'UIRefreshControl()' $f && grep -q 'UIImpactFeedbackGenerator' $f && grep -q 'nkPullRefresh' $f || ng '引っぱって更新が、iPhone標準のくるくる＋振動になっていない'
+          grep -q 'showSplash(on: host)' $f || ng '起動したとき、ページの準備ができるまでロゴを出していない'
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
           grep -q 'scrollView.bounces = true' $f || ng 'スクロールのバウンスが止まったまま'
           # 2026-12-01 キーボードはWebKit本来（Safari）の出方
@@ -55,6 +56,7 @@ jobs:
           WEB_SRC=../nakakaramo npm run sync
           # 2026-12-03 インストール直後の初回起動でも125%になるよう、ページの先頭に大きさの処理が入っていること
           grep -q 'name="viewport" content="width=device-width' ios/App/App/public/index.html || { echo 'NG: アプリのページの表示幅の設定がウェブ版と違う'; exit 1; }
+          grep -q 'if (IS_APP) return; // アプリはiPhone標準のくるくる' ios/App/App/public/index.html || { echo 'NG: アプリでページのくるくるも出していて、2つ出る'; exit 1; }
       - name: build (simulator, no signing)
         working-directory: nakakaramo-ios/ios/App
         run: |

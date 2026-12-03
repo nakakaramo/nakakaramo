@@ -49,6 +49,8 @@ class MainViewController: CAPBridgeViewController {
         host.addSubview(web)
         web.autoresizingMask = []
         layoutScaledWebView()
+        showSplash(on: host)
+        watchSplash(web)
     }
 
     override open func viewDidLayoutSubviews() {
@@ -89,12 +91,61 @@ class MainViewController: CAPBridgeViewController {
         web.allowsBackForwardNavigationGestures = true
         // 4. キーボード：Safariは、指で触った入力欄でだけキーボードを出す。Capacitor は自動でも出すので、Safariに合わせる
         web.capacitor.setKeyboardShouldRequireUserInteraction(nil) // nil = WebKit本来（Safari）の動き
-        // 5. 一番上で下へ引っぱって更新するのは、ページ側（ウェブ版と同じ緑のくるくる）だけにする
-        //    （2026-12-03 iPhoneの灰色のくるくるも出していたので、くるくるが2つ出て、画面が大きく下がっていた）
-        web.scrollView.refreshControl = nil
+        // 5. 一番上で下へ引っぱって更新：iPhone標準のくるくる＋「カチッ」という振動（2026-12-03 Keiichiroの希望）
+        //    ページ側の緑のくるくるはアプリでは出さない（2つ出ないように）。更新の中身はページの nkPullRefresh を呼ぶ
+        let rc = UIRefreshControl()
+        rc.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
+        web.scrollView.refreshControl = rc
         #if DEBUG
         debugRouteForScreenshots(web)
         #endif
+    }
+
+    @objc private func pullToRefresh(_ rc: UIRefreshControl) {
+        let tap = UIImpactFeedbackGenerator(style: .medium)
+        tap.impactOccurred()
+        var ended = false
+        let end = { if !ended { ended = true; rc.endRefreshing() } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 13) { end() } // 何があっても13秒で止める
+        guard let web = webView else { return end() }
+        web.callAsyncJavaScript("if (window.nkPullRefresh) { await window.nkPullRefresh(); } return true;", arguments: [:], in: nil, in: .page) { _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { end() }
+        }
+    }
+
+    // ===== 起動時のロゴ（2026-12-03） =====
+    // iPhoneの起動画面（LaunchScreen）は一瞬で消え、そのあとページを読み込む間は無地だった。
+    // 起動画面と同じ絵（地の色にまん中の蝶）を、ページの準備ができるまで出しておき、ふわっと消す
+    private var splashView: UIView?
+    private var splashObs: NSKeyValueObservation?
+    private var splashShownAt = Date()
+
+    private func showSplash(on host: UIView) {
+        let v = UIImageView(image: UIImage(named: "Splash"))
+        v.contentMode = .scaleAspectFill
+        v.backgroundColor = UIColor(red: 0xFA / 255.0, green: 0xF9 / 255.0, blue: 0xF6 / 255.0, alpha: 1)
+        v.frame = host.bounds
+        v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        v.clipsToBounds = true
+        host.addSubview(v)
+        splashView = v
+        splashShownAt = Date()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in self?.hideSplash() } // 読み込みが遅くても6秒で消す
+    }
+
+    private func watchSplash(_ web: WKWebView) {
+        splashObs = web.observe(\.isLoading, options: [.new]) { [weak self] w, _ in
+            guard !w.isLoading else { return }
+            DispatchQueue.main.async { self?.hideSplash() }
+        }
+    }
+
+    private func hideSplash() {
+        guard let v = splashView else { return }
+        let wait = max(0.35, 0.9 - Date().timeIntervalSince(splashShownAt)) // 少なくとも0.9秒は見せる・ページが描き終わるのを少し待つ
+        splashView = nil
+        splashObs?.invalidate(); splashObs = nil
+        UIView.animate(withDuration: 0.3, delay: wait, options: [.curveEaseOut], animations: { v.alpha = 0 }) { _ in v.removeFromSuperview() }
     }
 
     #if DEBUG
