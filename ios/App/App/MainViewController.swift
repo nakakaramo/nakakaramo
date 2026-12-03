@@ -89,18 +89,12 @@ class MainViewController: CAPBridgeViewController {
         web.allowsBackForwardNavigationGestures = true
         // 4. キーボード：Safariは、指で触った入力欄でだけキーボードを出す。Capacitor は自動でも出すので、Safariに合わせる
         web.capacitor.setKeyboardShouldRequireUserInteraction(nil) // nil = WebKit本来（Safari）の動き
-        // 5. 一番上でさらに下へ引っぱると、読み込み直す（ウェブ版と同じ）
-        let rc = UIRefreshControl()
-        rc.addTarget(self, action: #selector(pullToReload(_:)), for: .valueChanged)
-        web.scrollView.refreshControl = rc
+        // 5. 一番上で下へ引っぱって更新するのは、ページ側（ウェブ版と同じ緑のくるくる）だけにする
+        //    （2026-12-03 iPhoneの灰色のくるくるも出していたので、くるくるが2つ出て、画面が大きく下がっていた）
+        web.scrollView.refreshControl = nil
         #if DEBUG
         debugRouteForScreenshots(web)
         #endif
-    }
-
-    @objc private func pullToReload(_ rc: UIRefreshControl) {
-        webView?.reload()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { rc.endRefreshing() }
     }
 
     #if DEBUG

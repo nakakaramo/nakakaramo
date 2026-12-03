@@ -32,7 +32,7 @@ jobs:
           # 2026-12-03 部品ごと拡大しても、上下のセーフエリア（時刻の帯・下のバー）をページに伝える（「<」が時刻と重なった）
           grep -q 'override var safeAreaInsets: UIEdgeInsets { nkSafeInsets }' $f && grep -q 'return NKWebView(frame: frame, configuration: configuration)' $f || ng 'セーフエリアがページに伝わらない'
           ! grep -q "var Z=1.25" scripts/copy-web.js || ng 'ページに表示幅を書き換える処理を入れている'
-          grep -q 'refreshControl = rc' $f || ng '引っぱって読み込み直す動きがない'
+          ! grep -q 'UIRefreshControl()' $f || ng 'iPhoneのくるくるも出していて、引っぱって更新のくるくるが2つ出る'
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
           grep -q 'scrollView.bounces = true' $f || ng 'スクロールのバウンスが止まったまま'
           # 2026-12-01 キーボードはWebKit本来（Safari）の出方
