@@ -724,9 +724,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!on && !used.includes('レチノール美容液')) bad.push('男性なのにレチノールを休む'); }
     { const Ps = run('', {sens: 'yes', red: 'often'}, ['sensitive', 'redness'], [['化粧水', '化粧水・トナー', '水、グリセリン、メントール']]); if (Ps.some((P) => P.steps.some((z) => z.prods.some((x) => /メントール/.test(x.p.ingredients))))) bad.push('敏感肌にメントール'); }
     state = normalize(JSON.parse(keep)); window.isPremium = keepPrem; render();
-    { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const keepS = JSON.stringify(state.settings); state.settings.gender = '女性'; openSetupWizard('first'); await w(300); const pc = document.getElementById('sw-s-preg');
-      if (!pc || pc.hidden) bad.push('診断に妊娠の質問がない'); else { document.querySelector('#sw-s-gender [data-v="男性"]').click(); await w(100); if (!pc.hidden) bad.push('男性にも妊娠の質問'); document.querySelector('#sw-s-gender [data-v="女性"]').click(); await w(100);
-        pc.querySelector('[data-v="nursing"]').click(); await w(100); document.querySelector('#sw-s-skin [data-v="yes"]') && 0; ['tight', 'oilDay', 'acne'].forEach((k) => { const o = document.querySelector('#sw-s-skin [data-sw="' + k + '"]'); if (o) o.click(); }); document.querySelector('#modal-root [data-action="setup-finish"]').click(); await w(400);
+    { const w = (ms) => new Promise((r) => setTimeout(r, ms)); const keepS = JSON.stringify(state.settings); state.settings.gender = '女性'; openSetupWizard('first'); await w(300); const go = (pg) => { const i = swPages().indexOf(pg); if (i < 0) return false; swState.i = i; swPaint(); return true; }, ans = (k, v) => { if (!go(['gender', 'concerns', 'preg'].includes(k) ? k : 'q:' + k)) return; const b = document.querySelector(`#sw-body [data-sw="${k}"][data-v="${v}"]`) || (v == null ? document.querySelector(`#sw-body [data-sw="${k}"]`) : null); if (b) b.click(); }, fin = () => { swState.i = swPages().length - 1; swPaint(); document.querySelector('[data-action="setup-finish"]').click(); };
+      if (!swPages().includes('preg')) bad.push('診断に妊娠の質問がない'); else { ans('gender', '男性'); await w(100); if (swPages().includes('preg')) bad.push('男性にも妊娠の質問'); ans('gender', '女性'); await w(100);
+        ans('preg', 'nursing'); await w(100); ['tight', 'oilDay', 'acne'].forEach((k) => ans(k, null)); fin(); await w(400);
         if (((state.settings.diag || {}).a || {}).preg !== 'nursing') bad.push('妊娠の答えが保存されない ' + JSON.stringify((state.settings.diag || {}).a)); }
       try { closeModal(true); } catch (e) {} state.settings = Object.assign(state.settings, JSON.parse(keepS)); }
     if (bad.length) console.log('  ' + bad); return !bad.length; }));
@@ -1501,33 +1501,30 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('いちばん最初は全部聞き、肌質診断のやり直しは肌質の質問だけ', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state);
     try {
       await w(500); try { closeModal(true); } catch (e) {} document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
-      const secs = () => [...document.querySelectorAll('#sw-body .sw-card')].filter((x) => !x.hidden).map((x) => x.id.replace('sw-s-', ''));
+      const secs = () => [...new Set(swPages().map((x) => x.startsWith('q:') ? 'skin' : x))]; const go = (pg) => { const i = swPages().indexOf(pg); if (i < 0) return false; swState.i = i; swPaint(); return true; }, ans = (k, v) => { if (!go(['gender', 'concerns', 'preg'].includes(k) ? k : 'q:' + k)) return; const b = document.querySelector(`#sw-body [data-sw="${k}"][data-v="${v}"]`) || (v == null ? document.querySelector(`#sw-body [data-sw="${k}"]`) : null); if (b) b.click(); }, fin = () => { swState.i = swPages().length - 1; swPaint(); document.querySelector('[data-action="setup-finish"]').click(); };
       // いちばん最初
       state.settings.onboarded = false; openSetupWizard(); await w(400);
       const f = secs(); for (const k of ['gender', 'age', 'body', 'skin', 'concerns']) if (!f.includes(k)) bad.push('いちばん最初の質問に「' + ({gender: '性別', age: '生年月日', body: '身長・体重', skin: '肌質', concerns: '肌悩み'})[k] + '」がない');
-      if (document.querySelector('#sw-body #bd-wheel') || !document.querySelector('#sw-body [data-action="bd-open"]')) bad.push('いちばん最初の生年月日が、はじめから回すところを出している（シートをスクロールする指で回ってしまう）');
-      document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150);
-      if (!document.querySelector('#sw-body #bd-wheel .wh-y')) bad.push('「選ぶ」を押しても、生年月日を回して選ぶところが出ない');
-      if (!document.getElementById('sw-h') || !document.getElementById('sw-w')) bad.push('いちばん最初に身長・体重を聞かない');
+      go('age'); if (!document.querySelector('#sw-body #bd-wheel .wh-y')) bad.push('生年月日の画面に、回して選ぶところがない');
+      go('body'); if (!document.getElementById('sw-h') || !document.getElementById('sw-w')) bad.push('いちばん最初に身長・体重を聞かない');
       // 「あとで」で閉じた人（まだ最初の質問を終えていない）が、あとで「肌質診断をする」を押したときも、全部の質問を出す
       { const k0 = JSON.stringify(state.settings); try { closeModal(true); } catch (e) {} swState = null; state.settings.onboarded = true; state.settings.surveyDone = false; state.settings.diag = null; openSetupWizard(); await w(400); const f2 = secs(); if (!['gender', 'age', 'body', 'skin', 'concerns'].every((k) => f2.includes(k))) bad.push('「あとで」で閉じた人が、あとで診断するときに全部の質問が出ない：' + f2.join(',')); try { closeModal(true); } catch (e) {} swState = null; Object.assign(state.settings, JSON.parse(k0)); state.settings.onboarded = false; openSetupWizard(); await w(400); }
       // 生年月日にさわらなければ「答えない」、回したらその日
-      document.getElementById('sw-h').value = '158'; document.getElementById('sw-w').value = '50';
-      const ans = (k, v) => { const b = document.querySelector(`#sw-body [data-sw="${k}"][data-v="${v}"]`); if (b) b.click(); };
+      go('body'); document.getElementById('sw-h').value = '158'; document.getElementById('sw-w').value = '50';
       ans('gender', '女性'); ans('tight', 'yes'); ans('oilDay', 'little'); ans('oilDay', document.querySelector('#sw-body [data-sw="oilDay"]').dataset.v); ans('acne', 'rare'); ans('red', 'rare'); ans('sens', 'no');
-      if (!document.getElementById('bd-wheel')) { document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150); }
-      const wh = document.getElementById('bd-wheel'); const col = (k) => wh.querySelector('.wh-' + k), idx = (k, v) => [...col(k).querySelectorAll('.wh-it')].findIndex((x) => Number(x.dataset.v) === v);
+      go('age'); const wh = document.getElementById('bd-wheel'); const col = (k) => wh.querySelector('.wh-' + k), idx = (k, v) => [...col(k).querySelectorAll('.wh-it')].findIndex((x) => Number(x.dataset.v) === v);
       if (whBirth() !== '') bad.push('生年月日にさわっていないのに、2000年1月1日として保存されてしまう');
       wh.dispatchEvent(new Event('pointerdown')); whTo(col('y'), idx('y', 1995)); whTo(col('m'), idx('m', 7)); whTo(col('d'), idx('d', 3)); await w(200);
-      document.querySelector('[data-action="setup-finish"]').click(); await w(700);
-      if (document.querySelector('#sw-body')) bad.push('いちばん最初の質問を終えられない：' + ((document.querySelector('.sw-err-in') || {}).textContent || ''));
+      fin(); await w(700);
+      if (document.querySelector('#sw-body')) bad.push('いちばん最初の質問を終えられない：' + ((document.querySelector('#sw-err') || {}).textContent || ''));
+      document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); await w(600); document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ }
       const st = state.settings; if (st.birthDate !== '1995-07-03') bad.push('回して選んだ生年月日が保存されない：' + st.birthDate); if (st.height !== 158 || st.weight !== 50) bad.push('いちばん最初の身長・体重が保存されない'); if (st.gender !== '女性') bad.push('いちばん最初の性別が保存されない');
       // やり直し：肌質の質問だけ
       const before = JSON.stringify([st.gender, st.birthDate, st.height, st.weight, concernKeysNow()]);
       location.hash = '#/account/s/skintype'; await w(500); const rb = document.querySelector('#main .dg-redo'); if (rb) rb.click(); else openSetupWizard(); await w(400);
       const r = secs(); if (r.join(',') !== 'skin') bad.push('やり直しで、肌質以外も聞く：' + r.join(','));
       if (document.querySelector('#sw-body #bd-wheel, #sw-body #sw-h, #sw-body [data-sw="concerns"], #sw-body [data-sw="gender"]')) bad.push('やり直しに、生年月日・身長体重・肌悩み・性別が入っている');
-      ans('tight', 'no'); document.querySelector('[data-action="setup-finish"]').click(); await w(700);
+      ans('tight', 'no'); ans('oilDay', null); ans('acne', null); fin(); await w(700);
       if (document.querySelector('#sw-body')) bad.push('やり直しを終えられない');
       if (JSON.stringify([st.gender, st.birthDate, st.height, st.weight, concernKeysNow()]) !== before) bad.push('やり直しで、性別・生年月日・身長体重・肌悩みが変わってしまう');
       if (!state.settings.diag || state.settings.diag.a.tight !== 'no') bad.push('やり直しの答えが肌質に入らない');
@@ -1547,8 +1544,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       else { bs[0].click(); await w(700); if (pregNow() !== 'preg') bad.push('妊娠中を選んでも反映されない'); if (state.settings.diag.a.preg !== 'preg') bad.push('肌質診断の答えと食い違う');
         if (!normalize(JSON.parse(JSON.stringify(state))).settings.preg) bad.push('妊娠・授乳が保存されない'); }
       // 肌質診断をやり直しても、妊娠・授乳の答えは消えない
-      openSetupWizard(); await w(400); if (document.getElementById('sw-s-preg')) bad.push('やり直しに妊娠・授乳が入っている');
-      ['tight', 'oilDay', 'acne'].forEach((k) => { const b = document.querySelector(`#sw-body [data-sw="${k}"]`); if (b) b.click(); }); document.querySelector('[data-action="setup-finish"]').click(); await w(700);
+      openSetupWizard(); await w(400); if (swPages().includes('preg')) bad.push('やり直しに妊娠・授乳が入っている');
+      { const go = (pg) => { const i = swPages().indexOf(pg); if (i < 0) return false; swState.i = i; swPaint(); return true; }, ans = (k, v) => { if (!go(['gender', 'concerns', 'preg'].includes(k) ? k : 'q:' + k)) return; const b = document.querySelector(`#sw-body [data-sw="${k}"][data-v="${v}"]`) || (v == null ? document.querySelector(`#sw-body [data-sw="${k}"]`) : null); if (b) b.click(); }, fin = () => { swState.i = swPages().length - 1; swPaint(); document.querySelector('[data-action="setup-finish"]').click(); }; ['tight', 'oilDay', 'acne'].forEach((k) => ans(k, null)); fin(); } await w(700);
       if (pregNow() !== 'preg') bad.push('肌質診断をやり直すと、妊娠中の答えが消える');
       state.settings.gender = '男性'; location.hash = '#/account'; await w(400); render(); await w(150); if (document.getElementById('acc-it-preg')) bad.push('男性にも妊娠・授乳が出る'); if (pregNow()) bad.push('男性なのに妊娠中として扱う');
     } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) {} swState = null; state = normalize(JSON.parse(keep)); location.hash = '#/'; render(); }
@@ -2213,35 +2210,46 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await ctxV.close();
     const ok = r && !r.err && r.topBounce.nav === '' && r.botBounce.nav === '' && /^(0px)?$/.test(r.topBounce.top) && /^(0px)?$/.test(r.botBounce.top) && r.rest.nav === '' && /translate3d\(0(px)?, -80px/.test(r.pin.nav) && !eV.length;
     check('画面の端で弾んでいる間は、下のバーと上の帯が動かない（途中に浮かない・消えない）', ok, JSON.stringify(r) + eV.join(' / ')); }
-  // 2026-12-03 肌質診断：シートを下へスクロールする指が生年月日の上に乗っても、日付が回らない（「選ぶ」を押したときだけ回すところを出す）。決定・答えない
-  check('肌質診断の生年月日は「選ぶ」を押してから回す。決定で入り、答えないで消える', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms)), keep = JSON.stringify(state.settings);
-    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(400);
-    if (document.querySelector('#sw-body #bd-wheel, #sw-body .wh-col')) bad.push('はじめから回すところが出ている');
-    const pick = () => document.querySelector('#sw-body #bd-pick'); if (!pick() || !/まだ選んでいません/.test(pick().textContent)) bad.push('「まだ選んでいません」が出ない');
-    document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150);
-    const wh = document.getElementById('bd-wheel'); if (!wh) bad.push('「選ぶ」で回すところが出ない');
-    else { const col = (k) => wh.querySelector('.wh-' + k), idx = (k, v) => [...col(k).querySelectorAll('.wh-it')].findIndex((x) => Number(x.dataset.v) === v);
-      whTo(col('y'), idx('y', 1992)); whTo(col('m'), idx('m', 11)); whTo(col('d'), idx('d', 8)); await w(200);
-      document.querySelector('#sw-body [data-action="bd-done"]').click(); await w(100);
-      if (swState.v.birthDate !== '1992-11-08') bad.push('決定しても入らない：' + swState.v.birthDate);
-      if (document.getElementById('bd-wheel')) bad.push('決定しても回すところが閉じない');
-      if (!/1992年11月8日/.test(pick().textContent)) bad.push('決定した日が表示されない');
-      swGrab(); if (swState.v.birthDate !== '1992-11-08') bad.push('ほかの答えを読み直すと、決定した生年月日が消える');
-      document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(150);
-      if (whVal('y') !== 1992 || whVal('m') !== 11 || whVal('d') !== 8) bad.push('もう一度開くと、決定した日の位置になっていない');
-      document.querySelector('#sw-body [data-action="bd-none"]').click(); await w(100);
-      if (swState.v.birthDate !== '' || !/まだ選んでいません/.test(pick().textContent)) bad.push('「答えない」で消えない'); }
-    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; Object.assign(state.settings, JSON.parse(keep)); save(); render();
-    return bad.length ? bad.join(' / ') : true; }) === true);
-  // 2026-12-03 せまい画面（iPhone SE・アプリの125%）で生年月日の「選ぶ」を押すと、回すところの下半分と「決定」が下のボタンの裏に隠れていた
+  // 2026-12-04 はじめの質問・肌質診断は「1画面に1問」の全画面（メシトラのような形）：進み具合のバー・戻る・大きな「次へ」。
+  //   肌の質問は選ばないと次へ進めない。生年月日の画面はスクロールしない（回す指でページが動かない／ページを動かす指で日付が回らない）
   { const ctxB = await b.newContext({ viewport: { width: 375, height: 667 } }), pB = await ctxB.newPage();
     await pB.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pB.goto(URL0); await pB.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pB.waitForTimeout(800);
-    const r = await pB.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(500);
-      document.querySelector('#sw-body [data-action="bd-open"]').click(); await w(400);
-      const foot = document.getElementById('sw-foot').getBoundingClientRect().top, mb = document.querySelector('#modal-root .modal-body').getBoundingClientRect(), d = document.querySelector('[data-action="bd-done"]').getBoundingClientRect(), wh = document.getElementById('bd-wheel').getBoundingClientRect();
-      return { ok: d.bottom <= Math.min(foot, mb.bottom) + 1 && wh.top >= mb.top - 1, foot: Math.round(foot), done: Math.round(d.bottom), wheel: Math.round(wh.top), body: Math.round(mb.top) }; }).catch((e) => ({ err: e.message }));
+    const r = await pB.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(400);
+      const md = document.querySelector('#modal-root .modal'); if (!md || !md.classList.contains('sw-full')) bad.push('全画面になっていない');
+      if (md && md.getBoundingClientRect().top > 1) bad.push('上まで画面いっぱいでない');
+      const page = () => (document.querySelector('.swp-page') || {}).dataset ? document.querySelector('.swp-page').dataset.page : null, bar = () => parseFloat(document.querySelector('.swp-bar > i').style.width), next = () => document.querySelector('#sw-foot .swp-next');
+      if (page() !== 'hello' || !/はじめる/.test(next().textContent)) bad.push('最初がようこその画面でない：' + page());
+      const b0 = bar(); next().click(); await w(150); if (page() !== 'gender' || !(bar() > b0)) bad.push('次へで進まない・バーが伸びない');
+      if (!/1 \/ \d+/.test(document.querySelector('.swp-step').textContent)) bad.push('何問目か出ない');
+      document.querySelector('.swp-back').click(); await w(150); if (page() !== 'hello') bad.push('戻るで戻れない'); next().click(); await w(150);
+      next().click(); await w(150); if (page() !== 'age') bad.push('性別のあとが生年月日でない：' + page());
+      const mb = document.querySelector('#modal-root .modal-body'); if (mb.scrollHeight > mb.clientHeight + 1) bad.push('生年月日の画面がスクロールする（回す指とぶつかる）');
+      const wh = document.getElementById('bd-wheel'), nb = next().getBoundingClientRect(); if (!wh) bad.push('生年月日を回すところがない'); else if (wh.getBoundingClientRect().bottom > nb.top || nb.bottom > innerHeight) bad.push('回すところか「次へ」が画面からはみ出る');
+      next().click(); await w(150); next().click(); await w(150); if (!/^q:/.test(page())) bad.push('肌の質問にならない：' + page());
+      const q0 = page(); next().click(); await w(150); if (page() !== q0) bad.push('肌の質問を選ばずに次へ進めてしまう'); if (document.getElementById('sw-err').hidden) bad.push('選んでくださいと出ない');
+      document.querySelector('#sw-body .sw-opt').click(); await w(100); next().click(); await w(150); if (page() === q0) bad.push('選んでも次へ進めない');
+      try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null;
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
     await ctxB.close();
-    check('せまい画面でも、生年月日の「選ぶ」を押すと回すところと「決定」が全部見える', r && r.ok === true, JSON.stringify(r)); }
+    check('はじめの質問は1画面に1問の全画面（進み具合・戻る・次へ）。肌の質問は選ばないと進めず、生年月日の画面はスクロールしない', r === true, String(r)); }
+  // 2026-12-04 はじめての肌質診断のあとに「まずは無料でお試しください」：いまは支払いなし・¥0で試す・解約・プライバシー・利用規約・特定商取引法（アプリは購入を復元・プランと3日間無料のあとの料金）
+  { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
+      await pg.addInitScript((app) => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ }
+        if (app) { const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), purchase: async () => ({ status: 'cancel' }), status: async () => ({ health: 'asked', notifications: 'granted', location: 'granted' }) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; } }, app);
+      await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900);
+      const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.user = null; state.settings.onboarded = false; state.settings.diag = null; state.settings.surveyDone = false; openSetupWizard(); await w(300);
+        for (const k of ['tight', 'oilDay', 'acne']) { swState.i = swPages().indexOf('q:' + k); swPaint(); document.querySelector('#sw-body .sw-opt').click(); }
+        swState.i = swPages().length - 1; swPaint(); document.querySelector('[data-action="setup-finish"]').click();
+        for (let i = 0; i < 30 && !document.querySelector('.tw-ov'); i++) await w(100);
+        const ov = document.querySelector('.tw-ov'); if (!ov) return 'no-wall';
+        const t = ov.textContent.replace(/[\u200b\u2060]/g, ''), links = [...ov.querySelectorAll('.tw-links a')].map((a) => a.getAttribute('href')).join(',');
+        let authed = 0; const keepAuth = window.openAuth; window.openAuth = async () => { authed++; return false; }; ov.querySelector('[data-tw="go"]').click(); await w(300); window.openAuth = keepAuth;
+        const res = { title: /まずは無料で/.test(t), nopay: /いまは支払いなし/.test(t), go: /¥0で試す/.test(t), cancel: /いつでも解約/.test(t) || /お金はかかりません/.test(t), links, restore: !!ov.querySelector('[data-tw="restore"]'), plans: !!ov.querySelector('.tw-plans input[name="plan"]'), trial3: /3日間無料/.test(t) || /3日間、/.test(t), authed, reenabled: !ov.querySelector('[data-tw="go"]').disabled };
+        ov.querySelector('[data-tw="close"]').click(); await w(400); res.closed = !document.querySelector('.tw-ov'); return res; }).catch((e) => ({ err: e.message }));
+      await cx.close(); return r; };
+    const web = await one(false), app = await one(true);
+    const base = (r) => r && r.title && r.nopay && r.go && r.cancel && r.links === '#/privacy,#/terms,#/law' && r.trial3 && r.authed === 1 && r.reenabled && r.closed;
+    check('はじめての肌質診断のあとに「まずは無料でお試しください」（支払いなし・¥0で試す・解約・規約）。ログインしていなければ先に登録。アプリは購入を復元とプランつき', base(web) && !web.restore && !web.plans && base(app) && app.restore && app.plans, JSON.stringify({ web, app })); }
   // 2026-12-03 iPhoneアプリは、インストールして最初に開いたとき、説明の画面なしでiPhoneの許可をそのまま順に聞き、終わったら「はじめの質問」（「次へ」を押すのは面倒）。ウェブ版は今までどおり「はじめの質問」から
   { const ctxF = await b.newContext({ viewport: { width: 390, height: 844 } }), pF = await ctxF.newPage(), eF = []; pF.on('pageerror', (e) => eF.push(e.message));
     await pF.addInitScript(() => { window.__calls = []; const st = { health: 'notDetermined', motion: 'unavailable', photos: 'notDetermined', camera: 'notDetermined', notifications: 'notDetermined', location: 'notDetermined' };
@@ -2251,6 +2259,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pF.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pF.goto(URL0); await pF.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {});
     const r = await pF.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = {};
       let sawOverlay = false; for (let i = 0; i < 60 && !document.querySelector('#sw-body'); i++) { if (document.querySelector('.pm-ov')) sawOverlay = true; await w(100); }
+      for (let i = 0; i < 40 && !window.__calls.some((c) => /request:health/.test(c)); i++) { if (document.querySelector('.pm-ov')) sawOverlay = true; await w(100); }
       out.overlay = sawOverlay || !!document.querySelector('.pm-ov'); out.wizardAfter = !!document.querySelector('#sw-body');
       out.calls = window.__calls.filter((c) => /request|location/.test(c)); return out; }).catch((e) => ({ err: e.message }));
     await ctxF.close();

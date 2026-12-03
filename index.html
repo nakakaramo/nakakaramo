@@ -1133,6 +1133,61 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .pf.open .pf-more{display:none}
 .ps-list{margin:0 0 14px;padding:12px 14px 12px 32px;background:var(--green-l,#E5F2EA);border-radius:14px;font-size:13.5px;line-height:1.7}
 #ps-form{display:flex;flex-direction:column;gap:10px}.ps-note,.ps-me{margin:0}
+/* 2026-12-04 はじめの質問・肌質診断：1画面に1問の全画面（メシトラのような形） */
+#modal-root .modal.sw-full{position:fixed;inset:0;max-height:none;height:100%;height:100dvh;border-radius:0;box-shadow:none;background:var(--bg);animation:swIn .22s ease-out}
+@keyframes swIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#modal-root .modal.sw-full>.sheet-grab,#modal-root .modal.sw-full>.modal-head{display:none}
+#modal-root .modal.sw-full>.modal-body{flex:1;padding:calc(env(safe-area-inset-top) + 4px) 24px 16px;background:var(--bg)}
+#modal-root .modal.sw-full>.modal-foot{border-top:0;background:var(--bg);padding:10px 24px calc(18px + env(safe-area-inset-bottom))}
+.swp-top{display:flex;align-items:center;gap:10px;min-height:48px;margin:0 -8px}
+.swp-back{width:40px;height:40px;border:0;background:none;color:var(--ink);display:grid;place-items:center;border-radius:50%;cursor:pointer}
+.swp-back[hidden]{display:grid;visibility:hidden}
+.swp-brand{flex:1;font-weight:800;font-size:17px;letter-spacing:.04em}
+.swp-later{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:8px;cursor:pointer}
+.swp-bar{height:3px;background:var(--line);margin:4px -24px 0;border-radius:0}
+.swp-bar>i{display:block;height:100%;background:var(--green);transition:width .3s ease}
+.swp-page{padding:22px 0 8px}
+.swp-step{font-size:13px;color:var(--muted);margin:0 0 14px;letter-spacing:.04em}
+.swp-q{font-size:26px;line-height:1.38;font-weight:800;margin:0 0 10px;letter-spacing:.01em}
+.swp-sub{font-size:14px;color:var(--muted);line-height:1.7;margin:0 0 26px}
+.swp-c{text-align:center}
+.swp-hello{display:flex;flex-direction:column;align-items:center;padding-top:9vh}.swp-hello img{border-radius:22px;margin-bottom:26px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
+.swp-page{--swp-on:var(--green-l,#E5F2EA)}
+#sw-body .swp-page .sw-opts{display:grid;grid-template-columns:1fr;gap:12px;border:0;background:none;box-shadow:none;border-radius:0;padding:0;overflow:visible}
+#sw-body .swp-page .sw-opts .sw-opt,#sw-body .swp-page .sw-opts>.hap-keep>.sw-opt{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:62px;padding:12px 20px;text-align:left;font-size:16px;font-weight:700;border-radius:16px;border:1.5px solid var(--line2);background:var(--surface);color:var(--ink)}
+#sw-body .swp-page .sw-opts .sw-opt:last-child,#sw-body .swp-page .sw-opts>:last-child .sw-opt{border-bottom:1.5px solid var(--line2)}
+#sw-body .swp-page .sw-opt::before{display:none}
+#sw-body .swp-page .sw-opt::after{content:'';flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line2);box-sizing:border-box;background:var(--surface)}
+#sw-body .swp-page .sw-opts.multi .sw-opt::after{border-radius:7px}
+#sw-body .swp-page .sw-opts .sw-opt.on{border-color:var(--green);background:var(--swp-on)}
+#sw-body .swp-page .sw-opts .sw-opt.on:last-child,#sw-body .swp-page .sw-opts>:last-child .sw-opt.on{border-bottom-color:var(--green)}
+#sw-body .swp-page .sw-opt.on::after{border-color:var(--green);background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
+#sw-body .swp-page .sw-opt small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
+.swp-nums{display:grid;gap:22px}
+.swp-num{display:block}.swp-num>span:first-child{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+.swp-in{display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid var(--line2)}
+#sw-body .swp-in .input{border:0;background:none;font-size:34px!important;font-weight:600;padding:6px 0;height:auto;flex:1;min-width:0;box-shadow:none;outline:none}
+.swp-in i{font-style:normal;color:var(--muted);font-size:17px}
+.swp-note{text-align:center;margin:10px 0 0}
+.swp-next{width:100%;min-height:56px;font-size:17px;border-radius:16px}
+.sw-full .sw-foot{display:block}
+/* 無料のお試しの案内 */
+.tw-ov{position:fixed;inset:0;z-index:4200;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;opacity:0;transform:translateY(16px);transition:opacity .25s,transform .25s}
+.tw-ov.on{opacity:1;transform:none}
+.tw-in{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 56px) 24px calc(20px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;box-sizing:border-box}
+.tw-x{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:var(--chip,rgba(0,0,0,.05));display:grid;place-items:center;cursor:pointer}
+.tw-h{font-size:26px;line-height:1.45;font-weight:800;text-align:center;margin:0 0 26px}
+.tw-feats{list-style:none;margin:0 auto 22px;padding:0;display:grid;gap:12px;width:100%}
+.tw-feats li{position:relative;padding-left:32px;font-size:15.5px;font-weight:600;line-height:1.5}
+.tw-feats li::before{content:'';position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px no-repeat}
+.tw-plans{margin:0 0 6px}
+.tw-bottom{margin-top:auto;padding-top:12px;text-align:center}
+.tw-ok{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:16px;margin:0 0 14px}
+.tw-go{width:100%;min-height:58px;font-size:19px;font-weight:800;border-radius:16px}
+.tw-sub{font-size:13px;color:var(--muted);line-height:1.7;margin:14px 0 6px}
+.tw-agree{font-size:11.5px;color:var(--muted);margin:0 0 14px}
+.tw-links{display:flex;justify-content:space-around;gap:6px;flex-wrap:wrap}
+.tw-links a,.tw-links button{color:var(--muted);font:inherit;font-size:13px;background:none;border:0;padding:8px 4px;cursor:pointer;text-decoration:none}
 .ps-legal{margin:12px 0 0;text-align:center;line-height:1.7}.ps-legal a{color:var(--green-d);text-decoration:underline}
 .ps-agree{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.6}.ps-agree input{margin-top:3px;width:18px;height:18px;flex:none}
 .ps-go{width:100%;justify-content:center;min-height:50px;font-size:16px}.ps-foot{margin:0;text-align:center}
@@ -6061,7 +6116,8 @@ function openSetupWizard(mode) {
   const st = state.settings;
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
   Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
-  openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'});
+  swState.i = 0;
+  const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) md.classList.add('sw-full'); // 2026-12-04 1画面に1問の全画面（メシトラのような形）
   const root = $('#modal-root');
   root.querySelector('.modal-head [data-action="close-modal"]').setAttribute('data-action', 'setup-later');
   if (!root._sw) { root.addEventListener('click', swClick); root._sw = 1; }
@@ -6498,22 +6554,50 @@ function swGrab() { // 入力欄の今の値を覚えておく（描き直して
   const bd = whBirth(); if (bd !== null) { v.birthDate = bd; if (v.birthDate) v.ageBand = ageBandOfBirth(v.birthDate); }
   if (h !== null) v.height = h; if (w !== null) v.weight = w; if (sl !== null) v.sleepNeed = Number(sl) || 420; if (bg !== null) v.budget = bg;
 }
+// 2026-12-04 はじめの質問・肌質診断は「1画面に1問」：上に戻る・進み具合のバー・大きな質問・下に大きな「次へ」
+const SW_LABEL = {hello:'ようこそ', gender:'性別', age:'生年月日', body:'いまの体', concerns:'肌の悩み', preg:'妊娠・授乳', account:'アカウント'};
+function swPages() {
+  const s = swState; if (!s) return []; const out = [];
+  for (const step of swSteps().filter(x => x !== 'done')) {
+    if (step === 'hello') { if (s.mode !== 'redo') out.push('hello'); }
+    else if (step === 'skin') ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach(k => out.push('q:' + k));
+    else if (step === 'preg') { if (s.v.gender !== '男性') out.push('preg'); } // 妊娠の質問は、男性と答えた人には出さない
+    else out.push(step);
+  }
+  return out;
+}
+function swPageHtml(pg) {
+  const v = swState.v;
+  if (pg === 'hello') return `<div class="swp-hello"><img src="icon-192.png" alt="" width="88" height="88"><h2 class="swp-q swp-c">記録するだけで、<br>自分に合うケアが見つかる。</h2><p class="swp-sub swp-c">はじめに、いくつか質問させてください（1分ほど）。<br>答えた内容は、このスマホの中に保存され、あとから設定でいつでも変えられます。</p></div>`;
+  if (pg === 'gender') return `<h2 class="swp-q">性別は？</h2><p class="swp-sub">年代や体に合わせたケア・栄養の目安に使います。</p>` + swOpts('gender', [['女性', '女性'], ['男性', '男性'], ['', '回答しない', 1]], v.gender);
+  if (pg === 'age') return `<h2 class="swp-q">生年月日は？</h2><p class="swp-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted swp-note">回して選んでください。答えないときは、さわらずに「次へ」で大丈夫です。</p>`;
+  if (pg === 'body') return `<h2 class="swp-q">身長と体重を教えてください。</h2><p class="swp-sub">1日のたんぱく質の目安（体重×1g）などに使います。空欄でも大丈夫です。</p>
+    <div class="swp-nums"><label class="swp-num"><span>身長</span><span class="swp-in"><input class="input" id="sw-h" inputmode="decimal" placeholder="160" value="${esc(v.height)}"><i>cm</i></span></label><label class="swp-num"><span>体重</span><span class="swp-in"><input class="input" id="sw-w" inputmode="decimal" placeholder="52" value="${esc(v.weight)}"><i>kg</i></span></label></div>`;
+  if (pg.startsWith('q:')) { const q = DIAG_Q.find(x => x.k === pg.slice(2)); return `<h2 class="swp-q">${esc(q.q)}</h2><p class="swp-sub">いちばん近いものを選んでください。</p>` + swOpts(q.k, q.o, v[q.k] || ''); }
+  if (pg === 'concerns') return `<h2 class="swp-q">気になる肌の悩みは？</h2><p class="swp-sub">いくつでも選べます。なければそのまま「次へ」。</p>` + swOpts('concerns', CONCERN_MASTER.map(c => [c.k, c.l]), v.concerns, true);
+  if (pg === 'preg') { const q = DIAG_Q.find(x => x.k === 'preg'); return `<h2 class="swp-q">今、妊娠中・授乳中ですか？</h2><p class="swp-sub">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p>` + swOpts('preg', q.o, v.preg || ''); }
+  if (pg === 'account') return `<h2 class="swp-q">アカウントを作りますか？</h2><p class="swp-sub">登録すると、記録をクラウドに保存して、機種変更しても続きから使えます（無料）。あとからでも登録できます。</p>
+    <div class="auth-entry sw-entry"><button type="button" class="btn btn-primary" data-swauth="signup">新規登録</button><button type="button" class="btn btn-ghost" data-swauth="login">ログイン</button></div>${swState.authMsg ? `<p class="small sw-auth-msg">${esc(swState.authMsg)}</p>` : ''}`;
+  return '';
+}
 function swPaint() {
   const s = swState; if (!s) return; const b = $('#sw-body'), f = $('#sw-foot'); if (!b || !f) return;
-  const mb = $('#modal-root .modal-body'), top = mb ? mb.scrollTop : 0;
   if (b.firstChild) swGrab();
-  const list = swSteps().filter(x => x !== 'hello' && x !== 'done');
-  b.innerHTML = `<p class="sw-intro">${s.mode === 'redo' ? '今の肌にあてはまるものを選んでください。肌質を診断し直して、朝・夜のケアを組み立て直します。' : 'あてはまるものを選んでください（1分ほど）。肌質を診断して、朝・夜のケアを組み立てます。'}</p>`
-    + list.map(step => `<section class="sw-card" id="sw-s-${step}"${step === 'preg' && s.v.gender === '男性' ? ' hidden' : ''}>${swStepHtml(step)}</section>`).join('') /* 妊娠の質問は、男性と答えた人には出さない */
-    + '<p class="sw-err" id="sw-err" hidden></p>';
-  f.innerHTML = `<button type="button" class="btn btn-ghost" data-action="setup-later">あとで</button><button type="button" class="btn btn-primary" data-action="setup-finish">診断する</button>`;
-  if (mb) mb.scrollTop = top;
+  const pages = swPages(); s.i = clamp(s.i || 0, 0, pages.length - 1); const pg = pages[s.i], last = s.i === pages.length - 1;
+  const qPages = pages.filter(x => x !== 'hello'), qi = qPages.indexOf(pg);
+  const label = pg.startsWith('q:') ? '肌について' : SW_LABEL[pg] || '';
+  b.innerHTML = `<div class="swp-top"><button type="button" class="swp-back" data-swgo="-1" aria-label="ひとつ前へ" ${s.i === 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="swp-brand">${s.mode === 'redo' ? '肌質診断' : 'ナカカラモ'}</span><button type="button" class="swp-later" data-action="setup-later">あとで</button></div>
+    <div class="swp-bar" aria-hidden="true"><i style="width:${Math.round((s.i + 1) / pages.length * 100)}%"></i></div>
+    <section class="swp-page" id="sw-s-${esc(pg.replace(':', '-'))}" data-page="${esc(pg)}">${qi >= 0 ? `<p class="swp-step">${qi + 1} / ${qPages.length} · ${esc(label)}</p>` : ''}${swPageHtml(pg)}<p class="sw-err" id="sw-err" hidden></p></section>`;
+  f.innerHTML = last ? `<button type="button" class="btn btn-primary swp-next" data-action="setup-finish">${s.mode === 'redo' ? '診断する' : '診断する'}</button>`
+    : `<button type="button" class="btn btn-primary swp-next" data-swgo="1">${pg === 'hello' ? 'はじめる' : pg === 'account' ? 'あとで登録する' : '次へ'}</button>`;
+  const mb = $('#modal-root .modal-body'); if (mb) mb.scrollTop = 0;
   whInit(); // 生年月日を回して選ぶところ
 }
 // 入力欄の値を読み取る（数字のまちがいがあれば止める）
 function swRead() {
   const v = swState.v, err = $('#sw-err');
-  const bad = (m, at) => { const sec = $('#sw-s-' + at); if (sec) { sec.classList.add('sw-bad'); const p = document.createElement('p'); p.className = 'sw-err sw-err-in'; p.textContent = m; sec.appendChild(p); sec.scrollIntoView({block:'center', behavior:'smooth'}); } else if (err) { err.hidden = false; err.textContent = m; } return false; };
+  const bad = (m, at) => { if (swState.i != null && $('#modal-root .sw-full')) { if (at === 'skin') { const pages = swPages(), k = pages.findIndex(x => x.startsWith('q:') && !swState.v[x.slice(2)]); if (k >= 0 && k !== swState.i) { swState.i = k; swPaint(); } } const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; } const sec = $('#sw-s-' + at); if (sec) { sec.classList.add('sw-bad'); const p = document.createElement('p'); p.className = 'sw-err sw-err-in'; p.textContent = m; sec.appendChild(p); sec.scrollIntoView({block:'center', behavior:'smooth'}); } else if (err) { err.hidden = false; err.textContent = m; } return false; };
   $$('.sw-card.sw-bad').forEach(x => x.classList.remove('sw-bad')); $$('.sw-err-in').forEach(x => x.remove()); if (err) err.hidden = true;
   { const bd = whBirth(); if (bd !== null) { v.birthDate = bd; if (bd) v.ageBand = ageBandOfBirth(bd); } }
   if ($('#sw-h')) {
@@ -6522,7 +6606,7 @@ function swRead() {
     if (w && !(Number(w) >= 20 && Number(w) <= 250)) return bad('体重は20〜250の数字で入れてください（空欄でも大丈夫です）', 'body');
     v.height = h ? Math.round(Number(h) * 10) / 10 : ''; v.weight = w ? Math.round(Number(w) * 10) / 10 : '';
   }
-  if ($('#sw-s-skin')) { // 肌質診断：肌の質問に3つ以上答えていないと、診断できない
+  if ($('#sw-s-skin') || ($('#modal-root .sw-full') && swPages().some(x => x.startsWith('q:')) && swState.i === swPages().length - 1)) { // 肌質診断：肌の質問に3つ以上答えていないと、診断できない（1画面に1問のときは、最後の「診断する」で確かめる）
     const n = ['tight', 'oilDay', 'acne', 'red', 'sens'].filter(k => !!v[k]).length;
     if (n < 3) return bad('肌質を診断するには、肌の質問に3つ以上答えてください（「あとで」で閉じることもできます）', 'skin');
   }
@@ -6545,10 +6629,12 @@ function swClick(e) {
     const k = o.dataset.sw, val = o.dataset.v, v = swState.v;
     if (o.closest('.sw-opts.multi')) { const cur = Array.isArray(v[k]) ? v[k] : []; v[k] = val === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(val) ? cur.filter(x => x !== val) : cur.filter(x => x !== 'none').concat(val)); }
     else { v[k] = v[k] === val && val !== '' ? '' : val; swState.none = swState.none || {}; swState.none[k] = val === '' ? !swState.none[k] : false; }
-    swSyncOpts(o.closest('.sw-opts'), k); if (k === 'gender') { const pc = $('#sw-s-preg'); if (pc) pc.hidden = v.gender === '男性'; } return; // 押したボタンのまわりだけ変える（全体を描き直すと画面ごとチカッと光るため）
+    swSyncOpts(o.closest('.sw-opts'), k); const er = $('#sw-err'); if (er) er.hidden = true; hapticTick(); return; // 押したボタンのまわりだけ変える（全体を描き直すと画面ごとチカッと光るため）
   }
   const g = e.target.closest('[data-swgo]');
-  if (g) { const n = Number(g.dataset.swgo); if (n > 0 && !swRead()) return; if (n < 0) swRead(); swState.i = clamp(swState.i + n, 0, swSteps().length - 1); swPaint(); const mb = $('#modal-root .modal-body'); if (mb) mb.scrollTop = 0; }
+  if (g) { const n = Number(g.dataset.swgo); swGrab(); if (n > 0 && !swRead()) return;
+    const pg = swPages()[swState.i] || ''; if (n > 0 && pg.startsWith('q:') && !swState.v[pg.slice(2)]) { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = 'いちばん近いものを選んでください'; } hapticTick(); return; } // 肌の質問は、選んでから次へ
+    swState.i = clamp(swState.i + n, 0, swPages().length - 1); swPaint(); }
 }
 function swSyncOpts(box, k) {
   if (!box) { swPaint(); return; }
@@ -6560,7 +6646,7 @@ function swSyncOpts(box, k) {
   const sec = box.closest('.sw-card.sw-bad'); if (sec) { sec.classList.remove('sw-bad'); sec.querySelectorAll('.sw-err-in').forEach(x => x.remove()); }
 }
 function swSave(done) {
-  const st = state.settings, v = swState ? swState.v : null;
+  const st = state.settings, v = swState ? swState.v : null, first = !!(swState && swState.mode !== 'redo');
   if (v && done) {
     st.gender = v.gender; st.birthDate = v.birthDate || ''; st.ageBand = st.birthDate ? ageBandOfBirth(st.birthDate) : v.ageBand;
     // 肌質診断：答えを保存して、肌質を判断する（前からある肌質・肌悩みの項目にも入れる）
@@ -6576,6 +6662,7 @@ function swSave(done) {
   if (v && done) st.surveyDone = true;
   st.onboarded = true; swState = null; save(); closeModal();
   if (v && done) { ui.rtOpen = ''; location.hash = '#/care/diag'; } else render();
+  if (v && done && first && !isPremium() && !EMBED) setTimeout(() => openTrialWall(), 500); // 2026-12-04 はじめての診断のあとに、無料のお試しの案内（メシトラのような形）
 }
 // ---------- お気に入り ----------
 const isFav = id => (state.favorites || []).includes(id);
@@ -15221,7 +15308,7 @@ async function geoGranted() {
 // 一般的なアプリと同じ、1画面に1つずつの許可の画面（位置情報 → お知らせ）
 async function permSheet(force, onDone, direct) {
   if (!force && (state.settings.permAsked2 || !state.settings.onboarded)) return;
-  if (document.querySelector('#modal-root .modal, .au-ov, .pm-ov')) return; // ほかの画面が開いているときは出さない
+  if (!direct && document.querySelector('#modal-root .modal, .au-ov, .pm-ov')) return; // ほかの画面が開いているときは出さない（最初に開いたときは、ようこその画面の上にiPhoneの許可を出す）
   state.settings.permAsked2 = true; save();
   const fin = () => { if (typeof onDone === 'function') { try { onDone(); } catch (e) { /* 何もしない */ } } };
   const steps = [];
@@ -15523,6 +15610,51 @@ function openPremiumSheet(feature) {
       btn.textContent = IS_APP ? 'Appleの確認画面を開いています…' : 'お支払いの画面へ移動しています…';
       await startCheckout(PS_PLAN);
     } catch (err) { toast(err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err), 'error'); btn.disabled = false; btn.textContent = CO_BTN; }
+  };
+}
+// 2026-12-04 はじめての肌質診断のあとに出す「まずは無料でお試しください」（メシトラのような形）
+// ・アプリ：Appleの3日間の無料お試し（App Store Connectで月額・年額に設定）つきで申し込む。ログインしていなければ先に新規登録
+// ・ウェブ版：新規登録すると3日間無料（カードの登録はいらない）。ログインしている人には出さない（お試しは登録のときだけ）
+let TW_PLAN = 'year';
+function openTrialWall(tries) {
+  if (isPremium() || document.querySelector('.tw-ov')) return;
+  if (document.querySelector('.pm-ov, .au-ov') && (tries || 0) < 240) { setTimeout(() => openTrialWall((tries || 0) + 1), 500); return; } // 許可の画面・登録の画面が出ている間は待つ
+  const app = IS_APP; if (app && !window.NK_IAP) return; if (!app && acct.user) return;
+  const mo = (acct.price && acct.price.amount) || 600, yr = (acct.price && acct.price.year && acct.price.year.amount) || 6000;
+  const after = () => app ? `3日間無料。そのあと${TW_PLAN === 'year' ? `年額${Number(yr).toLocaleString()}円` : `月額${Number(mo).toLocaleString()}円`}で自動で更新されます。<br>縛りなし、いつでも解約できます（期間が終わる24時間前までに解約すると、お金はかかりません）。` : '3日間、プレミアムを無料で使えます（カードの登録はいりません）。<br>終わると自動で無料プランに戻るので、お金はかかりません。';
+  const el = document.createElement('div'); el.className = 'tw-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '無料のお試し');
+  el.innerHTML = `<div class="tw-in">
+    <button type="button" class="tw-x" data-tw="close" aria-label="閉じる"><span class="xi" aria-hidden="true"></span></button>
+    <h2 class="tw-h">まずは無料で<br>ナカカラモをお試しください。</h2>
+    <ul class="tw-feats">${PREM_FEATS.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    ${app ? `<div class="tw-plans">${planCardsHtml(TW_PLAN, mo, yr, 'radio')}</div>` : ''}
+    <div class="tw-bottom">
+      <p class="tw-ok"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>いまは支払いなし</p>
+      <button type="button" class="btn btn-primary tw-go" data-tw="go">¥0で試す</button>
+      <p class="tw-sub" id="tw-sub">${after()}</p>
+      <p class="tw-agree">「¥0で試す」を押すと、利用規約とプライバシーポリシーに同意したものとします。</p>
+      <div class="tw-links"><a href="#/privacy" target="_blank">プライバシー</a>${app ? '<button type="button" data-tw="restore">購入を復元</button>' : ''}<a href="#/terms" target="_blank">利用規約</a><a href="#/law" target="_blank">特定商取引法</a></div>
+    </div></div>`;
+  document.body.appendChild(el); lockScroll(); requestAnimationFrame(() => el.classList.add('on'));
+  const close = () => { el.classList.remove('on'); setTimeout(() => { el.remove(); unlockScroll(); }, 250); };
+  el.querySelectorAll('input[name="plan"]').forEach(i => i.onchange = () => { TW_PLAN = i.value; hapticTick(); const t = el.querySelector('#tw-sub'); if (t) t.innerHTML = after(); });
+  el.querySelector('[data-tw="close"]').onclick = close;
+  const rs = el.querySelector('[data-tw="restore"]'); if (rs) rs.onclick = async () => { try { const n = await window.NK_IAP.restore(); toast(n ? '購入を復元しました' : '復元できる購入はありませんでした'); if (isPremium()) close(); } catch (e) { toast('復元できませんでした。通信を確認して、もう一度お試しください', 'error'); } };
+  const go = el.querySelector('[data-tw="go"]');
+  go.onclick = async () => {
+    if (go.disabled) return; go.disabled = true; const label = go.textContent;
+    try {
+      if (!acct.user) {
+        go.textContent = '登録の画面を開いています…';
+        const ok = await openAuth('signup'); for (let i = 0; i < 10 && ok && !acct.user; i++) await new Promise(r => setTimeout(r, 200));
+        if (!ok || !acct.user) { go.disabled = false; go.textContent = label; return; }
+        await refreshSub(); render();
+        if (!app || isPremium()) { close(); toast(isPremium() ? `${PREMIUM_NAME}を無料で使えます` : '登録しました'); return; }
+      }
+      go.textContent = 'Appleの確認画面を開いています…';
+      if (acct.status !== 'ready') await initCloud();
+      await startCheckout(TW_PLAN); close(); toast('お申し込みを受け付けました');
+    } catch (err) { toast(err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err), 'error'); go.disabled = false; go.textContent = label; }
   };
 }
 // 2026-11-29 契約の管理：どこで申し込んだか（Apple / ウェブ版のStripe）で、解約・変更の場所を分ける
@@ -17899,8 +18031,8 @@ render();
 // 2026-12-03 iPhoneアプリは、インストールして最初に開いたとき、先にiPhoneの許可の画面（位置情報・通知・Apple ヘルスケア）を説明なしでそのまま出してから「はじめの質問」
 if (!state.settings.onboarded && !EMBED) setTimeout(() => {
   if ($('#modal-root').innerHTML || document.getElementById('login-gate')) return;
-  if (IS_APP && NKDEV && !state.settings.permAsked2) permSheet(true, () => { if (!state.settings.onboarded && !$('#modal-root').innerHTML && !document.getElementById('login-gate')) openSetupWizard(); }, true);
-  else openSetupWizard();
+  openSetupWizard(); // 2026-12-04 ようこその画面（1画面に1問の最初）
+  if (IS_APP && NKDEV && !state.settings.permAsked2) setTimeout(() => permSheet(true, null, true), 600); // その上に、iPhoneの許可（位置情報→通知→Apple ヘルスケア）をそのまま順に出す
 }, 400);
 // シートが出ているときは、ブラウザのいちばん上の色（theme-color）も一緒に薄暗くする
 (() => {
