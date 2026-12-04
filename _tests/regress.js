@@ -1504,13 +1504,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const secs = () => [...new Set(swPages().map((x) => x.startsWith('q:') ? 'skin' : x))]; const go = (pg) => { const i = swPages().indexOf(pg); if (i < 0) return false; swState.i = i; swPaint(); return true; }, ans = (k, v) => { if (!go(['gender', 'concerns', 'preg'].includes(k) ? k : 'q:' + k)) return; const b = document.querySelector(`#sw-body [data-sw="${k}"][data-v="${v}"]`) || (v == null ? document.querySelector(`#sw-body [data-sw="${k}"]`) : null); if (b) b.click(); }, fin = () => { swState.i = swPages().length - 1; swPaint(); document.querySelector('[data-action="setup-finish"]').click(); };
       // いちばん最初
       state.settings.onboarded = false; openSetupWizard(); await w(400);
-      const f = secs(); for (const k of ['gender', 'age', 'body', 'skin', 'concerns']) if (!f.includes(k)) bad.push('いちばん最初の質問に「' + ({gender: '性別', age: '生年月日', body: '身長・体重', skin: '肌質', concerns: '肌悩み'})[k] + '」がない');
+      const f = secs(); for (const k of ['gender', 'age', 'height', 'weight', 'skin', 'concerns']) if (!f.includes(k)) bad.push('いちばん最初の質問に「' + ({gender: '性別', age: '生年月日', body: '身長・体重', skin: '肌質', concerns: '肌悩み'})[k] + '」がない');
       go('age'); if (!document.querySelector('#sw-body #bd-wheel .wh-y')) bad.push('生年月日の画面に、回して選ぶところがない');
-      go('body'); if (!document.getElementById('sw-h') || !document.getElementById('sw-w')) bad.push('いちばん最初に身長・体重を聞かない');
+      go('height'); const hOk = !!document.getElementById('sw-h'); go('weight'); if (!hOk || !document.getElementById('sw-w')) bad.push('いちばん最初に身長・体重を聞かない');
       // 「あとで」で閉じた人（まだ最初の質問を終えていない）が、あとで「肌質診断をする」を押したときも、全部の質問を出す
-      { const k0 = JSON.stringify(state.settings); try { closeModal(true); } catch (e) {} swState = null; state.settings.onboarded = true; state.settings.surveyDone = false; state.settings.diag = null; openSetupWizard(); await w(400); const f2 = secs(); if (!['gender', 'age', 'body', 'skin', 'concerns'].every((k) => f2.includes(k))) bad.push('「あとで」で閉じた人が、あとで診断するときに全部の質問が出ない：' + f2.join(',')); try { closeModal(true); } catch (e) {} swState = null; Object.assign(state.settings, JSON.parse(k0)); state.settings.onboarded = false; openSetupWizard(); await w(400); }
+      { const k0 = JSON.stringify(state.settings); try { closeModal(true); } catch (e) {} swState = null; state.settings.onboarded = true; state.settings.surveyDone = false; state.settings.diag = null; openSetupWizard(); await w(400); const f2 = secs(); if (!['gender', 'age', 'height', 'weight', 'skin', 'concerns'].every((k) => f2.includes(k))) bad.push('「あとで」で閉じた人が、あとで診断するときに全部の質問が出ない：' + f2.join(',')); try { closeModal(true); } catch (e) {} swState = null; Object.assign(state.settings, JSON.parse(k0)); state.settings.onboarded = false; openSetupWizard(); await w(400); }
       // 生年月日にさわらなければ「答えない」、回したらその日
-      go('body'); document.getElementById('sw-h').value = '158'; document.getElementById('sw-w').value = '50';
+      go('height'); document.getElementById('sw-h').value = '158'; go('weight'); document.getElementById('sw-w').value = '50';
       ans('gender', '女性'); ans('tight', 'yes'); ans('oilDay', 'little'); ans('oilDay', document.querySelector('#sw-body [data-sw="oilDay"]').dataset.v); ans('acne', 'rare'); ans('red', 'rare'); ans('sens', 'no');
       go('age'); const wh = document.getElementById('bd-wheel'); const col = (k) => wh.querySelector('.wh-' + k), idx = (k, v) => [...col(k).querySelectorAll('.wh-it')].findIndex((x) => Number(x.dataset.v) === v);
       if (whBirth() !== '') bad.push('生年月日にさわっていないのに、2000年1月1日として保存されてしまう');
@@ -2226,7 +2226,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       { const t = document.querySelectorAll('#sw-body .sw-opts.tiles'); if (t.length) bad.push('性別以外にも大きなカードが出ている'); }
       const mb = document.querySelector('#modal-root .modal-body'); if (mb.scrollHeight > mb.clientHeight + 1) bad.push('生年月日の画面がスクロールする（回す指とぶつかる）');
       const wh = document.getElementById('bd-wheel'), nb = next().getBoundingClientRect(); if (!wh) bad.push('生年月日を回すところがない'); else if (wh.getBoundingClientRect().bottom > nb.top || nb.bottom > innerHeight) bad.push('回すところか「次へ」が画面からはみ出る');
-      next().click(); await w(150); next().click(); await w(150); if (!/^q:/.test(page())) bad.push('肌の質問にならない：' + page());
+      next().click(); await w(150); if (page() !== 'height' || document.activeElement !== document.getElementById('sw-h')) bad.push('生年月日のあとが身長で、すぐ数字を入れられる形でない：' + page());
+      next().click(); await w(150); if (page() !== 'weight') bad.push('身長のあとが体重でない：' + page());
+      next().click(); await w(150); if (!/^q:/.test(page())) bad.push('肌の質問にならない：' + page());
+      { const q = document.querySelector('.swp-q'); if (parseFloat(getComputedStyle(q).fontSize) > 19) bad.push('質問の文字が大きい（あすけんのように小さめに）'); }
       const q0 = page(); next().click(); await w(150); if (page() !== q0) bad.push('肌の質問を選ばずに次へ進めてしまう'); if (document.getElementById('sw-err').hidden) bad.push('選んでくださいと出ない');
       document.querySelector('#sw-body .sw-opt').click(); await w(100); next().click(); await w(150); if (page() === q0) bad.push('選んでも次へ進めない');
       try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null;
@@ -2237,7 +2240,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   { const cx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
     await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
     const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(300);
-      swState.i = swPages().indexOf('body'); swPaint(); await w(100);
+      swState.i = swPages().indexOf('height'); swPaint(); await w(100);
+      if (document.activeElement) document.activeElement.blur(); await w(150); // すぐ数字を入れられるように入力欄にカーソルが入るので、いったん外してから、キーボードが出たときの形を作る
       const bd = document.querySelector('#modal-root .modal-backdrop'), md = bd.querySelector('.modal.sw-full'); // キーボードが出て、見えている範囲が上から200px・高さ500pxになったときと同じにする
       bd.classList.add('kb'); bd.style.top = (200 - 300) + 'px'; bd.style.height = (500 + 300) + 'px'; await w(50);
       const m = md.getBoundingClientRect(), nx = document.querySelector('#sw-foot .swp-next').getBoundingClientRect(), h = document.getElementById('sw-h').getBoundingClientRect();
