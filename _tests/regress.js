@@ -1381,7 +1381,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       state.settings.onboarded = true; document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
       state.skinLogs.push({id: 'demo-x', date: todayStr(), demo: true, condition: 3}); // デモデータがあるときの「デモデータを削除」
       location.hash = '#/account'; await w(400); render(); await w(200);
-      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重']], ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
+      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重']], ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', '公式SNS', 'お問い合わせ']]];
       const hs = [...document.querySelectorAll('#main .acc-grp-h')].map((h) => h.textContent.trim());
       if (hs.join(',') !== want.map((x) => x[0]).join(',')) bad.push('区分の見出しが違う：' + hs.join(','));
       [...document.querySelectorAll('#main .acc-grp-h')].forEach((h, i) => { const rows = [...h.nextElementSibling.querySelectorAll('.acc-row b')].map((b) => b.textContent.trim()); if (want[i] && rows.join(',') !== want[i][1].join(',')) bad.push(`「${h.textContent}」の項目が違う：${rows.join(',')}`); });
@@ -2292,6 +2292,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const ok = typeof window.nkPullRefresh === 'function' ? await window.nkPullRefresh() : 'none'; return { moved, ok }; }).catch((e) => ({ err: e.message }));
     await cx.close();
     check('アプリでは、引っぱってもページの緑のくるくるは出ず（iPhone標準のくるくるだけ）、更新はページの nkPullRefresh でできる', r && r.moved === '' && r.ok === true, JSON.stringify(r)); }
+  // 2026-12-05 アカウントの「サポート」に公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
+  check('アカウントの「公式SNS」から、Instagram・X・TikTok（@nakakaramo）を開ける', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account/s/sns'; await w(600);
+    const a = [...document.querySelectorAll('#main .sns-row')].map((x) => x.getAttribute('href') + '|' + x.target).join(',');
+    location.hash = '#/account'; await w(300);
+    return a === 'https://www.instagram.com/nakakaramo/|_blank,https://x.com/nakakaramo|_blank,https://www.tiktok.com/@nakakaramo|_blank' ? true : a; }) === true);
   // 2026-12-03 iPhoneアプリ：位置情報はiPhoneから直接取る（ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出ていた）
   { const ctxG = await b.newContext({ viewport: { width: 390, height: 844 } }), pG = await ctxG.newPage(), eG = []; pG.on('pageerror', (e) => eG.push(e.message));
     await pG.addInitScript(() => { window.__calls = [];
