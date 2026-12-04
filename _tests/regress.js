@@ -2289,6 +2289,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (Math.abs(ib.left - ab.left) > 2 || Math.abs(ib.width - ab.width) > 2 || getComputedStyle(ind).opacity !== '1') bad.push(r + 'で丸いガラスが重ならない'); }
     const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
+  check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
+    try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);
+    const bg = getComputedStyle(document.documentElement).backgroundColor, band = getComputedStyle(document.body, '::before').backgroundColor, tb = document.querySelector('.topbar'), tbg = tb ? getComputedStyle(tb).backgroundColor : 'none', meta = (document.querySelector('meta[name="theme-color"][media*="light"]') || {}).content;
+    for (const [k, v] of [['ページ', bg], ['上の帯', band], ['見出し', tbg]]) if (v !== 'rgb(255, 255, 255)') bad.push(k + 'が白でない：' + v);
+    if (!/^(#FFFFFF|RGB\(255, 255, 255\))$/.test(String(meta).toUpperCase())) bad.push('theme-colorが白でない：' + meta);
+    document.documentElement.setAttribute('data-theme', 'dark'); await w(50); if (getComputedStyle(document.documentElement).backgroundColor === 'rgb(255, 255, 255)') bad.push('ダーク表示まで白になった');
+    if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep);
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-04 はじめての肌質診断のあとに「まずは無料でお試しください」：いまは支払いなし・¥0で試す・解約・プライバシー・利用規約・特定商取引法（アプリは購入を復元・プランと3日間無料のあとの料金）
   { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
       await pg.addInitScript((app) => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ }

@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ナカカラモ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FAF9F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem("skinwise_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <title>ナカカラモ（NAKAKARAMO）</title>
@@ -31,7 +31,7 @@
 /* 上の安全な余白（時計・電池の高さ）。iPhoneのホーム画面アプリで、ここが0になる不具合（iOS 26）があるので、そのときはJSで目安の値を入れる */
 :root{--sat:env(safe-area-inset-top)}
 :root{
-  --bg:#FAF9F6;--surface:#FFFFFF;--surface2:#F6F3EE;
+  --bg:#FFFFFF;--surface:#FFFFFF;--surface2:#F6F3EE;
   --ink:#1E2A23;--ink2:#46524B;--muted:#838B86;--line:#ECE7DF;--line2:#DDD6CA;
   --green:#5A8A69;--green-d:#3F6B4E;--green-s:#E4EDE5;--green-p:#F2F7F2;--green-l:#E5F2EA; /* 2026-11-20 定義がなく、ダークモードで明るい色のままになっていた */
   --beige:#E9DFCF;--beige-s:#F6F0E6;--gold:#A98B5E;
@@ -154,7 +154,7 @@ button{font-family:inherit}
 
 /* ---------- Layout ---------- */
 .sidebar{display:none}
-.topbar{position:relative;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;padding-top:calc(12px + var(--sat));background:#FAF9F6;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.topbar{position:relative;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;padding-top:calc(12px + var(--sat));background:var(--bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .wordmark{font-family:var(--serif);font-size:20px;letter-spacing:.06em;color:var(--ink);text-decoration:none;font-weight:500}
 .top-title{margin:0;font-size:21px;line-height:40px;padding:0;white-space:nowrap;font-family:var(--font);font-weight:600;letter-spacing:.02em;color:var(--ink)}
 .tt-in{animation:none}
@@ -1014,7 +1014,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .or-line{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px;margin:10px 0}
 .or-line::before,.or-line::after{content:"";flex:1;border-top:1px solid var(--line)}
 .wr-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}
-.sc-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;background:var(--bg);border-radius:12px;margin:2px 0 10px}
+.sc-tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:3px;background:var(--surface2);border-radius:12px;margin:2px 0 10px}
 .sc-ind{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / 3);border-radius:9px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.08);transform:translateX(calc(var(--to) * 100%))}
 .sc-ind.go{animation:scInd .3s cubic-bezier(.3,.7,.3,1)}
 @keyframes scInd{from{transform:translateX(calc(var(--from) * 100%))}to{transform:translateX(calc(var(--to) * 100%))}}
@@ -1027,7 +1027,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .sc-lock svg{width:12px;height:12px;display:block}
 .sc-span{margin:0 0 8px}
 /* 通常⇄時短：3D⇄写真の切り替えと同じ見た目（白いつまみ・文字はどちらも同じ色・太さ） */
-.rt-qsw{grid-template-columns:repeat(2,1fr);max-width:240px;margin:2px auto 10px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.rt-qsw{grid-template-columns:repeat(2,1fr);max-width:240px;margin:2px auto 10px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px}
 .rt-qsw .sc-ind{width:calc((100% - 6px) / 2);border-radius:999px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .rt-qsw .sc-tab,.rt-qsw .sc-tab.on,.rt-qsw.cy .sc-tab{padding:5px 0;min-height:0;line-height:1.4;font-size:13.5px;font-weight:700;color:var(--ink2);border-radius:999px;gap:5px;transition:none}
 .rt-qsw .sc-tab svg{width:15px;height:15px;flex:none}
@@ -1219,7 +1219,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .swp-login{border:0;background:none;color:var(--green-d);font:inherit;font-weight:700;font-size:14px;padding:12px 8px;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
 .swp-login-foot{display:block;width:100%;margin-top:4px;text-decoration:none;color:var(--ink)}
 .swp-next.off{opacity:.45}
-.boot-cover{position:fixed;inset:0;z-index:5000;background:#FAF9F6;transition:opacity .3s}
+.boot-cover{position:fixed;inset:0;z-index:5000;background:#FFFFFF;transition:opacity .3s}
 .boot-cover.out{opacity:0}
 :root[data-theme="dark"] .boot-cover{background:var(--bg)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .boot-cover{background:var(--bg)}}
@@ -1546,7 +1546,7 @@ a.used-tile{color:inherit;text-decoration:none}
 .cmp-detail summary{cursor:pointer}
 /* 成分の組み合わせ：結果のまとめ */
 .cs-list{list-style:none;margin:10px 0 2px;padding:0;display:grid;gap:8px}
-.cs-list li{display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:3px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--bg)}
+.cs-list li{display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:3px;align-items:start;padding:10px 12px;border-radius:12px;background:var(--surface2)}
 .cs-list li .cl-b{grid-row:span 2;margin-top:1px}
 .cs-pair{font-size:14px;line-height:1.5}.cs-pair b{font-weight:700}.cs-pair i{font-style:normal;color:var(--muted);margin:0 4px;font-size:12.5px}
 .cs-list small{grid-column:2;color:var(--muted);font-size:12px;line-height:1.5}
@@ -1669,10 +1669,10 @@ html[data-theme="dark"] .adv-box.good{background:rgba(90,150,110,.16)}html[data-
 .ld-card .ld-top{position:absolute;top:calc(21px + 190px + 36px);right:14px;left:auto;margin:0;z-index:6} /* 3D⇄写真とカレンダーは、肌の調子（「普通」など）と同じ高さの両はし。位置は ldAlignBtns で合わせる */
 .ld-card .ld-vsw{top:calc(21px + 190px + 36px)}
 /* カレンダーのボタンも、3D⇄写真と同じ枠で囲む */
-.ld-card .ld-calbtn{width:auto;height:auto;min-height:0;padding:6px 12px;border:1px solid var(--line);background:var(--bg);border-radius:999px;box-shadow:none}.ld-card .ld-calbtn svg{width:16px;height:16px}
+.ld-card .ld-calbtn{width:auto;height:auto;min-height:0;padding:6px 12px;border:1px solid var(--line);background:var(--surface2);border-radius:999px;box-shadow:none}.ld-card .ld-calbtn svg{width:16px;height:16px}
 .ld-card .ld-cal{right:0;left:auto}
 /* 3Dの顔⇄顔写真の切り替え（左上の小さなスイッチ。押すたびに切り替わる） */
-.ld-vsw{position:absolute;top:14px;left:14px;z-index:6;display:grid;grid-template-columns:1fr 1fr;padding:2px;background:var(--bg);border-radius:999px;border:1px solid var(--line);font:inherit;cursor:pointer}
+.ld-vsw{position:absolute;top:14px;left:14px;z-index:6;display:grid;grid-template-columns:1fr 1fr;padding:2px;background:var(--surface2);border-radius:999px;border:1px solid var(--line);font:inherit;cursor:pointer}
 .ld-vsw::before{content:"";position:absolute;top:2px;bottom:auto;height:22px;left:2px;width:calc(50% - 2px);border-radius:999px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.12);transition:transform .22s cubic-bezier(.3,.7,.3,1)}
 .ld-vsw.is-ph::before{transform:translateX(100%)} /* 「ph」は写真の一覧の箱と同じ名前で、幅が変わってしまうので is-ph にする */
 .ld-vsw span{position:relative;font-size:11px;font-weight:700;color:var(--muted);padding:0 6px;min-width:0;height:22px;line-height:22px;display:flex;align-items:center;justify-content:center;text-align:center;transition:color .2s;white-space:nowrap}
@@ -3298,7 +3298,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205080503'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205090550'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -11883,7 +11883,7 @@ async function openGuideCam(done, o = {}) {
 async function baImage(a, b) {
   const W = 1080, H = 760, top = 64, ph = 600, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.imageSmoothingQuality = 'high';
-  x.fillStyle = '#FAF9F6'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   const [ia, ib] = await Promise.all([load(safeImg(a.photo)), load(safeImg(b.photo))]);
   const draw = (img, dx) => { const w = 528, s = Math.max(w / img.width, ph / img.height), sw = w / s, sh = ph / s; x.save(); x.beginPath(); x.roundRect ? x.roundRect(dx, top, w, ph, 18) : x.rect(dx, top, w, ph); x.clip(); x.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, dx, top, w, ph); x.restore(); };
