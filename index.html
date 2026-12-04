@@ -2960,6 +2960,21 @@ html[data-nosink] :is(#main,.topbar) :is(button,a,label,.btn,.tab,.used-tile,.mr
 .sw-full .sw-foot{align-items:center!important}
 .sw-full .sw-foot>.swp-next{width:84%!important;max-width:340px;min-height:50px;border-radius:999px;font-size:16px}
 .swp-later{color:var(--green-d)!important;font-weight:700}
+/* 2026-12-05 下のバー（その2）：あすけんのように少し大きく、白いすりガラスに黒いアイコン・文字。選んでいる項目の後ろに、動く丸いガラス */
+.bottom-nav{left:16px;right:16px;bottom:max(10px,calc(env(safe-area-inset-bottom) - 8px));padding:6px!important;border:1px solid rgba(0,0,0,.08)!important;background:rgba(255,255,255,.78)!important;box-shadow:0 8px 26px rgba(0,0,0,.10),0 0 0 .5px rgba(0,0,0,.04)}
+.bn-ind{position:absolute;left:0;top:6px;bottom:6px;width:0;border-radius:999px;background:rgba(120,120,120,.14);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.7),0 1px 3px rgba(0,0,0,.06);opacity:0;pointer-events:none;transition:transform .38s cubic-bezier(.3,1.25,.5,1),width .38s cubic-bezier(.3,1.25,.5,1),opacity .2s}
+.bn-item{position:relative;z-index:1;padding:8px 0 7px!important;color:var(--ink)!important;background:none!important}
+.bn-item svg{width:23px;height:23px}
+.bn-item span{font-size:10.5px!important;font-weight:700!important}
+.bn-item.active{color:#E8781E!important}
+:root[data-theme="dark"] .bn-ind{background:rgba(255,255,255,.12);box-shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bn-ind{background:rgba(255,255,255,.12);box-shadow:none}}
+/* 2026-12-05 アンケート・無料お試しの画面は白い背景。上の時計の帯も同じ白にする（帯だけ暗い灰色になっていた：アプリの録画） */
+#modal-root .modal.sw-full,#modal-root .modal.sw-full>.modal-body,#modal-root .modal.sw-full>.modal-foot,.tw-ov{background:#FFFFFF!important}
+body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before,body:has(.tw-ov)::before{background:#FFFFFF!important}
+:root[data-theme="dark"] #modal-root .modal.sw-full,:root[data-theme="dark"] #modal-root .modal.sw-full>.modal-body,:root[data-theme="dark"] #modal-root .modal.sw-full>.modal-foot,:root[data-theme="dark"] .tw-ov,:root[data-theme="dark"] body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before,:root[data-theme="dark"] body:has(.tw-ov)::before{background:var(--bg)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #modal-root .modal.sw-full,:root:not([data-theme="light"]) #modal-root .modal.sw-full>.modal-body,:root:not([data-theme="light"]) #modal-root .modal.sw-full>.modal-foot,:root:not([data-theme="light"]) .tw-ov,:root:not([data-theme="light"]) body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before,:root:not([data-theme="light"]) body:has(.tw-ov)::before{background:var(--bg)!important}}
+body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before{height:var(--sat)}
 </style>
 </head>
 <body>
@@ -3283,7 +3298,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205071634'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205080503'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -17592,7 +17607,11 @@ function renderNav(active, sideActive) {
   NAV.filter(n => !['search', 'stores', 'suggest'].includes(n.r)).forEach(n => { if (n.g !== g) { g = n.g; if (g) side += `<div class="sn-group">${esc(g)}</div>`; } side += `<a class="sn-item ${sideActive === n.r ? 'active' : ''}" href="#/${n.r}">${icon(n.icon)}${esc(n.label)}</a>`; });
   $('#side-nav').innerHTML = side;
   const moreActive = !BOTTOM_NAV.includes(active);
-  $('#bottom-nav').innerHTML = BOTTOM_NAV.map(r => r === 'account' ? {r:'account', label:'アカウント', icon:'user'} : NAV.find(n => n.r === r)).map(n => `<a class="bn-item ${active === n.r ? 'active' : ''}" href="#/${n.r}">${icon(n.icon)}<span>${esc(n.label)}</span></a>`).join('');
+  { const nav = $('#bottom-nav'), items = BOTTOM_NAV.map(r => r === 'account' ? {r:'account', label:'アカウント', icon:'user'} : NAV.find(n => n.r === r));
+    const sig = items.map(n => n.r).join(',');
+    if (nav.dataset.sig !== sig) { nav.dataset.sig = sig; nav.innerHTML = '<span class="bn-ind" aria-hidden="true"></span>' + items.map(n => `<a class="bn-item" href="#/${n.r}" data-r="${n.r}">${icon(n.icon)}<span>${esc(n.label)}</span></a>`).join(''); }
+    nav.querySelectorAll('.bn-item').forEach(a => a.classList.toggle('active', a.dataset.r === active));
+    bnIndMove(active); }
   const tm = document.getElementById('top-menu'); if (tm) tm.classList.toggle('on', moreActive);
 }
 let lastRoute = '';
@@ -18011,6 +18030,17 @@ function ptrRepaint() {
   document.addEventListener('focusin', () => { q(); [120, 300, 500, 800, 1200].forEach(t => setTimeout(q, t)); }); // キーボードが出きるまで何回か合わせ直す
   document.addEventListener('focusout', () => setTimeout(q, 80));
 })();
+// 2026-12-05 下のバー：選んでいる項目の後ろの丸いガラスが、押した項目へすっと動く（あすけん・iPhoneのタブバーのような形）
+function bnIndMove(r, instant) {
+  const nav = document.getElementById('bottom-nav'); if (!nav) return; const ind = nav.querySelector('.bn-ind'), a = nav.querySelector(`.bn-item[data-r="${r}"]`); if (!ind) return;
+  if (!a) { ind.style.opacity = '0'; return; }
+  const place = () => { const nb = nav.getBoundingClientRect(), ab = a.getBoundingClientRect(); if (!nb.width) return; const first = !ind.dataset.on;
+    if (first || instant) ind.style.transition = 'none'; ind.style.width = ab.width + 'px'; ind.style.transform = `translateX(${ab.left - nb.left - nav.clientLeft}px)`; ind.style.opacity = '1'; ind.dataset.on = '1';
+    if (first || instant) { void ind.offsetWidth; ind.style.transition = ''; } };
+  place(); requestAnimationFrame(place);
+}
+document.addEventListener('pointerdown', e => { const a = e.target.closest && e.target.closest('#bottom-nav .bn-item'); if (a) bnIndMove(a.dataset.r); }, true);
+window.addEventListener('resize', () => { const a = document.querySelector('#bottom-nav .bn-item.active'); if (a) bnIndMove(a.dataset.r, true); });
 (function lockBottomNav() { const nav = document.getElementById('bottom-nav'); if (nav) nav.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive:false}); })();
 // 2026-12-03 iPhoneアプリは、引っぱって更新をiPhone標準のくるくる（カチッと振動つき）でする。ページのくるくるは出さず、更新の中身だけここを呼ぶ
 window.nkPullRefresh = () => Promise.race([ptrRefresh(), new Promise(r => setTimeout(r, 12000))]).catch(() => {}).then(() => true);

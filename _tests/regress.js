@@ -2278,6 +2278,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await cx.close(); return r; };
     const web = await one(false), app = await one(true);
     check('アプリで登録した人には「登録で3日間無料」を使わず（Appleの無料お試しだけ）、ウェブ版で登録した人の無料期間はアプリでも使える。アプリでは紹介コードを出さない', web && web.iosSignup === true && web.webSignup === true && web.ref === true && web.src === 'web' && app && app.iosSignup === false && app.webSignup === true && app.oldSignup === true && app.bonus === true && app.ref === false && app.src === 'ios', JSON.stringify({ web, app })); }
+  // 2026-12-05 アンケートの背景は白で、上の時計の帯も同じ白（帯だけ暗い灰色になっていた）。下のバーは、選んでいる項目の後ろの丸いガラスが押した項目へ動く
+  check('アンケートは白い背景で上の帯も同じ白・下のバーの丸いガラスが選んだ項目に重なる', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    document.documentElement.removeAttribute('data-theme'); try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(400);
+    const md = getComputedStyle(document.querySelector('#modal-root .modal.sw-full')).backgroundColor, band = getComputedStyle(document.body, '::before').backgroundColor;
+    if (md !== 'rgb(255, 255, 255)') bad.push('アンケートの背景が白でない：' + md); if (band !== md) bad.push('上の帯の色がアンケートと違う：' + band + ' / ' + md);
+    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = true; location.hash = '#/home'; render(); await w(300);
+    for (const r of ['log', 'my', 'home']) { const a = document.querySelector(`#bottom-nav .bn-item[data-r="${r}"]`); if (!a) { bad.push('下のバーに ' + r + ' がない'); continue; } a.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); a.click(); await w(600);
+      const ind = document.querySelector('#bottom-nav .bn-ind'); if (!ind) { bad.push('動く丸いガラスがない'); break; } const ib = ind.getBoundingClientRect(), ab = a.getBoundingClientRect();
+      if (Math.abs(ib.left - ab.left) > 2 || Math.abs(ib.width - ab.width) > 2 || getComputedStyle(ind).opacity !== '1') bad.push(r + 'で丸いガラスが重ならない'); }
+    const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-04 はじめての肌質診断のあとに「まずは無料でお試しください」：いまは支払いなし・¥0で試す・解約・プライバシー・利用規約・特定商取引法（アプリは購入を復元・プランと3日間無料のあとの料金）
   { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
       await pg.addInitScript((app) => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ }
