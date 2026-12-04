@@ -40,7 +40,7 @@ jobs:
           grep -q 'setKeyboardShouldRequireUserInteraction(nil)' $f || ng 'キーボードの出方がSafariと違う'
           # 2026-12-03 起動時の画面：Capacitorのロゴ（ダンベルのような形）が、拡大した表示部品の中で右下にずれて出ていた
           grep -q '"launchShowDuration": 0' capacitor.config.json || ng '起動時にCapacitorのスプラッシュ（ロゴ）を出している'
-          for n in splash-2732x2732.png splash-2732x2732-1.png splash-2732x2732-2.png; do [ "$(shasum -a 256 ios/App/App/Assets.xcassets/Splash.imageset/$n | cut -c1-64)" = "a77a28d60e12bc3d49b75f4ead3f85a3f45c66265f5757b0192065b0cfb72f3f" ] || ng '起動画面が、地の色の上にまん中の蝶のロゴになっていない'; done
+          for n in splash-2732x2732.png splash-2732x2732-1.png splash-2732x2732-2.png; do [ "$(shasum -a 256 ios/App/App/Assets.xcassets/Splash.imageset/$n | cut -c1-64)" = "6d521e5e94c6501ad8263acc6e6760c8ff6d62cde527240148b8946889553c6a" ] || ng '起動画面が、地の色の上にまん中の蝶のロゴになっていない'; done
           # 2026-12-03 位置情報はiPhoneから直接取る（「localhost」の2回目の確認を出さない）
           grep -q 'CAPPluginMethod(name: "location"' ios/App/App/NKDevicePlugin.swift && grep -q 'requestWhenInUseAuthorization' ios/App/App/NKDevicePlugin.swift || ng '位置情報をiPhoneから直接取る仕組みがない'
           # 2026-12-01 起動時の画面は MainViewController（課金・ヘルスケアの登録がある方）

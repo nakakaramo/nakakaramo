@@ -22,11 +22,11 @@ class MainViewController: CAPBridgeViewController {
     // Safariの表示倍率（「ぁあ」の％）。ウェブ版をSafari 125%で見たときと同じ大きさにする
     static let safariPageZoom: CGFloat = 1.25
 
-    // 背景の色（ウェブ版の --bg と同じ。明るい表示／暗い表示）。拡大した部品の外側や、読み込み中に見える
+    // 背景の色（ウェブ版の --bg と同じ。明るい表示は白／暗い表示）。拡大した部品の外側や、読み込み中に見える
     static let pageBackground = UIColor { t in
         t.userInterfaceStyle == .dark
             ? UIColor(red: 0x12 / 255.0, green: 0x16 / 255.0, blue: 0x14 / 255.0, alpha: 1)
-            : UIColor(red: 0xFA / 255.0, green: 0xF9 / 255.0, blue: 0xF6 / 255.0, alpha: 1)
+            : UIColor.white // 2026-12-05 背景を白に
     }
 
     // 2026-12-03 拡大のしかた（3回目）：ページの表示部品（WKWebView）を「画面÷1.25」の大きさで作り、部品ごと1.25倍に拡大して表示する。
@@ -123,7 +123,7 @@ class MainViewController: CAPBridgeViewController {
     private func showSplash(on host: UIView) {
         let v = UIImageView(image: UIImage(named: "Splash"))
         v.contentMode = .scaleAspectFill
-        v.backgroundColor = UIColor(red: 0xFA / 255.0, green: 0xF9 / 255.0, blue: 0xF6 / 255.0, alpha: 1)
+        v.backgroundColor = .white
         v.frame = host.bounds
         v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         v.clipsToBounds = true
