@@ -1144,12 +1144,12 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .swp-back[hidden]{display:grid;visibility:hidden}
 .swp-brand{flex:1;font-weight:800;font-size:17px;letter-spacing:.04em}
 .swp-later{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;padding:8px;cursor:pointer}
-.swp-bar{height:3px;background:var(--line);margin:4px -24px 0;border-radius:0}
-.swp-bar>i{display:block;height:100%;background:var(--green);transition:width .3s ease}
+.swp-bar{height:6px;background:var(--line);margin:6px 0 0;border-radius:99px;overflow:hidden}
+.swp-bar>i{display:block;height:100%;background:var(--green);border-radius:99px;transition:width .3s ease}
 .swp-page{padding:22px 0 8px}
-.swp-step{font-size:13px;color:var(--muted);margin:0 0 14px;letter-spacing:.04em}
-.swp-q{font-size:26px;line-height:1.38;font-weight:800;margin:0 0 10px;letter-spacing:.01em}
-.swp-sub{font-size:14px;color:var(--muted);line-height:1.7;margin:0 0 26px}
+.swp-step{display:inline-block;font-size:13px;font-weight:700;color:var(--green-d);background:var(--swp-on);border-radius:99px;padding:4px 12px;margin:0 0 16px;letter-spacing:.04em}
+.swp-q{font-size:27px;line-height:1.4;font-weight:800;margin:0 0 12px;letter-spacing:.01em}
+.swp-sub{font-size:15px;color:var(--muted);line-height:1.75;margin:0 0 28px}
 .swp-c{text-align:center}
 .swp-hello{display:flex;flex-direction:column;align-items:center;padding-top:9vh}.swp-hello img{border-radius:22px;margin-bottom:26px;box-shadow:0 8px 24px rgba(0,0,0,.08)}
 .swp-page{--swp-on:var(--green-l,#E5F2EA)}
@@ -1163,11 +1163,12 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 #sw-body .swp-page .sw-opts .sw-opt.on:last-child,#sw-body .swp-page .sw-opts>:last-child .sw-opt.on{border-bottom-color:var(--green)}
 #sw-body .swp-page .sw-opt.on::after{border-color:var(--green);background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/16px no-repeat}
 #sw-body .swp-page .sw-opt small{display:block;font-weight:500;color:var(--muted);font-size:12.5px;margin-top:2px}
-.swp-nums{display:grid;gap:22px}
-.swp-num{display:block}.swp-num>span:first-child{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
-.swp-in{display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid var(--line2)}
+.swp-nums{display:grid;gap:14px}
+.swp-num{display:block;border:1.5px solid var(--line2);border-radius:16px;background:var(--surface);padding:12px 20px 8px}.swp-num:focus-within{border-color:var(--green)}.swp-num>span:first-child{display:block;font-weight:700;font-size:14px;color:var(--muted)}
+.swp-in{display:flex;align-items:baseline;gap:8px}
 #sw-body .swp-in .input{border:0;background:none;font-size:34px!important;font-weight:600;padding:6px 0;height:auto;flex:1;min-width:0;box-shadow:none;outline:none}
 .swp-in i{font-style:normal;color:var(--muted);font-size:17px}
+#sw-body .swp-in .input::placeholder{color:var(--muted);opacity:.38;font-weight:500}
 .swp-note{text-align:center;margin:10px 0 0}
 .swp-next{width:100%;min-height:56px;font-size:17px;border-radius:16px}
 .sw-full .sw-foot{display:block}
@@ -1714,6 +1715,9 @@ details.fold[open] summary{margin-bottom:10px}
 .modal-backdrop.kb{bottom:auto!important;transition:none}
 .modal-backdrop.kb .modal{max-height:calc(var(--kb-h,100vh) - max(var(--sat),12px) - 8px)!important}
 .modal.tall{height:calc(100vh - max(var(--sat),12px) - 8px);height:calc(100dvh - max(var(--sat),12px) - 8px);max-height:none} /* 検索のシートは高さを決めておく：文字を入れても結果が出ても、シートの上の位置が動かない */
+/* 2026-12-05 1画面に1問の全画面で数字を入れるとき：キーボードの上の「見えている範囲」いっぱいに合わせる（画面が小さく上にずれて後ろのページや白い帯が見えていた：アプリの録画） */
+#modal-root .modal-backdrop.kb>.modal.sw-full{position:absolute;top:300px;left:0;right:0;bottom:0;height:auto!important;max-height:none!important;animation:none}
+#modal-root .modal-backdrop.kb>.modal.sw-full>.modal-body{padding-top:8px}
 .modal-backdrop.kb .modal.tall{height:calc(var(--kb-h,100vh) - max(var(--sat),12px) - 8px)!important}
 @media(min-width:640px){.modal.tall{height:min(760px,88vh)}}
 .mpt-hint{margin:6px 0 0;min-height:40px;font-size:16px}
@@ -3216,7 +3220,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205042224'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205045806'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6573,7 +6577,7 @@ function swPageHtml(pg) {
   if (pg === 'gender') return `<h2 class="swp-q">性別は？</h2><p class="swp-sub">年代や体に合わせたケア・栄養の目安に使います。</p>` + swOpts('gender', [['女性', '女性'], ['男性', '男性'], ['', '回答しない', 1]], v.gender);
   if (pg === 'age') return `<h2 class="swp-q">生年月日は？</h2><p class="swp-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted swp-note">回して選んでください。答えないときは、さわらずに「次へ」で大丈夫です。</p>`;
   if (pg === 'body') return `<h2 class="swp-q">身長と体重を教えてください。</h2><p class="swp-sub">1日のたんぱく質の目安（体重×1g）などに使います。空欄でも大丈夫です。</p>
-    <div class="swp-nums"><label class="swp-num"><span>身長</span><span class="swp-in"><input class="input" id="sw-h" inputmode="decimal" placeholder="160" value="${esc(v.height)}"><i>cm</i></span></label><label class="swp-num"><span>体重</span><span class="swp-in"><input class="input" id="sw-w" inputmode="decimal" placeholder="52" value="${esc(v.weight)}"><i>kg</i></span></label></div>`;
+    <div class="swp-nums"><label class="swp-num"><span>身長</span><span class="swp-in"><input class="input" id="sw-h" inputmode="decimal" enterkeyhint="next" placeholder="例 160" value="${esc(v.height)}"><i>cm</i></span></label><label class="swp-num"><span>体重</span><span class="swp-in"><input class="input" id="sw-w" inputmode="decimal" enterkeyhint="done" placeholder="例 52" value="${esc(v.weight)}"><i>kg</i></span></label></div>`;
   if (pg.startsWith('q:')) { const q = DIAG_Q.find(x => x.k === pg.slice(2)); return `<h2 class="swp-q">${esc(q.q)}</h2><p class="swp-sub">いちばん近いものを選んでください。</p>` + swOpts(q.k, q.o, v[q.k] || ''); }
   if (pg === 'concerns') return `<h2 class="swp-q">気になる肌の悩みは？</h2><p class="swp-sub">いくつでも選べます。なければそのまま「次へ」。</p>` + swOpts('concerns', CONCERN_MASTER.map(c => [c.k, c.l]), v.concerns, true);
   if (pg === 'preg') { const q = DIAG_Q.find(x => x.k === 'preg'); return `<h2 class="swp-q">今、妊娠中・授乳中ですか？</h2><p class="swp-sub">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p>` + swOpts('preg', q.o, v.preg || ''); }

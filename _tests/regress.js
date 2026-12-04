@@ -2232,6 +2232,18 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
     await ctxB.close();
     check('はじめの質問は1画面に1問の全画面（進み具合・戻る・次へ）。肌の質問は選ばないと進めず、生年月日の画面はスクロールしない', r === true, String(r)); }
+  // 2026-12-05 1画面に1問の全画面で身長・体重を入れるとき、キーボードが出ても「見えている範囲」いっぱいに合わせる（小さく上にずれて後ろのページが見えていた：アプリの録画）
+  { const cx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(300);
+      swState.i = swPages().indexOf('body'); swPaint(); await w(100);
+      const bd = document.querySelector('#modal-root .modal-backdrop'), md = bd.querySelector('.modal.sw-full'); // キーボードが出て、見えている範囲が上から200px・高さ500pxになったときと同じにする
+      bd.classList.add('kb'); bd.style.top = (200 - 300) + 'px'; bd.style.height = (500 + 300) + 'px'; await w(50);
+      const m = md.getBoundingClientRect(), nx = document.querySelector('#sw-foot .swp-next').getBoundingClientRect(), h = document.getElementById('sw-h').getBoundingClientRect();
+      const out = { top: Math.round(m.top), bottom: Math.round(m.bottom), next: Math.round(nx.bottom), input: Math.round(h.top) };
+      bd.classList.remove('kb'); bd.style.top = bd.style.height = ''; try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; return out; }).catch((e) => ({ err: e.message }));
+    await cx.close();
+    check('はじめの質問で数字を入れてキーボードが出ても、質問の画面が見えている範囲いっぱいのまま（「次へ」がキーボードのすぐ上）', r && r.top === 200 && r.bottom === 700 && r.next <= 700 && r.next > 600 && r.input > 200 && r.input < 600, JSON.stringify(r)); }
   // 2026-12-04 はじめての肌質診断のあとに「まずは無料でお試しください」：いまは支払いなし・¥0で試す・解約・プライバシー・利用規約・特定商取引法（アプリは購入を復元・プランと3日間無料のあとの料金）
   { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
       await pg.addInitScript((app) => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ }
