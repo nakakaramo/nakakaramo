@@ -1177,7 +1177,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .tw-ov.on{opacity:1;transform:none}
 .tw-in{min-height:100%;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top) + 56px) 24px calc(20px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;box-sizing:border-box}
 .tw-x{position:absolute;top:calc(env(safe-area-inset-top) + 10px);right:14px;width:40px;height:40px;border-radius:50%;border:0;background:var(--chip,rgba(0,0,0,.05));display:grid;place-items:center;cursor:pointer}
-.tw-h{font-size:26px;line-height:1.45;font-weight:800;text-align:center;margin:0 0 26px}
+.tw-h{font-size:clamp(21px,6.6vw,26px);line-height:1.45;font-weight:800;text-align:center;margin:0 0 26px;text-wrap:balance;word-break:auto-phrase}
 .tw-feats{list-style:none;margin:0 auto 22px;padding:0;display:grid;gap:12px;width:100%}
 .tw-feats li{position:relative;padding-left:32px;font-size:15.5px;font-weight:600;line-height:1.5}
 .tw-feats li::before{content:'';position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4L18 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/15px no-repeat}
@@ -1199,7 +1199,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .swp-ico{width:72px;height:72px;margin:6px auto 14px;border-radius:50%;display:grid;place-items:center;background:var(--swp-on);color:var(--green-d)}
 .swp-ico svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .swp-step{margin:0 auto 12px}
-.swp-q{font-size:24px;text-align:center}
+.swp-q{font-size:24px;text-align:center;text-wrap:balance;word-break:auto-phrase}
 .swp-sub{text-align:center;margin:0 auto 26px;max-width:30em}
 .swp-nums{text-align:left}
 @media (max-height:760px){.swp-ico{width:52px;height:52px;margin:0 auto 8px}.swp-ico svg{width:26px;height:26px}.swp-q{font-size:21px;margin-bottom:8px}.swp-sub{font-size:14px;margin-bottom:16px}.swp-step{margin-bottom:8px}.swp-page{padding-top:12px}}
@@ -1223,7 +1223,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 .boot-cover.out{opacity:0}
 :root[data-theme="dark"] .boot-cover{background:var(--bg)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .boot-cover{background:var(--bg)}}
-.sns-list{display:grid;gap:8px}.sns-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;text-decoration:none}.sns-row .muted{font-weight:500;font-size:14px}
+.sns-list{display:grid;gap:8px}.sns-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:0 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);font-weight:700;text-decoration:none}.sns-row .muted{font-weight:500;font-size:14px}.sns-row-l{display:flex;align-items:center;gap:10px}.sns-row-l .sns-ic{display:inline-grid;place-items:center;width:28px;height:28px}
 .ps-legal{margin:14px 0 0;text-align:center;font-size:11.5px;line-height:1.6;color:var(--muted)}
 .ps-legal-links{display:flex;justify-content:center;gap:18px;margin:6px 0 0;font-size:12px}.ps-legal-links a{color:var(--muted);text-decoration:underline;white-space:nowrap}
 .ps-agree{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;line-height:1.6}.ps-agree input{margin-top:3px;width:18px;height:18px;flex:none}
@@ -3261,7 +3261,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205053900'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205062749'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6191,7 +6191,7 @@ async function swAuth() {
     if (acct.status !== 'ready') await initCloud();
     if (!acct.client) throw new Error('offline');
     if (up) {
-      const {data, error} = await withTO(acct.client.auth.signUp({email, password:pw, options:{emailRedirectTo:appUrl()}}));
+      const {data, error} = await withTO(acct.client.auth.signUp({email, password:pw, options:{emailRedirectTo:appUrl(), data:{src:SIGNUP_SRC}}}));
       if (error) throw error;
       if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
       state.settings.cloudSync = wantSync; save();
@@ -6224,7 +6224,7 @@ const SUPPORT_FAQ = [
   [/カード.*(変更|変え|替え|更新)|支払い方法.*(変更|変え)/, (IS_APP ? '支払い方法の変更は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で行います。' : 'カードの変更は、1. 下の「アカウント」 2.「プラン・アカウント」 3.「契約内容の確認・解約・カード変更」から行えます。iPhoneアプリで申し込んだ場合は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で変更します。')],
   [/領収|レシート|請求書|明細/, (IS_APP ? '請求の履歴は、Appleから届くメールか、reportaproblem.apple.com で見られます。見つからないときは、' : '請求の履歴は、「アカウント」→「プラン・アカウント」→「契約内容の確認・解約・カード変更」で開く画面（Stripe）で見られます。iPhoneアプリで申し込んだ場合は、Appleから届くメールか、reportaproblem.apple.com で見られます。見つからないときは、') + MAIL_GO],
   [/料金|値段|いくら|月額|年額|価格|支払|払い方|PayPay|ペイペイ|コンビニ|デビット|Apple ?Pay|Google ?Pay/i, (IS_APP ? 'プレミアムプランは月額600円（税込）か、年額6,000円（税込）です。iPhoneアプリでは、Apple IDに登録している支払い方法で支払います。' : 'プレミアムプランは月額600円（税込）か、年額6,000円（税込）です。支払いは、クレジットカード・デビットカード・Apple Pay・Google Payが使えます（PayPay・コンビニ払いは今は使えません）。カード番号はナカカラモには保存されません。iPhoneアプリでは、Apple IDで支払います。')],
-  [/お試し|無料期間|トライアル|無料で(試|使)/, '新しく登録すると、3日間プレミアムプランを無料で試せます（カードの登録はいりません）。3日たつと、自動で無料のプランに戻ります。'],
+  [/お試し|無料期間|トライアル|無料で(試|使)/, IS_APP ? 'はじめての方は、プレミアムプランを3日間無料で試せます（Appleの無料お試し）。プランを選んで「¥0で試す」または申し込むと始まり、3日たつと選んだプランで自動で更新されます。続けないときは、3日目が終わる24時間前までに、iPhoneの「設定」→自分の名前→「サブスクリプション」から解約してください。' : '新しく登録すると、3日間プレミアムプランを無料で試せます（カードの登録はいりません）。3日たつと、自動で無料のプランに戻ります。'],
   [/(確認|認証|登録).*(メール|コード)|(メール|コード).*(届|来|こない|来ない)/, '1. 迷惑メールのフォルダを見てください。 2. ログイン画面の「コードをもう一度送る」で送り直せます。 3. 届いたら「迷惑メールではない」にすると、次から届きやすくなります。それでも届かないときは、' + MAIL_GO],
   [/パスワード/, 'パスワードを忘れたときは、1. ログイン画面でメールアドレスを入れて「続行」 2.「パスワードを忘れた場合」 3. 届いたメールのボタンから、新しいパスワードを決めてください。'],
   [/ログイン.*(でき|出来|無理|入れ|エラー)|入れない|サインインでき/, '1. 下の「アカウント」 2.「プラン・アカウント」 3.「ログイン」から、メールアドレスとパスワード、または「Googleで続行」でログインできます。パスワードを忘れたときは「パスワードを忘れた場合」から決め直せます。それでもできないときは、' + MAIL_GO],
@@ -6494,7 +6494,7 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
         policyAgree();
         st.busy = true; st.err = ''; paint();
         try {
-          const c = await client(); const {data, error} = await withTO(c.auth.signUp({email:st.email, password:pw, options:{emailRedirectTo:appUrl()}}));
+          const c = await client(); const {data, error} = await withTO(c.auth.signUp({email:st.email, password:pw, options:{emailRedirectTo:appUrl(), data:{src:SIGNUP_SRC}}}));
           if (error) throw error;
           if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) { st.busy = false; st.mode = 'login'; st.step = 'pw'; st.info = 'このメールアドレスは登録済みです。パスワードを入れてログインしてください。'; return paint('fade'); }
           state.settings.cloudSync = wantSync; save();
@@ -9317,16 +9317,11 @@ function citeCardHtml(keys, title) {
     <ul class="cite-list">${citeLinks(keys || CITE_ALL)}</ul>
     <p class="small muted" style="margin:8px 0 0">記録からの目安で、診断ではありません。肌の症状が強い・続くときは皮膚科に相談してください。</p></div>`;
 }
-// 2026-12-05 公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
-const NK_SNS = [
-  {k:'instagram', t:'Instagram', u:'https://www.instagram.com/nakakaramo/'},
-  {k:'x', t:'X（旧Twitter）', u:'https://x.com/nakakaramo'},
-  {k:'tiktok', t:'TikTok', u:'https://www.tiktok.com/@nakakaramo'}
-];
+// 2026-12-05 アカウントの「公式SNS」：リンクは SNS_LINKS（ナカカラモについてのSNSと同じもの）を使う
 function snsCardHtml() {
   return `<div class="card sns-card"><div class="card-h"><h2>公式SNS</h2></div>
     <p class="small muted" style="margin:0 0 10px">お知らせや、肌と生活のちょっとしたコツを発信しています。どれも <b>@nakakaramo</b> です。</p>
-    <div class="sns-list">${NK_SNS.map(x => `<a class="sns-row" href="${x.u}" target="_blank" rel="noopener noreferrer" data-sns="${x.k}"><span>${esc(x.t)}</span><span class="muted">@nakakaramo</span></a>`).join('')}</div></div>`;
+    <div class="sns-list">${SNS_LINKS.map(x => `<a class="sns-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-sns="${x.k}"><span class="sns-row-l"><span class="sns-ic sns-${x.k}" aria-hidden="true">${SNS_ICON[x.k] || ''}</span>${esc(x.l)}</span><span class="muted">@${esc(x.url.replace(/\/$/, '').split('/').pop().replace('@', ''))}</span></a>`).join('')}</div></div>`;
 }
 function citeLineHtml(keys) { return `<p class="small muted cite-line">出典：${keys.filter(k => HEALTH_CITES[k]).map(k => `<a href="${HEALTH_CITES[k].u}" target="_blank" rel="noopener noreferrer">${esc(HEALTH_CITES[k].t)}</a>`).join('、')}</p>`; }
 
@@ -10440,7 +10435,7 @@ function careLockHtml(what) {
     <p class="small cl-lead"><span>${PREMIUM_NAME}の主な機能</span></p>
     <ul class="care-lock-l">${PREM_FEATS.map(t => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${t}</span></li>`).join('')}</ul>
     <button type="button" class="btn btn-primary" data-psheet="${esc(what)}" style="width:100%;justify-content:center">${PREMIUM_NAME}プランを見る</button>
-    <p class="small muted cl-note">新しく登録すると、3日間無料で使えます。</p></div>`;
+    <p class="small muted cl-note">${IS_APP ? 'はじめての方は、3日間無料で試せます。' : '新しく登録すると、3日間無料で使えます。'}</p></div>`;
 }
 const careLoadingHtml = () => `<div class="card">${skelHtml(3, {label:'読み込み中'})}</div>`;
 let CARE_LOCK_SHOWN = '';
@@ -15526,9 +15521,14 @@ async function refreshSub() {
 }
 const paidPremium = () => { const s = acct.sub; return !!(acct.user && s && ['active','trialing'].includes(s.status) && (!s.current_period_end || new Date(s.current_period_end) > new Date())); };
 // お試し（登録から3日間）・お友だち紹介の無料期間：今いちばん遅く終わるもの
+// 2026-12-05 Appleのルール（3.1.1）：アプリの中で有料の機能を開けるのは、Appleの課金（無料お試しを含む）だけ。
+// アプリで新しく登録した人には、登録の3日間無料（ウェブ版のしくみ）を使わない（アプリのお試しはAppleの3日間無料）。
+// ウェブ版で登録・紹介でもらった無料期間は、アプリでもそのまま使える（ほかの場所で手に入れたものは使ってよい）
+const SIGNUP_SRC = IS_APP ? 'ios' : 'web';
+const appSignup = () => !!(acct.user && acct.user.user_metadata && acct.user.user_metadata.src === 'ios');
 function grantInfo() {
   const g = acct.grant; if (!acct.user || !g) return null;
-  const L = [['trial', g.trial_until], ['bonus', g.bonus_until]].filter(x => x[1]).map(([k, t]) => ({kind:k, end:new Date(t)})).sort((a, b) => b.end - a.end);
+  const L = [['trial', IS_APP && appSignup() ? null : g.trial_until], ['bonus', g.bonus_until]].filter(x => x[1]).map(([k, t]) => ({kind:k, end:new Date(t)})).sort((a, b) => b.end - a.end);
   return L[0] || null;
 }
 const grantActive = () => { const g = grantInfo(); return !!(g && g.end > new Date()); };
@@ -15686,7 +15686,7 @@ function openTrialWall(tries) {
   const el = document.createElement('div'); el.className = 'tw-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '無料のお試し');
   el.innerHTML = `<div class="tw-in">
     <button type="button" class="tw-x" data-tw="close" aria-label="閉じる"><span class="xi" aria-hidden="true"></span></button>
-    <h2 class="tw-h">まずは無料で<br>ナカカラモをお試しください。</h2>
+    <h2 class="tw-h">まずは無料で<br>ナカカラモを<wbr>お試しください。</h2>
     <ul class="tw-feats">${PREM_FEATS.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     ${app ? `<div class="tw-plans">${planCardsHtml(TW_PLAN, mo, yr, 'radio')}</div>` : ''}
     <div class="tw-bottom">
@@ -15918,9 +15918,9 @@ async function refRedeem(code, manual) {
   }
   acct.refRedeeming = false; rerenderAcct();
 }
-function refAutoRedeem() { const c = lsGet(REF_KEY); if (c && acct.user && !lsGet(REF_DONE) && newAccount()) refRedeem(c, false); else if (c && acct.user && !newAccount()) lsSet(REF_KEY, null); }
+function refAutoRedeem() { if (IS_APP) return; const c = lsGet(REF_KEY); if (c && acct.user && !lsGet(REF_DONE) && newAccount()) refRedeem(c, false); else if (c && acct.user && !newAccount()) lsSet(REF_KEY, null); }
 function refCardHtml() {
-  if (!acct.user) return '';
+  if (!acct.user || IS_APP) return ''; // アプリでは紹介コードを出さない（Appleの課金以外で有料の機能を開けないように）
   const canUse = newAccount() && !lsGet(REF_DONE);
   return `<div class="card ref-card"><div class="card-h"><h2>お友だち紹介</h2></div>
     <p class="small">あなたの紹介コードで友だちが登録すると、<b>友だちは${PREMIUM_NAME}が1か月無料</b>になります。その友だちが${PREMIUM_NAME}の支払いを始めたら、<b>あなたも1か月無料</b>になります（契約中の人は、次の請求から1か月分が引かれます）。</p>
@@ -15948,7 +15948,7 @@ async function handleAuthSubmit(form) {
   try {
     if (!acct.client) { await initCloud(); if (!acct.client) throw new Error('fetch failed'); }
     if (signup) {
-      const {data, error} = await lim(acct.client.auth.signUp({email, password, options:{emailRedirectTo:appUrl()}}));
+      const {data, error} = await lim(acct.client.auth.signUp({email, password, options:{emailRedirectTo:appUrl(), data:{src:SIGNUP_SRC}}}));
       if (error) throw error;
       if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
       if (!data.session) {
@@ -15989,12 +15989,12 @@ const SNS_ICON = {
   x:'<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M17.8 3h3.1l-6.8 7.8L22 21h-6.2l-4.9-6.4L5.3 21H2.2l7.3-8.3L2 3h6.4l4.4 5.8L17.8 3zm-1.1 16.2h1.7L7.4 4.7H5.6l11.1 14.5z"/></svg>'};
 const LEGAL = {
   draft: false,              // 下書きのあいだは true（画面に「下書き」と表示）。2026-11-15 に正式に公開
-  lawUpdated: '2026年11月29日', // 2026-11-29 iPhoneアプリ（Appleの支払い）を追記
+  lawUpdated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）を追記
   privacyNoticeDate: '2026年11月21日', // 改定のお知らせ・再同意の画面に出す日付（飲み薬・サプリの扱いを追記した日。Appleの支払いの追記では再同意は求めない）
   // 特定商取引法に基づく表記の最終改定日
   privacyUpdated: '2026年12月3日', // 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
   // プライバシーポリシーの最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記）。改定のお知らせにもこの日付を出す
-  updated: '2026年11月29日', // 2026-11-29 iPhoneアプリ（Appleの支払い）の支払い・解約を追記
+  updated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）の支払い・解約を追記
    // 最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記、2026-11-27 紹介した人の特典は、紹介された人が支払いを始めたときに付与）
   operator: '',              // 運営責任者の氏名（空欄なら「請求があれば開示」と表示）
   email: 'nakakaramo@gmail.com', // 問い合わせ用メールアドレス（運営用のGmail）
@@ -16019,7 +16019,8 @@ function viewTerms() {
 <ol><li>本サービスには、無料で使える「無料プラン」と、有料の「${P}プラン」（以下「有料プラン」）があります。各プランで使える機能は、アプリ内のプラン表示のとおりです。</li>
 <li>有料プランの料金は、申し込み画面に表示する金額とします（${esc(LEGAL.price)}）。</li>
 <li>有料プランの利用にはアカウント登録が必要です。無料プランはアカウント登録なしで利用できます。</li>
-<li>新しくアカウントを登録した利用者は、登録から3日間、有料プランの機能を無料で利用できます（以下「お試し期間」）。お試し期間が終わると自動で無料プランに戻り、料金は発生しません。お試し期間は1つのアカウントにつき1回です。</li>
+<li>ウェブ版で新しくアカウントを登録した利用者は、登録から3日間、有料プランの機能を無料で利用できます（以下「お試し期間」）。お試し期間が終わると自動で無料プランに戻り、料金は発生しません。お試し期間は1つのアカウントにつき1回です。</li>
+<li>iPhoneアプリでは、App Storeのアプリ内課金の無料お試し（3日間）を利用できます。無料お試しは、申し込みの際に選んだプランで、お試しが終わると自動で有料の契約に切り替わります。続けない場合は、お試しが終わる24時間前までに、Apple IDのサブスクリプションの設定から解約してください。無料お試しを利用できるのは、Apple IDごとに1回です。</li>
 <li>利用者が自分の紹介コードで別の方を紹介し、その方が登録から14日以内に紹介コードを使った場合、紹介された方に、有料プランの1か月分の特典を付与します。紹介した利用者には、紹介された方が有料プランの支払いを初めて行った時点で、有料プランの1か月分の特典を付与します。特典は、有料プランを契約していない方には30日間の無料期間として、契約中の方には次回以降の請求から1か月分の料金を差し引く形で付与します。紹介した利用者への付与は1年に12回までとします。同じ人による複数のアカウントの作成など、不正な利用が分かった場合は、特典を取り消すことがあります。</li></ol>
 <h3>第3条（アカウント）</h3>
 <ol><li>利用者は、正確なメールアドレスを登録し、パスワードを自分の責任で管理するものとします。</li>
@@ -16153,7 +16154,7 @@ ${r('販売価格', `${P}プラン：${esc(LEGAL.price)}<br>申し込み画面�
 ${r('商品代金以外の必要料金', 'インターネット接続に必要な通信料は、利用者の負担となります')}
 ${r('支払方法', 'ウェブ版：クレジットカード・デビットカード・Apple Pay・Google Pay（決済代行：Stripe）<br>iPhoneアプリ：App Storeのアプリ内課金（Apple IDに登録した支払い方法）')}
 ${r('支払時期', '申し込み時に初回分を支払い、以後は月額プランは1か月ごと、年額プランは1年ごとに、申し込み日と同じ日に自動で請求されます')}
-${r('無料のお試し', '新しく登録した方は、登録から3日間、有料プランを無料で利用できます。終わると自動で無料プランに戻り、料金は発生しません')}
+${r('無料のお試し', 'ウェブ版：新しく登録した方は、登録から3日間、有料プランを無料で利用できます。終わると自動で無料プランに戻り、料金は発生しません<br>iPhoneアプリ：App Storeの無料お試し（3日間）を利用できます。お試しが終わると、選んだプランで自動で有料の契約に切り替わります（お試しが終わる24時間前までに解約すれば、料金は発生しません）')}
 ${r('サービスの提供時期', '決済の完了後、すぐに利用できます')}
 ${r('解約・キャンセル', 'ウェブ版はアプリ内の「アカウント」画面から、iPhoneアプリで申し込んだ場合はiPhoneの「設定」→自分の名前→「サブスクリプション」から、いつでも解約できます。解約後も、支払い済みの期間の終了日まで利用でき、次回以降の請求は発生しません')}
 ${r('返品・返金', 'デジタルサービスの性質上、支払い済みの料金の返金（日割りを含む）はできません。ただし、法令により返金が必要な場合、または運営者の責任でサービスを提供できなかった場合を除きます。iPhoneアプリで支払った料金の返金は、Appleの定めに従いAppleが行います')}

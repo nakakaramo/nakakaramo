@@ -1916,7 +1916,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-27 利用規約だけ変えたのに、プライバシーポリシーの最終改定日と改定のお知らせの日付まで変わっていた（文書ごとに日付を持つ）
   check('利用規約とプライバシーポリシーの最終改定日が、それぞれ正しい', await ev(async () => { const bad = [], T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/[​\s]/g, ''); };
-    try { if (!/最終改定日：2026年11月29日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年12月3日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年11月29日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
+    try { if (!/最終改定日：2026年12月5日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年12月3日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年12月5日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
       const keep = JSON.stringify(state); try { state.settings.policySeen = ''; state.settings.policyAgreed = ''; try { localStorage.removeItem(POL_LS); } catch (e) {} state.myProducts = [{id:'pq', name:'テスト', brand:'テスト', category:'化粧水・トナー', status:'使用中', timing:'朝', frequency:'毎日', startDate:todayStr(), purchases:[]}]; state = normalize(JSON.parse(JSON.stringify(state)));
         const n = T(policyNoticeHtml()); if (n && !/2026年11月21日に改定/.test(n)) bad.push('改定のお知らせの日付 ' + n.slice(0, 40)); } finally { state = normalize(JSON.parse(keep)); } }
     catch (e) { bad.push('エラー ' + e.message); }
@@ -2260,6 +2260,20 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (!L || parseFloat(getComputedStyle(L).fontSize) > 12.5) bad.push('料金の説明の文字が大きい'); if (!LL || LL.getBoundingClientRect().height > 26) bad.push('料金のリンクが1行でない');
     try { closeModal(true); } catch (e) { /* 何もしない */ } const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ } acct.user = keepU;
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-05 Appleのルール（3.1.1）：アプリで新しく登録した人には、ウェブ版の「登録で3日間無料」を使わない（アプリはAppleの3日間無料）。ウェブ版で登録した人の無料期間はアプリでも使える。アプリでは紹介コードを出さない
+  { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
+      await pg.addInitScript((app) => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); } catch (e) { /* 何もしない */ }
+        if (app) { const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({ health: 'asked', notifications: 'granted', location: 'granted' }) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; } }, app);
+      await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(700);
+      const r = await pg.evaluate(async () => { const soon = new Date(Date.now() + 2 * 86400000).toISOString(), out = {}; acct.sub = null; acct.grant = { trial_until: soon, bonus_until: null };
+        acct.user = { id: 'u1', email: 'a@b.c', user_metadata: { src: 'ios' } }; out.iosSignup = isPremium();
+        acct.user = { id: 'u1', email: 'a@b.c', user_metadata: { src: 'web' } }; out.webSignup = isPremium();
+        acct.user = { id: 'u1', email: 'a@b.c', user_metadata: {} }; out.oldSignup = isPremium();
+        acct.grant = { trial_until: null, bonus_until: soon }; acct.user = { id: 'u1', email: 'a@b.c', user_metadata: { src: 'ios' } }; out.bonus = isPremium();
+        out.ref = !!refCardHtml(); out.src = SIGNUP_SRC; acct.user = null; acct.grant = null; return out; }).catch((e) => ({ err: e.message }));
+      await cx.close(); return r; };
+    const web = await one(false), app = await one(true);
+    check('アプリで登録した人には「登録で3日間無料」を使わず（Appleの無料お試しだけ）、ウェブ版で登録した人の無料期間はアプリでも使える。アプリでは紹介コードを出さない', web && web.iosSignup === true && web.webSignup === true && web.ref === true && web.src === 'web' && app && app.iosSignup === false && app.webSignup === true && app.oldSignup === true && app.bonus === true && app.ref === false && app.src === 'ios', JSON.stringify({ web, app })); }
   // 2026-12-04 はじめての肌質診断のあとに「まずは無料でお試しください」：いまは支払いなし・¥0で試す・解約・プライバシー・利用規約・特定商取引法（アプリは購入を復元・プランと3日間無料のあとの料金）
   { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
       await pg.addInitScript((app) => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ }
@@ -2325,7 +2339,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('アカウントの「公式SNS」から、Instagram・X・TikTok（@nakakaramo）を開ける', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account/s/sns'; await w(600);
     const a = [...document.querySelectorAll('#main .sns-row')].map((x) => x.getAttribute('href') + '|' + x.target).join(',');
     location.hash = '#/account'; await w(300);
-    return a === 'https://www.instagram.com/nakakaramo/|_blank,https://x.com/nakakaramo|_blank,https://www.tiktok.com/@nakakaramo|_blank' ? true : a; }) === true);
+    return a === 'https://www.instagram.com/nakakaramo/|_blank,https://www.tiktok.com/@nakakaramo|_blank,https://x.com/nakakaramo|_blank' && /@nakakaramo/.test(document.body.textContent + a) ? true : a; }) === true);
   // 2026-12-03 iPhoneアプリ：位置情報はiPhoneから直接取る（ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出ていた）
   { const ctxG = await b.newContext({ viewport: { width: 390, height: 844 } }), pG = await ctxG.newPage(), eG = []; pG.on('pageerror', (e) => eG.push(e.message));
     await pG.addInitScript(() => { window.__calls = [];
