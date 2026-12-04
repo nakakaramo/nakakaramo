@@ -2219,10 +2219,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (md && md.getBoundingClientRect().top > 1) bad.push('上まで画面いっぱいでない');
       const page = () => (document.querySelector('.swp-page') || {}).dataset ? document.querySelector('.swp-page').dataset.page : null, bar = () => parseFloat(document.querySelector('.swp-bar > i').style.width), next = () => document.querySelector('#sw-foot .swp-next');
       if (page() !== 'hello' || !/はじめる/.test(next().textContent)) bad.push('最初がようこその画面でない：' + page());
-      const b0 = bar(); next().click(); await w(150); if (page() !== 'gender' || !(bar() > b0)) bad.push('次へで進まない・バーが伸びない');
+      next().click(); await w(150); const b0 = bar(); if (page() !== 'gender' || !(b0 > 0)) bad.push('次へで進まない・バーが出ない');
       if (!/1 \/ \d+/.test(document.querySelector('.swp-step').textContent)) bad.push('何問目か出ない');
       document.querySelector('.swp-back').click(); await w(150); if (page() !== 'hello') bad.push('戻るで戻れない'); next().click(); await w(150);
-      next().click(); await w(150); if (page() !== 'age') bad.push('性別のあとが生年月日でない：' + page());
+      next().click(); await w(150); if (page() !== 'age') bad.push('性別のあとが生年月日でない：' + page()); if (!(bar() > b0)) bad.push('進んでもバーが伸びない');
+      { const t = document.querySelectorAll('#sw-body .sw-opts.tiles'); if (t.length) bad.push('性別以外にも大きなカードが出ている'); }
       const mb = document.querySelector('#modal-root .modal-body'); if (mb.scrollHeight > mb.clientHeight + 1) bad.push('生年月日の画面がスクロールする（回す指とぶつかる）');
       const wh = document.getElementById('bd-wheel'), nb = next().getBoundingClientRect(); if (!wh) bad.push('生年月日を回すところがない'); else if (wh.getBoundingClientRect().bottom > nb.top || nb.bottom > innerHeight) bad.push('回すところか「次へ」が画面からはみ出る');
       next().click(); await w(150); next().click(); await w(150); if (!/^q:/.test(page())) bad.push('肌の質問にならない：' + page());
@@ -2244,6 +2245,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       bd.classList.remove('kb'); bd.style.top = bd.style.height = ''; try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; return out; }).catch((e) => ({ err: e.message }));
     await cx.close();
     check('はじめの質問で数字を入れてキーボードが出ても、質問の画面が見えている範囲いっぱいのまま（「次へ」がキーボードのすぐ上）', r && r.top === 200 && r.bottom === 700 && r.next <= 700 && r.next > 600 && r.input > 200 && r.input < 600, JSON.stringify(r)); }
+  // 2026-12-05 あすけんのような形：ようこそに「ログイン」、性別は大きな2つのカードと「すでにアカウントをお持ちの方」、下のバーは浮いた角の丸いバー、料金の画面の説明は短く小さく
+  check('ようこそに「ログイン」・性別は大きな2つのカード・下のバーは浮いた丸いバー・料金の説明は短く1行のリンク', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keepU = acct.user;
+    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.user = null; state.settings.onboarded = false; openSetupWizard(); await w(300);
+    if (!document.querySelector('#sw-foot [data-swauth="login"]')) bad.push('ようこそに「ログイン」がない');
+    swState.i = swPages().indexOf('gender'); swPaint(); await w(100);
+    const tiles = [...document.querySelectorAll('#sw-body .sw-opts.tiles .sw-opt')].filter((x) => x.dataset.v); if (tiles.length !== 2) bad.push('性別のカードが2つでない');
+    else { const a = tiles[0].getBoundingClientRect(), b2 = tiles[1].getBoundingClientRect(); if (Math.abs(a.top - b2.top) > 1 || a.height < 100) bad.push('性別のカードが横に2つの大きなカードでない'); }
+    if (!document.querySelector('#sw-body [data-swauth="login"]')) bad.push('「すでにアカウントをお持ちの方」がない');
+    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = true; render(); await w(200);
+    const nav = document.getElementById('bottom-nav').getBoundingClientRect(), cs = getComputedStyle(document.getElementById('bottom-nav'));
+    if (!(nav.left >= 8 && innerWidth - nav.right >= 8 && innerHeight - nav.bottom >= 6 && parseFloat(cs.borderTopLeftRadius) >= 20)) bad.push('下のバーが浮いた丸いバーでない：' + JSON.stringify([nav.left, innerWidth - nav.right, innerHeight - nav.bottom, cs.borderTopLeftRadius]));
+    openPremiumSheet(); await w(400); const L = document.querySelector('#prem-sheet .ps-legal'), LL = document.querySelector('#prem-sheet .ps-legal-links');
+    if (!L || parseFloat(getComputedStyle(L).fontSize) > 12.5) bad.push('料金の説明の文字が大きい'); if (!LL || LL.getBoundingClientRect().height > 26) bad.push('料金のリンクが1行でない');
+    try { closeModal(true); } catch (e) { /* 何もしない */ } const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ } acct.user = keepU;
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-04 はじめての肌質診断のあとに「まずは無料でお試しください」：いまは支払いなし・¥0で試す・解約・プライバシー・利用規約・特定商取引法（アプリは購入を復元・プランと3日間無料のあとの料金）
   { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
       await pg.addInitScript((app) => { try { if (!localStorage.getItem('skinwise_data_v1')) localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } catch (e) { /* 何もしない */ }
@@ -2270,7 +2286,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         Plugins: { NKDevice: mk('NKDevice', ['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'location']), NKStore: mk('NKStore', ['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
     await pF.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pF.goto(URL0); await pF.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {});
     const r = await pF.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = {};
-      let sawOverlay = false; for (let i = 0; i < 60 && !document.querySelector('#sw-body'); i++) { if (document.querySelector('.pm-ov')) sawOverlay = true; await w(100); }
+      let sawOverlay = false, wizEarly = false; for (let i = 0; i < 60 && !document.querySelector('#sw-body'); i++) { if (document.querySelector('.pm-ov')) sawOverlay = true; await w(100); }
+      out.coverFirst = window.__calls.some((c) => /request:health/.test(c)); // 「ようこそ」が出たときには、もう許可を聞き終わっている（あすけんと同じ順番）
       for (let i = 0; i < 40 && !window.__calls.some((c) => /request:health/.test(c)); i++) { if (document.querySelector('.pm-ov')) sawOverlay = true; await w(100); }
       out.overlay = sawOverlay || !!document.querySelector('.pm-ov'); out.wizardAfter = !!document.querySelector('#sw-body');
       out.calls = window.__calls.filter((c) => /request|location/.test(c)); return out; }).catch((e) => ({ err: e.message }));
@@ -2279,7 +2296,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pW.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pW.goto(URL0); await pW.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {});
     const web = await pW.evaluate(async () => { for (let i = 0; i < 30 && !document.querySelector('.pm-ov, #sw-body'); i++) await new Promise((x) => setTimeout(x, 100)); return document.querySelector('.pm-ov') ? 'perm' : document.querySelector('#sw-body') ? 'wizard' : 'none'; }).catch((e) => 'err ' + e.message);
     await ctxW.close();
-    check('アプリを最初に開いたときは、説明の画面なしでiPhoneの許可（位置情報→通知→Apple ヘルスケア）をそのまま順に聞き、そのあと「はじめの質問」。ウェブ版は「はじめの質問」から', r && r.overlay === false && r.wizardAfter && JSON.stringify([...new Set(r.calls)]) === JSON.stringify(['NKDevice.location', 'NKDevice.request:notifications', 'NKDevice.request:health']) && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
+    check('アプリを最初に開いたときは、説明の画面なしでiPhoneの許可（位置情報→通知→Apple ヘルスケア）をそのまま順に聞き、聞き終わってから「ようこそ」。ウェブ版は「はじめの質問」から', r && r.overlay === false && r.wizardAfter && r.coverFirst === true && JSON.stringify([...new Set(r.calls)]) === JSON.stringify(['NKDevice.location', 'NKDevice.request:notifications', 'NKDevice.request:health']) && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
   // 2026-12-03 プレミアムの「AIにいつでも相談」の文字は出さない
   check('プレミアムの機能の一覧に「AIにいつでも相談」が出ない', await ev(() => { const html = careLockHtml('おすすめケア') + premFeatsHtml(); return !/いつでも相談/.test(html) && !PREM_FEATS.some((f) => /いつでも相談/.test(f)); }) === true);
   // 2026-12-03 料金の画面：ログインする前から、自動更新・解約のしかた・利用規約・プライバシーポリシー・特定商取引法の表記が見える（ウェブ版・アプリ版）
@@ -2289,7 +2306,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900);
       const r = await pg.evaluate(async () => { document.querySelectorAll('.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } acct.user = null; openPremiumSheet(); await new Promise((x) => setTimeout(x, 400));
         const L = document.querySelector('#prem-sheet .ps-legal'); if (!L || !L.offsetParent) return 'no-legal';
-        const hrefs = [...L.querySelectorAll('a')].map((a) => a.getAttribute('href')).join(',');
+        const hrefs = [...document.querySelectorAll('#prem-sheet .ps-legal-links a')].map((a) => a.getAttribute('href')).join(',');
         return hrefs === '#/terms,#/privacy,#/law' && /自動で更新/.test(L.textContent) && /解約/.test(L.textContent) ? true : hrefs + ' ' + L.textContent; }).catch((e) => 'err ' + e.message);
       await cx.close(); return r; };
     const w1 = await one(false), a1 = await one(true);
