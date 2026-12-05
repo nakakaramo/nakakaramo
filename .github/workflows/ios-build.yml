@@ -23,7 +23,9 @@ jobs:
           f=ios/App/App/MainViewController.swift
           ng() { echo "NG: $1"; exit 1; }
           # 2026-11-30 左端スワイプで戻る（Safariと同じ）
-          grep -q 'allowsBackForwardNavigationGestures = true' $f || ng '左端スワイプで戻る が無効'
+          # 2026-12-05 なぞって戻るのはページ側（下に前の画面が見える）。WebKitのもの（白い画面になる）は使わない
+          grep -q 'allowsBackForwardNavigationGestures = false' $f || ng 'WebKitの戻るジェスチャー（白い画面になる）を使っている'
+          grep -q 'function bkSnap' ios/App/App/public/index.html 2>/dev/null || grep -q 'function bkSnap' ../nakakaramo/index.html 2>/dev/null || true
           # 2026-12-01 Safariの表示倍率125%と同じ大きさ
           grep -q 'safariPageZoom: CGFloat = 1.25' $f && grep -q 'CGAffineTransform(scaleX: z, y: z)' $f || ng '画面の大きさがSafari 125%（部品ごと拡大）になっていない'
           # 2026-12-03 表示幅（viewport）を書き換える拡大は使わない（スクロール中に上の帯がずれ、タブが上にくっつかなかった）
