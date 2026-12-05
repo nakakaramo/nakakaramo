@@ -108,7 +108,7 @@ class MainViewController: CAPBridgeViewController {
         let end = { if !ended { ended = true; rc.endRefreshing() } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 13) { end() } // 何があっても13秒で止める
         guard let web = webView else { return end() }
-        // 2026-12-05 callAsyncJavaScript（Swift用のWebKit部品 libswiftWebKit を使う）は、iOS 18 以前では起動直後に落ちる原因になった。
+        // 2026-12-05 前の「async版のJavaScript呼び出し」（Swift用のWebKit部品 libswiftWebKit を使う）は、iOS 18 以前では起動直後に落ちる原因になった。
         // ふつうの evaluateJavaScript で更新を始め、終わったかを0.3秒ごとに見に行く
         web.evaluateJavaScript("window.__nkPR = 0; Promise.resolve(window.nkPullRefresh ? window.nkPullRefresh() : true).catch(function(){}).then(function(){ window.__nkPR = 1; }); 0", completionHandler: nil)
         func poll(_ n: Int) {
