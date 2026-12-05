@@ -1381,7 +1381,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       state.settings.onboarded = true; document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
       state.skinLogs.push({id: 'demo-x', date: todayStr(), demo: true, condition: 3}); // デモデータがあるときの「デモデータを削除」
       location.hash = '#/account'; await w(400); render(); await w(200);
-      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重']], ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', '公式SNS', 'お問い合わせ']]];
+      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重']], ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
       const hs = [...document.querySelectorAll('#main .acc-grp-h')].map((h) => h.textContent.trim());
       if (hs.join(',') !== want.map((x) => x[0]).join(',')) bad.push('区分の見出しが違う：' + hs.join(','));
       [...document.querySelectorAll('#main .acc-grp-h')].forEach((h, i) => { const rows = [...h.nextElementSibling.querySelectorAll('.acc-row b')].map((b) => b.textContent.trim()); if (want[i] && rows.join(',') !== want[i][1].join(',')) bad.push(`「${h.textContent}」の項目が違う：${rows.join(',')}`); });
@@ -1577,7 +1577,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try {
       await w(400); try { closeModal(true); } catch (e) {} document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
       state.settings.onboarded = true; state.lifeLogs = []; location.hash = '#/'; await w(300); render(); await w(200);
-      { const box = document.createElement('div'); box.innerHTML = lifeSumHtml(null); const rows = [...box.querySelectorAll('.ls-row')].map(T); const ex = rows.find((t) => /運動/.test(t)); /* 画面のタブに左右されないよう、ホームの睡眠・運動・食事の表をそのまま作って確かめる */ if (!ex || !/未記録/.test(ex) || /なし/.test(ex)) bad.push('運動が記録されていないのに「なし」と出る：' + ex); }
+      { const box = document.createElement('div'); const kt = ui.kcalTab; ui.kcalTab = 'out'; box.innerHTML = lifeSumHtml(null); ui.kcalTab = kt; const rows = [...box.querySelectorAll('.ls-row, .kp')].map(T); const ex = rows.find((t) => /運動|消費カロリー/.test(t)); /* 2026-12-05 ホームの運動は「消費カロリー」のタブに */ /* 画面のタブに左右されないよう、ホームの睡眠・運動・食事の表をそのまま作って確かめる */ if (!ex || !/未記録/.test(ex) || /なし/.test(ex)) bad.push('運動が記録されていないのに「なし」と出る：' + ex); }
       // ③④
       const mk = (id, name, start) => ({id, demo: false, purchases: [], catalogId: null, name, brand: 'B', category: '美容液・アンプル', purposes: [], ingredients: '水', timing: '朝・夜', frequency: '週2〜3回', startDate: start, status: '使用中', endDate: '', memo: '', pao: 0, order: null});
       state.myProducts = [mk('a1', 'テスト美容液', addDays(d, -20)), mk('a2', 'ほかの化粧水', addDays(d, -5))];
@@ -2395,6 +2395,34 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await cx.close(); return r; };
     const web = await one(false), app = await one(true);
     check('お申し込み：アプリは押すとAppleの購入へ（同意のチェックなし・キャンセルの知らせが見える・無料お試しの画面から年額も）。ウェブ版は知らせが料金の画面の上に見え、お支払いの画面へ。はじめの質問に重複したアカウントの画面がない', !web.length && !app.length, JSON.stringify({ web, app })); }
+  // 2026-12-05 Keiichiroの録画・スクショ：①アプリで左はしからなぞって戻ると白い画面 → 下に前の画面を見せる ②最初から全部の許可（カメラ・写真・モーションも） ③ホームのカロリーをあすけんのように ④新規登録はメールの確認が済むまで完了しない（「あとで」なし）
+  { const cx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
+    await pg.addInitScript(() => { window.__req = []; const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({ health: 'notDetermined', notifications: 'notDetermined', location: 'granted', camera: 'notDetermined', photos: 'notDetermined', motion: 'notDetermined' }),
+        request: async (x) => { window.__req.push(x.kind); return { status: 'denied' }; }, health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }), location: async () => ({ lat: 35.6, lon: 139.7, acc: 50 }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } };
+      try { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); } catch (e) { /* 何もしない */ } });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; document.querySelectorAll('.pm-ov,.tw-ov,.boot-cover').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
+      // ② 最初の許可：カメラ・写真・モーションとフィットネスも続けて聞く
+      window.__req.length = 0; await permSheet(true, null, true); await w(200); ['notifications', 'health', 'camera', 'photos', 'motion'].forEach((k) => { if (!window.__req.includes(k)) bad.push('最初に「' + k + '」の許可を聞かない'); });
+      // ③ ホームのカロリー：摂取カロリー・消費カロリー・PFCバランスのタブ、目標と不足
+      ui.homeTab = 'today'; location.hash = '#/home'; render(); await w(400); const kp = document.querySelector('#main .kp'); if (!kp) bad.push('ホームにカロリーの欄がない');
+      else { const tabs = [...kp.querySelectorAll('.kp-tab')].map((x) => x.textContent.trim()).join(','); if (tabs !== '摂取カロリー,消費カロリー,PFCバランス') bad.push('タブ：' + tabs);
+        const l = blankLife(todayStr()); l.foods = [normFood({ name: 'ごはん', kcal: 250, p: 4, f: 0.5, c: 55, veg: 0, qty: 2 })]; state.lifeLogs = [l]; render(); await w(300);
+        const k2 = document.querySelector('#main .kp'), tx = k2.textContent.replace(/[​]/g, ''); if (!/現在\s*500\s*kcal/.test(tx) || !/目標/.test(tx) || !/不足/.test(tx)) bad.push('摂取カロリーの現在・目標・不足が出ない：' + tx.slice(0, 80));
+        actions['kcal-tab']('pfc'); await w(100); if ((document.querySelectorAll('#main .kp .kp-pr') || []).length !== 3) bad.push('PFCバランスが3本出ない'); actions['kcal-tab']('in'); }
+      // ④ メールの確認：「あとで」で先に進めない
+      acct.client = { auth: { resend: async () => ({}), verifyOtp: async () => ({ error: { message: 'invalid' } }) } }; const pr = otpPrompt('a@b.c'); await w(300); const ov = document.querySelector('.otp-ov'); const ot = ov ? ov.textContent : '';
+      if (/あとで/.test(ot) || !/使えるように/.test(ot)) bad.push('メールの確認の画面：' + ot.slice(0, 60)); ov && ov.querySelector('.otp-x').click(); await pr;
+      // ① 左はしからなぞって戻る：下に前の画面
+      location.hash = '#/account'; await w(500); location.hash = '#/account/s/about'; await w(600);
+      const T = (type, x) => { const t = new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 }); document.body.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
+      T('touchstart', 8); for (let x = 20; x <= 200; x += 30) { T('touchmove', x); await w(16); }
+      const u = document.querySelector('.bk-under'); if (!u || !/プロフィール|アプリ設定/.test(u.textContent)) bad.push('なぞっている間、下に前の画面（アカウント）が見えない');
+      const pgT = document.getElementById('page').style.transform; if (!/translate3d\((1[5-9]\d|20\d)/.test(pgT)) bad.push('画面が指についてこない：' + pgT);
+      T('touchend', 200); await w(1400); if (location.hash !== '#/account') bad.push('なぞって戻れない：' + location.hash); if (document.querySelector('.bk-under') || document.getElementById('page').style.transform) bad.push('戻ったあとに前の画面の影・ずれが残る');
+      return bad; }).catch((e) => ['エラー ' + e.message]);
+    await cx.close(); check('アプリ：なぞって戻ると下に前の画面・最初から全部の許可・ホームのカロリーはあすけんの形・メールの確認が済むまで登録は完了しない', !r.length, r.join(' / ')); }
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);
@@ -2440,7 +2468,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pW.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pW.goto(URL0); await pW.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {});
     const web = await pW.evaluate(async () => { for (let i = 0; i < 30 && !document.querySelector('.pm-ov, #sw-body'); i++) await new Promise((x) => setTimeout(x, 100)); return document.querySelector('.pm-ov') ? 'perm' : document.querySelector('#sw-body') ? 'wizard' : 'none'; }).catch((e) => 'err ' + e.message);
     await ctxW.close();
-    check('アプリを最初に開いたときは、説明の画面なしでiPhoneの許可（位置情報→通知→Apple ヘルスケア）をそのまま順に聞き、聞き終わってから「ようこそ」。ウェブ版は「はじめの質問」から', r && r.overlay === false && r.wizardAfter && r.coverFirst === true && JSON.stringify([...new Set(r.calls)]) === JSON.stringify(['NKDevice.location', 'NKDevice.request:notifications', 'NKDevice.request:health']) && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
+    check('アプリを最初に開いたときは、説明の画面なしでiPhoneの許可（位置情報→通知→Apple ヘルスケア）をそのまま順に聞き、聞き終わってから「ようこそ」。ウェブ版は「はじめの質問」から', r && r.overlay === false && r.wizardAfter && r.coverFirst === true && (() => { const c = [...new Set(r.calls)]; return JSON.stringify(c.slice(0, 3)) === JSON.stringify(['NKDevice.location', 'NKDevice.request:notifications', 'NKDevice.request:health']) && c.slice(3).every((x) => /request:(camera|photos|motion)$/.test(x)); })() /* 2026-12-05 そのあとカメラ・写真・モーションも続けて聞く */ && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
   // 2026-12-03 プレミアムの「AIにいつでも相談」の文字は出さない
   check('プレミアムの機能の一覧に「AIにいつでも相談」が出ない', await ev(() => { const html = careLockHtml('おすすめケア') + premFeatsHtml(); return !/いつでも相談/.test(html) && !PREM_FEATS.some((f) => /いつでも相談/.test(f)); }) === true);
   // 2026-12-03 料金の画面：ログインする前から、自動更新・解約のしかた・利用規約・プライバシーポリシー・特定商取引法の表記が見える（ウェブ版・アプリ版）
@@ -2466,10 +2494,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await cx.close();
     check('アプリでは、引っぱってもページの緑のくるくるは出ず（iPhone標準のくるくるだけ）、更新はページの nkPullRefresh でできる', r && r.moved === '' && r.ok === true, JSON.stringify(r)); }
   // 2026-12-05 アカウントの「サポート」に公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
-  check('アカウントの「公式SNS」から、Instagram・X・TikTok（@nakakaramo）を開ける', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account/s/sns'; await w(600);
-    const a = [...document.querySelectorAll('#main .sns-row')].map((x) => x.getAttribute('href') + '|' + x.target).join(',');
+  check('公式SNS（Instagram・TikTok・X：@nakakaramo）は「ナカカラモについて」にだけあり、アカウントの一覧に同じ内容の「公式SNS」を出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account'; await w(400);
+    const dup = [...document.querySelectorAll('#main .acc-row')].some((r) => /公式SNS/.test(r.textContent)); location.hash = '#/account/s/about'; await w(600);
+    const a = [...document.querySelectorAll('#main .sns-links a')].map((x) => x.getAttribute('href') + '|' + x.target).join(',');
     location.hash = '#/account'; await w(300);
-    return a === 'https://www.instagram.com/nakakaramo/|_blank,https://www.tiktok.com/@nakakaramo|_blank,https://x.com/nakakaramo|_blank' && /@nakakaramo/.test(document.body.textContent + a) ? true : a; }) === true);
+    return !dup && a === 'https://www.instagram.com/nakakaramo/|_blank,https://www.tiktok.com/@nakakaramo|_blank,https://x.com/nakakaramo|_blank' ? true : (dup ? '公式SNSが一覧に残る ' : '') + a; }) === true);
   // 2026-12-03 iPhoneアプリ：位置情報はiPhoneから直接取る（ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出ていた）
   { const ctxG = await b.newContext({ viewport: { width: 390, height: 844 } }), pG = await ctxG.newPage(), eG = []; pG.on('pageerror', (e) => eG.push(e.message));
     await pG.addInitScript(() => { window.__calls = [];

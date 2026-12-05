@@ -3028,6 +3028,33 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 .ps-agree-app{font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 10px}.ps-agree-app a{color:var(--green-d)}
 .ps-agree.need{color:var(--danger,#B5473A);animation:psNeed .4s ease}.ps-agree.need input{outline:2px solid var(--danger,#B5473A);outline-offset:2px}@keyframes psNeed{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .ps-msg{margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.55;font-weight:600}.ps-msg.err{background:#FBEDE8;color:#A33F2E}.ps-msg.info{background:#EEF3EF;color:var(--green-d)}
+/* 2026-12-05 アプリ：なぞって戻るときに下に見せる前の画面 */
+.bk-under{position:fixed;inset:0;z-index:19;overflow:hidden;background:var(--bg);pointer-events:none}.bk-in{will-change:transform}.bk-shade{position:absolute;inset:0;background:#000;opacity:.12}
+body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8px 0 24px rgba(0,0,0,.10);min-height:100vh}
+/* 2026-12-05 ホームのカロリー（あすけんのような形） */
+.kp{border-top:1px solid var(--line)}
+.kp-tabs{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line)}
+.kp-tab{background:none;border:0;padding:11px 0 9px;font:inherit;font-size:clamp(11.5px,3.6vw,13.5px);letter-spacing:-.02em;min-width:0;overflow:hidden;font-weight:700;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.kp-tab.on{color:var(--green-d);border-bottom-color:var(--green-d)}
+.kp-body{display:block;width:100%;text-align:left;background:none;border:0;padding:12px 14px 12px;font:inherit;color:inherit}
+.kp-top{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700}
+.kp-cur{color:#D9822B}.kp-cur b{font-size:20px;margin:0 2px}.kp-goal{color:#7FA650}.kp-goal b{font-size:20px;margin:0 2px}
+.kp-bar{position:relative;height:16px;border-radius:5px;background:#E3EEDB;margin:8px 0 6px;overflow:hidden}
+.kp-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:#7FB8EE}.kp-bar i.over{background:#E8936A}
+.kp-bar.out i{background:#9DCB7A}
+.kp-diff{margin:4px 0 0;text-align:center;font-size:22px;font-weight:800;color:#5B9BE0;line-height:1.3}
+.kp-diff span{display:inline-block;font-size:12px;font-weight:700;border:1.5px solid currentColor;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:4px}
+.kp-diff small{font-size:12px;font-weight:700;margin-left:2px}
+.kp-diff.ok{color:var(--green-d)}.kp-diff.over{color:#D06A3A}.kp-diff.rest{color:#7FA650}
+.kp-diff.none{font-size:15px;color:var(--muted)}.kp-diff.none small{display:block;font-size:12px;font-weight:500;margin:2px 0 0}
+.kp-note{margin:6px 0 0;font-size:11.5px;color:var(--muted);text-align:center}
+.kp-pfc{display:grid;gap:8px}.kp-pr{display:grid;grid-template-columns:64px 1fr 74px;align-items:center;gap:8px;font-size:12.5px}.kp-pr .kp-bar{margin:0;height:12px}
+.kp-pl{font-weight:700;color:var(--ink2)}.kp-pv{text-align:right;color:var(--muted)}.kp-pv b{color:var(--ink);font-size:14px}
+.kp-bar.pfc-p i{background:#E79A8C}.kp-bar.pfc-f i{background:#F0C35B}.kp-bar.pfc-c i{background:#7FB8EE}
+.kp-go{display:block;text-align:right;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--green-d)}
+.kp-bar b{display:none}
+:root[data-theme="dark"] .kp-bar{background:#2B3A30}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kp-bar{background:#2B3A30}}
+.swp-big .input{will-change:auto;transform:translateZ(0);-webkit-transform:translateZ(0)} /* 2026-12-05 入力欄の線がふらつかないように（自分の層で描く） */
 </style>
 </head>
 <body>
@@ -3351,7 +3378,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205163359'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205173031'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5532,7 +5559,34 @@ function lifeSumHtml(lf, date) {
   const mealRadar = `<button type="button" class="ls-radar" data-action="${date ? 'life-day' : 'life-edit'}" data-id="${date ? date + '|meal' : 'meal'}" aria-label="栄養のバランスを見る">${nutRadarSvg(ft, 210, true)}<span class="ls-rnote"><i class="ls-rkey"></i>緑の点線が1日の目安（100%）</span></button>`;
   // 記録一覧（date あり）では見出しを出さない
   return `<div class="life-sum">${date ? '' : `<div class="ls-head"><b>睡眠・運動・食事</b><button class="link small" data-action="life-goal">目安を変更</button></div>`}
-    ${row('sleep', 'moon', '睡眠', sMain, sSub, sCls)}${date ? '' : '<a class="ls-sleep-more" href="#/sleep">睡眠の記録・推移を見る</a>'}${row('exercise', 'run', '運動', eMain, eSub, eCls)}${row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${date ? mealRadar : `<details class="ls-fold"><summary>栄養のバランスを見る</summary>${mealRadar}</details>`}</div>`)}</div>`;
+    ${row('sleep', 'moon', '睡眠', sMain, sSub, sCls)}${date ? '' : '<a class="ls-sleep-more" href="#/sleep">睡眠の記録・推移を見る</a>'}${date ? row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : kcalPanelHtml(lf)}</div>`;
+}
+// 2026-12-05 ホームの運動・食事は、あすけんのように「摂取カロリー／消費カロリー／PFCバランス」のタブと横の棒で見せる（Keiichiroの希望：見やすく）
+// 摂取：食べた物のkcal と 1日の目安（体重×30）。消費：Apple ヘルスケアの活動カロリー（なければ運動の記録から計算）と目安150kcal。PFC：たんぱく質・脂質・炭水化物のg
+function kcalPanelHtml(lf) {
+  const tab = ['in', 'out', 'pfc'].includes(ui.kcalTab) ? ui.kcalTab : 'in', n = nutNeeds(), g = lifeGoals(), fmt = v => Math.round(v).toLocaleString();
+  const t = lf && lf.foods && lf.foods.length ? nutTotals(lf.foods) : null;
+  const bar = (cur, goal, cls) => { const pct = goal ? Math.min(100, cur / goal * 100) : 0, over = goal && cur > goal * 1.1; return `<div class="kp-bar ${cls || ''}"><i class="${over ? 'over' : ''}" style="width:${pct.toFixed(1)}%"></i><b style="left:${Math.min(100, goal ? 100 : 0)}%"></b></div>`; };
+  const diff = (cur, goal, unit, need) => { const d = Math.round(goal - cur); if (Math.abs(d) <= goal * 0.05) return '<p class="kp-diff ok"><span>目標達成</span></p>';
+    return d > 0 ? `<p class="kp-diff ${need ? 'lack' : 'rest'}"><span>${need ? '不足' : 'あと'}</span>${fmt(d)}<small>${unit}</small></p>` : `<p class="kp-diff over"><span>超過</span>${fmt(-d)}<small>${unit}</small></p>`; };
+  let body;
+  if (tab === 'in') {
+    const cur = t ? t.kcal : 0;
+    body = `<div class="kp-top"><span class="kp-cur">現在 <b>${t ? fmt(cur) : '—'}</b> kcal</span><span class="kp-goal">目標 <b>${fmt(n.kcal)}</b> kcal</span></div>${bar(cur, n.kcal)}
+      ${t ? diff(cur, n.kcal, 'kcal', true) : '<p class="kp-diff none">未記録<small>食べた物を入れると出ます</small></p>'}`;
+  } else if (tab === 'out') {
+    const hk = lf && lf.burnA != null, cur = hk ? lf.burnA : lf && lf.exRecorded && exTotal(lf) ? exKcal(lf, g.weight) : null, m = lf ? exTotal(lf) : 0;
+    body = `<div class="kp-top"><span class="kp-cur">現在 <b>${cur != null ? fmt(cur) : '—'}</b> kcal</span><span class="kp-goal">目安 <b>150</b> kcal</span></div>${bar(cur || 0, 150, 'out')}
+      ${cur != null ? (cur >= 150 ? '<p class="kp-diff ok"><span>目安クリア</span></p>' : `<p class="kp-diff rest"><span>あと</span>${fmt(150 - cur)}<small>kcal</small></p>`) : '<p class="kp-diff none">未記録<small>運動を記録すると出ます</small></p>'}
+      <p class="kp-note">${cur != null ? `${hk ? 'Apple ヘルスケアの活動カロリー' : `運動の記録から計算（体重${g.weight}kg${g.weightSet ? '' : '・仮'}）`}${m ? '・運動 ' + esc(fmtMin(m)) : ''}${lf && lf.steps != null ? '・' + lf.steps.toLocaleString() + '歩' : ''}` : '押すと運動を記録できます'}</p>`;
+  } else {
+    const rows = [['たんぱく質', 'p', n.p], ['脂質', 'f', n.f], ['炭水化物', 'c', n.c]];
+    body = `<div class="kp-pfc">${rows.map(([l, k, goal]) => { const cur = t ? t[k] : 0; return `<div class="kp-pr"><span class="kp-pl">${l}</span>${bar(cur, goal, 'pfc-' + k)}<span class="kp-pv"><b>${t ? fmt(cur) : '—'}</b>/${fmt(goal)}g</span></div>`; }).join('')}</div>
+      ${t ? '' : '<p class="kp-diff none">未記録<small>食べた物を入れると出ます</small></p>'}`;
+  }
+  const part = tab === 'out' ? 'exercise' : 'meal';
+  return `<div class="kp" data-kp="${tab}"><div class="kp-tabs" role="tablist">${[['in', '摂取カロリー'], ['out', '消費カロリー'], ['pfc', 'PFCバランス']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="kp-tab ${k === tab ? 'on' : ''}" data-action="kcal-tab" data-id="${k}">${l}</button>`).join('')}</div>
+    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${part === 'meal' ? '食事' : '運動'}を記録">${body}<span class="kp-go">${part === 'meal' ? '食事' : '運動'}を記録する ›</span></button></div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
@@ -6674,12 +6728,12 @@ function otpPrompt(email, {resendFirst = false} = {}) {
   return new Promise(resolve => {
     const ov = document.createElement('div'); ov.className = 'otp-ov';
     ov.innerHTML = `<div class="otp-card" role="dialog" aria-modal="true" aria-labelledby="otp-t">
-      <p class="otp-t" id="otp-t">確認コードを入力</p>
-      <p class="otp-s"><b>${esc(email)}</b> に届いたメールの、6桁の数字を入力してください。メールのボタンを押しても登録できます。</p>
+      <p class="otp-t" id="otp-t">メールアドレスの確認</p>
+      <p class="otp-s"><b>${esc(email)}</b> に確認のメールを送りました。メールに書かれた6桁の数字を入力すると、登録が完了して使えるようになります。</p>
       <input class="input otp-in" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" aria-label="確認コード">
       <p class="otp-err" hidden></p>
       <button type="button" class="btn btn-primary otp-ok">登録を完了する</button>
-      <div class="otp-sub"><button type="button" class="otp-link otp-re">コードをもう一度送る</button><button type="button" class="otp-link otp-x">あとで</button></div>
+      <div class="otp-sub"><button type="button" class="otp-link otp-re">コードをもう一度送る</button><button type="button" class="otp-link otp-x">メールアドレスを入れ直す</button></div>
       <p class="otp-note">メールが届かないときは、迷惑メールのフォルダも確認してください。</p>
     </div>`;
     document.body.appendChild(ov);
@@ -15532,7 +15586,8 @@ async function permSheet(force, onDone, direct) {
   const steps = [];
   if (navigator.geolocation && !(await geoGranted())) steps.push('geo');
   if (acct.user && pushSupported() && !(DEV.ios && !isStandalone()) && !notifyCfg().on && !(window.Notification && Notification.permission === 'denied')) steps.push('notify');
-  if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health'); } // iPhoneアプリ：通知（リマインダー）とApple ヘルスケア
+  if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health');
+    if (direct) ['camera', 'photos', 'motion'].forEach(k => { if (P[k] === 'notDetermined') steps.push(k); }); } // iPhoneアプリ：通知（リマインダー）とApple ヘルスケア。2026-12-05 最初に開いたときは、カメラ・写真・モーションとフィットネスも続けて聞く（Keiichiroの希望：最初から全部の許可）
   if (!steps.length) return fin();
   // それぞれの許可を聞く（説明の画面の「次へ」と、2026-12-03 アプリを最初に開いたときの「説明なしですぐ聞く」で同じことをする）
   const run = async step => {
@@ -15540,10 +15595,10 @@ async function permSheet(force, onDone, direct) {
       const g = (await wxGeo(true)) || (direct ? null : await ipLocate());
       if (g) { state.settings.wxPref = '現在地'; state.settings.wxLoc = g; state.wxGeoAt = todayStr(); state.wxFetched = ''; save(); WX_BUSY = false; wxPlaceName(g); wxFetch(true, false); if (!direct) toast(g.ip ? `おおよその場所（${g.place || '近くの地域'}）の天気を出します` : '位置情報を設定しました'); }
       else if (!direct) toast('位置情報を取得できませんでした。あとで設定から許可できます。', 'error');
-    } else if (step === 'anotify' || step === 'health') { const kind = step === 'anotify' ? 'notifications' : 'health'; let st = null; try { st = (await NKDEV.request({kind})).status; } catch (e) { st = null; } if (st != null) await permAfter(kind, st); }
+    } else if (['anotify', 'health', 'camera', 'photos', 'motion'].includes(step)) { const kind = step === 'anotify' ? 'notifications' : step; let st = null; try { st = (await NKDEV.request({kind})).status; } catch (e) { st = null; } if (st != null) await permAfter(kind, st); }
     else await new Promise(res => { notifyEnable({early:res}).then(res); });
   };
-  // 2026-12-03 アプリを最初に開いたときは、説明の画面を出さずに、iPhoneの許可の画面（位置情報→通知→Apple ヘルスケア）をそのまま順に出す
+  // 2026-12-03 アプリを最初に開いたときは、説明の画面を出さずに、iPhoneの許可の画面（位置情報→通知→Apple ヘルスケア→カメラ→写真→モーションとフィットネス）をそのまま順に出す
   if (direct && IS_APP) { for (const st of steps) { try { await run(st); } catch (e) { /* 何もしない */ } } render(); return fin(); }
   const ov = document.createElement('div'); ov.className = 'pm-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); document.body.appendChild(ov); lockScroll();
   let k = 0;
@@ -16616,7 +16671,7 @@ function widgetPreviewCard() {
 }
 // からだと肌・設定・プライバシーの中身を、カードごとに分ける（名前はカードの見出し）
 // ===== アカウントの設定：6つの区分（プロフィール・肌の情報・アプリ設定・データ・サービス・サポート）に分けて、項目を一覧で並べる =====
-const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['sources', 'privacy', 'sns', 'support']]];
+const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['sources', 'privacy', 'support']]]; // 2026-12-05 「公式SNS」は「ナカカラモについて」のSNSと同じ内容なので、一覧からなくした
 function accPool() { // 前からある設定の枠（タイトル → 中身）
   const m = {}; ['body', 'settings', 'privacy'].forEach(k => accItems(k).forEach(x => { m[x.t] = x.html; })); return m;
 }
@@ -17070,6 +17125,7 @@ const actions = {
   },
   'life-part': v => { const t = getLife(todayStr()); openLifeForm(t ? t.id : null, v); },
   'life-edit': v => { const t = getLife(todayStr()); openLifeForm(t ? t.id : null, v); },
+  'kcal-tab': v => { ui.kcalTab = v; const box = document.querySelector('#main .kp'); if (box) { const h = kcalPanelHtml(getLife(todayStr())); box.outerHTML = h; } else render(); },
   'sleep-sync': () => { SLEEP_SYNC_AT = Date.now(); appHealthSync(true); },
   'sleep-range': v => { ui.sleepRange = Number(v) === 30 ? 30 : 14; render(); },
   'sleep-del': async v => { const l = getLife(v); if (!l || sleepMin(l) == null) return; if (!(await confirmDialog(`${fmtShort(v)}の睡眠の記録を消しますか？`, {ok:'消す'}))) return;
@@ -17986,6 +18042,7 @@ function render() {
   // 「← ○○」リンク：来た画面がリンク先と違うときは「← 戻る」と表示して、来た画面に戻る
   const prevNav = navStack.length > 1 ? navStack[navStack.length - 2] : '';
   html = html.replace(/<a class="back( in-card)?" href="([^"]*)"(?: data-incard-back="1")?>([^<]*)<\/a>/g, (m, ic, href, label) => `<a class="back${ic || ''}" href="${href}" data-back="1">${prevNav && prevNav !== href ? '← 戻る' : label}</a>`);
+  bkSnap(); // 2026-12-05 アプリ：離れる画面の見た目を取っておく（左はしからなぞって戻るとき、下に前の画面を見せる）
   html = sepLinks(html); renderingNow = true; try { $('#main').innerHTML = html; } finally { renderingNow = false; } // 作り直しの最中に古い入力欄から来る変更は無視する
   renderNav(navName, ({product:'search', prices:'search', compare:'charts', check:'spending', terms:'settings', privacy:'settings', law:'settings'})[r.name] || r.name);
   { const mb = document.getElementById('my-menu'); if (mb) mb.hidden = !(r.name === 'my' && !r.id); } // Myアイテムだけ、右上にメニュー
@@ -18059,6 +18116,52 @@ window.addEventListener('hashchange', () => {
   if (i >= 0) navStack.length = i + 1; else { navStack.push(k); navScroll[k] = 0; }
   if (navStack.length > 50) navStack.splice(0, navStack.length - 50);
 });
+// ===== 2026-12-05 アプリ：左はしからなぞって戻る（iPhoneと同じく、下に前の画面が見える） =====
+// WKWebView の戻るジェスチャーは、同じページの中の移動（#/…）では前の画面の絵がなく、白い画面になっていた（Keiichiroの録画）。
+// アプリでは自分で動かす：画面を移るときに前の画面の中身（DOMそのもの）を取っておき、なぞっている間は下に置いて見せる
+const BK = {shown:'', snaps:{}, order:[]};
+function bkSnap() {
+  if (!IS_APP) return; const k = navKey(), m = document.getElementById('main'), tb = document.querySelector('#page > .topbar');
+  if (BK.shown && BK.shown !== k && m && m.firstChild) {
+    const frag = document.createDocumentFragment(); while (m.firstChild) frag.appendChild(m.firstChild); // 消さずに取っておく（3Dの顔・グラフの絵もそのまま）
+    BK.snaps[BK.shown] = {frag, top:tb ? tb.cloneNode(true) : null, y:navScroll[BK.shown] != null ? navScroll[BK.shown] : 0};
+    BK.order = BK.order.filter(x => x !== BK.shown).concat(BK.shown); while (BK.order.length > 6) delete BK.snaps[BK.order.shift()];
+  }
+  BK.shown = k;
+}
+if (IS_APP) {
+  let st = null; const W = () => window.innerWidth || 390;
+  const blocked = () => !!document.querySelector('#modal-root .modal-backdrop, #confirm-root > *, .ps-wrap, .tw-ov, .au-ov, .pm-ov, .lg-gate, #f3-full, .fp-big, .otp-ov') || document.body.classList.contains('no-scroll');
+  const clean = () => { const pg = document.getElementById('page'); if (pg) { pg.style.transition = ''; pg.style.transform = ''; } document.querySelector('.bk-under')?.remove(); document.body.classList.remove('bk-on'); st = null; };
+  addEventListener('touchstart', e => {
+    st = null; if (e.touches.length !== 1 || e.touches[0].clientX > 22 || isRootHash(location.hash) || navStack.length < 2 || blocked()) return;
+    const prev = navStack[navStack.length - 2], snap = BK.snaps[prev]; if (!snap) return;
+    st = {x0:e.touches[0].clientX, y0:e.touches[0].clientY, t0:performance.now(), prev, snap, on:false, dx:0};
+  }, {passive:true, capture:true});
+  addEventListener('touchmove', e => {
+    if (!st) return; const t = e.touches[0], dx = t.clientX - st.x0, dy = t.clientY - st.y0;
+    if (!st.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > dx) { st = null; return; } if (dx < 8) return;
+      st.on = true; const u = document.createElement('div'); u.className = 'bk-under'; u.setAttribute('aria-hidden', 'true');
+      const inner = document.createElement('div'); inner.className = 'bk-in'; inner.style.transform = `translateY(${-st.snap.y}px)`;
+      if (st.snap.top) inner.appendChild(st.snap.top.cloneNode(true)); const mm = document.createElement('main'); mm.id = 'main'; mm.className = 'bk-main'; mm.appendChild(st.snap.frag); inner.appendChild(mm); u.appendChild(inner);
+      const sh = document.createElement('i'); sh.className = 'bk-shade'; u.appendChild(sh);
+      document.getElementById('app')?.appendChild(u) || document.body.appendChild(u); st.u = u; st.mm = mm; document.body.classList.add('bk-on'); }
+    e.preventDefault(); e.stopPropagation();
+    st.dx = Math.max(0, dx); const w = W(), f = st.dx / w, pg = document.getElementById('page');
+    pg.style.transition = 'none'; pg.style.transform = `translate3d(${st.dx}px,0,0)`; st.u.style.transform = `translate3d(${(-0.3 * w * (1 - f)).toFixed(1)}px,0,0)`; st.u.lastChild.style.opacity = String(0.12 * (1 - f));
+  }, {passive:false, capture:true});
+  const end = () => {
+    if (!st || !st.on) { st = null; return; } const s0 = st, w = W(), v = s0.dx / Math.max(1, performance.now() - s0.t0), pg = document.getElementById('page');
+    const giveBack = () => { if (s0.mm && s0.snap) { const fr = document.createDocumentFragment(); while (s0.mm.firstChild) fr.appendChild(s0.mm.firstChild); s0.snap.frag = fr; } }; // 取っておいた中身は、また使えるように戻す
+    const go = s0.dx > w * 0.35 || (v > 0.45 && s0.dx > 40);
+    pg.style.transition = 'transform .26s cubic-bezier(.2,.8,.2,1)'; s0.u.style.transition = 'transform .26s cubic-bezier(.2,.8,.2,1)';
+    if (go) { pg.style.transform = `translate3d(${w}px,0,0)`; s0.u.style.transform = 'translate3d(0,0,0)'; s0.u.lastChild.style.opacity = '0';
+      setTimeout(() => { giveBack(); NAV_SRC.back = Date.now(); const done = () => { removeEventListener('hashchange', done); requestAnimationFrame(() => requestAnimationFrame(clean)); }; addEventListener('hashchange', done); setTimeout(done, 900); history.back(); }, 260); }
+    else { pg.style.transform = 'translate3d(0,0,0)'; s0.u.style.transform = `translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`; setTimeout(() => { giveBack(); clean(); }, 270); }
+    st = null;
+  };
+  addEventListener('touchend', end, {capture:true}); addEventListener('touchcancel', end, {capture:true});
+}
 function goBack(fallback) {
   if (NAV_D > 0) { history.back(); return; } // 本当に1つ前の履歴へ戻る（なぞって戻るのと同じ。同じ画面は2回積まないので、ループしない）
   if (!isRootHash(location.hash)) location.hash = fallback || '#/home'; // いちばん下の履歴：リンク先（主なページ）へ。主なページにいるときは何もしない（前に見た画面へ進んでしまわないように）
@@ -18157,9 +18260,14 @@ function ptrRepaint() {
     if (cur && cur !== bd) { cur.classList.remove('kb'); cur.style.top = cur.style.height = ''; cur = null; }
     const root = document.documentElement.style;
     if (!kb) { if (cur) { cur.classList.remove('kb'); cur.style.top = cur.style.height = ''; cur = null; root.removeProperty('--kb-top'); } return; }
+    const top = Math.round(vv.offsetTop), hh = Math.round(vv.height), full = !!bd.querySelector('.modal.sw-full');
+    // 2026-12-05 はじめの質問（全画面）で身長・体重を入れるとき、キーボードが出る間に何度も位置を変えてガクガク・入力欄の線がふらついていた（アプリの録画）。
+    //   全画面のときは、キーボードの動きが止まって値が落ち着いてから1回だけ合わせる。どの画面でも、2px未満の違いでは動かさない
+    if (full) { const k = top + '|' + hh; if (fix.k !== k) { fix.k = k; clearTimeout(fix.t); fix.t = setTimeout(q, 140); if (bd.classList.contains('kb')) return; } }
+    if (bd.classList.contains('kb') && Math.abs((parseFloat(bd.style.top) || 0) - (top - 300)) < 2 && Math.abs((parseFloat(bd.style.height) || 0) - (hh + 300)) < 2) { cur = bd; return; }
     cur = bd; bd.classList.add('kb');
-    bd.style.top = Math.round(vv.offsetTop - 300) + 'px'; bd.style.height = Math.round(vv.height + 300) + 'px'; // 上は少し余分におおう（ずれても後ろのページが見えないように）。下はキーボードの上ぴったり
-    root.setProperty('--kb-top', Math.round(vv.offsetTop) + 'px'); root.setProperty('--kb-h', Math.round(vv.height) + 'px');
+    bd.style.top = (top - 300) + 'px'; bd.style.height = (hh + 300) + 'px'; // 上は少し余分におおう（ずれても後ろのページが見えないように）。下はキーボードの上ぴったり
+    root.setProperty('--kb-top', top + 'px'); root.setProperty('--kb-h', hh + 'px');
   };
   const q = () => { if (!raf) raf = requestAnimationFrame(fix); };
   vv.addEventListener('scroll', q); vv.addEventListener('resize', q); window.addEventListener('scroll', q, {passive:true});
