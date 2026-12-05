@@ -2325,6 +2325,29 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     for (const r of ['home', 'log', 'routine', 'my', 'charts', 'account']) { location.hash = '#/' + r; render(); await w(250);
       for (const el of document.querySelectorAll('.pg-foot,.rt-foot')) { n++; const fz = parseFloat(getComputedStyle(el).fontSize); if (fz > 11) bad.push(r + '：' + el.textContent.slice(0, 14) + ' ' + fz + 'px'); } }
     window.isPremium = ip; location.hash = '#/home'; render(); if (!n) bad.push('注意書きが見つからない'); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-05 睡眠の記録：手入力（日付をまたぐ）・ヘルスケア（眠りの種類・記録したアプリ）・同じ日は1件・手入力を上書きしない・消したら戻さない・平均・データがないとき
+  { const slr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    const keepL = state.lifeLogs, keepC = window.confirmDialog, keepS = state.settings.sleepNeed; state.lifeLogs = []; state.settings.sleepNeed = 420; window.confirmDialog = async () => true;
+    try { closeModal(true); } catch (e) { /* 何もしない */ } const t = todayStr(), main = () => document.getElementById('main').textContent.replace(/[\u200b-\u200d\ufeff]/g, '');
+    const keepTab = ui.homeTab; ui.homeTab = 'today'; location.hash = '#/home'; render(); await w(200); if (!document.querySelector('#main a[href="#/sleep"]')) bad.push('ホームに睡眠の画面への入口がない'); ui.homeTab = keepTab;
+    location.hash = '#/sleep'; render(); await w(300); if (!/睡眠データがありません/.test(main())) bad.push('データがないときの表示がない'); if (!document.querySelector('#main [data-action="life-day"]')) bad.push('記録するボタンがない');
+    // 手入力：23:30→6:45（日付をまたぐ）
+    const L = (date, o) => Object.assign(blankLife(date), o); state.lifeLogs.push(L(t, {bed:'23:30', wake:'06:45'}));
+    render(); await w(300); if (!/7時間15分/.test(main())) bad.push('日付をまたぐ睡眠の計算：' + main().slice(0, 80)); if (!/手入力/.test(main())) bad.push('手入力と出ない');
+    // ヘルスケア：手入力の日は上書きしない／ほかの日は入る（眠りの種類・アプリ）。2回入れても1件
+    const day = (d, m) => ({date:d, sleep:{bed:'00:10', wake:'07:00', minutes:m, source:'Apple Watch', sources:2, stages:{deep:60, core:200, rem:110, awake:20}}});
+    const y1 = addDays(t, -1), y2 = addDays(t, -2);
+    lifeAutoFill([day(t, 400), day(y1, 360), day(y2, 480)], 'hk'); lifeAutoFill([day(t, 400), day(y1, 360), day(y2, 480)], 'hk');
+    if (getLife(t).sleepSrc !== '' && getLife(t).sleepSrc !== undefined || getLife(t).bed !== '23:30') bad.push('手入力をヘルスケアで上書きした');
+    if (state.lifeLogs.filter((l) => l.date === y1).length !== 1) bad.push('同じ日が2件になった');
+    const h1 = getLife(y1); if (!h1 || h1.sleepSrc !== 'hk' || h1.sleepApp !== 'Apple Watch' || !h1.sleepStg || h1.sleepStg.deep !== 60 || sleepMin(h1) !== 360) bad.push('ヘルスケアの睡眠・眠りの種類・アプリが入らない：' + JSON.stringify(h1 && [h1.sleepSrc, h1.sleepApp, h1.sleepStg, sleepMin(h1)]));
+    const n = normalize(JSON.parse(JSON.stringify(state))).lifeLogs.find((l) => l.date === y1); if (!n || !n.sleepStg || n.sleepApp !== 'Apple Watch') bad.push('保存し直すと眠りの種類・アプリが消える');
+    render(); await w(300); if (!/1週間の平均/.test(main()) || !/7時間5分/.test(main())) bad.push('週の平均（425分＝7時間5分）が出ない'); // (435+360+480)/3＝425分
+    // 消す：ヘルスケアの日は、次の読み込みで戻さない
+    await actions['sleep-del'](y2); await w(100); lifeAutoFill([day(y2, 480)], 'hk'); const d2 = getLife(y2); if (!d2 || d2.bed || !d2.sleepDel) bad.push('消したヘルスケアの睡眠が戻った');
+    const n2 = normalize(JSON.parse(JSON.stringify(state))).lifeLogs.find((l) => l.date === y2); if (!n2 || !n2.sleepDel) bad.push('消した印が保存されない');
+    state.lifeLogs = keepL; state.settings.sleepNeed = keepS; window.confirmDialog = keepC; location.hash = '#/home'; render();
+    return bad.length ? bad.join(' / ') : true; }); check('睡眠の記録の画面：手入力とヘルスケアを区別・日付をまたぐ計算・同じ日は1件・手入力を上書きしない・消したら戻さない・週の平均・データがなくても空にならない', slr === true, slr); }
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);

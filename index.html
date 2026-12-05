@@ -2996,6 +2996,27 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 /* 2026-12-05 各画面の下の注意書き（「ナカカラモは…診断や効果の保証は行いません」「…医学的な診断ではありません」など）は小さく（12px→ウェブ11px・アプリ10.5px） */
 .pg-foot,.rt-foot{font-size:11px!important;line-height:1.6!important} /* ウェブ版は読める最小の11px */
 .is-app .pg-foot,.is-app .rt-foot{font-size:10.5px!important} /* アプリは全体を1.25倍で表示しているので、見た目は約13px */
+/* 2026-12-05 睡眠の記録の画面 */
+.ls-sleep-more{display:block;margin:-2px 0 6px 40px;font-size:12.5px;color:var(--green-d);text-decoration:none;font-weight:600}
+.ls-sleep-more::after{content:' ›'}
+.sl-big{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sl-big b{font-size:30px;font-weight:700;color:var(--ink);letter-spacing:.01em}
+.sl-goal{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px}
+.sl-goal.good{background:#E6F1E8;color:var(--green-d)}.sl-goal.bad{background:#FBEDE3;color:#A65A2A}
+.sl-bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:10px 0 12px}.sl-bar i{display:block;height:100%;border-radius:999px;background:var(--green)}
+.sl-times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.sl-times div{background:var(--surface2);border-radius:12px;padding:8px 10px}.sl-times dt{font-size:11.5px;color:var(--muted)}.sl-times dd{margin:0;font-size:17px;font-weight:700}
+.sl-stg{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:14px 0 8px;gap:2px}.sl-stg i{display:block;min-width:3px}
+.sl-stg-l{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12.5px;color:var(--ink2)}.sl-stg-l li{display:flex;align-items:center;gap:6px}.sl-stg-l li i{width:9px;height:9px;border-radius:3px;flex:none}.sl-stg-l li b{margin-left:auto;font-weight:700}
+.sl-src{margin:10px 0 0;font-size:12px;color:var(--muted)}
+.sl-empty{text-align:center;padding:10px 0 4px}.sl-none{font-size:15px;font-weight:700;color:var(--ink2);margin:0 0 4px;text-align:center}.sl-none.sm{font-size:13.5px;padding:18px 0}
+.sl-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.sl-btns .btn{flex:1 1 140px}
+.sl-stats{margin:0 0 16px}.sl-stats .val{font-size:16px;white-space:nowrap;letter-spacing:-.01em}
+.sl-rg{display:flex;gap:6px}.sl-rg .chip{cursor:pointer;font:inherit;font-size:12px}.sl-rg .chip.on{background:var(--green-d);color:#fff;border-color:var(--green-d)}
+.sl-key{display:flex;align-items:center;gap:6px;margin:6px 0 0}.sl-key i{width:16px;height:3px;border-radius:2px;background:#CFE3D3}
+.sl-list{list-style:none;margin:0;padding:0}.sl-list li{padding:10px 0;border-top:1px solid var(--line)}.sl-list li:first-child{border-top:0;padding-top:0}
+.sl-l1{display:flex;align-items:baseline;gap:10px}.sl-l1 b{min-width:42px}.sl-l1 span{color:var(--ink2);font-size:13.5px}.sl-l1 em{margin-left:auto;font-style:normal;font-weight:700}
+.sl-l2{display:flex;align-items:center;justify-content:space-between;margin-top:4px;gap:8px}.sl-acts{display:flex;gap:14px}.sl-del{color:#A65A2A!important}
+.sl-hk{margin-top:0}.sl-hk a{color:var(--green-d);font-weight:700;margin-left:4px}
 </style>
 </head>
 <body>
@@ -3319,7 +3340,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205132651'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205143323'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4481,6 +4502,9 @@ function normalize(d) {
     steps:(l.steps === null || l.steps === undefined || l.steps === '') ? null : clamp(Math.round(num(l.steps)), 0, 200000),
     burnA:Number.isFinite(Number(l.burnA)) && l.burnA !== null && l.burnA !== '' ? clamp(Math.round(Number(l.burnA)), 0, 10000) : null, burnB:Number.isFinite(Number(l.burnB)) && l.burnB !== null && l.burnB !== '' ? clamp(Math.round(Number(l.burnB)), 0, 10000) : null, // 消費カロリー（Apple ヘルスケア：活動・安静時）
     sleepM:l.sleepSrc === 'hk' && Number(l.sleepM) > 0 ? clamp(Math.round(Number(l.sleepM)), 0, 1440) : null, // Apple ヘルスケア：実際に眠っていた分
+    sleepStg:l.sleepSrc === 'hk' ? normSleepStg(l.sleepStg) : null, // 2026-12-05 眠りの種類（深い・コア・レム・覚醒の分）。ヘルスケアの記録だけ
+    sleepApp:l.sleepSrc === 'hk' && l.sleepApp ? String(l.sleepApp).slice(0, 40) : '', // 2026-12-05 睡眠を記録したアプリ（Apple Watch・睡眠アプリなど）
+    sleepDel:!!l.sleepDel && !l.bed && !l.wake, // 2026-12-05 ヘルスケアの睡眠を自分で消した日（次の読み込みで戻さない）
     burnSrc:l.burnSrc === 'hk' ? 'hk' : '', // 'hk'＝Apple ヘルスケアから自動（空＝自分で入力）
     stepsSrc:['hk', 'motion'].includes(l.stepsSrc) ? l.stepsSrc : '', sleepSrc:l.sleepSrc === 'hk' ? 'hk' : '', exSrc:l.exSrc === 'hk' ? 'hk' : '', // Apple ヘルスケア・歩数計から自動で入れた値（自分で直したら空にする）
     weight:(() => { const w = Number(l.weight); return Number.isFinite(w) && w >= 20 && w <= 250 ? Math.round(w * 10) / 10 : null; })(), // その日の体重（kg・任意）
@@ -4732,6 +4756,8 @@ function condAiNote(pred) {
   if (n < COND_AI_MIN) return `あなたの記録から肌の調子の傾向を学習中です。あと${COND_AI_MIN - n}日分記録すると、自動で選ぶようになります。`;
   return pred ? `過去${n}日分の記録から「${COND_LABELS[pred]}」を選びました。違うときは押して直してください。` : '';
 }
+// 2026-12-05 眠りの種類（分）：深い・コア・レム・覚醒。どれもなければ null
+function normSleepStg(x) { if (!x || typeof x !== 'object') return null; const o = {}; let any = false; ['deep', 'core', 'rem', 'awake'].forEach(k => { const v = Math.round(Number(x[k])); o[k] = Number.isFinite(v) && v > 0 ? Math.min(v, 1440) : 0; if (k !== 'awake' && o[k]) any = true; }); return any ? o : null; }
 function sleepMin(l) {
   if (l && l.sleepSrc === 'hk' && l.sleepM > 0 && l.bed && l.wake) return l.sleepM; // ヘルスケア：実際に眠っていた時間（途中で起きた時間を除く）
   if (!l || !l.bed || !l.wake) return null;
@@ -5360,6 +5386,64 @@ function timelineChart(w, o) {
   return s + '</svg>';
 }
 
+/* =========================================================
+   画面：睡眠の記録（2026-12-05）
+   ・今日（今朝起きた日）の睡眠・就寝・起床・目標と達成・眠りの種類（ヘルスケアにあれば）
+   ・1週間・1か月の平均、推移のグラフ、日ごとの記録（直す・消す）
+   ・睡眠は「起きた日」の記録。手入力とApple ヘルスケアは sleepSrc で分け、同じ日は1件だけ
+   ・睡眠と肌・運動・食事は同じ日の記録（lifeLogs と logs の date）でつながるので、あとから比べられる。原因の断定はしない
+   ========================================================= */
+const fmtSleep = m => { if (m == null) return '—'; m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}時間${r ? r + '分' : ''}` : `${r}分`; };
+const SLEEP_STG = [['deep', '深い睡眠', '#3F6B4E'], ['core', 'コア睡眠', '#7FB08E'], ['rem', 'レム睡眠', '#A9C9D9'], ['awake', '覚醒', '#E4C9A8']];
+function sleepDays(from, to) { return state.lifeLogs.filter(l => l.date >= from && l.date <= to && sleepMin(l) != null).sort((a, b) => b.date.localeCompare(a.date)); }
+function sleepAvg(list) { const v = list.map(sleepMin).filter(x => x != null); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+let SLEEP_SYNC_AT = 0;
+function sleepAutoSync() { if (!NKDEV || !state.settings.hkSync || Date.now() - SLEEP_SYNC_AT < 60000) return; SLEEP_SYNC_AT = Date.now(); appHealthSync().catch(() => {}); } // 記録・睡眠の画面を開いたとき（1分に1回まで）
+function viewSleep() {
+  const t = todayStr(), need = sleepNeedNow(), lf = getLife(t), sm = lf ? sleepMin(lf) : null, range = ui.sleepRange === 30 ? 30 : 14;
+  const srcLabel = l => l.sleepSrc === 'hk' ? `Apple ヘルスケア${l.sleepApp ? '（' + esc(l.sleepApp) + '）' : ''}` : '手入力';
+  const hkOn = !!(NKDEV && state.settings.hkSync);
+  // 今日
+  let today;
+  if (sm != null) {
+    const pct = Math.min(100, Math.round(sm / need * 100)), diff = need - sm, ok = diff <= 10;
+    const stg = lf.sleepSrc === 'hk' && lf.sleepStg ? lf.sleepStg : null, stTotal = stg ? SLEEP_STG.reduce((a, [k]) => a + (stg[k] || 0), 0) : 0;
+    today = `<div class="sl-big"><b>${fmtSleep(sm)}</b><span class="sl-goal ${ok ? 'good' : 'bad'}">${ok ? '目標達成' : `目標まで あと${fmtSleep(diff)}`}</span></div>
+      <div class="sl-bar" role="img" aria-label="目標の${pct}%"><i style="width:${pct}%"></i></div>
+      <dl class="sl-times"><div><dt>就寝</dt><dd>${esc(lf.bed)}</dd></div><div><dt>起床</dt><dd>${esc(lf.wake)}</dd></div><div><dt>目標</dt><dd>${fmtSleep(need)}</dd></div></dl>
+      ${stg && stTotal ? `<div class="sl-stg" role="img" aria-label="眠りの種類">${SLEEP_STG.map(([k, , c]) => stg[k] ? `<i style="flex:${stg[k]};background:${c}"></i>` : '').join('')}</div>
+        <ul class="sl-stg-l">${SLEEP_STG.map(([k, n, c]) => `<li><i style="background:${c}"></i>${n}<b>${fmtSleep(stg[k] || 0)}</b></li>`).join('')}</ul>` : ''}
+      <p class="sl-src">${srcLabel(lf)}</p>`;
+  } else {
+    today = `<div class="sl-empty"><p class="sl-none">睡眠データがありません</p><p class="small muted">今朝までの睡眠を記録すると、ここに睡眠時間と目標の達成が出ます。</p></div>`;
+  }
+  const btns = `<div class="sl-btns"><button class="btn btn-primary" data-action="life-day" data-id="${t}|sleep">${icon(sm != null ? 'edit' : 'plus')}${sm != null ? '今日の睡眠を直す' : '睡眠を記録する'}</button>${hkOn ? `<button class="btn btn-soft" data-action="sleep-sync">${icon('moon')}ヘルスケアから更新</button>` : ''}</div>`;
+  // 平均
+  const wk = sleepDays(addDays(t, -6), t), mo = sleepDays(addDays(t, -29), t), wa = sleepAvg(wk), ma = sleepAvg(mo);
+  const hit = wk.filter(l => sleepMin(l) >= need - 10).length;
+  const stats = `<div class="stat-row sl-stats"><div class="stat"><div class="lbl">1週間の平均</div><div class="val">${fmtSleep(wa)}</div><div class="sub">${wk.length}日分</div></div>
+    <div class="stat"><div class="lbl">1か月の平均</div><div class="val">${fmtSleep(ma)}</div><div class="sub">${mo.length}日分</div></div>
+    <div class="stat"><div class="lbl">目標を達成</div><div class="val">${wk.length ? hit + '日' : '—'}</div><div class="sub">この1週間</div></div></div>`;
+  // グラフ
+  const dates = Array.from({length:range}, (_, i) => addDays(t, i - range + 1)), vals = dates.map(d => { const l = getLife(d), m = l ? sleepMin(l) : null; return m == null ? null : Math.round(m / 6) / 10; });
+  const got = vals.filter(v => v != null), top = Math.ceil(Math.max(need / 60, ...got) + 0.5), bot = Math.max(0, Math.floor(Math.min(need / 60, ...got) - 1)); // 縦の目盛りは、記録と目標が見やすい幅に
+  const chart = vals.some(v => v != null) ? chartSlot('sleep-' + range, w => lineChart(w, {dates, height:180, yMin:bot, yMax:top, yTicks:[bot, Math.round((bot + top) / 2), top], yFmt:v => v + '時間', label:'睡眠時間の推移',
+      series:[{name:'目標', color:'#CFE3D3', values:dates.map(() => Math.round(need / 6) / 10)}, {name:'睡眠時間', color:'#5A8A69', values:vals}]}))
+    : `<p class="sl-none sm">この期間の睡眠データがありません</p>`;
+  // 日ごとの記録
+  const list = sleepDays(addDays(t, -29), t);
+  const rows = list.length ? `<ul class="sl-list">${list.map(l => `<li><div class="sl-l1"><b>${esc(fmtShort(l.date))}</b><span>${esc(l.bed)}〜${esc(l.wake)}</span><em>${fmtSleep(sleepMin(l))}</em></div>
+      <div class="sl-l2"><span class="chip">${srcLabel(l)}</span><span class="sl-acts"><button class="link small" data-action="life-day" data-id="${l.date}|sleep">直す</button><button class="link small sl-del" data-action="sleep-del" data-id="${l.date}">消す</button></span></div></li>`).join('')}</ul>`
+    : `<p class="sl-none sm">睡眠データがありません</p>`;
+  const link = NKDEV ? (hkOn ? '' : `<div class="notice sl-hk">Apple ヘルスケアと連携すると、Apple Watchや睡眠アプリの記録から、開いたときに自動で入ります。<a href="#/account/s/perms">アクセス許可を開く</a></div>`)
+    : `<div class="notice sl-hk">iPhoneアプリでは、Apple ヘルスケア（Apple Watchや睡眠アプリの記録）から自動で読み込めます。ここでは手入力で記録できます。</div>`;
+  return `<div class="card sl-card"><div class="card-h"><h2>今日の睡眠</h2><span class="small muted">${esc(fmtShort(t))} 起床</span></div>${today}${btns}</div>
+    ${stats}
+    <div class="card"><div class="card-h"><h2>睡眠時間の推移</h2><span class="sl-rg"><button class="chip ${range === 14 ? 'on' : ''}" data-action="sleep-range" data-id="14">2週間</button><button class="chip ${range === 30 ? 'on' : ''}" data-action="sleep-range" data-id="30">1か月</button></span></div>${chart}<p class="small muted sl-key"><i></i>薄い線が目標（${fmtSleep(need)}）</p></div>
+    <div class="card"><div class="card-h"><h2>日ごとの記録</h2><button class="link small" data-action="life-day" data-id="${addDays(t, -1)}|sleep">前の日を記録</button></div>${rows}</div>
+    ${link}
+    <p class="small muted pg-foot" style="margin-top:16px">睡眠は、起きた日の記録です。目標は「必要な睡眠時間」（ホームの「目安を変更」で変えられます）。睡眠時間の目安で、医学的な診断ではありません。</p>`;
+}
 /* ---------- UI状態（画面の絞り込みなど） ---------- */
 const scanInit = () => ({photo:null, photoHi:null, jan:'', name:'', brand:'', ings:'', volume:'', category:'', searched:false, msg:'', janErr:'', aiBusy:false, aiMsg:''});
 const ui = {menuPick:{}, homeTab:(() => { try { return sessionStorage.getItem('hadatomo_homeTab') || 'today'; } catch (e) { return 'today'; } })(), priceRes:{}, priceSet:true, priceVol:true, geoHelp:'', geoConsent:false, visitRange:30, visitPhotos:false, visitNote:'', q:'', brand:'', cat:'', origin:'', ing:false, ingQ:'', purpose:'', maxPrice:'', sort:'std', myFilter:'使用中', chartRange:30, reportOffset:0,
@@ -5437,7 +5521,7 @@ function lifeSumHtml(lf, date) {
   const mealRadar = `<button type="button" class="ls-radar" data-action="${date ? 'life-day' : 'life-edit'}" data-id="${date ? date + '|meal' : 'meal'}" aria-label="栄養のバランスを見る">${nutRadarSvg(ft, 210, true)}<span class="ls-rnote"><i class="ls-rkey"></i>緑の点線が1日の目安（100%）</span></button>`;
   // 記録一覧（date あり）では見出しを出さない
   return `<div class="life-sum">${date ? '' : `<div class="ls-head"><b>睡眠・運動・食事</b><button class="link small" data-action="life-goal">目安を変更</button></div>`}
-    ${row('sleep', 'moon', '睡眠', sMain, sSub, sCls)}${row('exercise', 'run', '運動', eMain, eSub, eCls)}${row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${date ? mealRadar : `<details class="ls-fold"><summary>栄養のバランスを見る</summary>${mealRadar}</details>`}</div>`)}</div>`;
+    ${row('sleep', 'moon', '睡眠', sMain, sSub, sCls)}${date ? '' : '<a class="ls-sleep-more" href="#/sleep">睡眠の記録・推移を見る</a>'}${row('exercise', 'run', '運動', eMain, eSub, eCls)}${row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${date ? mealRadar : `<details class="ls-fold"><summary>栄養のバランスを見る</summary>${mealRadar}</details>`}</div>`)}</div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
@@ -12760,7 +12844,7 @@ function openLifeForm(id, part, forDate) {
       foods:foods.map(normFood), mealPhotos, exercise:exercise.slice(), exRecorded:true /* 運動を入れていない日は「運動しなかった」として扱う */, steps, burnA, weight:d.weight == null ? null : d.weight, memo:fe.memo.value.trim()};
     let backup = null;
     if (ex) { if (data.burnA !== ex.burnA) data.burnSrc = ''; } else data.burnSrc = '';
-    if (ex) { if (data.steps !== ex.steps) data.stepsSrc = ''; if (data.bed !== ex.bed || data.wake !== ex.wake) data.sleepSrc = ''; if (JSON.stringify(data.exercise) !== JSON.stringify(ex.exercise)) data.exSrc = ''; } // 自分で直した値は、Apple ヘルスケアで上書きしない
+    if (ex) { if (data.steps !== ex.steps) data.stepsSrc = ''; if (data.bed !== ex.bed || data.wake !== ex.wake) { data.sleepSrc = ''; data.sleepStg = null; data.sleepApp = ''; data.sleepM = null; data.sleepDel = !data.bed && !data.wake && (ex.sleepSrc === 'hk' || !!ex.sleepDel); } else if (data.bed && data.wake) data.sleepDel = false; if (JSON.stringify(data.exercise) !== JSON.stringify(ex.exercise)) data.exSrc = ''; } // 自分で直した値は、Apple ヘルスケアで上書きしない
     if (ex) { backup = Object.assign({}, ex); Object.assign(ex, data); } else state.lifeLogs.push(Object.assign({id:uid(), demo:false}, data));
     if (save()) { closeModal(); toast(part ? `${LIFE_PARTS[part].t}を記録しました` : '食事・運動・睡眠を記録しました'); render(); }
     else { if (ex) Object.assign(ex, backup); else state.lifeLogs.pop(); }
@@ -15306,7 +15390,10 @@ function lifeAutoFill(days, src) {
     if (fresh) l = blankLife(x.date);
     let ch = false;
     if (Number.isFinite(x.steps) && x.steps > 0 && (l.steps == null || (l.stepsSrc && (l.stepsSrc === src || src === 'hk') && x.steps !== l.steps))) { l.steps = clamp(Math.round(x.steps), 0, 200000); l.stepsSrc = src; ch = true; }
-    if (src === 'hk' && x.sleep && isValidHM(x.sleep.bed) && isValidHM(x.sleep.wake) && ((!l.bed && !l.wake) || l.sleepSrc === 'hk') && (l.bed !== x.sleep.bed || l.wake !== x.sleep.wake || l.sleepM !== x.sleep.minutes)) { l.bed = x.sleep.bed; l.wake = x.sleep.wake; l.sleepM = clamp(Math.round(num(x.sleep.minutes)), 0, 1440) || null; l.sleepSrc = 'hk'; ch = true; }
+    // 睡眠：自分で入れた日・自分で消した日（sleepDel）は入れない。同じ日は1件だけ（新しい値で置きかえる＝重ねて足さない）
+    if (src === 'hk' && x.sleep && isValidHM(x.sleep.bed) && isValidHM(x.sleep.wake) && !l.sleepDel && ((!l.bed && !l.wake) || l.sleepSrc === 'hk')) {
+      const stg = normSleepStg(x.sleep.stages), app = x.sleep.source ? String(x.sleep.source).slice(0, 40) : '';
+      if (l.bed !== x.sleep.bed || l.wake !== x.sleep.wake || l.sleepM !== x.sleep.minutes || JSON.stringify(l.sleepStg || null) !== JSON.stringify(stg) || (l.sleepApp || '') !== app) { l.bed = x.sleep.bed; l.wake = x.sleep.wake; l.sleepM = clamp(Math.round(num(x.sleep.minutes)), 0, 1440) || null; l.sleepSrc = 'hk'; l.sleepStg = stg; l.sleepApp = app; ch = true; } }
     if (src === 'hk' && Number.isFinite(x.activeKcal) && x.activeKcal > 0 && (l.burnA == null || l.burnSrc === 'hk')) { const a = clamp(Math.round(x.activeKcal), 0, 10000), b = Number.isFinite(x.basalKcal) && x.basalKcal > 0 ? clamp(Math.round(x.basalKcal), 0, 10000) : null; if (a !== l.burnA || b !== l.burnB) { l.burnA = a; l.burnB = b; l.burnSrc = 'hk'; ch = true; } } // 自分で入れた値は上書きしない // 消費カロリー（活動・安静時）
     if (src === 'hk' && (x.workouts || []).length && (!(l.exercise || []).length || l.exSrc === 'hk')) {
       const m = {}; x.workouts.forEach(w => { const t = HK_EX[w.kind] || 'その他'; m[t] = (m[t] || 0) + clamp(Math.round(num(w.minutes)), 1, 600); });
@@ -16961,6 +17048,11 @@ const actions = {
   },
   'life-part': v => { const t = getLife(todayStr()); openLifeForm(t ? t.id : null, v); },
   'life-edit': v => { const t = getLife(todayStr()); openLifeForm(t ? t.id : null, v); },
+  'sleep-sync': () => { SLEEP_SYNC_AT = Date.now(); appHealthSync(true); },
+  'sleep-range': v => { ui.sleepRange = Number(v) === 30 ? 30 : 14; render(); },
+  'sleep-del': async v => { const l = getLife(v); if (!l || sleepMin(l) == null) return; if (!(await confirmDialog(`${fmtShort(v)}の睡眠の記録を消しますか？`, {ok:'消す'}))) return;
+    const keep = Object.assign({}, l), hk = l.sleepSrc === 'hk'; l.bed = ''; l.wake = ''; l.sleepM = null; l.sleepStg = null; l.sleepApp = ''; l.sleepSrc = ''; if (hk) l.sleepDel = true; // ヘルスケアの記録は、次の読み込みで戻さない
+    if (save()) { toast('睡眠の記録を消しました'); render(); } else Object.assign(l, keep); },
   'life-day': v => { const [date, part] = String(v).split('|'); const l = getLife(date); openLifeForm(l ? l.id : null, part, date); },
   'ld-view': () => { // どこを押しても、3D⇄写真を切り替える
     ui.ldView = ui.ldView === 'photo' ? '3d' : 'photo'; if (Date.now() - hapticAt > 300) hapticTick(); // 重ねたスイッチで鳴らしていなければ鳴らす
@@ -17851,8 +17943,8 @@ function render() {
   if (r.name === 'check' || r.name === 'spending') { redirectTo('#/account'); return; } // 支出・予算の機能はなくした // 買う前チェックはなくした // ケアの提案は「おすすめケア」と重なるのでなくした（肌悩みは設定へ） // 商品検索は試作の段階ではなくした
   const views = {home:viewHome, shop:viewShop, product:() => viewProduct(r.id),
     ingredients:() => viewIngredients(r.id), care:() => viewCare(r.id), scan:viewScan, my:() => r.id ? viewMyDetail(r.id) : viewMy(), compare:viewCompare, combo:viewCombo, trouble:viewTrouble,
-    log:viewLog, routine:viewRoutine, mycare:viewMycare, charts:viewCharts, report:viewReport, settings:viewSettings, account:viewAccount, terms:viewTerms, privacy:viewPrivacy, law:viewLaw, plan:() => viewPlan(r.query), visit:viewVisit};
-  const alias = {trouble:'my', care:'home', account:'account', product:'search', prices:'search', cart:'search', stores:'search', favorites:'search', spending:'account', plan:'account', settings:'account', compare:'log', charts:'log', mycare:'home', report:'log', visit:'log', check:'account', terms:'account', privacy:'account', law:'account'};
+    log:viewLog, sleep:viewSleep, routine:viewRoutine, mycare:viewMycare, charts:viewCharts, report:viewReport, settings:viewSettings, account:viewAccount, terms:viewTerms, privacy:viewPrivacy, law:viewLaw, plan:() => viewPlan(r.query), visit:viewVisit};
+  const alias = {sleep:'home', trouble:'my', care:'home', account:'account', product:'search', prices:'search', cart:'search', stores:'search', favorites:'search', spending:'account', plan:'account', settings:'account', compare:'log', charts:'log', mycare:'home', report:'log', visit:'log', check:'account', terms:'account', privacy:'account', law:'account'};
   const navName = alias[r.name] || (views[r.name] ? r.name : 'home');
   if (r.name !== 'check') ui._checkFrom = '';
   if (r.name === 'plan' && acct.status === 'idle') setTimeout(initCloud, 0);
@@ -17875,7 +17967,7 @@ function render() {
   html = sepLinks(html); renderingNow = true; try { $('#main').innerHTML = html; } finally { renderingNow = false; } // 作り直しの最中に古い入力欄から来る変更は無視する
   renderNav(navName, ({product:'search', prices:'search', compare:'charts', check:'spending', terms:'settings', privacy:'settings', law:'settings'})[r.name] || r.name);
   { const mb = document.getElementById('my-menu'); if (mb) mb.hidden = !(r.name === 'my' && !r.id); } // Myアイテムだけ、右上にメニュー
-  setTopTitle(r.name === 'home' ? '' : r.name === 'care' && r.id !== 'diag' && r.id !== 'guide' ? 'ケア管理' : r.name === 'care' && r.id === 'guide' ? '洗い方ガイド' : r.name === 'account' && ACC_SECTIONS[r.id] ? ACC_SECTIONS[r.id].t : r.name === 'account' && /^s\/\w+$/.test(r.id) ? ((accItemDefs()[r.id.slice(2)] || {}).t || '') : r.name === 'account' && /^(body|settings|privacy)\/\d+$/.test(r.id) ? ((accItems(r.id.split('/')[0])[Number(r.id.split('/')[1])] || {}).t || '') : r.name === 'combo' && r.id ? ({ng:'併用注意', ok:'併用OK', search:'成分で調べる'})[r.id] || '成分の組み合わせ' : ({log:'記録', mycare:'あなたの肌の分析', routine:'ケア管理', my:'Myアイテム', search:'商品検索', favorites:'商品検索', stores:'商品検索', account:'アカウント', report:'週次レポート', charts:'グラフ', compare:'比べる', combo:'成分の組み合わせ', trouble:'注意アイテム', care:'肌質診断', ingredients:'成分辞典', shop:'商品', spending:'支出', plan:'プラン', settings:'設定', visit:'受診メモ', check:'確認', terms:'利用規約', privacy:'プライバシー', law:'特商法の表示', suggest:'おすすめ', scan:'読み取り', product:'商品', prices:'価格', cart:'カート'})[r.name] || 'ナカカラモ'); // 湿度・気温はホームの上だけに出す
+  setTopTitle(r.name === 'home' ? '' : r.name === 'care' && r.id !== 'diag' && r.id !== 'guide' ? 'ケア管理' : r.name === 'care' && r.id === 'guide' ? '洗い方ガイド' : r.name === 'account' && ACC_SECTIONS[r.id] ? ACC_SECTIONS[r.id].t : r.name === 'account' && /^s\/\w+$/.test(r.id) ? ((accItemDefs()[r.id.slice(2)] || {}).t || '') : r.name === 'account' && /^(body|settings|privacy)\/\d+$/.test(r.id) ? ((accItems(r.id.split('/')[0])[Number(r.id.split('/')[1])] || {}).t || '') : r.name === 'combo' && r.id ? ({ng:'併用注意', ok:'併用OK', search:'成分で調べる'})[r.id] || '成分の組み合わせ' : ({log:'記録', sleep:'睡眠の記録', mycare:'あなたの肌の分析', routine:'ケア管理', my:'Myアイテム', search:'商品検索', favorites:'商品検索', stores:'商品検索', account:'アカウント', report:'週次レポート', charts:'グラフ', compare:'比べる', combo:'成分の組み合わせ', trouble:'注意アイテム', care:'肌質診断', ingredients:'成分辞典', shop:'商品', spending:'支出', plan:'プラン', settings:'設定', visit:'受診メモ', check:'確認', terms:'利用規約', privacy:'プライバシー', law:'特商法の表示', suggest:'おすすめ', scan:'読み取り', product:'商品', prices:'価格', cart:'カート'})[r.name] || 'ナカカラモ'); // 湿度・気温はホームの上だけに出す
   topBack(); // 画面の中の戻るボタンは出さずに、上の見出しの前に「＜」を付けて、見出しごと押すと戻る
   const key = r.name + '/' + r.id;
   const routeChanged = key !== lastRoute, prevRoute = lastRoute;
@@ -17888,6 +17980,7 @@ function render() {
   if (!state.settings.permAsked2 && state.settings.onboarded) setTimeout(() => { if (!document.getElementById('login-gate')) permSheet(); }, 900); // 最初に開いたとき：位置情報・お知らせの許可
   if (r.name === 'home') { requestAnimationFrame(wxFit); placeHomeTabInd(); slideHomePane(); if (ui.homeTab === 'care' && isPremium()) setTimeout(() => { runMenu(false); }, 0); }
   if (r.name === 'log' || r.name === 'routine') { placeHomeTabInd(); slideHomePane(); }
+  if (r.name === 'log' || r.name === 'sleep') sleepAutoSync(); // 2026-12-05 記録・睡眠の画面を開いたときも、ヘルスケアの新しい睡眠を読み込む
   if (r.name === 'care') rtDragInit();
   if (r.name === 'my' && !r.id) slideHomePane();
   if (r.name === 'my' && !r.id) placeHomeTabInd();
