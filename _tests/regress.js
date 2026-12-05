@@ -2462,6 +2462,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
+  // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない
+  { const cx = await b.newContext({ viewport: { width: 320, height: 568 } }), pg = await cx.newPage(), errs = [];
+    pg.on('pageerror', (e) => errs.push(e.message)); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForTimeout(3000);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      const mb = document.querySelector('#modal-root .modal.sw-full>.modal-body'); if (mb && mb.scrollHeight > mb.clientHeight + 2) bad.push('SEでようこその説明が隠れる'); const sp = document.querySelector('.swp-sub .nw'); if (sp && getComputedStyle(sp).whiteSpace !== 'nowrap') bad.push('文の途中で改行する');
+      try { closeModal(true); } catch (e) { /* 何もしない */ } state.settings.onboarded = true; window.confirmDialog = async () => false;
+      state.myProducts = [{ id: 'z1', name: 'ビタミンC', category: 'その他', brand: '', startDate: todayStr() }]; location.hash = '#/my'; render(); await w(400); const b2 = document.querySelector('#main .mrow-b'); if (b2 && /^・/.test(b2.textContent.trim())) bad.push('ブランドがないのに「・その他」');
+      location.hash = '#/account/s/support'; await w(600); if (!document.getElementById('main').textContent.trim()) bad.push('お問い合わせのページで画面が空になる');
+      return bad; }).catch((e) => ['エラー ' + e.message]);
+    await cx.close(); check('不具合の点検：お問い合わせのページで止まらない・「・その他」が出ない・SEでようこその説明が隠れない', !r.length && !errs.length, JSON.stringify([r, errs])); }
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);

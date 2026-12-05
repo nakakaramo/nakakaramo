@@ -3087,6 +3087,10 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .sl-stats .lbl{font-size:11px;white-space:nowrap;letter-spacing:-.02em}.sl-stats .sub{font-size:11px;white-space:nowrap}
 .sl-acts .link{white-space:nowrap}.sl-l2 .chip{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plan-table th:nth-child(2),.plan-table td:nth-child(2){width:46px;text-align:center}.plan-table th:nth-child(3),.plan-table td:nth-child(3){width:70px;text-align:center}.plan-table td:first-child{font-size:13px;line-height:1.5}
+/* 2026-12-06 文の区切り（.nw）で改行しないところ：ようこそ・無料お試しの見出し・同意の文・メールの確認 */
+.swp-sub .nw,.tw-h .nw,.swa-agree .nw,.otp-s .nw,.swp-q .nw{display:inline-block;white-space:nowrap}
+/* 小さいiPhone（SE）で、ようこその説明が「はじめる」の下に隠れないように */
+@media (max-height:620px){.swp-hello img{width:76px!important;height:76px!important;margin-bottom:6px!important}.swp-hello .swp-q{font-size:20px!important;margin-top:8px!important}.swp-hello .swp-sub{margin-top:6px!important;line-height:1.6}}
 </style>
 </head>
 <body>
@@ -3410,7 +3414,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206082301'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206090503'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -8428,7 +8432,7 @@ function viewVisit() {
       <dt>睡眠</dt><dd>${sl.length ? `平均 ${esc(fmtHM(avg(sl)))}（${sl.length}日分）` : '記録なし'}</dd></dl>
     <p class="small muted" style="margin-top:10px">自己評価による記録です。診断や治療の効果を示すものではありません。</p></div>
   <div class="card"><div class="card-h"><h2>この期間に使った化粧品</h2></div>
-    ${used.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>商品</th><th>使用期間</th><th>使い方</th></tr></thead><tbody>${used.map(p => `<tr><td>${esc(p.name)}<div class="small muted">${esc(p.brand)}・${esc(p.category)}</div></td><td class="small">${fmtShort(p.startDate)}〜${p.status === '使用終了' ? fmtShort(p.endDate) : '使用中'}</td><td class="small">${esc(p.timing)}・${esc(p.frequency)}</td></tr>`).join('')}</tbody></table></div>
+    ${used.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>商品</th><th>使用期間</th><th>使い方</th></tr></thead><tbody>${used.map(p => `<tr><td>${esc(p.name)}<div class="small muted">${esc([p.brand, p.category].filter(Boolean).join('・'))}</div></td><td class="small">${fmtShort(p.startDate)}〜${p.status === '使用終了' ? fmtShort(p.endDate) : '使用中'}</td><td class="small">${esc(p.timing)}・${esc(p.frequency)}</td></tr>`).join('')}</tbody></table></div>
       <p class="small muted" style="margin-top:8px">全成分は、各商品の画面で確認できます。商品の容器を持参すると、より正確に伝えられます。</p>` : '<p class="small muted">登録された商品はありません。</p>'}</div>
   ${memos.length ? `<div class="card"><div class="card-h"><h2>記録のメモ（新しい順）</h2></div>${memos.map(l => `<p class="small" style="margin-bottom:6px"><b>${fmtShort(l.date)}</b>　${esc(l.memo)}</p>`).join('')}</div>` : ''}
   ${ui.visitPhotos && photos.length ? `<div class="card"><div class="card-h"><h2>肌の写真</h2></div><div class="photo-grid">${photos.map(l => `<figure style="margin:0"><img src="${safeImg(l.photo)}" alt="${esc(l.date)}の写真" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px"><figcaption class="small muted">${fmtShort(l.date)}</figcaption></figure>`).join('')}</div></div>` : ''}
@@ -8502,7 +8506,7 @@ function viewMy() {
       const period = p.status === '使用終了' ? `${fmtShort(p.startDate)}〜${fmtShort(p.endDate)}（${days}日）` : p.status === STOCK ? `${fmtShort(p.startDate)} 購入` : (days > 0 ? `${days}日目` : `${fmtShort(p.startDate)}から`);
       const meta = p.dose ? [doseText(p), period].join('・') : [useN[p.id] ? `使用${useN[p.id]}回` : '', p.timing === '必要なときだけ' ? '必要な時だけ' : p.timing, p.timing === '必要なときだけ' ? '' : p.frequency, period].filter(Boolean).join('・'); // 飲み薬・サプリは、入れた飲む量で
       return `<div class="mrow-w ${on ? '' : 'off'}" data-mid="${esc(p.id)}"><button type="button" class="m-del" data-action="swipe-del" data-id="${esc(p.id)}" tabindex="-1">${icon('trash')}<span>削除</span></button><div class="mrow-in"><a class="mrow" draggable="false" href="#/my/${encodeURIComponent(p.id)}">${myThumb(p)}
-        <span class="mrow-t"><span class="mrow-b">${esc(p.brand)}${cat.category ? '・' + esc(cat.category) : ''}</span><b>${esc(p.name)}</b>${(cat.category || p.category) === '日焼け止め' ? uvChip(p.name + ' ' + (cat.name || ''), '', ((p.brand || '') + ' ' + p.name).trim()) : ''}<small>${meta.split('・').map((x, i, a) => `<span class="nw">${esc(x)}${i < a.length - 1 ? '・' : ''}</span>`).join('')}</small>${on && prodLifeChips(p) ? `<span class="mrow-life">${prodLifeChips(p)}</span>` : ''}</span></a>
+        <span class="mrow-t"><span class="mrow-b">${esc([p.brand, cat.category].filter(Boolean).join('・'))}</span><b>${esc(p.name)}</b>${(cat.category || p.category) === '日焼け止め' ? uvChip(p.name + ' ' + (cat.name || ''), '', ((p.brand || '') + ' ' + p.name).trim()) : ''}<small>${meta.split('・').map((x, i, a) => `<span class="nw">${esc(x)}${i < a.length - 1 ? '・' : ''}</span>`).join('')}</small>${on && prodLifeChips(p) ? `<span class="mrow-life">${prodLifeChips(p)}</span>` : ''}</span></a>
         <label class="m-sw ${on ? 'on' : ''}"><input type="checkbox" switch class="m-sw-in" data-id="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(p.name)}を使用中にする"><i aria-hidden="true"></i><span>${on ? '使用中' : '停止中'}</span></label></div></div>`;
     }).join('')}</div>`;
   }
@@ -16728,7 +16732,7 @@ function viewAccount() {
   if (sub === 'me') return viewAccountMe().replace('</a>', '</a><div class="acc-thin">') + '</div>'; // 「← アカウント」は外に出す（戻るが2つにならないように）
   // 区分の中の項目：押すと右から、その項目のページが出る（2026-11-20 6つの区分に整理）
   const [sec, idx] = String(sub).split('/');
-  if (sec === 's') { const it = accItemDefs()[idx]; if (!it || it.hide) { redirectTo('#/account'); return ''; }
+  if (sec === 's') { const it = accItemDefs()[idx]; if (!it || it.hide || typeof it.html !== 'function') { redirectTo('#/account'); if (it && typeof it.action === 'string' && actions[it.action]) setTimeout(() => actions[it.action](), 0); return ''; } // 2026-12-06 押すと動く項目（お問い合わせ）は、ページがないので開かない（前は画面が出ず止まった）
     if (idx === 'age') setTimeout(whInit, 0);
     return `<a class="back" href="#/account">← アカウント</a><div class="acc-page acc-item">${it.html()}</div>`; }
   if (['body', 'settings', 'privacy'].includes(sec)) { redirectTo(sec === 'body' ? '#/account/s/concerns' : '#/account'); return ''; } // 前の区分（からだと肌・設定・プライバシー）へのリンクは、新しい区分へ
