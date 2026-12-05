@@ -2975,18 +2975,21 @@ body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before,body:
 :root[data-theme="dark"] #modal-root .modal.sw-full,:root[data-theme="dark"] #modal-root .modal.sw-full>.modal-body,:root[data-theme="dark"] #modal-root .modal.sw-full>.modal-foot,:root[data-theme="dark"] .tw-ov,:root[data-theme="dark"] body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before,:root[data-theme="dark"] body:has(.tw-ov)::before{background:var(--bg)!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #modal-root .modal.sw-full,:root:not([data-theme="light"]) #modal-root .modal.sw-full>.modal-body,:root:not([data-theme="light"]) #modal-root .modal.sw-full>.modal-foot,:root:not([data-theme="light"]) .tw-ov,:root:not([data-theme="light"]) body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before,:root:not([data-theme="light"]) body:has(.tw-ov)::before{background:var(--bg)!important}}
 body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before{height:var(--sat)}
-/* 2026-12-05 下のバー（その3）：LINEのようなフローティング・タブバー。小さめのアイコン・文字、白いすりガラス、選んでいる項目は緑、ほかは落ち着いた灰色 */
-.bottom-nav{left:16px!important;right:16px!important;max-width:440px;margin:0 auto;bottom:max(10px,calc(env(safe-area-inset-bottom) - 13px))!important;padding:4px!important;border:.5px solid rgba(0,0,0,.08)!important;border-radius:999px!important;background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(20px) saturate(1.8)!important;backdrop-filter:blur(20px) saturate(1.8)!important;box-shadow:0 6px 22px rgba(20,30,25,.10),0 1px 3px rgba(20,30,25,.06)!important}
-.bn-ind{top:4px!important;bottom:4px!important;background:rgba(63,107,78,.10)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.8),0 1px 2px rgba(0,0,0,.05)!important}
-.bn-item{gap:2px!important;padding:8px 0 6px!important;color:#7C827E!important;min-height:44px}
-.bn-item svg{width:20px!important;height:20px!important;stroke-width:1.9}
-.bn-item span{font-size:9.5px!important;line-height:1.2!important;font-weight:600!important;letter-spacing:0!important}
-.bn-item.active{color:var(--green-d)!important}
+/* 2026-12-05 下のバー（その4）：参考の動画（LINE）に合わせたフローティング・タブバー。
+   白いすりガラスのカプセル（左右16px・高さ約60px・下はホームの線の上）、アイコン22px・文字10px。
+   選んでいるタブだけ、タブの内側に薄い灰色の丸い背景（押したタブへなめらかに動く）＋濃い色。ほかは透明の背景に落ち着いた灰色 */
+.bottom-nav{left:16px!important;right:16px!important;max-width:440px;margin:0 auto;bottom:max(10px,calc(env(safe-area-inset-bottom) - 13px))!important;padding:4px!important;border:.5px solid rgba(0,0,0,.09)!important;border-radius:999px!important;background:rgba(255,255,255,.80)!important;-webkit-backdrop-filter:blur(20px) saturate(1.8)!important;backdrop-filter:blur(20px) saturate(1.8)!important;box-shadow:0 6px 22px rgba(20,30,25,.10),0 1px 3px rgba(20,30,25,.06)!important}
+.bn-ind{top:4px!important;bottom:4px!important;border-radius:999px!important;background:rgba(118,118,128,.13)!important;box-shadow:none!important}
+.bn-item{gap:2px!important;padding:7px 0 7px!important;color:#8A8E8C!important;min-height:44px}
+.bn-item svg{width:22px!important;height:22px!important}
+.bn-item span{font-size:10px!important;line-height:1.2!important;font-weight:600!important;letter-spacing:0!important}
+.bn-item.active{color:var(--ink)!important}
 .bn-item.active span{font-weight:700!important}
-:root[data-theme="dark"] .bottom-nav{background:rgba(32,38,35,.72)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}
-:root[data-theme="dark"] .bn-item{color:#9AA29D!important}
-:root[data-theme="dark"] .bn-ind{background:rgba(127,176,142,.16)!important;box-shadow:none!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(32,38,35,.72)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}:root:not([data-theme="light"]) .bn-item{color:#9AA29D!important}:root:not([data-theme="light"]) .bn-ind{background:rgba(127,176,142,.16)!important;box-shadow:none!important}}
+:root[data-theme="dark"] .bottom-nav{background:rgba(32,38,35,.78)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}
+:root[data-theme="dark"] .bn-item{color:#8F9891!important}
+:root[data-theme="dark"] .bn-item.active{color:var(--ink)!important}
+:root[data-theme="dark"] .bn-ind{background:rgba(255,255,255,.13)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(32,38,35,.78)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}:root:not([data-theme="light"]) .bn-item{color:#8F9891!important}:root:not([data-theme="light"]) .bn-item.active{color:var(--ink)!important}:root:not([data-theme="light"]) .bn-ind{background:rgba(255,255,255,.13)!important}}
 /* 2026-12-05 上の時計の帯は、シート・確認・料金の画面などが開いても、一瞬でも暗くしない（いつもページと同じ色。暗くなるのは帯の下だけ） */
 body::before,body:has(#modal-root .modal-backdrop)::before,body:has(#drawer-root.open)::before,body:has(.ps-wrap)::before,body:has(.otp-ov)::before{background:var(--bg)!important;z-index:4250!important}
 html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){background:var(--bg)!important}
@@ -3313,7 +3316,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205114209'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205121925'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {

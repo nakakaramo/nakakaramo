@@ -2289,22 +2289,26 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (Math.abs(ib.left - ab.left) > 2 || Math.abs(ib.width - ab.width) > 2 || getComputedStyle(ind).opacity !== '1') bad.push(r + 'で丸いガラスが重ならない'); }
     const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
-  // 2026-12-05 下のバーをLINEのようなフローティング・タブバーに：小さいアイコン（20px）・小さい文字（10px以下）・コンパクトな高さ。選んでいる項目は緑、ほかは灰色。白いすりガラス。どの項目も同じ大きさ・等間隔。ホームの線と重ならない
-  check('下のバーはコンパクトなフローティング・タブバー（小さいアイコンと文字・選んでいる項目は緑・ほかは灰色・すりガラス・等間隔）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
-    document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(400);
-    const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')];
-    if (nb.height > 62 || nb.height < 48) bad.push('バーの高さ ' + Math.round(nb.height));
+  // 2026-12-05 下のバーをLINEのようなフローティング・タブバーに（その4：参考動画に合わせる）：カプセル・高さ約60px・アイコン20〜22px・文字9〜10px。選んでいるタブだけ内側に薄い灰色の丸い背景＋濃い色、ほかは透明の背景に灰色。等間隔。ホームの線と重ならない
+  check('下のバーは参考動画（LINE）と同じフローティング・タブバー（カプセル・小さいアイコンと文字・選んでいるタブだけ薄い灰色の丸い背景で濃い色・ほかは灰色・等間隔）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(700);
+    const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')], ind = nav.querySelector('.bn-ind');
+    if (nb.height > 64 || nb.height < 54) bad.push('バーの高さ ' + Math.round(nb.height));
     if (Math.abs(nb.left - (innerWidth - nb.right)) > 1 || nb.left < 12) bad.push('左右の余白がそろっていない');
-    if (innerHeight - nb.bottom < 9) bad.push('下にくっつきすぎ');
+    if (innerHeight - nb.bottom < 9) bad.push('下にくっつきすぎ'); if (parseFloat(cs.borderTopLeftRadius) < nb.height / 2) bad.push('角が丸くない');
     if (!/blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || '')) bad.push('すりガラスでない');
     const bgm = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number); if (!(bgm[0] === 255 && bgm[1] === 255 && bgm[2] === 255 && bgm[3] > 0.5 && bgm[3] < 0.95)) bad.push('背景が半透明の白でない：' + cs.backgroundColor);
-    if (cs.boxShadow === 'none') bad.push('影がない');
-    const sizes = new Set(), fonts = new Set(), widths = []; let green = 0, gray = 0;
-    for (const a of items) { const sv = a.querySelector('svg'), sp = a.querySelector('span'), r = a.getBoundingClientRect(); sizes.add(Math.round(sv.getBoundingClientRect().width)); fonts.add(getComputedStyle(sp).fontSize); widths.push(r.width);
-      const c = getComputedStyle(a).color; if (a.classList.contains('active')) { if (c === 'rgb(63, 107, 78)') green++; else bad.push('選んでいる項目が緑でない：' + c); } else { const m = c.match(/\d+/g).map(Number); if (Math.max(...m) - Math.min(...m) < 16 && m[0] > 90 && m[0] < 160) gray++; else bad.push('選んでいない項目が灰色でない：' + c); }
-      if (sp.scrollWidth > sp.clientWidth + 1) bad.push(sp.textContent + ' の文字が切れる'); if (r.height < 44) bad.push('押せる高さが44px未満'); }
-    if (sizes.size !== 1 || [...sizes][0] > 21) bad.push('アイコンの大きさ：' + [...sizes]); if (fonts.size !== 1 || parseFloat([...fonts][0]) > 10) bad.push('文字の大きさ：' + [...fonts]);
-    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (green !== 1) bad.push('緑の項目が1つでない');
+    if (cs.boxShadow === 'none' || parseFloat(cs.borderTopWidth) <= 0) bad.push('影か境界線がない');
+    const sizes = new Set(), fonts = new Set(), widths = [], tops = new Set(); let dark = 0;
+    for (const a of items) { const sv = a.querySelector('svg'), sp = a.querySelector('span'), r = a.getBoundingClientRect(), sr = sv.getBoundingClientRect(); sizes.add(Math.round(sr.width)); fonts.add(getComputedStyle(sp).fontSize); widths.push(r.width); tops.add(Math.round(sr.top) + '/' + Math.round(sp.getBoundingClientRect().top));
+      if (getComputedStyle(a).backgroundColor !== 'rgba(0, 0, 0, 0)') bad.push('タブ自体に背景がある');
+      const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (Math.max(...m) < 70) dark++; else bad.push('選んでいるタブが濃い色でない：' + m); } else if (!(Math.max(...m) - Math.min(...m) < 16 && m[0] > 110 && m[0] < 170)) bad.push('選んでいないタブが灰色でない：' + m);
+      if (sp.scrollWidth > sp.clientWidth + 1) bad.push(sp.textContent + ' の文字が切れる'); if (r.height < 44) bad.push('押せる高さが44px未満'); if (sr.bottom > sp.getBoundingClientRect().top + 1) bad.push('アイコンの下に文字がない'); }
+    const sz = [...sizes][0], fz = parseFloat([...fonts][0]); if (sizes.size !== 1 || sz < 20 || sz > 22) bad.push('アイコンの大きさ：' + [...sizes]); if (fonts.size !== 1 || fz < 9 || fz > 10) bad.push('文字の大きさ：' + [...fonts]);
+    if (tops.size !== 1) bad.push('アイコンと文字の高さがタブごとにずれる'); if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (dark !== 1) bad.push('濃い色のタブが1つでない');
+    const act = nav.querySelector('.bn-item.active'), ib = ind.getBoundingClientRect(), ab = act.getBoundingClientRect(), ic = getComputedStyle(ind), im = (ic.backgroundColor.match(/[\d.]+/g) || []).map(Number);
+    if (ib.left < ab.left - 1 || ib.right > ab.right + 1 || ib.top < nb.top || ib.bottom > nb.bottom) bad.push('丸い背景がタブの内側に収まらない'); if (!(im.length === 4 && im[3] > 0.05 && im[3] < 0.25 && Math.abs(im[0] - im[2]) < 20)) bad.push('丸い背景が薄い灰色でない：' + ic.backgroundColor);
+    if (!/transform/.test(ic.transitionProperty) || parseFloat(ic.transitionDuration) < 0.15) bad.push('切り替えのアニメーションがない');
     document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 上の時計の帯は、シート・料金の画面・メニューが開いても一瞬でも暗くならない（アプリの録画：プレミアムの画面・はじめの質問で帯が灰色に）
   check('上の時計の帯は、シート・料金の画面・メニューを開いても一瞬でも暗くならない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
