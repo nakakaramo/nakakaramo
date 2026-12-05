@@ -2348,6 +2348,23 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const n2 = normalize(JSON.parse(JSON.stringify(state))).lifeLogs.find((l) => l.date === y2); if (!n2 || !n2.sleepDel) bad.push('消した印が保存されない');
     state.lifeLogs = keepL; state.settings.sleepNeed = keepS; window.confirmDialog = keepC; location.hash = '#/home'; render();
     return bad.length ? bad.join(' / ') : true; }); check('睡眠の記録の画面：手入力とヘルスケアを区別・日付をまたぐ計算・同じ日は1件・手入力を上書きしない・消したら戻さない・週の平均・データがなくても空にならない', slr === true, slr); }
+  // 2026-12-05 見やすさの点検3（アプリと同じ幅322px）：グラフの商品名がはみ出さない・週次レポートの「項目：値」が1行・ボタンの文字が2行にならない・3Dの顔を読めなかったときの説明が切れない
+  { const cx = await b.newContext({ viewport: { width: 322, height: 690 } }), pg = await cx.newPage(), bad = [];
+    await pg.addInitScript(() => { const t = new Date(), ymd = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10), day = (i) => { const d = new Date(t); d.setDate(t.getDate() - i); return ymd(d); };
+      const skin = [], life = []; for (let i = 0; i < 14; i++) { skin.push({ id: 's' + i, date: day(i), condition: 2 + (i % 4), acneCount: i % 4 }); life.push({ id: 'l' + i, date: day(i), bed: '23:20', wake: '06:50', exRecorded: true, exercise: [] }); }
+      localStorage.setItem('skinwise_data_v1', JSON.stringify({ version: 2, skinLogs: skin, lifeLogs: life, myProducts: [{ id: 'p1', name: 'ラロッシュポゼ トレリアン ダブルリペアフェイスモイスチャライザー', brand: 'ラロッシュポゼ', category: '乳液・クリーム', startDate: day(12), ingredients: '水、グリセリン' }], settings: { permAsked2: true, onboarded: true } })); });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(2500);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = []; document.querySelectorAll('.pm-ov,.tw-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } window.isPremium = () => true;
+      location.hash = '#/charts'; render(); await w(800); drawCharts();
+      document.querySelectorAll('#main .chart svg text.rowlbl').forEach((t) => { const sv = t.ownerSVGElement.getBoundingClientRect(), tb = t.getBoundingClientRect(); if (tb.right > sv.right + 1) out.push('グラフの商品名がはみ出す：' + t.textContent); });
+      location.hash = '#/report'; render(); await w(600);
+      const kv = document.querySelector('#main .kv.kv-row'); if (!kv) out.push('週次レポートの「項目：値」がない'); else { const dt = kv.querySelector('dt'), dd = dt.nextElementSibling; if (Math.abs(dt.getBoundingClientRect().top - dd.getBoundingClientRect().top) > 2) out.push('週次レポートの項目と値が1行にならない'); }
+      location.hash = '#/my/p1'; render(); await w(600);
+      document.querySelectorAll('#main .my-acts .btn, #main .page-actions .btn').forEach((bt) => { if (bt.scrollWidth > bt.clientWidth + 1 || bt.getBoundingClientRect().height > 44) out.push('ボタンの文字が入りきらない：' + bt.textContent.trim()); });
+      location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(2500);
+      const f = document.querySelector('.f3-fail'); if (f && f.clientWidth < 200) { const fr = f.getBoundingClientRect(); if (!f.querySelector('.f3-fb.sm')) out.push('小さい枠で3Dの顔の説明が短くならない'); f.querySelectorAll('p, button').forEach((e) => { const er = e.getBoundingClientRect(); if (er.left < fr.left - 1 || er.right > fr.right + 1 || er.bottom > fr.bottom + 1) out.push('3Dの顔の説明・ボタンが枠からはみ出す'); }); }
+      return out; }).catch((e) => ['エラー ' + e.message]);
+    await cx.close(); check('アプリと同じ幅で、グラフの商品名がはみ出さない・週次レポートの項目と値が1行・ボタンの文字が2行にならない・3Dの顔の説明が切れない', !r.length, r.join(' / ')); }
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);

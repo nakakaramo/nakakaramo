@@ -3017,6 +3017,14 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 .sl-l1{display:flex;align-items:baseline;gap:10px}.sl-l1 b{min-width:42px}.sl-l1 span{color:var(--ink2);font-size:13.5px}.sl-l1 em{margin-left:auto;font-style:normal;font-weight:700}
 .sl-l2{display:flex;align-items:center;justify-content:space-between;margin-top:4px;gap:8px}.sl-acts{display:flex;gap:14px}.sl-del{color:#A65A2A!important}
 .sl-hk{margin-top:0}.sl-hk a{color:var(--green-d);font-weight:700;margin-left:4px}
+/* 2026-12-05 見やすさの点検3 */
+/* 週次レポートなどの数字の「項目：値」（.kv-row）は、狭い画面でも左に項目・右に値の1行にして、線で区切る（項目と値が縦に交互に並んで読みにくかった） */
+@media (max-width:520px){.kv.kv-row{grid-template-columns:max-content minmax(0,1fr);gap:0}.kv.kv-row dt,.kv.kv-row dt:first-child{margin:0;font-size:13px;padding:9px 0;border-top:1px solid var(--line)}.kv.kv-row dd{padding:9px 0 9px 14px;border-top:1px solid var(--line);text-align:right;font-size:13.5px;font-weight:600}.kv.kv-row dt:first-of-type,.kv.kv-row dt:first-of-type+dd{border-top:0;padding-top:2px}}
+/* 3Dの顔を読めなかったときの説明：狭い場所でも文字が切れない・ボタンが隠れない */
+.f3-fb{max-width:100%;box-sizing:border-box;padding:0 6px;text-align:center}.f3-fb.sm{gap:6px}.f3-fb.sm svg{display:none}.f3-fb.sm p{font-size:12px;line-height:1.5}.f3-fb.sm .btn{min-height:30px;padding:4px 14px}
+/* ボタンの文字は途中で折り返さない（「肌に合わなかった」が2行になっていた）。入りきらないときはボタンごと次の行へ */
+.page-actions>.btn,.my-acts>.btn{white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:0}.my-acts>.btn{font-size:13px}
+.kv-sub{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3340,7 +3348,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205143323'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205154235'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5378,7 +5386,7 @@ function timelineChart(w, o) {
     const s0 = p.startDate < o.dates[0] ? o.dates[0] : p.startDate;
     const e0 = productEnd(p) > o.dates[n-1] ? o.dates[n-1] : productEnd(p);
     const x1 = x(idx(s0)), x2 = Math.max(x(idx(e0)), x1 + 4), yy = base + r * rowH, col = colors[r % colors.length];
-    s += `<text class="rowlbl" x="${pl}" y="${yy + 11}">${esc(truncate(p.name, 26))}${p.status === '一時停止' ? '（一時停止中）' : ''}</text>`;
+    s += `<text class="rowlbl" x="${pl}" y="${yy + 11}">${esc(truncate(p.name, Math.max(8, Math.floor((w - pl - pr) / 12) - (p.status === '一時停止' ? 7 : 0))))}${p.status === '一時停止' ? '（一時停止中）' : ''}</text>`;
     s += `<rect x="${x1.toFixed(1)}" y="${yy + 17}" width="${(x2 - x1).toFixed(1)}" height="9" rx="4.5" fill="${col}" opacity=".45"><title>${esc(p.name)}：${fmtShort(s0)}〜${fmtShort(e0)}</title></rect>`;
     (used[p.id] || []).forEach(d => { if (d >= o.dates[0] && d <= o.dates[n-1]) s += `<circle cx="${x(idx(d)).toFixed(1)}" cy="${yy + 21.5}" r="3.2" fill="${col}"><title>${fmtShort(d)} 使用</title></circle>`; });
   });
@@ -7725,7 +7733,7 @@ function viewProduct(id) {
         <div class="chips">${verifyBadge(p)}<span class="chip">${esc(p.category)}</span><span class="chip beige">${esc(p.origin)}</span>${p.purposes.map(x => `<span class="chip green">${esc(x)}</span>`).join('')}</div>
         <div class="small muted" style="margin-top:10px">${esc(p.brand)}</div>
         <h1 class="detail-title">${esc(p.name)}</h1>
-        <dl class="kv"><dt>価格</dt><dd>${p.price ? yen(p.price) : val('')}</dd><dt>内容量</dt><dd>${val(p.volume)}</dd>
+        <dl class="kv kv-row"><dt>価格</dt><dd>${p.price ? yen(p.price) : val('')}</dd><dt>内容量</dt><dd>${val(p.volume)}</dd>
           ${unit ? `<dt>単価</dt><dd>${esc(unit)}</dd>` : ''}
           ${p.jan ? `<dt>JANコード</dt><dd>${esc(p.jan)}</dd>` : ''}<dt>情報の出典</dt><dd>${val(p.source)}</dd><dt>確認日</dt><dd>${p.checkedAt ? fmtDate(p.checkedAt) : val('')}</dd></dl>
         ${mine.length ? `<p class="small" style="margin-top:12px;color:var(--green-d)">Myアイテムに登録済み（${mine.length}件）</p>` : ''}
@@ -8265,7 +8273,7 @@ function viewVisit() {
     <p class="hint">印刷の画面で「PDFとして保存」を選ぶと、ファイルにできます。データは外部に送信されません。</p></div></div>`;
   if (!logs.length) return html + `<div class="card">${emptyBox('note', 'この期間の肌の記録がありません', '肌の記録をつけると、受診のときに見せられる形でまとめます。')}</div>`;
   html += `<div class="card"><div class="card-h"><h2>肌の記録のまとめ（${fmtMD(s0)}〜${fmtMD(t)}）</h2></div>
-    <dl class="kv"><dt>記録した日</dt><dd>${st.n}日 / ${R}日</dd>
+    <dl class="kv kv-row"><dt>記録した日</dt><dd>${st.n}日 / ${R}日</dd>
       <dt>肌の調子（1〜5）</dt><dd>平均 ${f1(st.cond)}${half >= 2 ? `（前半 ${f1(a.cond)} → 後半 ${f1(b.cond)}）` : ''}</dd>
       <dt>ニキビの数</dt><dd>1日平均 ${f1(st.acneAvg)}個・最大 ${Math.max(...logs.map(l => l.acneCount))}個${half >= 2 ? `（前半 ${f1(a.acneAvg)} → 後半 ${f1(b.acneAvg)}）` : ''}</dd>
       <dt>赤み／乾燥／皮脂（0〜5）</dt><dd>平均 ${f1(st.red)}／${f1(st.dry)}／${f1(st.oil)}</dd>
@@ -14027,7 +14035,8 @@ window.addEventListener('resize', () => { const st = FACE3D.st; if (st && st.ali
 // 2026-11-27 3Dの顔を読み込めなかったとき：文字だけでなく、顔の形の図と「もう一度読み込む」を出す
 function f3LoadFail(l, opts) {
   const keep = l.innerHTML; l.hidden = false; l.classList.add('f3-fail');
-  l.innerHTML = `<div class="f3-fb"><svg viewBox="0 0 64 80" aria-hidden="true"><ellipse cx="32" cy="38" rx="22" ry="29" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 34q3-3 6 0M36 34q3-3 6 0M30 44q2 3 4 0M25 54q7 5 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p><span class="nw">3Dの顔を</span><span class="nw">読み込めませんでした。</span><br><span class="nw">電波のよい場所で、</span><span class="nw">もう一度お試しください。</span></p><button type="button" class="btn btn-soft btn-sm" data-f3retry>もう一度読み込む</button></div>`;
+  const f3small = l.clientWidth > 0 && l.clientWidth < 200; // 2026-12-05 ホームの小さい枠（約140px）では、顔の絵を出さず短い文と「もう一度」だけ（文字が切れ・ボタンが隠れていた）
+  l.innerHTML = `<div class="f3-fb${f3small ? ' sm' : ''}"><svg viewBox="0 0 64 80" aria-hidden="true"><ellipse cx="32" cy="38" rx="22" ry="29" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 34q3-3 6 0M36 34q3-3 6 0M30 44q2 3 4 0M25 54q7 5 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><p>${f3small ? '<span class="nw">3Dの顔を</span><span class="nw">読み込めません</span><span class="nw">でした</span>' : '<span class="nw">3Dの顔を</span><span class="nw">読み込めませんでした。</span><br><span class="nw">電波のよい場所で、</span><span class="nw">もう一度お試しください。</span>'}</p><button type="button" class="btn btn-soft btn-sm" data-f3retry>${f3small ? 'もう一度' : 'もう一度読み込む'}</button></div>`;
   const b = l.querySelector('[data-f3retry]'); if (b) b.onclick = (e) => { e.stopPropagation(); l.classList.remove('f3-fail'); l.innerHTML = /skel/.test(keep) ? keep : '<span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span>'; drawFace3d(opts); };
 }
 async function drawFace3d(opts) {
@@ -14928,7 +14937,7 @@ function reportBodyHtml() {
       ${cr.alerts.length ? cr.alerts.map(a => `<div class="alert-card" style="margin-top:8px"><b>${esc(a.rule.title)}</b>${esc(a.rule.note)}</div>`).join('') : '<p class="small muted">この辞典で注意を表示している組み合わせは見つかりませんでした（安全を意味するものではありません）。</p>'}`}</div>`;
 
   if (lifeW.length) html += `<div class="card"><div class="card-h"><h2>食事・睡眠</h2></div>
-    ${lifeW.length ? `<dl class="kv"><dt>記録した日</dt><dd>${lifeW.length}日</dd><dt>平均睡眠</dt><dd>${sleepW.length ? esc(fmtHM(avg(sleepW))) : '記録なし'}${sleepW.length && sleepP.length ? `（前週 ${esc(fmtHM(avg(sleepP)))}）` : ''}</dd>
+    ${lifeW.length ? `<dl class="kv kv-row"><dt>記録した日</dt><dd>${lifeW.length}日</dd><dt>平均睡眠</dt><dd>${sleepW.length ? esc(fmtHM(avg(sleepW))) : '記録なし'}${sleepW.length && sleepP.length ? `<small class="kv-sub">前週 ${esc(fmtHM(avg(sleepP)))}</small>` : ''}</dd>
       <dt>6時間未満の日</dt><dd>${sleepW.length ? sleepW.filter(m => m < 360).length + '日' : '記録なし'}</dd>
       <dt>朝食を食べた日</dt><dd>${lifeW.filter(l => l.meals.breakfast.ate).length}日</dd>
       <dt>野菜「しっかり」</dt><dd>${lifeW.some(l => l.veg) ? lifeW.filter(l => l.veg === 'しっかり').length + '日' : '記録なし'}</dd>
