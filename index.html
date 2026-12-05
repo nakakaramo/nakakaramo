@@ -2993,6 +2993,9 @@ body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before{heigh
 /* 2026-12-05 上の時計の帯は、シート・確認・料金の画面などが開いても、一瞬でも暗くしない（いつもページと同じ色。暗くなるのは帯の下だけ） */
 body::before,body:has(#modal-root .modal-backdrop)::before,body:has(#drawer-root.open)::before,body:has(.ps-wrap)::before,body:has(.otp-ov)::before{background:var(--bg)!important;z-index:4250!important}
 html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){background:var(--bg)!important}
+/* 2026-12-05 各画面の下の注意書き（「ナカカラモは…診断や効果の保証は行いません」「…医学的な診断ではありません」など）は小さく（12px→ウェブ11px・アプリ10.5px） */
+.pg-foot,.rt-foot{font-size:11px!important;line-height:1.6!important} /* ウェブ版は読める最小の11px */
+.is-app .pg-foot,.is-app .rt-foot{font-size:10.5px!important} /* アプリは全体を1.25倍で表示しているので、見た目は約13px */
 </style>
 </head>
 <body>
@@ -3316,7 +3319,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205121925'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205132651'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {

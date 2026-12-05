@@ -1835,7 +1835,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('字が小さすぎない・ボタンが押しやすい・字が途中で切れない', await ev(async () => { const bad = [], keepH = location.hash, w = (ms) => new Promise((r) => setTimeout(r, ms));
     try { for (const h of ['#/home', '#/log', '#/my', '#/mycare', '#/report', '#/ingredients', '#/routine', '#/settings', '#/charts']) { location.hash = h; render(); await w(350);
         document.querySelectorAll('#main *').forEach((el) => { if (!el.offsetParent || el.closest('[aria-hidden="true"],.ph')) return; const t = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(''); if (!t) return; const f = parseFloat(getComputedStyle(el).fontSize); if (f < 11) bad.push(`${h} 小さい字${f}px「${t.slice(0, 8)}」`); });
-        document.querySelectorAll('#main .pg-foot, #main .rt-foot').forEach((el) => { if (el.offsetParent && parseFloat(getComputedStyle(el).fontSize) < 12) bad.push(`${h} 注意書きが小さい`); });
+        document.querySelectorAll('#main .pg-foot, #main .rt-foot').forEach((el) => { if (el.offsetParent && parseFloat(getComputedStyle(el).fontSize) < 11) bad.push(`${h} 注意書きが小さい`); /* 2026-12-05 Keiichiroの希望で注意書きは小さく（11pxまで） */ });
         document.querySelectorAll('#main input[placeholder]').forEach((i) => { if (!i.offsetParent) return; const c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(i); c.font = cs.fontSize + ' ' + cs.fontFamily; if (c.measureText(i.placeholder).width > i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) + 1) bad.push(`${h} 例文が切れる「${i.placeholder.slice(0, 10)}」`); });
         const tw = document.querySelector('#main .twx-set'); if (tw && tw.getBoundingClientRect().height < 30) bad.push(`${h} 天気のボタンが小さい`);
         const ac = document.querySelector('#main .rpc-stats b.c1'); if (ac && ac.getBoundingClientRect().height > parseFloat(getComputedStyle(ac).lineHeight || 20) * 1.5 + 2) bad.push(`${h} ニキビの見出しが折り返す`);
@@ -2319,6 +2319,12 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     openModal({ title: 'テスト', body: '<p>テスト</p>' }); look('シートを開いた直後'); await w(300); look('シート'); try { closeModal(true); } catch (e) { /* 何もしない */ } await w(100);
     openPremiumSheet(); look('料金の画面を開いた直後'); await w(400); look('料金の画面'); const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-05 各画面の下の注意書き（診断ではありません・効果の保証は行いません など）は、どの画面でも小さく（11px以下・アプリは10.5px）
+  check('各画面の下の注意書き（診断ではない・効果を保証しない など）は小さい文字（11px以下）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], ip = window.isPremium; window.isPremium = () => true; let n = 0;
+    try { closeModal(true); } catch (e) { /* 何もしない */ }
+    for (const r of ['home', 'log', 'routine', 'my', 'charts', 'account']) { location.hash = '#/' + r; render(); await w(250);
+      for (const el of document.querySelectorAll('.pg-foot,.rt-foot')) { n++; const fz = parseFloat(getComputedStyle(el).fontSize); if (fz > 11) bad.push(r + '：' + el.textContent.slice(0, 14) + ' ' + fz + 'px'); } }
+    window.isPremium = ip; location.hash = '#/home'; render(); if (!n) bad.push('注意書きが見つからない'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);
