@@ -35,6 +35,8 @@ jobs:
           grep -q 'UIRefreshControl()' $f && grep -q 'UIImpactFeedbackGenerator' $f && grep -q 'nkPullRefresh' $f || ng '引っぱって更新が、iPhone標準のくるくる＋振動になっていない'
           # 2026-12-05 Swift用のWebKit部品（libswiftWebKit）を使うと iOS 18 以前で起動直後に落ちる
           ! grep -rqE 'callAsyncJavaScript|import SwiftUI' ios/App/App/*.swift || ng 'callAsyncJavaScript など、古いiOSで起動時に落ちる書き方が入っている'
+          # 2026-12-05 睡眠：いくつものアプリの記録を足し算しない（夜ごとに1つのアプリを選ぶ・重なりは1回）。眠りの種類と記録したアプリも渡す
+          d=ios/App/App/NKDevicePlugin.swift; grep -q 'struct NKSleepNight' $d && grep -q 'n.betterThan(best!)' $d && grep -q '"stages"' $d && grep -q '"source": n.source' $d || ng '睡眠の時間を、アプリごとに分けずに足し算している／眠りの種類を渡していない'
           grep -q 'showSplash(on: host)' $f || ng '起動したとき、ページの準備ができるまでロゴを出していない'
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
           grep -q 'scrollView.bounces = true' $f || ng 'スクロールのバウンスが止まったまま'

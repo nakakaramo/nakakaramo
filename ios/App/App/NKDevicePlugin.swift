@@ -1,7 +1,7 @@
 // ナカカラモ：iPhoneの機能へのアクセス（ヘルスケア・カメラ・写真・通知・モーションとフィットネス）
 // ・status   … 5つのアクセス許可の今の状態を返す
 // ・request  … 1つのアクセス許可を、iPhoneの確認画面で聞く（画面側で目的を説明してから呼ぶ）
-// ・health   … ヘルスケアから、日ごとの歩数・睡眠・運動・消費カロリーを読む（読むだけ。書き込みはしない）
+// ・health   … ヘルスケアから、日ごとの歩数・睡眠（就寝・起床・眠っていた分・眠りの種類・記録したアプリ）・運動・消費カロリーを読む（読むだけ。書き込みはしない）
 // ・motion   … iPhoneの歩数計（モーションとフィットネス）から、日ごとの歩数・距離・上った階数を読む（7日分まで）
 // ・schedule … 通知（リマインダー）を登録し直す（このアプリが前に登録したものは消してから入れる）
 // ・openSettings … iPhoneの「設定」のナカカラモの画面を開く（拒否したあとに変えたいとき）
@@ -224,31 +224,37 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         }
         store.execute(wq)
 
-        // 睡眠：起きた日の記録にする（前の日の18時〜その日の15時の間の「眠っていた」時間）
+        // 睡眠：起きた日の記録にする（終わりの時刻が15時より前ならその日、後なら次の日）
+        // 2026-12-05 Apple Watch・iPhone・睡眠アプリなど、いくつものアプリが同じ夜を記録していると、前は足し算で長くなっていた。
+        //   夜ごとに「記録したアプリ」に分け、いちばん詳しい1つ（眠りの種類があるもの → 長いもの）だけを使う。
+        //   同じアプリの中でも重なりは1回だけ数え、3時間以上あいた昼寝などは「その夜の眠り」に入れない
         if let sleepType = HKObjectType.categoryType(forIdentifier: .sleepAnalysis),
            let sStart = cal.date(byAdding: .hour, value: -6, to: start) {
             group.enter()
             let sq = HKSampleQuery(sampleType: sleepType, predicate: HKQuery.predicateForSamples(withStart: sStart, end: end), limit: HKObjectQueryNoLimit, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, samples, _ in
-                var nights: [Date: (bed: Date, wake: Date, asleep: TimeInterval, inBedOnly: Bool)] = [:]
+                var byNight: [Date: [String: (name: String, items: [NKSleepPiece])]] = [:]
                 for s in (samples as? [HKCategorySample]) ?? [] {
-                    // 値：0＝ベッドの中、1＝眠っていた（種類なし）、2＝起きていた、3〜5＝眠りの種類（iOS 16から）
-                    let inBed = s.value == 0
-                    if s.value == 2 { continue }
-                    // 起きた日：終わりの時刻が15時より前ならその日、後なら次の日（夜ふかしで朝に寝た人も、その日の朝の記録になる）
+                    guard s.endDate > s.startDate else { continue }
                     var night = cal.startOfDay(for: s.endDate)
                     if cal.component(.hour, from: s.endDate) >= 15, let n = cal.date(byAdding: .day, value: 1, to: night) { night = n }
-                    var cur = nights[night] ?? (bed: s.startDate, wake: s.endDate, asleep: 0, inBedOnly: true)
-                    if !inBed {
-                        if cur.inBedOnly { cur = (bed: s.startDate, wake: s.endDate, asleep: 0, inBedOnly: false) }
-                        cur.bed = min(cur.bed, s.startDate); cur.wake = max(cur.wake, s.endDate); cur.asleep += s.endDate.timeIntervalSince(s.startDate)
-                    } else if cur.inBedOnly {
-                        cur.bed = min(cur.bed, s.startDate); cur.wake = max(cur.wake, s.endDate); cur.asleep += s.endDate.timeIntervalSince(s.startDate)
-                    }
-                    nights[night] = cur
+                    let src = s.sourceRevision.source
+                    var g = byNight[night] ?? [:]
+                    var e = g[src.bundleIdentifier] ?? (name: src.name, items: [])
+                    e.items.append(NKSleepPiece(start: s.startDate, end: s.endDate, value: s.value))
+                    g[src.bundleIdentifier] = e; byNight[night] = g
                 }
-                for (d, n) in nights where d >= start && d < end {
+                for (d, sources) in byNight where d >= start && d < end {
+                    var best: NKSleepNight? = nil
+                    for (_, e) in sources {
+                        guard let n = NKSleepNight.make(e.items, source: e.name) else { continue }
+                        if best == nil || n.betterThan(best!) { best = n }
+                    }
+                    guard let n = best else { continue }
                     let mins = Int((n.asleep / 60).rounded()); if mins < 60 || mins > 18 * 60 { continue }
-                    put(d, "sleep", ["bed": NKDevicePlugin.hmFmt.string(from: n.bed), "wake": NKDevicePlugin.hmFmt.string(from: n.wake), "minutes": mins])
+                    var v: [String: Any] = ["bed": NKDevicePlugin.hmFmt.string(from: n.bed), "wake": NKDevicePlugin.hmFmt.string(from: n.wake), "minutes": mins,
+                                            "source": n.source, "sources": sources.count, "inBedOnly": n.inBedOnly]
+                    if n.hasStages { v["stages"] = ["deep": Int((n.deep / 60).rounded()), "core": Int((n.core / 60).rounded()), "rem": Int((n.rem / 60).rounded()), "awake": Int((n.awake / 60).rounded())] }
+                    put(d, "sleep", v)
                 }
                 group.leave()
             }
@@ -374,6 +380,59 @@ final class NKLocation: NSObject, CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         let code = (error as? CLError)?.code == .denied ? 1 : 2
         finish(nil, code)
+    }
+}
+
+// ===== 睡眠の計算（2026-12-05） =====
+// 値：0＝ベッドの中、1＝眠っていた（種類なし）、2＝起きていた、3＝コア、4＝深い、5＝レム（3〜5は iOS 16 から）
+struct NKSleepPiece { let start: Date; let end: Date; let value: Int }
+
+struct NKSleepNight {
+    var bed: Date; var wake: Date; var asleep: TimeInterval
+    var deep: TimeInterval = 0; var core: TimeInterval = 0; var rem: TimeInterval = 0; var awake: TimeInterval = 0
+    var inBedOnly = false; var source = ""
+    var hasStages: Bool { deep + core + rem > 0 }
+
+    // 重なっている時間は1回だけ数える
+    static func union(_ list: [(Date, Date)]) -> [(Date, Date)] {
+        var out: [(Date, Date)] = []
+        for (a, b) in list.sorted(by: { $0.0 < $1.0 }) {
+            if let last = out.last, a <= last.1 { out[out.count - 1].1 = max(last.1, b) } else { out.append((a, b)) }
+        }
+        return out
+    }
+    static func total(_ list: [(Date, Date)], in lo: Date, _ hi: Date) -> TimeInterval {
+        union(list).reduce(0.0) { acc, r in let a = max(r.0, lo), b = min(r.1, hi); return acc + max(0.0, b.timeIntervalSince(a)) }
+    }
+
+    // 1つのアプリの記録から、その夜のいちばん長い眠りのかたまりを作る（3時間以上あいたら別のかたまり）
+    static func make(_ items: [NKSleepPiece], source: String) -> NKSleepNight? {
+        let asleepVals: Set<Int> = [1, 3, 4, 5]
+        var pieces = items.filter { asleepVals.contains($0.value) }
+        var inBedOnly = false
+        if pieces.isEmpty { pieces = items.filter { $0.value == 0 }; inBedOnly = true }
+        guard !pieces.isEmpty else { return nil }
+        let merged = union(pieces.map { ($0.start, $0.end) })
+        var clusters: [[(Date, Date)]] = []
+        for r in merged {
+            if let last = clusters.last?.last, r.0.timeIntervalSince(last.1) <= 3 * 3600 { clusters[clusters.count - 1].append(r) } else { clusters.append([r]) }
+        }
+        guard let main = clusters.max(by: { a, b in a.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) } < b.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) } }),
+              let lo = main.first?.0, let hi = main.last?.1 else { return nil }
+        var n = NKSleepNight(bed: lo, wake: hi, asleep: main.reduce(0.0) { $0 + $1.1.timeIntervalSince($1.0) })
+        n.inBedOnly = inBedOnly; n.source = source
+        if !inBedOnly {
+            let pick: (Int) -> [(Date, Date)] = { v in items.filter { $0.value == v }.map { ($0.start, $0.end) } }
+            n.deep = total(pick(4), in: lo, hi); n.core = total(pick(3), in: lo, hi); n.rem = total(pick(5), in: lo, hi); n.awake = total(pick(2), in: lo, hi)
+        }
+        return n
+    }
+
+    // どちらのアプリの記録を使うか：眠っていた記録がある → 眠りの種類がある → 長い
+    func betterThan(_ o: NKSleepNight) -> Bool {
+        if inBedOnly != o.inBedOnly { return !inBedOnly }
+        if hasStages != o.hasStages { return hasStages }
+        return asleep > o.asleep
     }
 }
 
