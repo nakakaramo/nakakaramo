@@ -17113,7 +17113,7 @@ ${NATIVE_APP ? '' : '</template>'}
       <p class="small muted" style="margin-bottom:12px">肌の記録・食事睡眠・Myアイテム・登録した商品をすべて削除します。削除した直後（数秒間）だけ「元に戻す」で取り消せます。心配な場合は、先にバックアップを書き出してください。</p>
       <button class="btn btn-danger btn-sm" data-action="delete-all">すべて削除する</button></div>
     <div class="card"><div class="card-h"><h2>ナカカラモについて</h2></div>
-      <dl class="kv" style="margin-bottom:12px"><dt>サービス名</dt><dd>${esc(SERVICE)}</dd><dt>バージョン</dt><dd>第2版（試作）</dd><dt>お問い合わせ</dt><dd><a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a></dd>
+      <dl class="kv" style="margin-bottom:12px"><dt>サービス名</dt><dd>${esc(SERVICE)}</dd><dt>バージョン</dt><dd>1.0</dd><dt>お問い合わせ</dt><dd><a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a></dd>
         <dt>SNS</dt><dd class="sns-links">${SNS_LINKS.map(s => `<a class="sns-ic sns-${s.k}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.l)}" title="${esc(s.l)}">${SNS_ICON[s.k]}</a>`).join('')}</dd></dl><p class="small pg-foot">肌の状態・スキンケア・成分・生活習慣をまとめて記録し、自分の肌に合うケアを見つけることを目指すアプリです。</p>
       <ul class="small muted" style="padding-left:18px;margin:10px 0 0">
         <li>医師の診断を代わりに行うものではありません。症状が強い・長引く場合は医療機関に相談してください。</li>
@@ -17121,12 +17121,7 @@ ${NATIVE_APP ? '' : '</template>'}
         <li>グラフ・比較・レポートは記録データの集計であり、肌の変化の原因を断定するものではありません。</li>
         <li>${PREMIUM_NAME}プランでは、AI（Google Gemini）による写真の読み取りと記録の分析を使えます。結果は目安で、正しさを保証するものではありません。無料プランのグラフ・レポート・ケアポイントは、決められたルールに基づく集計です。</li>
       </ul>
-      <details class="fold" style="margin-top:12px"><summary>今後の予定（未実装）</summary><ul class="small muted" style="padding-left:18px;margin:0">
-        <li>Amazonなど、楽天市場・Yahoo!ショッピング以外の通販サイトの価格の自動取得（各社の審査・利用規約の確認後）</li>
-        <li>店舗の在庫情報（取得できる範囲）</li>
-        <li>肌写真からの推定（ユーザーが確認・修正する前提。医療的な診断は行いません）</li>
-        <li>専門家（皮膚科専門医など）へのチャット相談、施術の比較（法的な論点を確認してから検討）</li>
-      </ul></details></div>`;
+</div>`;
 }
 
 /* ---------- デモデータ ---------- */
