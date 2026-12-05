@@ -130,12 +130,17 @@ class MainViewController: CAPBridgeViewController {
     private var splashShownAt = Date()
 
     private func showSplash(on host: UIView) {
-        let v = UIImageView(image: UIImage(named: "Splash"))
-        v.contentMode = .scaleAspectFill
+        // 2026-12-05 起動画面（LaunchScreen）と同じ：白い地のまん中に小さな蝶（幅124pt）。
+        // 前は2732pxの大きな絵を画面いっぱいに広げていて、iPhoneが起動画面を用意しきれず一瞬黒くなっていた
+        let v = UIView(frame: host.bounds)
         v.backgroundColor = .white
-        v.frame = host.bounds
         v.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        v.clipsToBounds = true
+        let logo = UIImageView(image: UIImage(named: "LaunchLogo"))
+        logo.contentMode = .scaleAspectFit
+        logo.frame = CGRect(x: 0, y: 0, width: 124, height: 72)
+        logo.center = CGPoint(x: host.bounds.midX, y: host.bounds.midY)
+        logo.autoresizingMask = [.flexibleLeftMargin, .flexibleRightMargin, .flexibleTopMargin, .flexibleBottomMargin]
+        v.addSubview(logo)
         host.addSubview(v)
         splashView = v
         splashShownAt = Date()
