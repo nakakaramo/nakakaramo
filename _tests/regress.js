@@ -2244,7 +2244,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     swState.i = swPages().indexOf('gender'); swPaint(); await w(100);
     const tiles = [...document.querySelectorAll('#sw-body .sw-opts.tiles .sw-opt')].filter((x) => x.dataset.v); if (tiles.length !== 2) bad.push('性別のカードが2つでない');
     else { const a = tiles[0].getBoundingClientRect(), b2 = tiles[1].getBoundingClientRect(); if (Math.abs(a.top - b2.top) > 1 || a.height < 100) bad.push('性別のカードが横に2つの大きなカードでない'); }
-    if (!document.querySelector('#sw-body [data-swauth="login"]')) bad.push('「すでにアカウントをお持ちの方」がない');
+    if (document.querySelector('#sw-body [data-swauth="login"]')) bad.push('性別の画面に「すでにアカウントをお持ちの方」が残る（ようこそ・最後の登録の画面と同じ内容）'); /* 2026-12-06 */
+    { const ku = acct.user; acct.user = null; swState.i = 0; swPaint(); await w(100); if (swPages()[0] === 'hello' && !document.querySelector('#sw-foot [data-swauth="login"], #sw-body [data-swauth="login"]')) bad.push('ようこそに「ログイン」がない'); acct.user = ku; }
     try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = true; render(); await w(200);
     const nav = document.getElementById('bottom-nav').getBoundingClientRect(), cs = getComputedStyle(document.getElementById('bottom-nav'));
     if (!(nav.left >= 8 && innerWidth - nav.right >= 8 && innerHeight - nav.bottom >= 6 && parseFloat(cs.borderTopLeftRadius) >= 20)) bad.push('下のバーが浮いた丸いバーでない：' + JSON.stringify([nav.left, innerWidth - nav.right, innerHeight - nav.bottom, cs.borderTopLeftRadius]));
@@ -2447,6 +2448,18 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForTimeout(5000);
     const r = await pg.evaluate(() => { const l = getLife(todayStr()); return { hk: state.settings.hkSync, mo: state.settings.motionSync, calls: window.__hk, sleep: l ? sleepMin(l) : null, burn: l ? l.burnA : null }; }).catch((e) => ({ err: e.message }));
     await cx.close(); check('アプリ：ヘルスケアを許可していれば、睡眠・運動（消費カロリー）が自動で入る', r.hk === true && r.mo === true && r.calls > 0 && r.sleep === 410 && r.burn === 320, JSON.stringify(r)); }
+  // 2026-12-06 最初から使ってみての点検：広告のないアプリで「広告なし」を特典にしない・はじめての人に「プライバシーポリシーを改定しました」を出さない・「Tゾーン」を「T／ゾーン」で改行しない・睡眠の目標の線に点を打たない
+  check('最初から使ってみての点検：「広告なし」を特典にしない・はじめての人に規約の改定のお知らせを出さない・Tゾーンを分けて改行しない・目標の線に点がない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    if (PREM_FEATS.includes('広告なし') || PLAN_ROWS.some((r) => r[0] === '広告')) bad.push('広告を出していないのに「広告なし」を特典に書いている');
+    const keep = { l: state.skinLogs, p: state.myProducts, ps: state.settings.policySeen }; state.skinLogs = []; state.myProducts = []; delete state.settings.policySeen;
+    swState = { mode: 'first', v: Object.assign({}, state.settings, { gender: '女性' }), i: 0 }; try { swSave(true); } catch (e) { /* 何もしない */ } swState = null; try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ }
+    state.skinLogs = [{ id: 'x', date: todayStr(), condition: 4 }]; if (policyNoticeHtml()) bad.push('はじめての人に「プライバシーポリシーを改定しました」が出る');
+    state.skinLogs = keep.l; state.myProducts = keep.p; state.settings.policySeen = keep.ps;
+    const p = document.createElement('p'); p.textContent = '同じケアでは、Tゾーンはべたつき、頬は乾燥しやすい'; p.style.width = '120px'; document.getElementById('main').appendChild(p); await w(200);
+    if (/T​/.test(p.textContent)) bad.push('「T」と「ゾーン」の間で改行できる'); p.remove();
+    { const kl = state.lifeLogs; state.lifeLogs = [Object.assign(blankLife(todayStr()), { bed: '23:30', wake: '06:40' })]; location.hash = '#/sleep'; render(); await w(400); drawCharts && drawCharts(); await w(300);
+      if (document.querySelectorAll('#main circle.pt[stroke="#CFE3D3"]').length) bad.push('目標の線にも点が打たれる'); if (!document.querySelectorAll('#main circle.pt').length) bad.push('睡眠の推移の点がない'); state.lifeLogs = kl; location.hash = '#/home'; render(); }
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);

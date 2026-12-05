@@ -3082,6 +3082,11 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .kp-pr{grid-template-columns:64px 1fr 100px!important}.kp-pv{white-space:nowrap;font-size:11.5px;letter-spacing:-.02em}.kp-note b{color:var(--ink)}
 .kp-more{margin:-4px 0 10px 14px}
 .life-sum>.kp{border-top:0}
+/* 2026-12-06 最初から使ってみての点検：睡眠の画面・プランの比較の表を、狭い画面でも読みやすく */
+.sl-stg-l{grid-template-columns:1fr!important}.sl-stg-l li{white-space:nowrap}
+.sl-stats .lbl{font-size:11px;white-space:nowrap;letter-spacing:-.02em}.sl-stats .sub{font-size:11px;white-space:nowrap}
+.sl-acts .link{white-space:nowrap}.sl-l2 .chip{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan-table th:nth-child(2),.plan-table td:nth-child(2){width:46px;text-align:center}.plan-table th:nth-child(3),.plan-table td:nth-child(3){width:70px;text-align:center}.plan-table td:first-child{font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
@@ -3405,7 +3410,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205213325'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206072834'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3498,7 +3503,8 @@ if (nkNativePlugin('NKStore')) {
   };
   NKStore.addListener('transaction', d => { send([d && d.jws]).catch(() => {}); }); // 更新・返金などがアプリの外で起きたとき
 }
-const ADS = {enabled:false, preview:false, client:'ca-pub-6557443241119064', slot:''}; // 審査に通ったら、広告ユニットの番号を slot に入れて enabled:true にする
+const ADS = {enabled:false, preview:false, client:'ca-pub-6557443241119064', slot:''};
+function ADS_LIVE() { return !IS_APP && ADS.enabled && !!ADS.slot; } // 審査に通ったら、広告ユニットの番号を slot に入れて enabled:true にする
 const AD_PLACES = ['home', 'search', 'ingredients', 'stores'];
 function adSlot(place) {
   if (IS_APP || isPremium() || !AD_PLACES.includes(place)) return '';
@@ -3553,8 +3559,7 @@ const PLAN_ROWS = [ // 実際の機能と合わせる（機能を変えたら、
   ['今日の食事と肌に合わせた献立の提案', '—', '○'],
   ['詳しいグラフ（90日・睡眠や食事と肌の比較・部位ごとの比較）', '—', '○'],
   ['成分相性マップ（使っている物どうしの重なりを表で）', '—', '○'],
-  ['広告', '表示あり', 'なし']
-];
+].concat(ADS_LIVE() ? [['広告', '表示あり', 'なし']] : []); // 2026-12-06 広告を実際に出しているときだけ「広告なし」を違いとして書く（アプリ版・今のウェブ版は広告がない）
 /* 有料機能の制限（true＝無料プランでは使えない）。利用者テストで全機能を試してもらう間は false にできます */
 const PREMIUM_LOCK = true;
 const locked = () => PREMIUM_LOCK && !isPremium();
@@ -5422,7 +5427,7 @@ function lineChart(w, o) {
     let path = '';
     se.values.forEach((v, i) => { if (v == null || !isFinite(v)) return; path += (path ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1) + ' '; });
     if (path) s += `<path class="ln" pathLength="1" d="${path}" fill="none" stroke="${se.color}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
-    se.values.forEach((v, i) => { if (v == null || !isFinite(v)) return; s += `<circle class="pt" style="--i:${i}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${r}" fill="#fff" stroke="${se.color}" stroke-width="2"><title>${fmtShort(o.dates[i])} ${esc(se.name || '')}：${esc(se.fmt ? se.fmt(v) : v)}</title></circle>`; });
+    if (!se.noDots) se.values.forEach((v, i) => { if (v == null || !isFinite(v)) return; s += `<circle class="pt" style="--i:${i}" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${r}" fill="#fff" stroke="${se.color}" stroke-width="2"><title>${fmtShort(o.dates[i])} ${esc(se.name || '')}：${esc(se.fmt ? se.fmt(v) : v)}</title></circle>`; });
   });
   return s + '</svg>';
 }
@@ -5496,7 +5501,7 @@ function viewSleep() {
   const dates = Array.from({length:range}, (_, i) => addDays(t, i - range + 1)), vals = dates.map(d => { const l = getLife(d), m = l ? sleepMin(l) : null; return m == null ? null : Math.round(m / 6) / 10; });
   const got = vals.filter(v => v != null), top = Math.ceil(Math.max(need / 60, ...got) + 0.5), bot = Math.max(0, Math.floor(Math.min(need / 60, ...got) - 1)); // 縦の目盛りは、記録と目標が見やすい幅に
   const chart = vals.some(v => v != null) ? chartSlot('sleep-' + range, w => lineChart(w, {dates, height:180, yMin:bot, yMax:top, yTicks:[bot, Math.round((bot + top) / 2), top], yFmt:v => v + '時間', label:'睡眠時間の推移',
-      series:[{name:'目標', color:'#CFE3D3', values:dates.map(() => Math.round(need / 6) / 10)}, {name:'睡眠時間', color:'#5A8A69', values:vals}]}))
+      series:[{name:'目標', color:'#CFE3D3', noDots:true, values:dates.map(() => Math.round(need / 6) / 10)}, {name:'睡眠時間', color:'#5A8A69', values:vals}]}))
     : `<p class="sl-none sm">この期間の睡眠データがありません</p>`;
   // 日ごとの記録
   const list = sleepDays(addDays(t, -29), t);
@@ -6888,9 +6893,9 @@ const SWP_ICON = {gender:'user', age:'calendar', body:'weight', height:'run', we
 function swpIcon(pg) { const k = pg.startsWith('q:') ? 'drop' : SWP_ICON[pg]; return k && ICONS[k] ? `<div class="swp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34">${ICONS[k]}</svg></div>` : ''; }
 function swPageHtml(pg) {
   const v = swState.v;
-  if (pg === 'hello') return `<div class="swp-hello"><img src="icon-192.png" alt="" width="112" height="112"><h2 class="swp-q swp-c">記録するだけで、<br>自分に合うケアが見つかる。</h2><p class="swp-sub swp-c">はじめに、いくつか質問させてください（1分ほど）。<br>答えた内容は、このスマホの中に保存され、あとから設定でいつでも変えられます。</p></div>`;
+  if (pg === 'hello') return `<div class="swp-hello"><img src="icon-192.png" alt="" width="112" height="112"><h2 class="swp-q swp-c">記録するだけで、<br>自分に合うケアが見つかる。</h2><p class="swp-sub swp-c"><span class="nw">はじめに、いくつか</span><span class="nw">質問させてください</span><span class="nw">（1分ほど）。</span><br><span class="nw">答えた内容は、</span><span class="nw">あとから設定で</span><span class="nw">いつでも変えられます。</span></p></div>`;
   if (pg === 'gender') return `<h2 class="swp-q">まずはあなたのことを、<br>少しだけ教えてください。</h2><p class="swp-sub">性別は、年代や体に合わせたケア・栄養の目安に使います。</p>` + swOpts('gender', [['女性', '女性'], ['男性', '男性'], ['', '回答しない', 1]], v.gender).replace('class="sw-opts single"', 'class="sw-opts single tiles"')
-    + (acct.user ? '' : '<p class="swp-c"><button type="button" class="swp-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>');
+; // 2026-12-06 「すでにアカウントをお持ちの方」は、ようこその「ログイン」と最後の登録の画面にあるので、ここでは出さない（同じ内容）
   if (pg === 'age') return `<h2 class="swp-q">生年月日は？</h2><p class="swp-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted swp-note">回して選んでください。答えないときは、さわらずに「次へ」で大丈夫です。</p>`;
   if (pg === 'body') return `<h2 class="swp-q">身長と体重を教えてください。</h2><p class="swp-sub">1日のたんぱく質の目安（体重×1g）などに使います。空欄でも大丈夫です。</p>
     <div class="swp-nums"><label class="swp-num"><span>身長</span><span class="swp-in"><input class="input" id="sw-h" inputmode="decimal" enterkeyhint="next" placeholder="例 160" value="${esc(v.height)}"><i>cm</i></span></label><label class="swp-num"><span>体重</span><span class="swp-in"><input class="input" id="sw-w" inputmode="decimal" enterkeyhint="done" placeholder="例 52" value="${esc(v.weight)}"><i>kg</i></span></label></div>`;
@@ -6909,7 +6914,7 @@ function swPageHtml(pg) {
       <p class="swa-sent"><b>${esc(em)}</b><br>に認証コードを送信しました。</p>
       <p class="swp-c"><button type="button" class="swa-help" data-swac="resend">${icon('info')}メールが届かない時は？</button></p>${swState.acMsg ? `<p class="swa-msg">${esc(swState.acMsg)}</p>` : ''}`;
     return `<h2 class="swp-q swp-q-s">アカウントを作成して、<br>あなたの肌の診断へ進みましょう</h2>
-      <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank">利用規約</a>、<a href="#/privacy" target="_blank">プライバシーポリシー</a>に同意する</span></label>
+      <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank" class="nw">利用規約</a>、<a href="#/privacy" target="_blank" class="nw">プライバシーポリシー</a><span class="nw">に同意する</span></span></label>
       <div class="swa-btns ${ag ? '' : 'off'}">${IS_APP ? '' : `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>`}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
       <p class="swa-or">または</p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>`; }
   return '';
@@ -6990,6 +6995,7 @@ function swSyncOpts(box, k) {
 }
 function swSave(done) {
   const st = state.settings, v = swState ? swState.v : null, first = !!(swState && swState.mode !== 'redo');
+  if (first && done && !state.skinLogs.length && !state.myProducts.length) st.policySeen = POLICY_VER; // 2026-12-06 はじめて使う人は今の規約に同意して始めるので、「プライバシーポリシーを改定しました」は出さない
   if (v && done) {
     st.gender = v.gender; st.birthDate = v.birthDate || ''; st.ageBand = st.birthDate ? ageBandOfBirth(st.birthDate) : v.ageBand;
     // 肌質診断：答えを保存して、肌質を判断する（前からある肌質・肌悩みの項目にも入れる）
@@ -15907,7 +15913,7 @@ const VISION_VERSION = '2026-11-27-guard1'; // サーバーの関数 vision の�
 const AI_NOTE = '自動で読み取った推定です。必ず内容を確認・修正してから使ってください。';
 const AI_CAT = {'化粧水':'化粧水・トナー','乳液':'乳液','美容液':'美容液・アンプル','クリーム':'クリーム','日焼け止め':'日焼け止め','洗顔料':'洗顔','クレンジング':'クレンジング','パック':'シートマスク・パック'};
 // ===== 月額・年額の選び方と、プレミアムの機能（少しだけ見せて、下はぼかす） =====
-const PREM_FEATS = ['カメラで化粧品を簡単登録', '食事写真から栄養を自動計算', '記録をもとに、肌ケアと献立を提案', '詳細分析・成分相性マップ', '広告なし'];
+const PREM_FEATS = ['カメラで化粧品を簡単登録', '食事写真から栄養を自動計算', '記録をもとに、肌ケアと献立を提案', '詳細分析・成分相性マップ'].concat(ADS_LIVE() ? ['広告なし'] : []); // 2026-12-06 広告のないアプリで「広告なし」を特典に書かない
 function premFeatsHtml() {
   return `<div class="pf open" data-pf><ul class="pf-l">${PREM_FEATS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
 }
@@ -15993,7 +15999,7 @@ function openTrialWall(tries) {
   const el = document.createElement('div'); el.className = 'tw-ov'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '無料のお試し');
   el.innerHTML = `<div class="tw-in">
     <button type="button" class="tw-x" data-tw="close" aria-label="閉じる"><span class="xi" aria-hidden="true"></span></button>
-    <h2 class="tw-h">まずは無料で<br>ナカカラモを<wbr>お試しください。</h2>
+    <h2 class="tw-h">まずは無料で<br><span class="nw">ナカカラモを</span><span class="nw">お試しください。</span></h2>
     <ul class="tw-feats">${PREM_FEATS.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
     ${app ? `<div class="tw-plans">${planCardsHtml(TW_PLAN, mo, yr, 'radio')}</div>` : ''}
     <div class="tw-bottom">
@@ -18525,6 +18531,7 @@ if (!state.settings.onboarded && !EMBED) setTimeout(() => {
       if(last>=0&&(HIRA.test(g)||CLOSE.test(g))&&!/[、。！？]$/.test(out[last]))out[last]+=g;
       else if(last>=0&&/[（「『【〔(]$/.test(out[last]))out[last]+=g;
       else if(last>=0&&!JP.test(g)&&!JP.test(out[last].slice(-1)))out[last]+=g; /* 英数字やメールアドレスの途中には区切りを入れない */
+      else if(last>=0&&/^[ァ-ヿ]/.test(g)&&/(^|[^A-Za-z0-9])[A-Za-z0-9]{1,3}$/.test(out[last]))out[last]+=g; /* 2026-12-06「Tゾーン」「Uゾーン」「Vライン」を「T／ゾーン」で分けない */
       else out.push(g);
     }
     return out.join('​');
