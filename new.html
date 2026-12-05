@@ -3055,6 +3055,27 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .kp-bar b{display:none}
 :root[data-theme="dark"] .kp-bar{background:#2B3A30}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .kp-bar{background:#2B3A30}}
 .swp-big .input{will-change:auto;transform:translateZ(0);-webkit-transform:translateZ(0)} /* 2026-12-05 入力欄の線がふらつかないように（自分の層で描く） */
+/* 2026-12-05 はじめの質問の最後の「アカウントの作成」（あすけんの形） */
+.swp-q-s{font-size:21px!important;line-height:1.55}
+.swa-agree{display:flex;gap:10px;align-items:flex-start;text-align:left;margin:22px 4px 18px;font-size:13px;line-height:1.6;color:var(--ink2)}.swa-agree input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--green-d)}.swa-agree a{color:var(--green-d)}
+.swa-agree.need{color:#B5473A;animation:psNeed .4s ease}
+.swa-btns{display:grid;gap:12px;transition:opacity .2s}.swa-btns.off{opacity:.45}
+.swa-btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:12px;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer;border:1px solid var(--line2);background:var(--surface);color:var(--ink);position:relative}
+.swa-btn svg{position:absolute;left:16px;width:22px;height:22px}.swa-mail{background:var(--green-d);border-color:var(--green-d);color:#fff}
+.swa-or{margin:22px 0 10px;font-size:12px;color:var(--muted)}
+.swa-login{border:0;background:var(--surface2);color:var(--ink2);font:inherit;font-size:14px;font-weight:700;border-radius:999px;padding:12px 26px;cursor:pointer}
+.swa-form{display:grid;gap:22px;text-align:left;margin-top:8px}.swa-f>span:first-child{display:block;font-size:12px;font-weight:700;color:var(--green-d);margin-bottom:4px}
+.swa-in{width:100%;border:0;border-bottom:1.5px solid var(--line2);background:none;font:inherit;font-size:17px;padding:8px 0;outline:none;border-radius:0;color:var(--ink);transform:translateZ(0)}.swa-in:focus{border-bottom-color:var(--green-d)}
+.swa-pw{display:flex;align-items:center}.swa-pw .swa-in{flex:1}.swa-eye{border:0;background:none;color:var(--muted);padding:6px;margin-left:-34px}.swa-eye svg{width:20px;height:20px}.swa-eye.on{color:var(--green-d)}
+.swa-code{display:block;width:220px;margin:26px auto 14px;border:0;border-bottom:2px solid var(--line2);background:none;text-align:center;font:inherit;font-size:32px;font-weight:700;letter-spacing:.35em;padding:6px 0 6px .35em;outline:none;color:var(--ink);border-radius:0;transform:translateZ(0)}.swa-code:focus{border-bottom-color:var(--green-d)}.swa-code::placeholder{color:var(--line2)}
+.swa-sent{font-size:13px;color:var(--muted);line-height:1.6;margin:0 0 12px}.swa-sent b{color:var(--ink2)}
+.swa-help{display:inline-flex;align-items:center;gap:5px;border:0;background:none;color:var(--green-d);font:inherit;font-size:13.5px;font-weight:700}.swa-help svg{width:16px;height:16px}
+.swa-msg{font-size:12.5px;color:var(--green-d);background:var(--surface2);border-radius:10px;padding:8px 12px;margin:10px 0 0;line-height:1.6}
+.swp-later.off{opacity:.35;pointer-events:none}span.swp-later{min-width:40px}
+/* 2026-12-05 はじめの質問：キーボードが出ても画面は動かさず、高さだけなめらかに（ガクガクしない） */
+#modal-root .modal.sw-full{transition:height .26s cubic-bezier(.2,.8,.2,1),transform .26s cubic-bezier(.2,.8,.2,1)}
+#modal-root .modal.sw-full.swk{height:var(--swh)!important;bottom:auto!important;transform:translate3d(0,var(--swy,0px),0)}
+#modal-root .modal.sw-full.swk>.modal-foot{padding-bottom:12px}
 </style>
 </head>
 <body>
@@ -3923,6 +3944,9 @@ const COMBO_RULES = [
 
 /* ---------- アイコン ---------- */
 const ICONS = {
+  eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/>',
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 7l8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  info:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="7.6" r="1.2" fill="currentColor"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>',
   cart:'<circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2.5 3.5h3l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.8L21 7.5H6.4"/>',
   home:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -6376,8 +6400,42 @@ function openSetupWizard(mode) {
   if (!root._sw) { root.addEventListener('click', swClick); root._sw = 1; }
   swPaint();
 }
-const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'done']; // 2026-12-05 最後の「アカウントを作りますか？」はなくした（最初の画面のログイン・診断のあとの無料お試しの登録と同じ内容だった） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
+const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'account', 'done']; // 2026-12-05 最後はあすけんのように、アカウントの作成（同意→メールアドレスで登録→メールの認証コード）。登録が済むと診断へ進む（Keiichiroの希望：Web版もアプリも必須・「あとで」なし） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
 const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情報」の「妊娠・授乳」でいつでも変えられる // 質問は少なく：性別・年代・肌の5問・肌悩みだけ（身長・睡眠・予算・研究への協力などは設定から） // 肌質診断の質問を先に // アカウント作成は質問のあと（最初にやめてしまわないように）
+// 2026-12-05 はじめの質問の最後の「アカウントの作成」（あすけんと同じ流れ）：同意 → メールアドレス・パスワード → メールの6桁の認証コード → 診断へ
+async function swAcct(cmd, el) {
+  const s = swState; if (!s) return; const bad = m => { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; }; // 描き直したあとの欄に出す
+  if (cmd === 'eye') { const pw = $('#sw-pw'); if (pw) { pw.type = pw.type === 'password' ? 'text' : 'password'; el.classList.toggle('on', pw.type === 'text'); } return; }
+  if (cmd === 'email' || cmd === 'google') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
+    if (cmd === 'google') { swGrab(); if (!swRead()) return; swSave(true); googleLogin(); return; } // Googleの画面に移るので、先に答えを保存して診断を済ませる
+    s.ac = 'email'; s.dir = 1; swPaint(); return; }
+  if (cmd === 'resend') { if (s.busy) return; s.acMsg = '';
+    try { if (acct.status !== 'ready') await initCloud(); const {error} = await withTO(acct.client.auth.resend({type:'signup', email:s.email, options:{emailRedirectTo:appUrl()}})); if (error) throw error;
+      s.acMsg = '新しい認証コードを送りました。迷惑メールのフォルダも確認してください。届くまで数分かかることがあります。'; }
+    catch (e) { s.acMsg = authErrMsg(e); } swPaint(); return; }
+  if (cmd !== 'next' || s.busy) return;
+  if (s.ac === 'email') {
+    const email = ($('#sw-email') || {}).value ? $('#sw-email').value.trim() : '', pw = ($('#sw-pw') || {}).value || ''; s.email = email;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('メールアドレスを正しく入力してください');
+    if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return bad('パスワードは8文字以上で、英字と数字を組み合わせてください');
+    s.busy = true; swPaint();
+    try { if (acct.status !== 'ready') await initCloud(); if (!acct.client) throw new Error('offline');
+      const {data, error} = await withTO(acct.client.auth.signUp({email, password:pw, options:{emailRedirectTo:appUrl(), data:{src:SIGNUP_SRC}}})); if (error) throw error;
+      if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
+      state.settings.cloudSync = true; save(); s.busy = false;
+      if (data.session) return swAcctDone();
+      s.ac = 'code'; s.acMsg = ''; s.dir = 1; swPaint(); }
+    catch (e) { s.busy = false; swPaint(); bad(e && e.message === 'offline' ? '通信できませんでした。電波のよい場所で、もう一度お試しください' : authErrMsg(e)); }
+    return; }
+  if (s.ac === 'code') {
+    const code = (($('#sw-code') || {}).value || '').replace(/\D/g, ''); if (code.length < 6) return bad('メールに書かれた6桁の数字を入力してください');
+    s.busy = true; swPaint();
+    try { let r = await withTO(acct.client.auth.verifyOtp({email:s.email, token:code, type:'email'})); if (r.error) r = await withTO(acct.client.auth.verifyOtp({email:s.email, token:code, type:'signup'})); if (r.error) throw r.error;
+      for (let i = 0; i < 10 && !acct.user; i++) await new Promise(x => setTimeout(x, 150)); s.busy = false; swAcctDone(); }
+    catch (e) { s.busy = false; swPaint(); bad(/expired|invalid|token/i.test(String(e && e.message)) ? '認証コードが違うか、有効期限が切れています。もう一度確かめるか、「メールが届かない時は？」から送り直してください' : authErrMsg(e)); }
+  }
+}
+function swAcctDone() { if (!swState) return; if (!swRead()) return; swSave(true); hapticSaved(); } // 登録が済んだら、そのまま肌質診断を保存して結果へ
 // はじめの質問の「アカウントを作成／ログイン」：成功したら次の質問へ進む
 async function swAuth() {
   if (!swState || swState.busy) return;
@@ -6771,7 +6829,7 @@ function otpPrompt(email, {resendFirst = false} = {}) {
   });
 }
 // 研究への協力の質問は、年代で18歳以上を選んだ人にだけ出す
-const swSteps = () => (swState && swState.mode === 'redo' ? SW_REDO : SW_ALL).filter(s => (s !== 'research' || isAdultBand(swState && swState.v.ageBand)) && (s !== 'account' || (swState && swState.acct))); // 新規登録は、まだログインしていない人にだけ
+const swSteps = () => (swState && swState.mode === 'redo' ? SW_REDO : SW_ALL).filter(s => (s !== 'research' || isAdultBand(swState && swState.v.ageBand)) && (s !== 'account' || (swState && swState.acct && !(acct && acct.user)))); // 新規登録は、まだログインしていない人にだけ（途中でログインしたら出さない）
 function swOpts(key, list, cur, multi) { return `<div class="sw-opts ${multi ? 'multi' : 'single'}" role="${multi ? 'group' : 'radiogroup'}">${list.map(([v, l, w]) => { const on = multi ? cur.includes(v) : v === '' ? !!(swState && swState.none && swState.none[key]) && cur === '' : cur === v; return `<button type="button" class="sw-opt ${on ? 'on' : ''} ${w ? 'wide' : ''}" data-sw="${key}" data-v="${esc(v)}" aria-pressed="${on}">${l.includes('|') ? `${esc(l.split('|')[0])}<small>${esc(l.split('|')[1])}</small>` : esc(l)}</button>`; }).join('')}</div>`; }
 function swStepHtml(step) {
   const s = swState, v = s.v;
@@ -6836,8 +6894,18 @@ function swPageHtml(pg) {
   if (pg.startsWith('q:')) { const q = DIAG_Q.find(x => x.k === pg.slice(2)); return `<h2 class="swp-q">${esc(q.q)}</h2><p class="swp-sub">いちばん近いものを選んでください。</p>` + swOpts(q.k, q.o, v[q.k] || ''); }
   if (pg === 'concerns') return `<h2 class="swp-q">気になる肌の悩みは？</h2><p class="swp-sub">いくつでも選べます。なければそのまま「次へ」。</p>` + swOpts('concerns', CONCERN_MASTER.map(c => [c.k, c.l]), v.concerns, true);
   if (pg === 'preg') { const q = DIAG_Q.find(x => x.k === 'preg'); return `<h2 class="swp-q">今、妊娠中・授乳中ですか？</h2><p class="swp-sub">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p>` + swOpts('preg', q.o, v.preg || ''); }
-  if (pg === 'account') return `<h2 class="swp-q">アカウントを作りますか？</h2><p class="swp-sub">登録すると、記録をクラウドに保存して、機種変更しても続きから使えます（無料）。あとからでも登録できます。</p>
-    <div class="auth-entry sw-entry"><button type="button" class="btn btn-primary" data-swauth="signup">新規登録</button><button type="button" class="btn btn-ghost" data-swauth="login">ログイン</button></div>${swState.authMsg ? `<p class="small sw-auth-msg">${esc(swState.authMsg)}</p>` : ''}`;
+  if (pg === 'account') { const ac = swState.ac || 'entry', ag = !!swState.agree, em = swState.email || '';
+    if (ac === 'email') return `<h2 class="swp-q swp-q-s">メールアドレスで登録</h2>
+      <div class="swa-form"><label class="swa-f"><span>メールアドレス</span><input class="swa-in" id="sw-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="next" value="${esc(em)}"></label>
+      <label class="swa-f"><span>パスワード</span><span class="swa-pw"><input class="swa-in" id="sw-pw" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="英字と数字を含む8文字以上"><button type="button" class="swa-eye" data-swac="eye" aria-label="パスワードを表示">${icon('eye')}</button></span></label></div>`;
+    if (ac === 'code') return `<h2 class="swp-q swp-q-s">メールに届いた認証コードを入力</h2>
+      <input class="swa-code" id="sw-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" aria-label="認証コード（6桁）">
+      <p class="swa-sent"><b>${esc(em)}</b><br>に認証コードを送信しました。</p>
+      <p class="swp-c"><button type="button" class="swa-help" data-swac="resend">${icon('info')}メールが届かない時は？</button></p>${swState.acMsg ? `<p class="swa-msg">${esc(swState.acMsg)}</p>` : ''}`;
+    return `<h2 class="swp-q swp-q-s">アカウントを作成して、<br>あなたの肌の診断へ進みましょう</h2>
+      <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank">利用規約</a>、<a href="#/privacy" target="_blank">プライバシーポリシー</a>に同意する</span></label>
+      <div class="swa-btns ${ag ? '' : 'off'}">${IS_APP ? '' : `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>`}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
+      <p class="swa-or">または</p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>`; }
   return '';
 }
 function swPaint() {
@@ -6847,13 +6915,17 @@ function swPaint() {
   const qPages = pages.filter(x => x !== 'hello'), qi = qPages.indexOf(pg);
   const label = pg.startsWith('q:') ? '肌について' : SW_LABEL[pg] || '', dir = s.dir || 0; s.dir = 0;
   b.innerHTML = `<div class="swp-top"><button type="button" class="swp-back" data-swgo="-1" aria-label="ひとつ前へ" ${s.i === 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="swp-bar" aria-hidden="true">${pg === 'hello' ? '' : `<i style="width:${Math.round((qi + 1) / qPages.length * 100)}%"></i>`}</div><button type="button" class="swp-later" data-action="setup-later">あとで</button></div>
+      <div class="swp-bar" aria-hidden="true">${pg === 'hello' ? '' : `<i style="width:${Math.round((qi + 1) / qPages.length * 100)}%"></i>`}</div>${s.mode === 'redo' ? '<button type="button" class="swp-later" data-action="setup-later">閉じる</button>' : (pg === 'account' && (s.ac === 'email' || s.ac === 'code') ? `<button type="button" class="swp-later ${s.ac === 'email' ? '' : 'off'}" data-swac="next">次へ</button>` : '<span class="swp-later" aria-hidden="true"></span>')}</div>
     <section class="swp-page ${dir > 0 ? 'in-r' : dir < 0 ? 'in-l' : ''}" id="sw-s-${esc(pg.replace(':', '-'))}" data-page="${esc(pg)}">${pg === 'hello' ? '' : swpIcon(pg)}${qi >= 0 ? `<p class="swp-step">${qi + 1} / ${qPages.length} · ${esc(label)}</p>` : ''}${swPageHtml(pg)}<p class="sw-err" id="sw-err" hidden></p></section>`;
   const need = pg.startsWith('q:') && !s.v[pg.slice(2)];
-  f.innerHTML = last ? `<button type="button" class="btn btn-primary swp-next" data-action="setup-finish">${s.mode === 'redo' ? '診断する' : '診断する'}</button>`
+  f.innerHTML = pg === 'account' ? ((s.ac || 'entry') === 'entry' ? '' : `<button type="button" class="btn btn-primary swp-next ${s.busy ? 'off' : ''}" data-swac="next">${s.busy ? '送信しています…' : s.ac === 'code' ? '認証して診断へ' : '次へ'}</button>`)
+    : last ? `<button type="button" class="btn btn-primary swp-next" data-action="setup-finish">${s.mode === 'redo' ? '診断する' : '診断する'}</button>`
     : `<button type="button" class="btn btn-primary swp-next ${need ? 'off' : ''}" data-swgo="1">${pg === 'hello' ? 'はじめる' : pg === 'account' ? 'あとで登録する' : '次へ'}</button>${pg === 'hello' && !acct.user ? '<button type="button" class="swp-login swp-login-foot" data-swauth="login">ログイン</button>' : ''}`;
   const mb = $('#modal-root .modal-body'); if (mb) mb.scrollTop = 0;
   whInit(); // 生年月日を回して選ぶところ
+  if (pg === 'account' && (s.ac === 'email' || s.ac === 'code')) { const inp = $(s.ac === 'code' ? '#sw-code' : '#sw-email'); if (inp) { inp.focus({preventScroll:true});
+    if (s.ac === 'code') inp.addEventListener('input', () => { const d = inp.value.replace(/\D/g, '').slice(0, 6); if (d !== inp.value) inp.value = d; if (d.length === 6) swAcct('next'); });
+    else { inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const pw = $('#sw-pw'); if (pw) pw.focus(); } }); const pw = $('#sw-pw'); if (pw) pw.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); swAcct('next'); } }); } } }
   if (pg === 'height' || pg === 'weight') { const inp = $(pg === 'height' ? '#sw-h' : '#sw-w'); if (inp) { inp.focus({preventScroll:true}); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const n = $('#sw-foot .swp-next'); if (n) n.click(); } }); } } // 数字のキーボードをすぐ出す
 }
 // 入力欄の値を読み取る（数字のまちがいがあれば止める）
@@ -6870,7 +6942,7 @@ function swRead() {
   }
   if ($('#sw-s-skin') || ($('#modal-root .sw-full') && swPages().some(x => x.startsWith('q:')) && swState.i === swPages().length - 1)) { // 肌質診断：肌の質問に3つ以上答えていないと、診断できない（1画面に1問のときは、最後の「診断する」で確かめる）
     const n = ['tight', 'oilDay', 'acne', 'red', 'sens'].filter(k => !!v[k]).length;
-    if (n < 3) return bad('肌質を診断するには、肌の質問に3つ以上答えてください（「あとで」で閉じることもできます）', 'skin');
+    if (n < 3) return bad('肌質を診断するには、肌の質問に3つ以上答えてください', 'skin');
   }
   if ($('#sw-sleep')) {
     v.sleepNeed = Number($('#sw-sleep').value) || 420;
@@ -6883,7 +6955,7 @@ function swRead() {
 function swClick(e) {
   if (!swState) return;
   const sa = e.target.closest('[data-swauth]');
-  if (sa) { openAuth(sa.dataset.swauth).then(ok => { if (!ok || !swState) return; swState.authMsg = ''; swPaint(); }); return; }
+  if (sa) { const onAcc = swPages()[swState.i] === 'account'; openAuth(sa.dataset.swauth).then(ok => { if (!ok || !swState) return; swState.authMsg = ''; if (onAcc && acct.user) return swAcctDone(); swPaint(); }); return; } // 最後の登録の画面からログインしたら、そのまま診断へ
   const md = e.target.closest('[data-swmode]');
   if (md) { const em = $('#sw-email'); if (em) swState.email = em.value; swState.acctMode = md.dataset.swmode; swState.authMsg = ''; swPaint(); return; }
   const o = e.target.closest('[data-sw]');
@@ -6893,7 +6965,10 @@ function swClick(e) {
     else { v[k] = v[k] === val && val !== '' ? '' : val; swState.none = swState.none || {}; swState.none[k] = val === '' ? !swState.none[k] : false; }
     swSyncOpts(o.closest('.sw-opts'), k); const er = $('#sw-err'); if (er) er.hidden = true; const nx = $('#sw-foot .swp-next'); if (nx) nx.classList.remove('off'); hapticTick(); return; // 押したボタンのまわりだけ変える（全体を描き直すと画面ごとチカッと光るため）
   }
+  const ac = e.target.closest('[data-swac]'); if (ac) { swAcct(ac.dataset.swac, ac); return; }
+  const agr = e.target.closest('#sw-agree'); if (agr) { swState.agree = agr.checked; const bx = $('.swa-btns'); if (bx) bx.classList.toggle('off', !agr.checked); const er = $('#sw-err'); if (er) er.hidden = true; return; }
   const g = e.target.closest('[data-swgo]');
+  if (g && Number(g.dataset.swgo) < 0 && swPages()[swState.i] === 'account' && swState.ac && swState.ac !== 'entry') { swState.ac = swState.ac === 'code' ? 'email' : 'entry'; swState.acMsg = ''; swState.dir = -1; swPaint(); return; } // 登録の途中では、ひとつ前の登録の画面へ
   if (g) { const n = Number(g.dataset.swgo); swGrab(); if (n > 0 && !swRead()) return;
     const pg = swPages()[swState.i] || ''; if (n > 0 && pg.startsWith('q:') && !swState.v[pg.slice(2)]) { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = 'いちばん近いものを選んでください'; } hapticTick(); return; } // 肌の質問は、選んでから次へ
     swState.dir = n; swState.i = clamp(swState.i + n, 0, swPages().length - 1); swPaint(); }
@@ -18261,6 +18336,7 @@ function ptrRepaint() {
     const root = document.documentElement.style;
     if (!kb) { if (cur) { cur.classList.remove('kb'); cur.style.top = cur.style.height = ''; cur = null; root.removeProperty('--kb-top'); } return; }
     const top = Math.round(vv.offsetTop), hh = Math.round(vv.height), full = !!bd.querySelector('.modal.sw-full');
+    if (full) return; // 2026-12-05 はじめの質問（全画面）は下の swFit で合わせる（ここで位置を変えると、キーボードを閉じたとき・次の画面へ移るときにガクガクした）
     // 2026-12-05 はじめの質問（全画面）で身長・体重を入れるとき、キーボードが出る間に何度も位置を変えてガクガク・入力欄の線がふらついていた（アプリの録画）。
     //   全画面のときは、キーボードの動きが止まって値が落ち着いてから1回だけ合わせる。どの画面でも、2px未満の違いでは動かさない
     if (full) { const k = top + '|' + hh; if (fix.k !== k) { fix.k = k; clearTimeout(fix.t); fix.t = setTimeout(q, 140); if (bd.classList.contains('kb')) return; } }
@@ -18273,6 +18349,17 @@ function ptrRepaint() {
   vv.addEventListener('scroll', q); vv.addEventListener('resize', q); window.addEventListener('scroll', q, {passive:true});
   document.addEventListener('focusin', () => { q(); [120, 300, 500, 800, 1200].forEach(t => setTimeout(q, t)); }); // キーボードが出きるまで何回か合わせ直す
   document.addEventListener('focusout', () => setTimeout(q, 80));
+})();
+// 2026-12-05 はじめの質問（全画面）とキーボード：画面の位置は動かさず、高さだけをキーボードの上までなめらかに縮める・戻す。
+// キーボードが出ているかは「見えている範囲の高さ」で決める（次の画面へ移るとき、入力欄が一瞬なくなってもガクッと戻らない）。値が落ち着いてから1回だけ合わせる
+(function swFit() {
+  const vv = window.visualViewport; if (!vv) return; let t = 0, last = '';
+  const apply = () => { const md = document.querySelector('#modal-root .modal-backdrop:not(.closing) > .modal.sw-full'); if (!md) { last = ''; return; }
+    const open = vv.height < window.innerHeight - 120 && window.innerWidth < 640, k = open ? Math.round(vv.height) + '|' + Math.round(vv.offsetTop) : '';
+    if (k === last) return; last = k;
+    md.style.setProperty('--swh', open ? Math.round(vv.height) + 'px' : ''); md.style.setProperty('--swy', open ? Math.round(vv.offsetTop) + 'px' : '0px'); md.classList.toggle('swk', open); };
+  const q = () => { clearTimeout(t); t = setTimeout(apply, 90); };
+  vv.addEventListener('resize', q); vv.addEventListener('scroll', q); document.addEventListener('focusin', q); document.addEventListener('focusout', q);
 })();
 // 2026-12-05 下のバー：選んでいる項目の後ろの丸いガラスが、押した項目へすっと動く（あすけん・iPhoneのタブバーのような形）
 function bnIndMove(r, instant) {

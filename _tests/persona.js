@@ -3,7 +3,7 @@
 // 肌質診断 → 化粧品・塗り薬 → 肌・睡眠・運動・食事の記録 → ホーム・おすすめケア・ケア管理・記録一覧・Myアイテム・アカウント…を、人ごとに通して、
 // エラー・「undefined」などの変な文字・画面からのはみ出し・押せないボタン・その人に合わない提案（妊娠中にレチノールなど）を探す
 const { chromium } = require('playwright');
-const { setBD, swGo, swCloseTrial } = require('./people.js');
+const { setBD, swGo, swCloseTrial, swSkip } = require('./people.js');
 const http = require('http'), fs = require('fs'), path = require('path');
 const FILE = path.resolve(process.argv[2] || '/home/claude/skinwise.html'), SHOT = process.argv[3] || '';
 const srv = http.createServer((q, r) => { if (/^\/fooddb\.json/.test(q.url)) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(fs.readFileSync(require('path').join(__dirname, '..', 'fooddb.json'))); return; } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(FILE)); }).listen(0);
@@ -89,7 +89,7 @@ const RETINOID = /レチノ|レチナール|ハイドロキノン|アダパレ�
     where = '肌質診断';
     const opened = await ev(() => !!document.querySelector('#sw-body'));
     if (!opened) note('はじめに肌質診断が開かない');
-    if (pz.skip) await tap('[data-action="setup-later"]', 'あとで');
+    if (pz.skip) await swSkip(p);
     else {
       for (const [k, v] of Object.entries(pz.a)) for (const x of [].concat(v)) if (k === 'ageBand') await setBD(p, x); else { await swGo(p, k); await tap(`[data-sw="${k}"][data-v="${x === '回答しない' ? '' : x}"]`, `${k}=${x}`); }
       await check('肌質診断');
