@@ -2193,7 +2193,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('上の帯（時計・電池のところ）は、朝・昼・夜のどれでもグラデーションにならず地の色1色', await ev(() => { const h = document.documentElement, keep = h.dataset.tod, out = [];
     for (const t of ['morning', 'day', 'night', 'evening']) { h.dataset.tod = t; const cs = getComputedStyle(document.body, '::before'); out.push(t + ':' + cs.backgroundImage + ':' + cs.zIndex); }
     if (keep === undefined) delete h.dataset.tod; else h.dataset.tod = keep;
-    return out.every((x) => /:none:3000$/.test(x)) || out.join(' / '); }) === true);
+    return out.every((x) => /:none:(\d+)$/.test(x) && +x.match(/:(\d+)$/)[1] >= 3000) || out.join(' / '); }) === true); // 帯は3000以上（2026-12-05 シートより上の4250に）
   // 2026-12-03 画面の端で弾んでいる間（一番上で下へ・一番下で上へ引っぱる）に、下のバーが画面の途中に浮く・画面の外へ消える／上の帯が画面の途中に出る（ウェブ版・アプリ版の録画）
   { const ctxV = await b.newContext({ viewport: { width: 390, height: 844 } }), pV = await ctxV.newPage(), eV = []; pV.on('pageerror', (e) => eV.push(e.message));
     await pV.addInitScript(() => { const vv = new EventTarget(); Object.assign(vv, { offsetTop: 0, offsetLeft: 0, pageTop: 0, scale: 1, width: 390, height: 844 }); window.__vv = vv;
@@ -2305,6 +2305,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (sp.scrollWidth > sp.clientWidth + 1) bad.push(sp.textContent + ' の文字が切れる'); if (r.height < 44) bad.push('押せる高さが44px未満'); }
     if (sizes.size !== 1 || [...sizes][0] > 21) bad.push('アイコンの大きさ：' + [...sizes]); if (fonts.size !== 1 || parseFloat([...fonts][0]) > 10) bad.push('文字の大きさ：' + [...fonts]);
     if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (green !== 1) bad.push('緑の項目が1つでない');
+    document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-05 上の時計の帯は、シート・料金の画面・メニューが開いても一瞬でも暗くならない（アプリの録画：プレミアムの画面・はじめの質問で帯が灰色に）
+  check('上の時計の帯は、シート・料金の画面・メニューを開いても一瞬でも暗くならない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(300);
+    const band = () => getComputedStyle(document.body, '::before'), white = 'rgb(255, 255, 255)';
+    const look = (name) => { const b = band(); if (b.backgroundColor !== white) bad.push(name + 'で帯の色が ' + b.backgroundColor); const h = getComputedStyle(document.documentElement).backgroundColor; if (h !== white) bad.push(name + 'でページの地が ' + h);
+      for (const sel of ['.ps-wrap', '.otp-ov', '#modal-root .modal-backdrop', '#drawer-root']) { const el = document.querySelector(sel); if (el && getComputedStyle(el).display !== 'none' && (parseInt(getComputedStyle(el).zIndex) || 0) >= (parseInt(b.zIndex) || 0)) bad.push(name + 'で ' + sel + ' が帯より上'); } };
+    openModal({ title: 'テスト', body: '<p>テスト</p>' }); look('シートを開いた直後'); await w(300); look('シート'); try { closeModal(true); } catch (e) { /* 何もしない */ } await w(100);
+    openPremiumSheet(); look('料金の画面を開いた直後'); await w(400); look('料金の画面'); const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');

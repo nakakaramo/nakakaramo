@@ -2987,6 +2987,9 @@ body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before{heigh
 :root[data-theme="dark"] .bn-item{color:#9AA29D!important}
 :root[data-theme="dark"] .bn-ind{background:rgba(127,176,142,.16)!important;box-shadow:none!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(32,38,35,.72)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}:root:not([data-theme="light"]) .bn-item{color:#9AA29D!important}:root:not([data-theme="light"]) .bn-ind{background:rgba(127,176,142,.16)!important;box-shadow:none!important}}
+/* 2026-12-05 上の時計の帯は、シート・確認・料金の画面などが開いても、一瞬でも暗くしない（いつもページと同じ色。暗くなるのは帯の下だけ） */
+body::before,body:has(#modal-root .modal-backdrop)::before,body:has(#drawer-root.open)::before,body:has(.ps-wrap)::before,body:has(.otp-ov)::before{background:var(--bg)!important;z-index:4250!important}
+html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){background:var(--bg)!important}
 </style>
 </head>
 <body>
@@ -3310,7 +3313,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205104050'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205114209'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
