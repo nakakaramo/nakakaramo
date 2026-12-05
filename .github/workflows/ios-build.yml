@@ -67,6 +67,8 @@ jobs:
       - name: screenshots on iPhone simulator
         run: |
           set -x
+          # 2026-12-05 アプリが落ちたときの記録（クラッシュログ）を shots/crash に残す
+          trap 'mkdir -p shots/crash; ls -t ~/Library/Logs/DiagnosticReports/ | head -20; cp ~/Library/Logs/DiagnosticReports/App*.ips ~/Library/Logs/DiagnosticReports/App*.crash shots/crash/ 2>/dev/null || true; for f in shots/crash/*; do [ -f "$f" ] && head -c 6000 "$f"; done' EXIT
           APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
           DEV=$(xcrun simctl list devices available | grep -E 'iPhone 1[67] Pro \(' | head -1 | grep -oE '[0-9A-F-]{36}')
           [ -n "$DEV" ] || DEV=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | grep -oE '[0-9A-F-]{36}')
