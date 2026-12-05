@@ -1794,7 +1794,7 @@ body:has(#modal-root .modal-backdrop.kb)::before{transform:translate3d(0,var(--k
 .toast.out{opacity:0;transform:translateY(8px)}
 
 /* ---------- Toast ---------- */
-#toast-root{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;width:max-content;max-width:92vw}
+#toast-root{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6000;display:flex;flex-direction:column;gap:8px;width:max-content;max-width:92vw}
 @media(min-width:960px){#toast-root{bottom:28px}}
 input[type="date"].input,input[type="time"].input{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;display:block;text-align:left;font-size:16px}
 input[type="date"].input::-webkit-date-and-time-value,input[type="time"].input::-webkit-date-and-time-value{text-align:left}
@@ -3025,6 +3025,9 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 /* ボタンの文字は途中で折り返さない（「肌に合わなかった」が2行になっていた）。入りきらないときはボタンごと次の行へ */
 .page-actions>.btn,.my-acts>.btn{white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:0}.my-acts>.btn{font-size:13px}
 .kv-sub{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
+.ps-agree-app{font-size:12px;color:var(--muted);line-height:1.6;margin:4px 0 10px}.ps-agree-app a{color:var(--green-d)}
+.ps-agree.need{color:var(--danger,#B5473A);animation:psNeed .4s ease}.ps-agree.need input{outline:2px solid var(--danger,#B5473A);outline-offset:2px}@keyframes psNeed{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+.ps-msg{margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.55;font-weight:600}.ps-msg.err{background:#FBEDE8;color:#A33F2E}.ps-msg.info{background:#EEF3EF;color:var(--green-d)}
 </style>
 </head>
 <body>
@@ -6319,7 +6322,7 @@ function openSetupWizard(mode) {
   if (!root._sw) { root.addEventListener('click', swClick); root._sw = 1; }
   swPaint();
 }
-const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'account', 'done']; // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
+const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'done']; // 2026-12-05 最後の「アカウントを作りますか？」はなくした（最初の画面のログイン・診断のあとの無料お試しの登録と同じ内容だった） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
 const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情報」の「妊娠・授乳」でいつでも変えられる // 質問は少なく：性別・年代・肌の5問・肌悩みだけ（身長・睡眠・予算・研究への協力などは設定から） // 肌質診断の質問を先に // アカウント作成は質問のあと（最初にやめてしまわないように）
 // はじめの質問の「アカウントを作成／ログイン」：成功したら次の質問へ進む
 async function swAuth() {
@@ -15787,6 +15790,10 @@ function planCardsHtml(sel, mo, yr, mode) {
 let PS_PLAN = 'month';
 // ===== かんたん申し込み：プレミアムの機能を押したら、その場で（ログイン→）申し込みまで進める =====
 // 入力中の記録を消さないように、ふつうの画面（モーダル）とは別の窓で出す
+// 2026-12-05 料金・無料お試しの画面の知らせは、画面の中（ボタンの上）に出す。画面の下の知らせ（toast）は出さない作りなので、
+// 前はエラー・キャンセル・同意のチェック忘れが何も見えず、「申し込む」を押しても何も起きないように見えた
+function sheetMsg(p, text, kind) { if (!p) return; p.textContent = text || ''; p.hidden = !text; p.className = p.className.replace(/ (err|info)\b/g, '') + (text ? ' ' + (kind || 'err') : ''); if (text) hapticTick && kind !== 'info' && hapticTick(); }
+const payErrText = err => err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err);
 function openPremiumSheet(feature) {
   if (isPremium()) { toast(`${PREMIUM_NAME}プランはご利用中です`); return; }
   if (acct.status === 'idle') initCloud();
@@ -15802,7 +15809,8 @@ function openPremiumSheet(feature) {
       <p class="ps-legal">1か月・1年ごとに自動で更新されます。${IS_APP ? '解約はiPhoneの設定からいつでも（期間が終わる24時間前まで）。' : '解約はアカウントからいつでもできます。'}</p><p class="ps-legal-links"><a href="#/terms" target="_blank">利用規約</a><a href="#/privacy" target="_blank">プライバシー</a><a href="#/law" target="_blank">特定商取引法</a></p></div>`}
     <form id="ps-form" novalidate ${logged ? '' : 'hidden'}>
       ${logged ? `<p class="small muted ps-me">${esc(acct.user.email || '')} で申し込みます</p>` : ''}
-      <label class="ps-agree"><input type="checkbox" name="agree"> <span><a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a>を確認し、選んだ期間（1か月または1年）ごとに自動で更新されること（解約はアカウントからいつでも可能）に同意します</span></label>
+      ${IS_APP ? `<p class="ps-agree ps-agree-app"><input type="hidden" name="agree" value="1">「${CO_BTN}」を押すと、<a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a>を確認のうえ、同意したものとします。このあとAppleの確認画面で、料金と自動更新を確かめてから申し込めます。</p>` : `<label class="ps-agree"><input type="checkbox" name="agree"> <span><a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a>を確認し、選んだ期間（1か月または1年）ごとに自動で更新されること（解約はアカウントからいつでも可能）に同意します</span></label>`}
+      <p class="ps-msg" role="alert" hidden></p>
       <button type="submit" class="btn btn-primary ps-go">${CO_BTN}</button>
       <p class="small muted ps-foot">${IS_APP ? 'お支払いはApple IDで行います。自動で更新され、iPhoneの「設定」→自分の名前→「サブスクリプション」から、いつでも解約できます。' : 'クレジットカード・デビットカード・Apple Pay・Google Payで支払えます。支払いは、決済サービスStripeの安全な画面で行い、カード番号はナカカラモには保存されません。'}</p>${IS_APP ? '<button type="button" class="btn btn-ghost btn-sm" data-action="iap-restore">以前の購入を復元</button>' : ''}
     </form></div>`;
@@ -15810,6 +15818,7 @@ function openPremiumSheet(feature) {
   const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 220); };
   el.querySelectorAll('[data-ps="close"]').forEach(b => b.onclick = close);
   el.querySelectorAll('input[name="plan"]').forEach(i => i.onchange = () => { PS_PLAN = i.value; hapticTick(); });
+  { const ag = el.querySelector('.ps-agree input'); if (ag) ag.onchange = () => ag.closest('.ps-agree').classList.remove('need'); }
   el.querySelectorAll('[data-psauth]').forEach(b => b.onclick = async () => {
     if (!(await openAuth(b.dataset.psauth))) return;
     for (let i = 0; i < 10 && !acct.user; i++) await new Promise(r => setTimeout(r, 200));
@@ -15820,8 +15829,9 @@ function openPremiumSheet(feature) {
   const f = el.querySelector('#ps-form'), btn = el.querySelector('.ps-go');
   f.onsubmit = async e => {
     e.preventDefault(); if (btn.disabled) return;
-    if (!f.elements.agree.checked) { toast('内容を確認して、同意のチェックを入れてください', 'error'); return; }
-    if (!acct.user) { toast('先にログインしてください', 'error'); return; }
+    const pm = f.querySelector('.ps-msg'); sheetMsg(pm, '');
+    if (!IS_APP && !f.elements.agree.checked) { sheetMsg(pm, '内容を確認して、同意のチェックを入れてください'); const ag = f.querySelector('.ps-agree'); if (ag) { ag.classList.remove('need'); void ag.offsetWidth; ag.classList.add('need'); ag.scrollIntoView({block:'center', behavior:'smooth'}); } hapticTick && hapticTick(); toast('内容を確認して、同意のチェックを入れてください', 'error'); return; } // 2026-12-05 チェックの場所も赤くして揺らす（前は知らせが料金の画面の裏に隠れ、押しても何も起きないように見えた）
+    if (!acct.user) { sheetMsg(pm, '先にログインしてください'); return; }
     btn.disabled = true; btn.textContent = '準備しています…';
     try {
       if (acct.status !== 'ready') await initCloud();
@@ -15829,7 +15839,7 @@ function openPremiumSheet(feature) {
       if (!acct.client) throw new Error('サーバーに接続できませんでした。インターネットの接続を確認してください。');
       btn.textContent = IS_APP ? 'Appleの確認画面を開いています…' : 'お支払いの画面へ移動しています…';
       await startCheckout(PS_PLAN);
-    } catch (err) { toast(err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err), 'error'); btn.disabled = false; btn.textContent = CO_BTN; }
+    } catch (err) { const m = payErrText(err); sheetMsg(pm, m, /中止しました|承認を待って/.test(m) ? 'info' : 'err'); btn.disabled = false; btn.textContent = CO_BTN; }
   };
 }
 // 2026-12-04 はじめての肌質診断のあとに出す「まずは無料でお試しください」（メシトラのような形）
@@ -15850,6 +15860,7 @@ function openTrialWall(tries) {
     ${app ? `<div class="tw-plans">${planCardsHtml(TW_PLAN, mo, yr, 'radio')}</div>` : ''}
     <div class="tw-bottom">
       <p class="tw-ok"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>いまは支払いなし</p>
+      <p class="ps-msg tw-msg" role="alert" hidden></p>
       <button type="button" class="btn btn-primary tw-go" data-tw="go">¥0で試す</button>
       <p class="tw-sub" id="tw-sub">${after()}</p>
       <p class="tw-agree">「¥0で試す」を押すと、利用規約とプライバシーポリシーに同意したものとします。</p>
@@ -15859,10 +15870,10 @@ function openTrialWall(tries) {
   const close = () => { el.classList.remove('on'); setTimeout(() => { el.remove(); unlockScroll(); }, 250); };
   el.querySelectorAll('input[name="plan"]').forEach(i => i.onchange = () => { TW_PLAN = i.value; hapticTick(); const t = el.querySelector('#tw-sub'); if (t) t.innerHTML = after(); });
   el.querySelector('[data-tw="close"]').onclick = close;
-  const rs = el.querySelector('[data-tw="restore"]'); if (rs) rs.onclick = async () => { try { const n = await window.NK_IAP.restore(); toast(n ? '購入を復元しました' : '復元できる購入はありませんでした'); if (isPremium()) close(); } catch (e) { toast('復元できませんでした。通信を確認して、もう一度お試しください', 'error'); } };
+  const twm = el.querySelector('.tw-msg'); const rs = el.querySelector('[data-tw="restore"]'); if (rs) rs.onclick = async () => { sheetMsg(twm, ''); try { const n = await window.NK_IAP.restore(); if (isPremium()) { close(); return; } sheetMsg(twm, n ? '購入を復元しました' : '復元できる購入はありませんでした', 'info'); } catch (e) { sheetMsg(twm, '復元できませんでした。通信を確認して、もう一度お試しください'); } };
   const go = el.querySelector('[data-tw="go"]');
   go.onclick = async () => {
-    if (go.disabled) return; go.disabled = true; const label = go.textContent;
+    if (go.disabled) return; go.disabled = true; const label = go.textContent; sheetMsg(twm, '');
     try {
       if (!acct.user) {
         go.textContent = '登録の画面を開いています…';
@@ -15873,8 +15884,10 @@ function openTrialWall(tries) {
       }
       go.textContent = 'Appleの確認画面を開いています…';
       if (acct.status !== 'ready') await initCloud();
+      for (let i = 0; i < 20 && !acct.client; i++) await new Promise(r => setTimeout(r, 300)); // サーバーの準備を待つ（料金の画面と同じ）
+      if (!acct.client) throw new Error('サーバーに接続できませんでした。インターネットの接続を確認してください。');
       await startCheckout(TW_PLAN); close(); toast('お申し込みを受け付けました');
-    } catch (err) { toast(err && /^[　-鿿]/.test(err.message || '') ? err.message : authErrMsg(err), 'error'); go.disabled = false; go.textContent = label; }
+    } catch (err) { const m = payErrText(err); sheetMsg(twm, m, /中止しました|承認を待って/.test(m) ? 'info' : 'err'); go.disabled = false; go.textContent = label; }
   };
 }
 // 2026-11-29 契約の管理：どこで申し込んだか（Apple / ウェブ版のStripe）で、解約・変更の場所を分ける

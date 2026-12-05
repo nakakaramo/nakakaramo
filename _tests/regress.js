@@ -2365,6 +2365,36 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const f = document.querySelector('.f3-fail'); if (f && f.clientWidth < 200) { const fr = f.getBoundingClientRect(); if (!f.querySelector('.f3-fb.sm')) out.push('小さい枠で3Dの顔の説明が短くならない'); f.querySelectorAll('p, button').forEach((e) => { const er = e.getBoundingClientRect(); if (er.left < fr.left - 1 || er.right > fr.right + 1 || er.bottom > fr.bottom + 1) out.push('3Dの顔の説明・ボタンが枠からはみ出す'); }); }
       return out; }).catch((e) => ['エラー ' + e.message]);
     await cx.close(); check('アプリと同じ幅で、グラフの商品名がはみ出さない・週次レポートの項目と値が1行・ボタンの文字が2行にならない・3Dの顔の説明が切れない', !r.length, r.join(' / ')); }
+  // 2026-12-05 決済が使えない（アプリの録画・報告）：料金の画面の知らせ（エラー）が画面の裏に隠れて、押しても何も起きないように見えた。
+  //   知らせは画面の中に出す。アプリは同意のチェックをなくし（押すと同意・このあとAppleの確認画面）、押すとAppleの購入に進む。無料お試しの画面からも進む。はじめの質問の最後の「アカウントを作りますか？」はなくした
+  { const one = async (app) => { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
+      await pg.addInitScript((app) => { try { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); } catch (e) { /* 何もしない */ }
+        if (app) { window.__buy = []; window.__buyMode = 'ok'; const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => ({ health: 'asked', notifications: 'granted', location: 'granted' }),
+            purchase: async (x) => { window.__buy.push(x); return window.__buyMode === 'ok' ? { status: 'ok', jws: 'jws.test' } : { status: 'cancel' }; } };
+          window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; } }, app);
+      await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1200);
+      const r = await pg.evaluate(async (app) => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; document.querySelectorAll('.pm-ov,.tw-ov,.boot-cover').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
+        const sent = []; acct.status = 'ready'; acct.user = { id: '3f2c8a1e-5b6d-4c7e-9a8b-1c2d3e4f5a6b', email: 'test@example.com', user_metadata: { src: app ? 'ios' : 'web' } };
+        acct.client = { functions: { invoke: async (n, o) => { sent.push(o && o.body && o.body.action); return { data: o.body.action === 'checkout' ? { url: '#/home' } : { ok: true } }; } } };
+        window.refreshSub = async () => {}; window.initCloud = async () => {}; window.goExternal = (u) => { sent.push('go:' + u); };
+        const toastOnTop = (sel) => { const t = document.querySelector(sel || '#prem-sheet .ps-msg'); if (!t || t.hidden || !t.textContent.trim()) return 'なし'; const r = t.getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return el && t.contains(el) ? 'ok' : '裏に隠れる'; };
+        openPremiumSheet(); await w(400); const form = document.getElementById('ps-form'); if (!form || form.hidden) { bad.push('料金の画面に申し込みのボタンがない'); return bad; }
+        if (app) { if (form.querySelector('input[type="checkbox"][name="agree"]')) bad.push('アプリに同意のチェックが残っている'); if (!/Apple/.test(form.textContent)) bad.push('アプリでAppleの確認画面の案内がない'); }
+        else { document.querySelector('.ps-go').click(); await w(300); const tt = toastOnTop(); if (tt !== 'ok') bad.push('チェックなしで押したときの知らせ：' + tt); if (!document.querySelector('.ps-agree.need')) bad.push('同意のチェックの場所が目立たない'); form.elements.agree.checked = true; }
+        document.querySelector('.ps-go').click(); await w(900);
+        if (app) { if (!window.__buy.length || window.__buy[0].id !== 'com.nakakaramo.app.premium.monthly' || window.__buy[0].account !== acct.user.id) bad.push('Appleの購入に進まない：' + JSON.stringify(window.__buy)); if (!sent.includes('apple_verify')) bad.push('購入をサーバーで確かめていない');
+          // キャンセルしたときの知らせが、料金の画面の上に見える
+          document.getElementById('prem-sheet')?.remove(); window.__buyMode = 'cancel'; openPremiumSheet(); await w(400); document.querySelector('.ps-go').click(); await w(600); const tt = toastOnTop(); if (tt !== 'ok') bad.push('キャンセルの知らせ：' + tt); if (!document.querySelector('.ps-go') || document.querySelector('.ps-go').disabled) bad.push('キャンセルのあとボタンが押せない');
+          // 無料お試しの画面から：年額を選んで ¥0で試す
+          document.getElementById('prem-sheet')?.remove(); window.__buyMode = 'ok'; window.__buy.length = 0; openTrialWall(); await w(500); const yr = document.querySelector('.tw-ov input[value="year"]'); if (yr) { yr.checked = true; yr.dispatchEvent(new Event('change', { bubbles: true })); }
+          const go = document.querySelector('.tw-ov [data-tw="go"]'); if (!go) bad.push('無料お試しの画面に「¥0で試す」がない'); else { go.click(); await w(900); if (!window.__buy.length || window.__buy[0].id !== 'com.nakakaramo.app.premium.yearly') bad.push('無料お試しの画面から年額の購入に進まない：' + JSON.stringify(window.__buy)); } }
+        else if (!sent.includes('checkout') || !sent.some((x) => /^go:/.test(String(x)))) bad.push('ウェブ版でお支払いの画面に進まない：' + JSON.stringify(sent));
+        // はじめの質問に「アカウントを作りますか？」の画面がない
+        document.querySelectorAll('.tw-ov,#prem-sheet').forEach((x) => x.remove()); acct.user = null; swState = null; openSetupWizard(); await w(300); if (swPages().includes('account')) bad.push('はじめの質問に「アカウントを作りますか？」が残っている'); try { closeModal(true); } catch (e) { /* 何もしない */ }
+        return bad; }, app).catch((e) => ['エラー ' + e.message]);
+      await cx.close(); return r; };
+    const web = await one(false), app = await one(true);
+    check('お申し込み：アプリは押すとAppleの購入へ（同意のチェックなし・キャンセルの知らせが見える・無料お試しの画面から年額も）。ウェブ版は知らせが料金の画面の上に見え、お支払いの画面へ。はじめの質問に重複したアカウントの画面がない', !web.length && !app.length, JSON.stringify({ web, app })); }
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);
