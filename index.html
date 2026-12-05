@@ -3076,6 +3076,12 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .modal.sw-full{transition:height .26s cubic-bezier(.2,.8,.2,1),transform .26s cubic-bezier(.2,.8,.2,1)}
 #modal-root .modal.sw-full.swk{height:var(--swh)!important;bottom:auto!important;transform:translate3d(0,var(--swy,0px),0)}
 #modal-root .modal.sw-full.swk>.modal-foot{padding-bottom:12px}
+/* 2026-12-05 ホームの「睡眠／食事／運動」のタブ */
+.kp-tab{font-size:14px!important;letter-spacing:0!important}
+.kp-bar.sl i{background:#8FA8E0}.kp-bar.pfc-kcal i{background:#E8A867}.kp-bar.pfc-veg i{background:#9DCB7A}
+.kp-pr{grid-template-columns:64px 1fr 100px!important}.kp-pv{white-space:nowrap;font-size:11.5px;letter-spacing:-.02em}.kp-note b{color:var(--ink)}
+.kp-more{margin:-4px 0 10px 14px}
+.life-sum>.kp{border-top:0}
 </style>
 </head>
 <body>
@@ -3399,7 +3405,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261205204344'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261205213325'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4589,7 +4595,7 @@ function normalize(d) {
   out.settings.ageBand = out.settings.birthDate ? ageBandOfBirth(out.settings.birthDate) : AGE_BANDS.includes(ds.ageBand) ? ds.ageBand : ''; // 年代（任意）。以前の「10代」は17歳以下か18歳以上かわからないので、未回答に戻す
   out.settings.nickname = typeof ds.nickname === 'string' ? ds.nickname.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20) : ''; // アカウントに出す名前
   out.settings.avatar = ds.avatar && ds.avatar.t === 'img' && safeImg(ds.avatar.v) ? {t:'img', v:ds.avatar.v} : ds.avatar && ds.avatar.t === 'emoji' && AVATAR_EMOJI.includes(ds.avatar.v) ? {t:'emoji', v:ds.avatar.v, c:AVATAR_COLORS.includes(ds.avatar.c) ? ds.avatar.c : AVATAR_COLORS[0]} : null; // アカウントのアイコン
-  out.settings.hkSync = !!ds.hkSync; out.settings.motionSync = !!ds.motionSync; out.settings.hkAi = !!ds.hkAi; // hkAi：ヘルスケアの睡眠・消費カロリーをAIの提案にも使う（本人の同意）
+  out.settings.hkSync = !!ds.hkSync; out.settings.motionSync = !!ds.motionSync; out.settings.hkSyncSet = !!ds.hkSyncSet; out.settings.motionSyncSet = !!ds.motionSyncSet; // 自分で切り替えたか（切っていなければ、許可済みなら自動で読み込む） out.settings.hkAi = !!ds.hkAi; // hkAi：ヘルスケアの睡眠・消費カロリーをAIの提案にも使う（本人の同意）
   // iPhoneアプリ：ヘルスケア・歩数計から記録に入れる
   out.settings.appRemind = ds.appRemind && typeof ds.appRemind === 'object' ? Object.fromEntries(Object.entries(ds.appRemind).filter(([k, v]) => ['care_am', 'care_pm', 'meal', 'ex'].includes(k) ? v && typeof v === 'object' : k === 'expiry').map(([k, v]) => [k, k === 'expiry' ? v !== false : {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : ''}])) : null; // iPhoneアプリのリマインダー
   out.settings.permAsked2 = !!ds.permAsked2; // 最初の「はじめの設定」（位置情報・お知らせ）を出したか
@@ -5582,35 +5588,35 @@ function lifeSumHtml(lf, date) {
   const ft = lf && lf.foods && lf.foods.length ? nutTotals(lf.foods) : {kcal:0, p:0, f:0, c:0, veg:0};
   const mealRadar = `<button type="button" class="ls-radar" data-action="${date ? 'life-day' : 'life-edit'}" data-id="${date ? date + '|meal' : 'meal'}" aria-label="栄養のバランスを見る">${nutRadarSvg(ft, 210, true)}<span class="ls-rnote"><i class="ls-rkey"></i>緑の点線が1日の目安（100%）</span></button>`;
   // 記録一覧（date あり）では見出しを出さない
-  return `<div class="life-sum">${date ? '' : `<div class="ls-head"><b>睡眠・運動・食事</b><button class="link small" data-action="life-goal">目安を変更</button></div>`}
-    ${row('sleep', 'moon', '睡眠', sMain, sSub, sCls)}${date ? '' : '<a class="ls-sleep-more" href="#/sleep">睡眠の記録・推移を見る</a>'}${date ? row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : kcalPanelHtml(lf)}</div>`;
+  return `<div class="life-sum">${date ? '' : `<div class="ls-head"><b>睡眠・食事・運動</b><button class="link small" data-action="life-goal">目安を変更</button></div>`}
+    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : kcalPanelHtml(lf)}</div>`;
 }
-// 2026-12-05 ホームの運動・食事は、あすけんのように「摂取カロリー／消費カロリー／PFCバランス」のタブと横の棒で見せる（Keiichiroの希望：見やすく）
-// 摂取：食べた物のkcal と 1日の目安（体重×30）。消費：Apple ヘルスケアの活動カロリー（なければ運動の記録から計算）と目安150kcal。PFC：たんぱく質・脂質・炭水化物のg
+// 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
+// 睡眠：眠った時間と必要な睡眠。食事：カロリーと栄養素（たんぱく質・脂質・炭水化物・野菜）。運動：消費カロリー（Apple ヘルスケアの活動カロリー、なければ運動の記録から計算）と目安150kcal
 function kcalPanelHtml(lf) {
-  const tab = ['in', 'out', 'pfc'].includes(ui.kcalTab) ? ui.kcalTab : 'in', n = nutNeeds(), g = lifeGoals(), fmt = v => Math.round(v).toLocaleString();
+  const legacy = {in:'meal', pfc:'meal', out:'ex'}, tab = ['sleep', 'meal', 'ex'].includes(ui.kcalTab) ? ui.kcalTab : legacy[ui.kcalTab] || 'sleep', n = nutNeeds(), g = lifeGoals(), fmt = v => Math.round(v).toLocaleString();
   const t = lf && lf.foods && lf.foods.length ? nutTotals(lf.foods) : null;
-  const bar = (cur, goal, cls) => { const pct = goal ? Math.min(100, cur / goal * 100) : 0, over = goal && cur > goal * 1.1; return `<div class="kp-bar ${cls || ''}"><i class="${over ? 'over' : ''}" style="width:${pct.toFixed(1)}%"></i><b style="left:${Math.min(100, goal ? 100 : 0)}%"></b></div>`; };
-  const diff = (cur, goal, unit, need) => { const d = Math.round(goal - cur); if (Math.abs(d) <= goal * 0.05) return '<p class="kp-diff ok"><span>目標達成</span></p>';
-    return d > 0 ? `<p class="kp-diff ${need ? 'lack' : 'rest'}"><span>${need ? '不足' : 'あと'}</span>${fmt(d)}<small>${unit}</small></p>` : `<p class="kp-diff over"><span>超過</span>${fmt(-d)}<small>${unit}</small></p>`; };
-  let body;
-  if (tab === 'in') {
-    const cur = t ? t.kcal : 0;
-    body = `<div class="kp-top"><span class="kp-cur">現在 <b>${t ? fmt(cur) : '—'}</b> kcal</span><span class="kp-goal">目標 <b>${fmt(n.kcal)}</b> kcal</span></div>${bar(cur, n.kcal)}
-      ${t ? diff(cur, n.kcal, 'kcal', true) : '<p class="kp-diff none">未記録<small>食べた物を入れると出ます</small></p>'}`;
-  } else if (tab === 'out') {
+  const bar = (cur, goal, cls) => { const pct = goal ? Math.min(100, cur / goal * 100) : 0, over = goal && cur > goal * 1.1; return `<div class="kp-bar ${cls || ''}"><i class="${over ? 'over' : ''}" style="width:${pct.toFixed(1)}%"></i></div>`; };
+  const none = m => `<p class="kp-diff none">未記録<small>${m}</small></p>`;
+  let body, part;
+  if (tab === 'sleep') { part = 'sleep';
+    const sm = lf ? sleepMin(lf) : null, need = g.sleep;
+    body = `<div class="kp-top"><span class="kp-cur">睡眠 <b>${sm != null ? esc(fmtSleep(sm)) : '—'}</b></span><span class="kp-goal">目標 <b>${esc(fmtSleep(need))}</b></span></div>${bar(sm || 0, need, 'sl')}
+      ${sm == null ? none(NKDEV && state.settings.hkSync ? 'Apple ヘルスケアに睡眠の記録があると自動で入ります' : '寝た時刻と起きた時刻を入れると出ます') : need - sm > 10 ? `<p class="kp-diff lack"><span>不足</span>${esc(fmtSleep(need - sm))}</p>` : '<p class="kp-diff ok"><span>目標達成</span></p>'}
+      ${sm != null ? `<p class="kp-note">${esc(lf.bed)}〜${esc(lf.wake)}${lf.sleepSrc === 'hk' ? '・Apple ヘルスケア' : ''}</p>` : ''}`;
+  } else if (tab === 'meal') { part = 'meal';
+    const rows = [['エネルギー', 'kcal', n.kcal, 'kcal'], ['たんぱく質', 'p', n.p, 'g'], ['脂質', 'f', n.f, 'g'], ['炭水化物', 'c', n.c, 'g'], ['野菜', 'veg', n.veg, 'g']];
+    body = `<div class="kp-pfc">${rows.map(([l, k, goal, u]) => { const cur = t ? t[k] || 0 : 0, lack = Math.round(goal - cur); return `<div class="kp-pr"><span class="kp-pl">${l}</span>${bar(cur, goal, 'pfc-' + k)}<span class="kp-pv"><b>${t ? fmt(cur) : '—'}</b>/${fmt(goal)}${u}</span></div>`; }).join('')}</div>
+      ${t ? (() => { const lack = Math.round(g.protein - t.p); return lack > 0 ? `<p class="kp-note">肌のために、たんぱく質をあと<b>${lack}g</b></p>` : '<p class="kp-note">たんぱく質は目標クリア</p>'; })() : none('食べた物を入れると、栄養素ごとに出ます')}`;
+  } else { part = 'exercise';
     const hk = lf && lf.burnA != null, cur = hk ? lf.burnA : lf && lf.exRecorded && exTotal(lf) ? exKcal(lf, g.weight) : null, m = lf ? exTotal(lf) : 0;
-    body = `<div class="kp-top"><span class="kp-cur">現在 <b>${cur != null ? fmt(cur) : '—'}</b> kcal</span><span class="kp-goal">目安 <b>150</b> kcal</span></div>${bar(cur || 0, 150, 'out')}
-      ${cur != null ? (cur >= 150 ? '<p class="kp-diff ok"><span>目安クリア</span></p>' : `<p class="kp-diff rest"><span>あと</span>${fmt(150 - cur)}<small>kcal</small></p>`) : '<p class="kp-diff none">未記録<small>運動を記録すると出ます</small></p>'}
-      <p class="kp-note">${cur != null ? `${hk ? 'Apple ヘルスケアの活動カロリー' : `運動の記録から計算（体重${g.weight}kg${g.weightSet ? '' : '・仮'}）`}${m ? '・運動 ' + esc(fmtMin(m)) : ''}${lf && lf.steps != null ? '・' + lf.steps.toLocaleString() + '歩' : ''}` : '押すと運動を記録できます'}</p>`;
-  } else {
-    const rows = [['たんぱく質', 'p', n.p], ['脂質', 'f', n.f], ['炭水化物', 'c', n.c]];
-    body = `<div class="kp-pfc">${rows.map(([l, k, goal]) => { const cur = t ? t[k] : 0; return `<div class="kp-pr"><span class="kp-pl">${l}</span>${bar(cur, goal, 'pfc-' + k)}<span class="kp-pv"><b>${t ? fmt(cur) : '—'}</b>/${fmt(goal)}g</span></div>`; }).join('')}</div>
-      ${t ? '' : '<p class="kp-diff none">未記録<small>食べた物を入れると出ます</small></p>'}`;
+    body = `<div class="kp-top"><span class="kp-cur">消費 <b>${cur != null ? fmt(cur) : '—'}</b> kcal</span><span class="kp-goal">目安 <b>150</b> kcal</span></div>${bar(cur || 0, 150, 'out')}
+      ${cur != null ? (cur >= 150 ? '<p class="kp-diff ok"><span>目安クリア</span></p>' : `<p class="kp-diff rest"><span>あと</span>${fmt(150 - cur)}<small>kcal</small></p>`) : none(NKDEV && state.settings.hkSync ? 'Apple ヘルスケアの消費カロリーが自動で入ります' : '運動を記録すると出ます')}
+      ${cur != null || (lf && lf.steps != null) ? `<p class="kp-note">${cur != null ? (hk ? 'Apple ヘルスケアの活動カロリー' : `運動の記録から計算（体重${g.weight}kg${g.weightSet ? '' : '・仮'}）`) : ''}${m ? '・運動 ' + esc(fmtMin(m)) : ''}${lf && lf.steps != null ? '・' + lf.steps.toLocaleString() + '歩' : ''}</p>` : ''}`;
   }
-  const part = tab === 'out' ? 'exercise' : 'meal';
-  return `<div class="kp" data-kp="${tab}"><div class="kp-tabs" role="tablist">${[['in', '摂取カロリー'], ['out', '消費カロリー'], ['pfc', 'PFCバランス']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="kp-tab ${k === tab ? 'on' : ''}" data-action="kcal-tab" data-id="${k}">${l}</button>`).join('')}</div>
-    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${part === 'meal' ? '食事' : '運動'}を記録">${body}<span class="kp-go">${part === 'meal' ? '食事' : '運動'}を記録する ›</span></button></div>`;
+  const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part];
+  return `<div class="kp" data-kp="${tab}"><div class="kp-tabs" role="tablist">${[['sleep', '睡眠'], ['meal', '食事'], ['ex', '運動']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="kp-tab ${k === tab ? 'on' : ''}" data-action="kcal-tab" data-id="${k}">${l}</button>`).join('')}</div>
+    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}<span class="kp-go">${lbl}を記録する ›</span></button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
@@ -15628,7 +15634,9 @@ document.addEventListener('change', e => {
 });
 if (NKDEV) {
   // 開いたとき・アプリに戻ったときに、ヘルスケア・歩数計の新しいデータを入れ、通知を入れ直す
-  const run = () => { devPermRefresh().then(() => { permPaint(); appRemindSoon(); }); appHealthSync(); };
+  // 2026-12-05 睡眠・運動は自動で入れる：Apple ヘルスケア・モーションを許可していれば、自分で切っていない限り読み込みをオンにする（前は許可の画面から許可したときだけオンになっていた）
+  const auto = P => { const st = state.settings; let ch = false; if (P && P.health === 'asked' && !st.hkSync && !st.hkSyncSet) { st.hkSync = true; ch = true; } if (P && P.motion === 'granted' && !st.motionSync && !st.motionSyncSet) { st.motionSync = true; ch = true; } if (ch) save(); return ch; };
+  const run = () => { devPermRefresh().then(P => { permPaint(); appRemindSoon(); if (auto(P)) appHealthSync().then(n => { if (n && /^#\/?(home)?$/.test(location.hash || '')) render(); }); }); appHealthSync().then(n => { if (n) render(); }).catch(() => {}); };
   setTimeout(run, 2500);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(run, 600); });
 }
@@ -17257,8 +17265,8 @@ const actions = {
   'a2hs-banner-off': () => { state.settings.a2hsBannerOff = true; save(); render(); },
   'perm-ask': (id, el) => { permAsk(el.dataset.k); },
   'perm-settings': () => { if (NKDEV) NKDEV.openSettings().catch(() => {}); },
-  'hk-toggle': (id, el) => { state.settings.hkSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
-  'motion-toggle': (id, el) => { state.settings.motionSync = el.checked; save(); if (el.checked) appHealthSync(true); permPaint(); },
+  'hk-toggle': (id, el) => { state.settings.hkSync = el.checked; state.settings.hkSyncSet = true; save(); if (el.checked) appHealthSync(true); permPaint(); },
+  'motion-toggle': (id, el) => { state.settings.motionSync = el.checked; state.settings.motionSyncSet = true; save(); if (el.checked) appHealthSync(true); permPaint(); },
   'hk-sync-now': () => { appHealthSync(true); },
   'hkai-toggle': (id, el) => { state.settings.hkAi = el.checked; save(); toast(el.checked ? 'AIの提案にも、Apple ヘルスケアの睡眠・消費カロリーを使います' : 'Apple ヘルスケアのデータは、アプリの中の提案だけに使います'); },
   'install-app': async () => { if (!installEvt) return; installEvt.prompt(); try { await installEvt.userChoice; } catch (e) { /* 何もしない */ } installEvt = null; render(); },

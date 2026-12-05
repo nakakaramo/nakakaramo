@@ -2393,10 +2393,12 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       window.__req.length = 0; await permSheet(true, null, true); await w(200); ['notifications', 'health', 'camera', 'photos', 'motion'].forEach((k) => { if (!window.__req.includes(k)) bad.push('最初に「' + k + '」の許可を聞かない'); });
       // ③ ホームのカロリー：摂取カロリー・消費カロリー・PFCバランスのタブ、目標と不足
       ui.homeTab = 'today'; location.hash = '#/home'; render(); await w(400); const kp = document.querySelector('#main .kp'); if (!kp) bad.push('ホームにカロリーの欄がない');
-      else { const tabs = [...kp.querySelectorAll('.kp-tab')].map((x) => x.textContent.trim()).join(','); if (tabs !== '摂取カロリー,消費カロリー,PFCバランス') bad.push('タブ：' + tabs);
+      else { const tabs = [...kp.querySelectorAll('.kp-tab')].map((x) => x.textContent.trim()).join(','); if (tabs !== '睡眠,食事,運動') bad.push('タブ：' + tabs); /* 2026-12-05 睡眠・食事（栄養素ごと）・運動（消費カロリー）に分ける */
         const l = blankLife(todayStr()); l.foods = [normFood({ name: 'ごはん', kcal: 250, p: 4, f: 0.5, c: 55, veg: 0, qty: 2 })]; state.lifeLogs = [l]; render(); await w(300);
-        const k2 = document.querySelector('#main .kp'), tx = k2.textContent.replace(/[​]/g, ''); if (!/現在\s*500\s*kcal/.test(tx) || !/目標/.test(tx) || !/不足/.test(tx)) bad.push('摂取カロリーの現在・目標・不足が出ない：' + tx.slice(0, 80));
-        actions['kcal-tab']('pfc'); await w(100); if ((document.querySelectorAll('#main .kp .kp-pr') || []).length !== 3) bad.push('PFCバランスが3本出ない'); actions['kcal-tab']('in'); }
+        actions['kcal-tab']('meal'); await w(100); const k2 = document.querySelector('#main .kp'); const rows = [...k2.querySelectorAll('.kp-pr')].map((r) => r.textContent.replace(/[\u200b\s]/g, ''));
+        if (rows.length !== 5 || !/^エネルギー500\//.test(rows[0]) || !/^たんぱく質8\//.test(rows[1])) bad.push('食事が栄養素ごとに出ない：' + rows.join(' | '));
+        actions['kcal-tab']('ex'); await w(100); if (!/消費/.test(document.querySelector('#main .kp').textContent)) bad.push('運動が消費カロリーで出ない');
+        actions['kcal-tab']('sleep'); await w(100); const k3 = document.querySelector('#main .kp'); if (!/睡眠/.test(k3.textContent) || !k3.querySelector('a[href="#/sleep"]')) bad.push('睡眠のタブがない'); }
       // ④ メールの確認：「あとで」で先に進めない
       acct.client = { auth: { resend: async () => ({}), verifyOtp: async () => ({ error: { message: 'invalid' } }) } }; const pr = otpPrompt('a@b.c'); await w(300); const ov = document.querySelector('.otp-ov'); const ot = ov ? ov.textContent : '';
       if (/あとで/.test(ot) || !/使えるように/.test(ot)) bad.push('メールの確認の画面：' + ot.slice(0, 60)); ov && ov.querySelector('.otp-x').click(); await pr;
@@ -2408,7 +2410,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const pgT = document.getElementById('page').style.transform; if (!/translate3d\((1[5-9]\d|20\d)/.test(pgT)) bad.push('画面が指についてこない：' + pgT);
       T('touchend', 200); await w(1400); if (location.hash !== '#/account') bad.push('なぞって戻れない：' + location.hash); if (document.querySelector('.bk-under') || document.getElementById('page').style.transform) bad.push('戻ったあとに前の画面の影・ずれが残る');
       return bad; }).catch((e) => ['エラー ' + e.message]);
-    await cx.close(); check('アプリ：なぞって戻ると下に前の画面・最初から全部の許可・ホームのカロリーはあすけんの形・メールの確認が済むまで登録は完了しない', !r.length, r.join(' / ')); }
+    await cx.close(); check('アプリ：なぞって戻ると下に前の画面・最初から全部の許可・ホームは睡眠・食事・運動のタブ（あすけんの形）・メールの確認が済むまで登録は完了しない', !r.length, r.join(' / ')); }
   // 2026-12-05 はじめの質問：「あとで」をなくし、最後はあすけんのように「アカウントの作成」（同意→メールアドレス・パスワード→メールの6桁の認証コード→診断へ）。Web版もアプリも必須
   //   キーボードを閉じたとき・次の画面へ移るときにガクガクしない（全画面の位置は動かさず、高さだけ）
   check('はじめの質問：「あとで」がなく、最後はアカウントの作成（同意・メールで登録・認証コード→診断へ）。キーボードで画面がガクッと動かない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], T = () => ((document.getElementById('sw-body') || {}).textContent || '').replace(/[\u200b-\u200d\ufeff]/g, '');
@@ -2435,6 +2437,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (Math.abs(top1 - top2) > 1 || bd.classList.contains('kb')) bad.push('キーボードを閉じると上の部分がずれる：' + [top1, top2]);
     try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.user = ku; acct.client = kc; acct.status = ks; state.settings.onboarded = true;
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-05 アプリは睡眠・運動を自動で入れる：Apple ヘルスケア・モーションを許可していれば、自分で切っていない限り読み込みをオンにして入れる
+  { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), pg = await cx.newPage();
+    await pg.addInitScript(() => { window.__hk = 0; const t = new Date(), d = new Date(t.getTime() - t.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+      const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({ health: 'asked', notifications: 'granted', location: 'granted', camera: 'granted', photos: 'granted', motion: 'granted' }),
+        health: async () => { window.__hk++; return { days: [{ date: d, steps: 8000, activeKcal: 320, sleep: { bed: '23:40', wake: '07:00', minutes: 410, source: 'iPhone' } }] }; }, motion: async () => ({ days: [{ date: d, steps: 8000 }] }), schedule: async () => ({ count: 0 }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } };
+      localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, hkSync: false, motionSync: false } })); });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForTimeout(5000);
+    const r = await pg.evaluate(() => { const l = getLife(todayStr()); return { hk: state.settings.hkSync, mo: state.settings.motionSync, calls: window.__hk, sleep: l ? sleepMin(l) : null, burn: l ? l.burnA : null }; }).catch((e) => ({ err: e.message }));
+    await cx.close(); check('アプリ：ヘルスケアを許可していれば、睡眠・運動（消費カロリー）が自動で入る', r.hk === true && r.mo === true && r.calls > 0 && r.sleep === 410 && r.burn === 320, JSON.stringify(r)); }
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
   check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);
