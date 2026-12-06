@@ -2615,6 +2615,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const kl = LINE_ON; LINE_ON = true; openAuth('login'); await w(500); const bs = [...document.querySelectorAll('.au-ov .au-sso')]; if (bs.length >= 2) { const g = bs[1].getBoundingClientRect().top - bs[0].getBoundingClientRect().bottom; if (g < 8) bad.push('ログイン画面のボタンの間がつまっている：' + g); } else bad.push('ログイン画面のボタンが足りない');
     document.querySelectorAll('.au-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ } LINE_ON = kl; acct.user = ku; state.settings.onboarded = true;
     return bad.length ? bad.join(' / ') : true; }); check('あすけんと同じ動き：次へで新しい画面が重なって入る・認証コードは下から・送信中のくるくる／ログイン画面のボタンの間をあける', rr === true, rr); }
+  // 2026-12-06 Xと同じ動き：下へ読み進めると上の帯と下のバーが隠れ、少し上へ戻すとまた出る
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
+    await pg.goto(URL0); await pg.waitForTimeout(2500);
+    const st = () => pg.evaluate(() => { const t = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : null; }; return { off: document.documentElement.classList.contains('bars-off'), top: t('.topbar'), nav: t('#bottom-nav'), vh: innerHeight }; });
+    const s0 = await st();
+    for (let i = 0; i < 6; i++) { await pg.mouse.wheel(0, 80); await pg.waitForTimeout(60); } await pg.waitForTimeout(500); const s1 = await st();
+    await pg.mouse.wheel(0, -40); await pg.waitForTimeout(500); const s2 = await st(); await cx.close();
+    const ok = !s0.off && s1.off && s1.top < 0 && s1.nav >= s1.vh && !s2.off && s2.top === 0 && s2.nav < s2.vh;
+    check('下へ読み進めると上の帯と下のバーが隠れ、少し上へ戻すとまた出る（Xと同じ）', ok, JSON.stringify([s0, s1, s2])); }
   // 2026-12-06 アプリの中で起きたエラーも記録に送る（アプリの画面は「localhost」なので、手元のテストと間違えて送っていなかった）
   { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage(), posts = [];
     await pg.route(/^(?!http:\/\/localhost)/, (r) => { if (/\/rest\/v1\/app_errors/.test(r.request().url())) posts.push(r.request().postData() || ''); r.abort(); });

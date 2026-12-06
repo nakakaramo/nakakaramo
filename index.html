@@ -3205,6 +3205,15 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .swp-sub .nw,.tw-h .nw,.swa-agree .nw,.otp-s .nw,.swp-q .nw{display:inline-block;white-space:nowrap}
 /* 小さいiPhone（SE）で、ようこその説明が「はじめる」の下に隠れないように */
 @media (max-height:620px){.swp-hello img{width:76px!important;height:76px!important;margin-bottom:6px!important}.swp-hello .swp-q{font-size:20px!important;margin-top:8px!important}.swp-hello .swp-sub{margin-top:6px!important;line-height:1.6}}
+/* 2026-12-06 Xと同じ動き：下へ読み進めると上の帯と下のバーがすっと隠れ、少し上へ戻すとまた出てくる（上の帯は画面の上に残るようにした） */
+@media (max-width:959px){
+  html{scroll-padding-top:var(--tbh,46px)}
+  .topbar{position:sticky!important;top:0;transition:translate .28s cubic-bezier(.2,.8,.2,1)}
+  .home-tabs{top:var(--tbh,46px)!important;transition:translate .28s cubic-bezier(.2,.8,.2,1)}
+  html.bars-off .topbar,html.bars-off .home-tabs{translate:0 calc(-1 * var(--tbh-hide,46px))}
+  .bottom-nav{transition:translate .28s cubic-bezier(.2,.8,.2,1)}
+  html.bars-off .bottom-nav{translate:0 calc(100% + 40px)}
+}
 </style>
 </head>
 <body>
@@ -3528,7 +3537,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206173544'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206181854'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18613,6 +18622,28 @@ function ptrRepaint() {
 // 画面の動きは、CSSのトランジションではなく、毎フレーム自分で位置を計算して動かす（iPhoneでも途中で飛ばないように）
 // 決まった距離まで引っぱった時点で（指を離すのを待たずに）更新を始める。iPhoneの標準アプリと同じ動き
 // 下のバーの上で指を上下に動かすと、iPhoneではバーごと画面が引っぱられることがあるため止める（タップはそのまま効く）
+// 2026-12-06 Xと同じ動き：下へ読み進めると上の帯と下のバーを隠し、少しでも上へ戻すとまた出す（一番上の近く・画面を移ったとき・文字の入力中は出したまま）
+(function hideBarsOnScroll() {
+  const root = document.documentElement; let lastY = window.scrollY, acc = 0, raf = 0;
+  const set = (h) => { if (root.classList.contains('bars-off') !== h) root.classList.toggle('bars-off', h); };
+  const measure = () => { const tb = document.querySelector('.topbar'); if (!tb || !tb.offsetHeight) return; const h = tb.offsetHeight, pt = parseFloat(getComputedStyle(tb).paddingTop) || 0;
+    root.style.setProperty('--tbh', h + 'px'); root.style.setProperty('--tbh-hide', Math.max(0, h - pt) + 'px'); };
+  const typing = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+  const tick = () => {
+    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight);
+    if (y < 0 || y > max + 1) { lastY = Math.max(0, Math.min(y, max)); return; } // 端で弾んでいる間は変えない
+    const dy = y - lastY; lastY = y;
+    if (y < 60 || window.innerWidth >= 960) { acc = 0; set(false); return; }
+    if (typing() || document.querySelector('#modal-root > *')) { acc = 0; return; }
+    if ((acc > 0) !== (dy > 0)) acc = 0; acc += dy;
+    if (acc > 14) set(true); else if (acc < -8) set(false);
+  };
+  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, {passive:true});
+  window.addEventListener('resize', measure);
+  window.addEventListener('hashchange', () => { acc = 0; set(false); setTimeout(measure, 60); });
+  measure(); setTimeout(measure, 600);
+  window.NK_BARS = { set, measure };
+})();
 // 下のバー・上の帯を、いま見えている画面（visualViewport）の上下にぴったり合わせる。iPhoneで、見えている画面と
 // ページの枠がずれたとき（バーが途中に浮く・上の帯が消える）でも、見えている画面の端に置き直す。文字の入力中（キーボード表示中）はしない
 (function pinBars() {
