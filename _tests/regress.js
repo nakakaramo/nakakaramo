@@ -2525,6 +2525,26 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       location.hash = '#/home'; render();
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
     await cx.close(); check('アプリ：カメラの許可は使うときに聞く・「ヘルスケアから読み込む」「昨日と同じ」なし・歩数から消費カロリーが自動・今日の記録は「目安を変更」だけで数字が大きい', r === true && !errs.length, String(r) + ' ' + errs.join(' | ')); }
+  // 2026-12-06 あすけんと同じく、アプリでは「Appleでサインアップ／サインイン」を選べる（同意してから・Supabaseに身分証を渡してログイン→そのまま診断へ）。対応していない古いアプリ・ウェブ版では出さない
+  { const run = async (apple, app) => { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(), errs = [];
+      pg.on('pageerror', (e) => errs.push(e.message)); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+      await pg.addInitScript(([apple, app]) => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); window.__ap = 0; if (!app) return;
+        const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => Object.assign({ location: 'granted', notifications: 'granted', health: 'asked', camera: 'granted', photos: 'granted', motion: 'granted' }, apple ? { apple: true } : {}), request: async () => ({ status: 'granted' }), location: async () => ({ lat: 35.68, lon: 139.76 }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }), appleSignIn: async () => { window.__ap++; return { idToken: 'tok', nonce: 'raw', user: '001' }; } };
+        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; }, [apple, app]);
+      await pg.goto(URL0); await pg.waitForTimeout(3000);
+      const r = await pg.evaluate(async (apple) => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (!swState) { acct.user = null; state.settings.onboarded = false; openSetupWizard(); await w(300); }
+        try { await devPermRefresh(); } catch (e) { /* 何もしない */ } ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach((k) => { swState.v[k] = DIAG_Q.find((q) => q.k === k).o[0][0]; }); swState.v.gender = '女性'; swState.i = swPages().indexOf('account'); swPaint(); await w(300);
+        const btn = document.querySelector('[data-swac="apple"]'); if (!apple) { if (btn) bad.push('対応していないのに「Appleでサインアップ」が出る'); return bad.length ? bad.join(' / ') : true; }
+        if (!btn || !/Appleでサインアップ/.test(btn.textContent)) return '「Appleでサインアップ」がない';
+        let got = null; acct.status = 'ready'; acct.client = { auth: { signInWithIdToken: async (o) => { got = o; acct.user = { id: 'ua', email: 'x@privaterelay.appleid.com', user_metadata: {} }; return { data: {}, error: null }; } } };
+        btn.click(); await w(200); if (window.__ap) bad.push('同意する前にAppleの画面が出る');
+        document.getElementById('sw-agree').click(); await w(50); document.querySelector('[data-swac="apple"]').click(); await w(1200);
+        if (!got || got.provider !== 'apple' || got.token !== 'tok' || got.nonce !== 'raw') bad.push('Supabaseに身分証を渡していない：' + JSON.stringify(got)); if (swState || !state.settings.surveyDone) bad.push('サインアップのあと診断へ進まない');
+        document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); acct.user = null; openAuth('login'); await w(400); if (!document.querySelector('.au-ov [data-au="apple"]')) bad.push('ログインの画面に「Appleでサインイン」がない');
+        return bad.length ? bad.join(' / ') : true; }, apple).catch((e) => 'err ' + e.message);
+      await cx.close(); return r === true && !errs.length ? true : String(r) + ' ' + errs.join(' | '); };
+    const a1 = await run(true, true), a2 = await run(false, true), a3 = await run(false, false);
+    check('アプリ：あすけんのように「Appleでサインアップ／サインイン」を選べる（同意のあと・Supabaseへ・診断へ）。古いアプリ・ウェブ版では出さない', a1 === true && a2 === true && a3 === true, [a1, a2, a3].join(' ; ')); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない

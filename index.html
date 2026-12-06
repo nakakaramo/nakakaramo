@@ -3132,6 +3132,8 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 .swa-btns{max-width:340px;margin:0 auto}
 #modal-root .sw2 .swa-btn{min-height:50px;border-radius:10px;font-size:15px}
 #modal-root .sw2 .swa-mail{background:var(--green);border-color:var(--green);color:#fff}
+#modal-root .sw2 .swa-apple,.au-sso.au-apple{background:#000;border-color:#000;color:#fff}
+.au-sso.au-apple svg{color:#fff}
 #modal-root .sw2 .swa-or{display:flex;align-items:center;gap:12px;max-width:340px;margin:20px auto 12px}
 #modal-root .sw2 .swa-or::before,#modal-root .sw2 .swa-or::after{content:'';flex:1;height:1px;background:var(--line)}
 #modal-root .sw2 .swa-login{width:100%;max-width:340px;min-height:46px}
@@ -3508,7 +3510,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206105959'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206114637'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6530,8 +6532,9 @@ const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情
 async function swAcct(cmd, el) {
   const s = swState; if (!s) return; const bad = m => { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; }; // 描き直したあとの欄に出す
   if (cmd === 'eye') { const pw = $('#sw-pw'); if (pw) { pw.type = pw.type === 'password' ? 'text' : 'password'; el.classList.toggle('on', pw.type === 'text'); } return; }
-  if (cmd === 'email' || cmd === 'google') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
-    if (cmd === 'google') { swGrab(); if (!swRead()) return; swSave(true); googleLogin(); return; } // Googleの画面に移るので、先に答えを保存して診断を済ませる
+  if (cmd === 'email' || cmd === 'google' || cmd === 'apple') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
+    if (cmd === 'google') { swGrab(); if (!swRead()) return; swSave(true); googleLogin(); return; }
+    if (cmd === 'apple') { if (s.busy) return; s.busy = true; try { const ok = await appleLogin(); s.busy = false; if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; bad(appleErrMsg(e)); } return; } // 2026-12-06 Appleでサインアップ（アプリだけ） // Googleの画面に移るので、先に答えを保存して診断を済ませる
     s.ac = 'email'; s.dir = 1; swPaint(); return; }
   if (cmd === 'resend') { if (s.busy) return; s.acMsg = '';
     try { if (acct.status !== 'ready') await initCloud(); const {error} = await withTO(acct.client.auth.resend({type:'signup', email:s.email, options:{emailRedirectTo:appUrl()}})); if (error) throw error;
@@ -6783,6 +6786,18 @@ function openSupport() {
 // ===== ログイン・新規登録の画面（全画面）：メールアドレス → 続行 → パスワード の順に進む =====
 // openAuth('login' | 'signup') … ログインできたら true、閉じたら false を返す
 const GICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 6.6 9 4.6 12 4.6z"/></svg>';
+// 2026-12-06 Appleでサインイン（iPhoneアプリだけ。あすけんと同じく、登録のしかたを選べるように）。iPhone標準の画面で本人確認 → Supabaseにログイン
+const AICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.59 2.24 2.72 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.51zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z"/></svg>';
+const appleOK = () => IS_APP && !!NKDEV && !!(DEV_PERM && DEV_PERM.apple); // このビルドのアプリがAppleでサインインに対応しているか
+async function appleLogin() { // true：ログインできた／false：やめた
+  if (!appleOK()) return false;
+  const r = await NKDEV.appleSignIn(); if (!r || r.canceled || !r.idToken) return false;
+  if (acct.status !== 'ready' || !acct.client) await initCloud(); if (!acct.client) throw new Error('offline');
+  const {error} = await withTO(acct.client.auth.signInWithIdToken({provider:'apple', token:r.idToken, nonce:r.nonce})); if (error) throw error;
+  for (let i = 0; i < 12 && !acct.user; i++) await new Promise(x => setTimeout(x, 150));
+  state.settings.cloudSync = true; save(); return true;
+}
+const appleErrMsg = e => e && e.message === 'offline' ? '通信できませんでした。電波のよい場所で、もう一度お試しください' : 'Appleでサインインできませんでした。時間をおいて、もう一度お試しください';
 function openAuth(mode = 'login', {email = '', sync = true} = {}) {
   return new Promise(resolve => {
     const st = {mode, step:'email', email, busy:false, err:'', info:''};
@@ -6798,7 +6813,7 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
       let body = '';
       const ERR = `<p class="au-err" role="alert" ${st.err ? '' : 'hidden'}>${esc(st.err)}</p>`; // まちがいの知らせは、押すボタンのすぐ上に出す
       // 2026-11-29 iPhoneアプリでは「Googleで続行」を出さない（アプリの中の画面ではGoogleがログインを断る。Appleの審査でも、Googleログインだけを出すと「Appleでサインイン」も求められる）。ウェブ版でGoogleで登録した人には、パスワードの作り方を案内する
-      const sso = IS_APP ? `<p class="au-hint" style="margin-top:14px">ウェブ版で「Googleで続行」で登録した人は、上の「パスワードを忘れた場合」からパスワードを作ると、アプリでもログインできます。</p>` : CLOUD.google ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
+      const sso = IS_APP ? (appleOK() ? `<p class="au-or">または</p><button type="button" class="au-sso au-apple" data-au="apple">${AICON}<span>Appleでサインイン</span></button>` : '') + `<p class="au-hint" style="margin-top:14px">ウェブ版で「Googleで続行」で登録した人は、上の「パスワードを忘れた場合」からパスワードを作ると、アプリでもログインできます。</p>` : CLOUD.google ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
         <button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
         ${up ? '<p class="au-fine">Googleで続行すると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : '';
       if (!up) body = `<label class="au-lbl" for="au-email">メールアドレス</label>
@@ -6814,6 +6829,7 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
         <input class="au-in" id="au-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="例：name@example.com" value="${esc(st.email)}">
         ${ERR}
         <button type="button" class="au-go" data-au="next">続行</button>
+        ${appleOK() ? `<p class="au-or">または</p><button type="button" class="au-sso au-apple" data-au="apple">${AICON}<span>Appleでサインアップ</span></button><p class="au-fine">Appleで続けると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>` : ''}
         ${CLOUD.google && !IS_APP ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
         <button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
         ${up ? '<p class="au-fine">Googleで続行すると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : ''}`;
@@ -6848,6 +6864,8 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
       if (a === 'close') return finish(false);
       if (a === 'back') { st.step = 'email'; st.err = ''; st.info = ''; return paint('back'); }
       if (a === 'tologin' || a === 'tosignup') { st.email = emv() || st.email; st.mode = a === 'tologin' ? 'login' : 'signup'; st.err = ''; st.info = ''; return paint('fade'); }
+      if (a === 'apple') { if (st.mode === 'login' && !(ov.querySelector('#au-agree') || {}).checked) return setErr('プライバシーポリシーへの同意にチェックを入れてください'); if (st.busy) return; st.busy = true; setErr('');
+        try { const ok = await appleLogin(); st.busy = false; if (ok) { policyAgree(); return done('ログインしました'); } } catch (e) { st.busy = false; setErr(appleErrMsg(e)); } return; }
       if (a === 'google') { if (st.mode === 'login' && !(ov.querySelector('#au-agree') || {}).checked) return setErr('プライバシーポリシーへの同意にチェックを入れてください'); policyAgree(); if (swState) { try { swSave(true); } catch (e) { /* 何もしない */ } } finish(false); return googleLogin(); } // はじめの質問の答えは、Googleの画面へ移る前に保存しておく
       if (a === 'next') {
         const em = emv();
@@ -7044,10 +7062,11 @@ function swPageHtml(pg) {
       <input class="swa-code" id="sw-code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="- - - - - -" aria-label="認証コード（6桁）">
       <p class="swa-sent">${esc(em)}<br>に認証コードを送信しました。</p>
       <p class="swp-c"><button type="button" class="swa-help" data-swac="resend">${icon('info')}メールが届かない時は？</button></p>${swState.acMsg ? `<p class="swa-msg">${esc(swState.acMsg)}</p>` : ''}`;
+    if (NKDEV && !DEV_PERM) setTimeout(() => devPermRefresh().then(() => { if (swState && swPages()[swState.i] === 'account' && (swState.ac || 'entry') === 'entry' && appleOK()) swPaint(); }).catch(() => {}), 0); // アプリが「Appleでサインイン」に対応しているかを調べてから出す
     // 2026-12-06 登録のしかたを選ぶ画面（あすけんの形）。ナカカラモで今使える登録だけを出す（Web版：Google・メール／アプリ：メール）
     return `<h2 class="swp-q swp-q-s">アカウントを作成して、<br>あなたの肌の診断へ進みましょう</h2>
       <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank" class="nw">利用規約</a>、<a href="#/privacy" target="_blank" class="nw">プライバシーポリシー</a><span class="nw">に同意する</span></span></label>
-      <div class="swa-btns ${ag ? '' : 'off'}">${IS_APP ? '' : `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>`}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
+      <div class="swa-btns ${ag ? '' : 'off'}">${appleOK() ? `<button type="button" class="swa-btn swa-apple" data-swac="apple">${AICON}<span>Appleでサインアップ</span></button>` : ''}${IS_APP ? '' : `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>`}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
       <p class="swa-or"><span>または</span></p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>`; }
   return '';
 }
@@ -16615,6 +16634,7 @@ ${row('Supabase（お知らせ・東京）', '通知の宛先、お知らせの�
 ${row('Apple・Google・Mozilla（各ブラウザの通知の配信）', 'お知らせの文面（化粧品の名前を含むことがあります）', 'お知らせを端末に届けるため。お知らせをオンにした場合だけ')}
 ${row('Resend（Resend, Inc.）', 'メールアドレス、送るメールの内容（確認コード・ログイン用のリンク）', '登録・ログイン・パスワード再設定の確認メールの送信。メールを送るときだけ')}
 ${row('Google（Googleログイン）', 'Googleアカウントのメールアドレス・名前（Googleの画面で同意した場合）', '「Googleでログイン」を使ったときの本人確認')}
+${row('Apple（Appleでサインイン・iPhoneアプリ）', 'Apple IDのメールアドレス（「メールを非公開」を選んだ場合は、Appleが作る転送用のアドレス）', '「Appleでサインイン」を使ったときの本人確認')}
 ${row('Open-Meteo', '湿度・気温を表示する場所の座標（都道府県を選んだ場合はその代表地点）', 'ホームに今日の湿度・気温・紫外線を表示するため。ホームを開いたとき')}
 ${row('BigDataCloud', '約100mに丸めた緯度・経度（地名を出すため）。位置情報が許可されていないときは、位置は送らず、通信元（ネット回線）からおおよその市区町村を調べます', '天気を出す場所の名前と、位置情報が使えないときのおおよその場所を知るため。ホームを開いたとき')}
 ${row('Open-Meteo（大気の情報）', '天気と同じ座標', '紫外線（UV）を表示するため。天気サービスにつながらない回線でも出せるようにする予備。ホームを開いたとき')}
