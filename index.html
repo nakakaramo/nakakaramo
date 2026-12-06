@@ -3537,7 +3537,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206181854'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206190711'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18622,21 +18622,27 @@ function ptrRepaint() {
 // 画面の動きは、CSSのトランジションではなく、毎フレーム自分で位置を計算して動かす（iPhoneでも途中で飛ばないように）
 // 決まった距離まで引っぱった時点で（指を離すのを待たずに）更新を始める。iPhoneの標準アプリと同じ動き
 // 下のバーの上で指を上下に動かすと、iPhoneではバーごと画面が引っぱられることがあるため止める（タップはそのまま効く）
-// 2026-12-06 Xと同じ動き：下へ読み進めると上の帯と下のバーを隠し、少しでも上へ戻すとまた出す（一番上の近く・画面を移ったとき・文字の入力中は出したまま）
+// 2026-12-06 Xと同じ動き：下へ読み進めると上の帯と下のバーを隠し、少しでも上へ戻すとまた出す（一番上・画面を移ったとき・文字の入力中は出したまま）
 (function hideBarsOnScroll() {
-  const root = document.documentElement; let lastY = window.scrollY, acc = 0, raf = 0;
+  const root = document.documentElement; let lastY = window.scrollY, acc = 0, raf = 0, bbAt = 0;
   const set = (h) => { if (root.classList.contains('bars-off') !== h) root.classList.toggle('bars-off', h); };
   const measure = () => { const tb = document.querySelector('.topbar'); if (!tb || !tb.offsetHeight) return; const h = tb.offsetHeight, pt = parseFloat(getComputedStyle(tb).paddingTop) || 0;
     root.style.setProperty('--tbh', h + 'px'); root.style.setProperty('--tbh-hide', Math.max(0, h - pt) + 'px'); };
   const typing = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+  // 2026-12-06 録画で直す：短い画面（Myアイテムなど）や少しだけ動かしたときは隠れず、下のバーが残っていた。
+  // Xと同じく、ほんの少し下へ読み進めただけで隠す。一番下で上へ押し上げたとき（弾んでいる間）も「下へ読み進めた」とみなして隠し、
+  // 弾んで戻る動きでは出さない。一番上（引っぱって更新のときも）では必ず出す
   const tick = () => {
     raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight);
-    if (y < 0 || y > max + 1) { lastY = Math.max(0, Math.min(y, max)); return; } // 端で弾んでいる間は変えない
     const dy = y - lastY; lastY = y;
-    if (y < 60 || window.innerWidth >= 960) { acc = 0; set(false); return; }
+    if (window.innerWidth >= 960) { acc = 0; set(false); return; }
     if (typing() || document.querySelector('#modal-root > *')) { acc = 0; return; }
+    if (y < 0) { acc = 0; set(false); return; } // 一番上で下へ引っぱった
+    if (y > max + 1) { if (dy > 0) set(true); bbAt = Date.now(); acc = 0; return; } // 一番下で押し上げた
+    if (Date.now() - bbAt < 700) return; // 弾んで戻っている間（短い画面では一番上まで戻る）は変えない
+    if (y <= 4) { acc = 0; set(false); return; }
     if ((acc > 0) !== (dy > 0)) acc = 0; acc += dy;
-    if (acc > 14) set(true); else if (acc < -8) set(false);
+    if (acc > 10) set(true); else if (acc < -6) set(false);
   };
   window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, {passive:true});
   window.addEventListener('resize', measure);

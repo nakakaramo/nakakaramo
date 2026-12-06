@@ -2626,6 +2626,23 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pg.mouse.wheel(0, -40); await pg.waitForTimeout(500); const s2 = await st(); await cx.close();
     const ok = !s0.off && s1.off && s1.top < 0 && s1.nav >= s1.vh && !s2.off && s2.top === 0 && s2.nav < s2.vh;
     check('下へ読み進めると上の帯と下のバーが隠れ、少し上へ戻すとまた出る（Xと同じ）', ok, JSON.stringify([s0, s1, s2])); }
+  // 2026-12-06 録画：少し下へ動かしただけ・短い画面で押し上げたときにも隠れる（前は下のバーが残っていた）。弾んで戻る間は出さない
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
+    await pg.goto(URL0); await pg.waitForTimeout(2500);
+    const rr = await pg.evaluate(async () => {
+      let Y = 0, H = 852; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => H });
+      const off = () => document.documentElement.classList.contains('bars-off');
+      const go = async (y) => { Y = y; window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
+      const out = [];
+      H = 1500; await go(0); await go(12); await go(28); out.push(off()); // 少しだけ下へ → 隠れる
+      await go(20); out.push(off()); // 少し上へ → 出る
+      await go(0); H = 852; await go(10); await go(30); out.push(off()); // 短い画面で押し上げる → 隠れる
+      await go(12); await go(0); out.push(off()); // 弾んで戻る → 隠れたまま
+      await new Promise((r) => setTimeout(r, 800)); await go(-20); out.push(off()); // 一番上で引っぱる → 出る
+      return out.join(',') === 'true,false,true,true,false' ? true : out.join(','); });
+    await cx.close(); check('少し下へ動かしただけ・短い画面で押し上げても上下のバーが隠れ、弾んで戻る間は出さない', rr === true, rr); }
   // 2026-12-06 アプリの中で起きたエラーも記録に送る（アプリの画面は「localhost」なので、手元のテストと間違えて送っていなかった）
   { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage(), posts = [];
     await pg.route(/^(?!http:\/\/localhost)/, (r) => { if (/\/rest\/v1\/app_errors/.test(r.request().url())) posts.push(r.request().postData() || ''); r.abort(); });
