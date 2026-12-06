@@ -85,10 +85,10 @@ class MainViewController: CAPBridgeViewController {
         web.backgroundColor = Self.pageBackground
         web.scrollView.backgroundColor = Self.pageBackground
         // 2. スクロール：Capacitor は端で弾む動き（バウンス）を止めている。Safariは弾むので、元に戻す
-        //    2026-12-06 弾む動きは止める（あすけんと同じ）：弾むと、上の帯とタブが画面と一緒に動いてガタついた（Keiichiroの録画）。
-        //    一番上で下へ引っぱって更新するときは、ページ側（appPullRefresh）で、タブより下の中身だけを指に合わせて下げる
-        web.scrollView.bounces = false
-        web.scrollView.alwaysBounceVertical = false
+        //    2026-12-06 弾む動きはiPhoneのまま（Keiichiroの希望：上下に行ったときは反発する）。上の帯とタブはページ側で画面に固定（position:fixed）
+        //    してあるので、弾んでも動かない。引っぱって更新のくるくるは、ページ側（appPullRefresh）でタブの下のすき間に出す
+        web.scrollView.bounces = true
+        web.scrollView.alwaysBounceVertical = true
         // 3. 画面の左端から右へなぞって戻る：WebKitの戻るジェスチャーは、同じページの中の移動（#/…）では前の画面の絵がなく、
         //    白い画面になっていた（2026-12-05 Keiichiroの録画）。ページ側で、下に前の画面を見せながら戻るので、WebKitのものは使わない
         web.allowsBackForwardNavigationGestures = false
