@@ -3224,6 +3224,11 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 /* 2026-12-06 今日の記録の「睡眠・運動・食事」の切り替え：少し細く、文字を読みやすく */
 .life-sum .kp-tabs{margin:4px 12px 2px!important;padding:2px!important;border-radius:10px!important}
 .life-sum .kp-tab{padding:5px 0!important;font-size:13.5px!important;border-radius:8px!important}
+.ptr2{position:fixed;left:50%;top:100px;width:26px;height:26px;margin-left:-13px;z-index:15;color:#8E918F;opacity:0;pointer-events:none}
+.ptr2 svg{display:block}
+.ptr2.spin svg{animation:ptr2Spin .8s steps(8) infinite}
+@keyframes ptr2Spin{to{transform:rotate(360deg)}}
+.ptr2-hold{height:0;overflow:hidden}
 </style>
 </head>
 <body>
@@ -3547,7 +3552,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206213807'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206223847'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18514,6 +18519,7 @@ function render() {
   if (r.name === 'my' && !r.id) setTimeout(myOffFillAll, 800);
   hapticizeTargets();
   if (window.NK_SWIPE_PREP) NK_SWIPE_PREP(); // 隣のタブの中身を、先に用意しておく
+  if (window.NK_PTR2) NK_PTR2.reattach();
   requestAnimationFrame(swAnimAll); // 切り替えの印をすべらせる
   drawCharts();
   const histQuiet = Date.now() - HIST_NAV < 1200; HIST_NAV = 0; // iPhoneの「なぞって戻る」などで戻ったときは、iPhoneが動かしてくれるので、こちらでは動かさない（二重に動いてブレないように）
@@ -18679,7 +18685,8 @@ function ptrRepaint() {
 (function pinBarsOnBounce() {
   const root = document.documentElement; let raf = 0, last = 0;
   const tick = () => {
-    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight), off = window.innerWidth < 960 && y > max + 0.5 ? Math.round(y - max) : 0;
+    // アプリで一番上から下へ引っぱったとき（y がマイナス）も、上の帯とタブは止めておく（タブと中身の間に、更新のくるくるを出すため）
+    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight), off = window.innerWidth >= 960 ? 0 : y > max + 0.5 ? Math.round(y - max) : IS_APP && y < -0.5 ? Math.round(y) : 0;
     if (off === last) return; last = off;
     [document.querySelector('.topbar'), document.querySelector('#main .home-tabs')].forEach(x => { if (x) x.style.translate = off ? `0 ${off}px` : ''; });
   };
@@ -18760,6 +18767,41 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 window.addEventListener('resize', () => { const a = document.querySelector('#bottom-nav .bn-item.active'); if (a) bnIndMove(a.dataset.r, true); });
 (function lockBottomNav() { const nav = document.getElementById('bottom-nav'); if (nav) nav.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive:false}); })();
 // 2026-12-03 iPhoneアプリは、引っぱって更新をiPhone標準のくるくる（カチッと振動つき）でする。ページのくるくるは出さず、更新の中身だけここを呼ぶ
+// 2026-12-06 アプリ：一番上で下へ引っぱって更新。あすけんと同じく、上の帯とタブは止めたまま、タブと中身の間にくるくるを出す。
+// 引っぱった量に合わせてくるくるが濃くなり、十分に引っぱって離すと「コツッ」として更新。更新している間は、くるくるの分だけ中身を下げておく
+// （iPhone標準のくるくるは、上の帯に隠れて見えなくなるので、アプリ側では使わない）
+(function appPullRefresh() {
+  if (!IS_APP) return;
+  const GO = 64, HOLD = 52;
+  const sp = document.createElement('div'); sp.className = 'ptr2'; sp.setAttribute('aria-hidden', 'true');
+  sp.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26">' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<line x1="12" y1="2.6" x2="12" y2="7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="${(1 - i * 0.11).toFixed(2)}" transform="rotate(${-i * 45} 12 12)"/>`).join('') + '</svg>';
+  document.body.appendChild(sp);
+  let busy = false, raf = 0, hold = null;
+  const edge = () => { const tb = document.querySelector('.topbar'), t = document.querySelector('#main .home-tabs'); return (tb ? tb.offsetHeight : 0) + (t ? t.offsetHeight : 0); };
+  const blocked = () => !!document.querySelector('#modal-root > *, #confirm-root > *, .au-ov, .pm-ov, .ps-wrap, .bk-under, .tw-ov') || document.body.classList.contains('no-scroll') || !!window.__hSwipe;
+  const tick = () => {
+    raf = 0; if (busy) return; const pull = window.scrollY < 0 ? -window.scrollY : 0;
+    if (pull > 2 && !blocked()) { sp.style.top = (edge() + 13) + 'px'; sp.style.opacity = String(Math.min(1, pull / GO)); sp.style.transform = `rotate(${Math.round(Math.min(pull, GO) * 4)}deg)`; }
+    else sp.style.opacity = '0';
+  };
+  const attach = (h) => { // タブのすぐ下（タブがない画面は、中身のいちばん上）に、くるくるの分のすき間を入れる
+    const m = document.getElementById('main'); if (!m) return; if (hold && hold.isConnected) return;
+    hold = document.createElement('div'); hold.className = 'ptr2-hold'; hold.style.height = h + 'px';
+    const t = m.querySelector(':scope > .home-tabs'); if (t) t.after(hold); else m.prepend(hold);
+  };
+  const start = async () => {
+    busy = true; hapticTick(); sp.style.top = (edge() + 13) + 'px'; sp.style.opacity = '1'; sp.style.transform = ''; sp.classList.add('spin');
+    attach(0); void hold.offsetHeight; hold.style.transition = 'height .3s cubic-bezier(.2,.8,.2,1)'; hold.style.height = HOLD + 'px';
+    try { await window.nkPullRefresh(); } catch (e) { /* 何もしない */ }
+    await new Promise(r => setTimeout(r, 250));
+    if (!hold || !hold.isConnected) attach(HOLD);
+    const h = hold; h.style.transition = 'height .3s cubic-bezier(.2,.8,.2,1)'; h.style.height = '0px'; sp.style.transition = 'opacity .25s'; sp.style.opacity = '0';
+    setTimeout(() => { h.remove(); if (hold === h) hold = null; sp.classList.remove('spin'); sp.style.transition = ''; busy = false; }, 320);
+  };
+  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, {passive:true});
+  window.addEventListener('touchend', () => { if (!busy && window.scrollY <= -GO && !blocked()) start(); }, {passive:true});
+  window.NK_PTR2 = { reattach: () => { if (busy && (!hold || !hold.isConnected)) attach(HOLD); } }; // 更新の途中で画面を作り直したときも、すき間を保つ
+})();
 window.nkPullRefresh = () => Promise.race([ptrRefresh(), new Promise(r => setTimeout(r, 12000))]).catch(() => {}).then(() => true);
 (function pullToRefresh() {
   if (IS_APP) return; // アプリはiPhone標準のくるくるを使う（2つ出ないように）

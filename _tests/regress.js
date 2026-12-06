@@ -2772,7 +2772,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       t('touchstart', 150); for (let y = 160; y <= 420; y += 20) { t('touchmove', y); await new Promise((x) => setTimeout(x, 16)); } const moved = page.style.transform || ''; t('touchend', 420);
       const ok = typeof window.nkPullRefresh === 'function' ? await window.nkPullRefresh() : 'none'; return { moved, ok }; }).catch((e) => ({ err: e.message }));
     await cx.close();
-    check('アプリでは、引っぱってもページの緑のくるくるは出ず（iPhone標準のくるくるだけ）、更新はページの nkPullRefresh でできる', r && r.moved === '' && r.ok === true, JSON.stringify(r)); }
+    check('アプリでは、引っぱってもページ全体は動かず緑のくるくるも出ない。更新はページの nkPullRefresh でできる', r && r.moved === '' && r.ok === true, JSON.stringify(r)); }
+  // 2026-12-06 アプリの引っぱって更新：上の帯とタブは止めたまま、タブと中身の間にくるくる（あすけんと同じ）。離すと更新し、その間はすき間を保つ
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } })); const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({}), health: async () => ({ days: [] }), motion: async () => ({ days: [] }) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0 + '#/home'); await pg.waitForTimeout(2500);
+    const r = await pg.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)), raf2 = () => new Promise((x) => requestAnimationFrame(() => requestAnimationFrame(x)));
+      let Y = 0; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); let called = 0; window.nkPullRefresh = async () => { called++; await w(400); return true; };
+      Y = -80; window.dispatchEvent(new Event('scroll')); await raf2();
+      const sp = document.querySelector('.ptr2'), tabs = document.querySelector('#main .home-tabs'), tb = document.querySelector('.topbar');
+      const pinned = tb.style.translate === '0px -80px' && tabs.style.translate === '0px -80px', shown = sp && +sp.style.opacity === 1 && Math.abs(parseFloat(sp.style.top) - (tb.offsetHeight + tabs.offsetHeight + 13)) < 2;
+      window.dispatchEvent(new Event('touchend')); Y = 0; window.dispatchEvent(new Event('scroll')); await w(350);
+      const hold = document.querySelector('#main .home-tabs + .ptr2-hold'), during = !!hold && hold.offsetHeight > 40 && !!sp && sp.classList.contains('spin') && called === 1;
+      await w(1200); const after = !!sp && !document.querySelector('.ptr2-hold') && !sp.classList.contains('spin') && tb.style.translate === '';
+      return pinned && shown && during && after ? true : JSON.stringify({ pinned, shown, during, after, called }); });
+    await cx.close(); check('アプリの引っぱって更新：上の帯とタブは止まり、タブと中身の間にくるくる・離すと更新してその間すき間を保つ', r === true, r); }
   // 2026-12-05 アカウントの「サポート」に公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
   check('公式SNS（Instagram・TikTok・X：@nakakaramo）は「ナカカラモについて」にだけあり、アカウントの一覧に同じ内容の「公式SNS」を出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account'; await w(400);
     const dup = [...document.querySelectorAll('#main .acc-row')].some((r) => /公式SNS/.test(r.textContent)); location.hash = '#/account/s/about'; await w(600);
