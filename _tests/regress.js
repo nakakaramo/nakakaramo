@@ -2598,6 +2598,23 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
     await cx.close(); const remote = asked.some((u) => /^https:\/\/nakakaramo\.com\/popular\.json/.test(u));
     check('アプリ：アンケートで利用規約を開いて閉じるとアンケートに戻る・ランキングはWeb版の最新を取る', r === true && remote && !errs.length, String(r) + (remote ? '' : ' / ランキングをWeb版から取らない') + ' ' + errs.join(' | ')); }
+  // 2026-12-06 あすけんと同じ動き：次へ＝新しい画面が右から重なって入り前の画面は少し左へ・認証コードは下からシート・送信中は真ん中に灰色のくるくる／ログイン画面のApple・LINE・Googleのボタンの間をあける
+  { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { closeModal(true); } catch (e) { /* 何もしない */ } const ku = acct.user, kc = acct.client, ks = acct.status; acct.user = null; swState = null; state.settings.onboarded = false; openSetupWizard('first'); await w(300);
+    swState.v.gender = '女性'; swState.i = swPages().indexOf('gender'); swPaint(); await w(50); document.querySelector('#sw-foot .swp-next').click(); await w(80);
+    { const ps = [...document.querySelectorAll('.swp-page')], nw = ps[0], od = ps[1]; if (!nw || !od || !nw.classList.contains('swp-edge') || !(Number(getComputedStyle(nw).zIndex) > Number(getComputedStyle(od).zIndex))) bad.push('新しい画面が上に重なって入らない');
+      const a = od && od.getAnimations()[0], k = a && a.effect.getKeyframes(); if (!k || !/-30%/.test(String(k[k.length - 1].transform))) bad.push('前の画面が少し左へずれない'); }
+    await w(450); ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach((k) => { swState.v[k] = DIAG_Q.find((q) => q.k === k).o[0][0]; }); swState.agree = true; swState.ac = 'email'; swState.i = swPages().indexOf('account'); swPaint(); await w(100);
+    let done = null; acct.status = 'ready'; acct.client = { auth: { signUp: () => new Promise((r) => { done = r; }) } };
+    document.getElementById('sw-email').value = 'a@example.com'; document.getElementById('sw-pw').value = 'abc12345'; document.querySelector('#sw-foot .swp-next').click(); await w(100);
+    if (!document.querySelector('#modal-root .modal.sw2 .sw-hud')) bad.push('送信中のくるくるが出ない');
+    done({ data: { user: { id: 'u', identities: [{}] }, session: null }, error: null }); await w(80);
+    { const pg = document.querySelector('.swp-page.swp-sheet'); if (!pg || !document.getElementById('sw-code')) bad.push('認証コードの画面が下からシートで出ない'); }
+    if (document.querySelector('#modal-root .modal.sw2 .sw-hud')) bad.push('画面が変わってもくるくるが残る');
+    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.client = kc; acct.status = ks; await w(250);
+    const kl = LINE_ON; LINE_ON = true; openAuth('login'); await w(500); const bs = [...document.querySelectorAll('.au-ov .au-sso')]; if (bs.length >= 2) { const g = bs[1].getBoundingClientRect().top - bs[0].getBoundingClientRect().bottom; if (g < 8) bad.push('ログイン画面のボタンの間がつまっている：' + g); } else bad.push('ログイン画面のボタンが足りない');
+    document.querySelectorAll('.au-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ } LINE_ON = kl; acct.user = ku; state.settings.onboarded = true;
+    return bad.length ? bad.join(' / ') : true; }); check('あすけんと同じ動き：次へで新しい画面が重なって入る・認証コードは下から・送信中のくるくる／ログイン画面のボタンの間をあける', rr === true, rr); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない

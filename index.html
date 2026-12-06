@@ -3152,6 +3152,18 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 .swa-code::placeholder{color:var(--muted);opacity:.5;letter-spacing:.2em}
 #modal-root .sw2 .swa-sent{font-size:13px;color:var(--ink2,var(--ink))}
 /* 2026-12-06 うしろの画面を白でおおう（キーボードを出したとき、すき間からホームの画面が透けて見えていた）・すべっている間はカーソルを消す・数字の欄はカーソルを左に（「0|0」のように真ん中に出ない） */
+/* 2026-12-06 あすけんと同じ動き：重なって入る画面の左の影・下から出るシート・押したときに濃くなる・送信中の灰色のくるくる／ログイン画面のボタンのすき間 */
+#modal-root .sw2 .swp-page.swp-edge{box-shadow:-10px 0 28px rgba(0,0,0,.10)}
+#modal-root .sw2 .swp-page.swp-sheet{border-radius:14px 14px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.12)}
+#modal-root .sw2 .swp-next:not(.off):active,#modal-root .sw2 .swa-btn:active,.au-go:active,.au-sso:active{filter:brightness(.85)}
+#modal-root .sw2 .swp-next{transition:opacity .2s,filter .08s}
+#modal-root .sw2 #sw-body .swp-page .sw-opts .sw-opt:active{transform:scale(.97);transition:transform .08s}
+#modal-root .sw2 .swp-act:not(.off):active,#modal-root .sw2 .swp-back:not(:disabled):active{opacity:.45}
+#modal-root .modal.sw2 .sw-hud{position:absolute;left:50%;top:42%;z-index:20;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:14px;background:rgba(60,60,60,.72);display:grid;place-items:center;animation:swHud .15s ease-out}
+#modal-root .modal.sw2 .sw-hud i{width:28px;height:28px;border-radius:50%;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;animation:swSpin .8s linear infinite}
+@keyframes swHud{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
+@keyframes swSpin{to{transform:rotate(360deg)}}
+.au-sso+.au-sso,.hap-wrap:has(>.au-sso)+.hap-wrap:has(>.au-sso),.hap-wrap:has(>.au-sso)+.au-sso,.au-sso+.hap-wrap:has(>.au-sso){margin-top:12px} /* 振動の部品で包まれていても、ボタンの間をあける */
 #modal-root .modal-backdrop.sw-bd{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 #modal-root .sw2 .swp-anim input,#modal-root .sw2 .swp-anim textarea{caret-color:transparent!important}
 #modal-root .sw2 #sw-body .swp-big .input{text-align:left;padding-left:2px}
@@ -3516,7 +3528,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206160953'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206165407'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6550,10 +6562,10 @@ async function swAcct(cmd, el) {
   const s = swState; if (!s) return; const bad = m => { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; }; // 描き直したあとの欄に出す
   if (cmd === 'eye') { const pw = $('#sw-pw'); if (pw) { pw.type = pw.type === 'password' ? 'text' : 'password'; el.classList.toggle('on', pw.type === 'text'); } return; }
   if (cmd === 'email' || cmd === 'google' || cmd === 'apple' || cmd === 'line') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
-    if ((cmd === 'google' || cmd === 'line') && IS_APP) { if (s.busy) return; s.busy = true; try { const ok = await (cmd === 'google' ? googleLoginApp() : lineLogin()); s.busy = false; if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; bad(ssoErrMsg(e, cmd === 'google' ? 'Google' : 'LINE')); } return; } // 2026-12-06 アプリ：ログイン用シートで開いて、戻ってきたら診断へ
+    if ((cmd === 'google' || cmd === 'line') && IS_APP) { if (s.busy) return; s.busy = true; swBusyUi(); try { const ok = await (cmd === 'google' ? googleLoginApp() : lineLogin()); s.busy = false; swBusyUi(); if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; swBusyUi(); bad(ssoErrMsg(e, cmd === 'google' ? 'Google' : 'LINE')); } return; } // 2026-12-06 アプリ：ログイン用シートで開いて、戻ってきたら診断へ
     if (cmd === 'line') { swGrab(); if (!swRead()) return; policyAgree(); swSave(true); lineLogin(); return; } // Web版：先に答えを保存してから、LINEの画面へ
     if (cmd === 'google') { swGrab(); if (!swRead()) return; swSave(true); googleLogin(); return; }
-    if (cmd === 'apple') { if (s.busy) return; s.busy = true; try { const ok = await appleLogin(); s.busy = false; if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; bad(appleErrMsg(e)); } return; } // 2026-12-06 Appleでサインアップ（アプリだけ） // Googleの画面に移るので、先に答えを保存して診断を済ませる
+    if (cmd === 'apple') { if (s.busy) return; s.busy = true; swBusyUi(); try { const ok = await appleLogin(); s.busy = false; swBusyUi(); if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; swBusyUi(); bad(appleErrMsg(e)); } return; } // 2026-12-06 Appleでサインアップ（アプリだけ） // Googleの画面に移るので、先に答えを保存して診断を済ませる
     s.ac = 'email'; s.dir = 1; swPaint(); return; }
   if (cmd === 'resend') { if (s.busy) return; s.acMsg = '';
     try { if (acct.status !== 'ready') await initCloud(); const {error} = await withTO(acct.client.auth.resend({type:'signup', email:s.email, options:{emailRedirectTo:appUrl()}})); if (error) throw error;
@@ -6582,7 +6594,8 @@ async function swAcct(cmd, el) {
   }
 }
 // 送信中は、画面を描き直さずに下のボタンの文字だけ変える（入れたパスワードやコードが消えないように）
-function swBusyUi() { const s = swState; if (!s) return; const nx = $('#sw-foot .swp-next'); if (nx) nx.textContent = s.busy ? '送信しています…' : s.ac === 'code' ? '認証して診断へ' : '次へ'; swUpd(); }
+function swBusyUi() { const s = swState; if (!s) return; const md = $('#modal-root .modal.sw2'); let hud = md && md.querySelector('.sw-hud'); // 2026-12-06 送信中は、あすけんと同じく画面の真ん中に灰色のくるくる（ボタンの文字は変えない）
+  if (s.busy && md && !hud) { hud = document.createElement('div'); hud.className = 'sw-hud'; hud.setAttribute('role', 'status'); hud.setAttribute('aria-label', '送信しています'); hud.innerHTML = '<i></i>'; md.appendChild(hud); } else if (!s.busy && hud) hud.remove(); swUpd(); }
 function swAcctDone() { if (!swState) return; if (!swRead()) return; swSave(true); hapticSaved(); } // 登録が済んだら、そのまま肌質診断を保存して結果へ
 // はじめの質問の「アカウントを作成／ログイン」：成功したら次の質問へ進む
 async function swAuth() {
@@ -6867,7 +6880,7 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
       const ERR = `<p class="au-err" role="alert" ${st.err ? '' : 'hidden'}>${esc(st.err)}</p>`; // まちがいの知らせは、押すボタンのすぐ上に出す
       // 2026-11-29 iPhoneアプリでは「Googleで続行」を出さない（アプリの中の画面ではGoogleがログインを断る。Appleの審査でも、Googleログインだけを出すと「Appleでサインイン」も求められる）。ウェブ版でGoogleで登録した人には、パスワードの作り方を案内する
       const appSso = (appleOK() ? `<button type="button" class="au-sso au-apple" data-au="apple">${AICON}<span>Appleで${up ? 'サインアップ' : 'サインイン'}</span></button>` : '') + (lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : '') + (webAuthOK() ? `<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>` : '');
-      const sso = IS_APP ? (appSso ? `<p class="au-or">または</p>${appSso}` : '') + `<p class="au-hint" style="margin-top:14px">ウェブ版で「Googleで続行」で登録した人は、上の「パスワードを忘れた場合」からパスワードを作ると、アプリでもログインできます。</p>` : CLOUD.google ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
+      const sso = IS_APP ? (appSso ? `<p class="au-or">または</p>${appSso}` : '') + (webAuthOK() ? '' : `<p class="au-hint" style="margin-top:14px">ウェブ版で「Googleで続行」で登録した人は、上の「パスワードを忘れた場合」からパスワードを作ると、アプリでもログインできます。</p>`) : CLOUD.google ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
         ${lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : ''}<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
         ${up ? '<p class="au-fine">' + (lineOK() ? 'LINE・Google' : 'Google') + 'で続けると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : '';
       if (!up) body = `<label class="au-lbl" for="au-email">メールアドレス</label>
@@ -7161,8 +7174,10 @@ function swUpd() {
 }
 let swUpdRaf = 0; function swUpdQ() { if (!swUpdRaf) swUpdRaf = requestAnimationFrame(() => { swUpdRaf = 0; swUpd(); }); }
 // 質問の部分だけを横にすべらせて入れ替える（上の部分・下のボタンは動かさない）。前の画面は反対へ出ていく
-const SW_ANIM = 300;
-function swSwap(pg, html, dir) {
+const SW_ANIM = 350;
+// 2026-12-06 あすけんと同じ動き：次へ＝新しい画面が右から重なって入り、前の画面は少し左へずれて暗くなる（iPhone標準の動き）。戻る＝その逆。
+// 認証コードの画面だけは、下からシートのように出る（戻るときは下へ消える）
+function swSwap(pg, html, dir, sheet) {
   const st = document.getElementById('swp-stage'); if (!st) return;
   const sec = document.createElement('section'); sec.className = 'swp-page'; sec.id = 'sw-s-' + pg.replace(':', '-'); sec.dataset.page = pg; sec.innerHTML = html;
   const olds = [...st.querySelectorAll('.swp-page')];
@@ -7170,10 +7185,19 @@ function swSwap(pg, html, dir) {
   if (!dir || !olds.length || reduce || !sec.animate) { olds.forEach(o => o.remove()); st.appendChild(sec); swState.anim = 0; return; }
   olds.forEach(o => { o.classList.add('swp-out'); o.removeAttribute('id'); o.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); o.setAttribute('aria-hidden', 'true'); o.inert = true; }); // 出ていく画面は、もう押せない・同じ名前の欄を残さない
   st.prepend(sec);
-  const ease = 'cubic-bezier(.25,.8,.25,1)', X = n => `translate3d(${n}%,0,0)`;
-  try { sec.animate([{transform:X(dir > 0 ? 100 : -100)}, {transform:X(0)}], {duration:SW_ANIM, easing:ease});
-    olds.forEach(o => o.animate([{transform:X(0)}, {transform:X(dir > 0 ? -100 : 100)}], {duration:SW_ANIM, easing:ease, fill:'forwards'})); } catch (e) { olds.forEach(o => o.remove()); return; }
-  swState.anim = Date.now() + SW_ANIM; st.classList.add('swp-anim'); setTimeout(() => { olds.forEach(o => o.remove()); st.classList.remove('swp-anim'); }, SW_ANIM + 30); // すべっている間はカーソルを消す（iPhoneのカーソルは動きについてこず、ガクガクして見えるため）
+  const ease = 'cubic-bezier(.32,.72,0,1)', D = SW_ANIM, X = n => `translate3d(${n}%,0,0)`, Y = n => `translate3d(0,${n}%,0)`, o0 = olds[0];
+  const fwd = dir > 0, top = fwd ? sec : o0, under = fwd ? o0 : sec; // 上を動く画面・下になる画面
+  top.style.zIndex = '3'; under.style.zIndex = '1'; top.classList.add(sheet ? 'swp-sheet' : 'swp-edge');
+  try {
+    if (sheet) { // 下から出る／下へ消える
+      top.animate(fwd ? [{transform:Y(100)}, {transform:Y(0)}] : [{transform:Y(0)}, {transform:Y(100)}], {duration:D, easing:ease, fill:'forwards'});
+      under.animate(fwd ? [{filter:'brightness(1)'}, {filter:'brightness(.9)'}] : [{filter:'brightness(.9)'}, {filter:'brightness(1)'}], {duration:D, easing:ease});
+    } else {
+      top.animate(fwd ? [{transform:X(100)}, {transform:X(0)}] : [{transform:X(0)}, {transform:X(100)}], {duration:D, easing:ease, fill:'forwards'});
+      under.animate(fwd ? [{transform:X(0), filter:'brightness(1)'}, {transform:X(-30), filter:'brightness(.92)'}] : [{transform:X(-30), filter:'brightness(.92)'}, {transform:X(0), filter:'brightness(1)'}], {duration:D, easing:ease, fill:fwd ? 'forwards' : 'none'});
+    }
+  } catch (e) { olds.forEach(o => o.remove()); return; }
+  swState.anim = Date.now() + D; st.classList.add('swp-anim'); setTimeout(() => { olds.forEach(o => o.remove()); st.classList.remove('swp-anim'); sec.style.zIndex = ''; sec.classList.remove('swp-sheet', 'swp-edge'); sec.getAnimations().forEach(a => a.cancel()); }, D + 30); // すべっている間はカーソルを消す（iPhoneのカーソルは動きについてこず、ガクガクして見えるため）
 }
 function swPaint() {
   const s = swState; if (!s) return; const b = $('#sw-body'), f = $('#sw-foot'); if (!b || !f) return;
@@ -7192,10 +7216,12 @@ function swPaint() {
   else if (last) { act.textContent = '次へ'; act.dataset.action = 'setup-finish'; act.dataset.kind = 'go'; }
   else { act.dataset.swgo = '1'; act.dataset.kind = 'go'; }
   // 質問の部分（横にすべる）
-  swSwap(pg, `${pg === 'hello' || pg === 'account' ? '' : swpIcon(pg)}${swPageHtml(pg)}<p class="sw-err" id="sw-err" hidden></p>`, dir);
+  if (!s.busy) { const hud = document.querySelector('#modal-root .modal.sw2 .sw-hud'); if (hud) hud.remove(); } // 送信が終わって画面が変わったら、くるくるを消す
+  const sheet = pg === 'account' && ((dir > 0 && s.ac === 'code') || (dir < 0 && s.prevAc === 'code')); s.prevAc = pg === 'account' ? (s.ac || 'entry') : '';
+  swSwap(pg, `${pg === 'hello' || pg === 'account' ? '' : swpIcon(pg)}${swPageHtml(pg)}<p class="sw-err" id="sw-err" hidden></p>`, dir, sheet);
   const md = $('#modal-root .modal.sw-full'); if (md) md.classList.toggle('swh-on', pg === 'hello');
   // 下のボタン（固定）
-  f.innerHTML = pg === 'account' ? ((s.ac || 'entry') === 'entry' ? '' : `<button type="button" class="btn btn-primary swp-next" data-swac="next">${s.busy ? '送信しています…' : s.ac === 'code' ? '認証して診断へ' : '次へ'}</button>`)
+  f.innerHTML = pg === 'account' ? ((s.ac || 'entry') === 'entry' ? '' : `<button type="button" class="btn btn-primary swp-next" data-swac="next">${s.ac === 'code' ? '認証して診断へ' : '次へ'}</button>`)
     : last ? `<button type="button" class="btn btn-primary swp-next" data-action="setup-finish">診断する</button>`
     : `<button type="button" class="btn btn-primary swp-next" data-swgo="1">${pg === 'hello' ? 'さっそく始める' : '次へ'}</button>${pg === 'hello' && !acct.user ? '<button type="button" class="swp-login swp-login-foot" data-swauth="login">ログイン</button>' : ''}`;
   whInit(); // 生年月日を回して選ぶところ
