@@ -3528,18 +3528,19 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206165407'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206173544'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
-    if (!CLOUD.url || !CLOUD.key || location.protocol === 'file:' || /^(localhost|127\.|\[::1\])/.test(location.hostname) || navigator.webdriver) return;
+    const inApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()); // 2026-12-06 アプリの画面は「localhost」なので、手元のテストと間違えて送っていなかった
+    if (!CLOUD.url || !CLOUD.key || location.protocol === 'file:' || (!inApp && /^(localhost|127\.|\[::1\])/.test(location.hostname)) || navigator.webdriver) return;
     msg = String(msg || '').replace(/"[^"]{16,}"/g, '"…"').replace(/'[^']{16,}'/g, "'…'").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(mail)').slice(0, 480);
     const where = String(src || '');
     if (!msg || /^Script error\.?$/i.test(msg) || /ResizeObserver loop|(chrome|moz|safari(-web)?)-extension:|webkit-masked-url/i.test(msg + ' ' + where + ' ' + (stack || ''))) return;
     const k = msg.slice(0, 120); if (ERRLOG.seen.has(k) || ERRLOG.n >= 8) return; ERRLOG.seen.add(k); ERRLOG.n++;
     const page = String(location.hash || '#/').split('?')[0].split('/').slice(0, 2).join('/').slice(0, 60);
     fetch(CLOUD.url + '/rest/v1/app_errors', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json', apikey:CLOUD.key, Prefer:'return=minimal'},
-      body:JSON.stringify({msg, src:where.replace(/^https?:\/\/[^/]+/, '').slice(0, 280), stack:String(stack || '').replace(/https?:\/\/[^/\s)]+/g, '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(mail)').slice(0, 2900), page, ver:APP_VER, ua:String(navigator.userAgent || '').slice(0, 280), logged_in:!!(typeof acct !== 'undefined' && acct && acct.user)})}).catch(() => {});
+      body:JSON.stringify({msg, src:where.replace(/^https?:\/\/[^/]+/, '').slice(0, 280), stack:String(stack || '').replace(/https?:\/\/[^/\s)]+/g, '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(mail)').slice(0, 2900), page, ver:APP_VER + (inApp ? '-ios' : ''), ua:String(navigator.userAgent || '').slice(0, 280), logged_in:!!(typeof acct !== 'undefined' && acct && acct.user)})}).catch(() => {});
   } catch (e) { /* 何もしない */ }
 }
 // 2026-11-20 エラーにならない表示のおかしさ（「undefined」「NaN」などの文字・画面の横へのはみ出し）も、使っている人の画面で見つけて知らせる（運営が自動で直すため。記録の中身は送らない）

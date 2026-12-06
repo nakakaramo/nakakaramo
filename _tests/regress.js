@@ -2615,6 +2615,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const kl = LINE_ON; LINE_ON = true; openAuth('login'); await w(500); const bs = [...document.querySelectorAll('.au-ov .au-sso')]; if (bs.length >= 2) { const g = bs[1].getBoundingClientRect().top - bs[0].getBoundingClientRect().bottom; if (g < 8) bad.push('ログイン画面のボタンの間がつまっている：' + g); } else bad.push('ログイン画面のボタンが足りない');
     document.querySelectorAll('.au-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ } LINE_ON = kl; acct.user = ku; state.settings.onboarded = true;
     return bad.length ? bad.join(' / ') : true; }); check('あすけんと同じ動き：次へで新しい画面が重なって入る・認証コードは下から・送信中のくるくる／ログイン画面のボタンの間をあける', rr === true, rr); }
+  // 2026-12-06 アプリの中で起きたエラーも記録に送る（アプリの画面は「localhost」なので、手元のテストと間違えて送っていなかった）
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage(), posts = [];
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => { if (/\/rest\/v1\/app_errors/.test(r.request().url())) posts.push(r.request().postData() || ''); r.abort(); });
+    await pg.addInitScript(() => { Object.defineProperty(navigator, 'webdriver', { get: () => false }); localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } }));
+      const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => ({}), request: async () => ({ status: 'granted' }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.goto(URL0); await pg.waitForTimeout(2500); await pg.evaluate(() => logError('点検のテスト：アプリのエラー', 'test.js', '')); await pg.waitForTimeout(800); await cx.close();
+    const ok = posts.some((x) => /点検のテスト/.test(x) && /-ios/.test(x)); check('アプリの中で起きたエラーも記録に送る（アプリの版と分かる印つき）', ok, posts.length ? posts[0].slice(0, 120) : '送っていない'); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない
