@@ -94,9 +94,9 @@ class MainViewController: CAPBridgeViewController {
         web.capacitor.setKeyboardShouldRequireUserInteraction(nil) // nil = WebKit本来（Safari）の動き
         // 5. 一番上で下へ引っぱって更新：iPhone標準のくるくる＋「カチッ」という振動（2026-12-03 Keiichiroの希望）
         //    ページ側の緑のくるくるはアプリでは出さない（2つ出ないように）。更新の中身はページの nkPullRefresh を呼ぶ
-        let rc = UIRefreshControl()
-        rc.addTarget(self, action: #selector(pullToRefresh(_:)), for: .valueChanged)
-        web.scrollView.refreshControl = rc
+        //    2026-12-06 iPhone標準のくるくるはやめた：上の帯とタブを止めたまま、タブと中身の間にくるくるを出す（あすけんと同じ）ので、
+        //    ページ側（appPullRefresh）で出す。標準のくるくるは上の帯に隠れて見えなくなるため
+        web.scrollView.refreshControl = nil
         #if DEBUG
         debugRouteForScreenshots(web)
         #endif
