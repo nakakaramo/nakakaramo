@@ -3151,6 +3151,11 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 .swa-code{width:240px;border-bottom:0;letter-spacing:.3em;margin:30px auto 18px;caret-color:var(--green)}
 #modal-root .sw2 .swa-code::placeholder{color:var(--muted);opacity:.5;letter-spacing:.2em}
 #modal-root .sw2 .swa-sent{font-size:13px;color:var(--ink2,var(--ink))}
+/* 2026-12-06 うしろの画面を白でおおう（キーボードを出したとき、すき間からホームの画面が透けて見えていた）・すべっている間はカーソルを消す・数字の欄はカーソルを左に（「0|0」のように真ん中に出ない） */
+#modal-root .modal-backdrop.sw-bd{background:var(--bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#modal-root .sw2 .swp-anim input,#modal-root .sw2 .swp-anim textarea{caret-color:transparent!important}
+#modal-root .sw2 #sw-body .swp-big .input{text-align:left;padding-left:2px}
+#modal-root .sw2 .fl-in,#modal-root .sw2 .swa-code{caret-color:var(--green)}
 @media (max-height:620px){#modal-root .sw2 .swh-art{width:200px;margin-bottom:10px}#modal-root .sw2 .swp-ico svg{width:46px;height:46px}#modal-root .sw2 .swp-ico{margin:0 auto 6px}#modal-root .sw2 .swp-sub{margin-bottom:16px}}
 /* 2026-12-05 ホームの「睡眠／食事／運動」のタブ */
 .kp-tab{font-size:14px!important;letter-spacing:0!important}
@@ -3511,7 +3516,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206141510'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206152751'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5809,7 +5814,7 @@ function viewHome() {
       <div class="t3-grid">${side}<div class="t3-fc"><div class="f3-stage t3-stage"><canvas id="face3d-home" aria-label="今日の記録を3Dの顔で表示"></canvas><div class="f3-tip" id="t3-tip" hidden></div><div class="f3-load" id="t3-load"><span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span></div></div></div></div>
       ${lifeLine}</div>`;
   const ctH = careTodayHtml(); // 「今の肌に合う成分」は、おすすめケアの「肌のケア」の中へ
-  const careCard = mycareMiniHtml() + (ctH || `<div class="card"><div class="advice" id="advice-box">${adviceHtml()}</div></div>`) + `<div class="card"><div class="menu-box" id="menu-box">${menuHtml()}</div></div>` + citeCardHtml(CITE_ALL);
+  const careCard = mycareMiniHtml() + (ctH || `<div class="card"><div class="advice" id="advice-box">${adviceHtml()}</div></div>`) + `<div class="card"><div class="menu-box" id="menu-box">${menuHtml()}</div></div>`; // 2026-12-06 ホームの下の「このおすすめの出典」は出さない（出典は「アカウント」→「情報の出典」にある）
 
   let activeCard;
   if (active.length) {
@@ -6521,7 +6526,7 @@ function openSetupWizard(mode) {
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
   Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
   swState.i = 0; swState.hello = swState.acct; // 2026-12-06 ようこそは、ログインしていない人にだけ（ログイン済みの人には出さない）
-  const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) md.classList.add('sw-full', 'sw2'); // 2026-12-04 1画面に1問の全画面（メシトラのような形） // 2026-12-06 sw2：上の部分は固定、質問の部分だけ横にすべる（あすけんの形）
+  const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) { md.classList.add('sw-full', 'sw2'); if (md.parentElement) md.parentElement.classList.add('sw-bd'); } // 2026-12-06 sw-bd：うしろの画面を白でおおう（キーボードのすき間から、うしろのページが透けて見えないように） // 2026-12-04 1画面に1問の全画面（メシトラのような形） // 2026-12-06 sw2：上の部分は固定、質問の部分だけ横にすべる（あすけんの形）
   const root = $('#modal-root');
   { const hx = root.querySelector('.modal-head [data-action="close-modal"]'); if (hx) hx.remove(); } // 全画面では上の見出しを出さない（閉じるのは右上の「あとで」）
   if (!root._sw) { root.addEventListener('click', swClick); root.addEventListener('input', swUpdQ); root.addEventListener('scroll', swUpdQ, true); root._sw = 1; } // 入れた内容に合わせて「次へ」を押せる・押せないを切り替える
@@ -7157,7 +7162,7 @@ function swSwap(pg, html, dir) {
   const ease = 'cubic-bezier(.25,.8,.25,1)', X = n => `translate3d(${n}%,0,0)`;
   try { sec.animate([{transform:X(dir > 0 ? 100 : -100)}, {transform:X(0)}], {duration:SW_ANIM, easing:ease});
     olds.forEach(o => o.animate([{transform:X(0)}, {transform:X(dir > 0 ? -100 : 100)}], {duration:SW_ANIM, easing:ease, fill:'forwards'})); } catch (e) { olds.forEach(o => o.remove()); return; }
-  swState.anim = Date.now() + SW_ANIM; setTimeout(() => olds.forEach(o => o.remove()), SW_ANIM + 30);
+  swState.anim = Date.now() + SW_ANIM; st.classList.add('swp-anim'); setTimeout(() => { olds.forEach(o => o.remove()); st.classList.remove('swp-anim'); }, SW_ANIM + 30); // すべっている間はカーソルを消す（iPhoneのカーソルは動きについてこず、ガクガクして見えるため）
 }
 function swPaint() {
   const s = swState; if (!s) return; const b = $('#sw-body'), f = $('#sw-foot'); if (!b || !f) return;

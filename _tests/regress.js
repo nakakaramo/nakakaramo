@@ -2154,7 +2154,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     });
     // 食事の記録の画面にも出典が出る
     const meal = await ev(async () => { try { openLifeForm(null, 'meal'); } catch (e) { return 'ERR ' + e.message; } await new Promise((x) => setTimeout(x, 300)); const m = document.querySelector('#modal-root .modal'); const t = m ? [...m.querySelectorAll('.cite-line a')].map((a) => new URL(a.href).hostname).join() : ''; closeModal(true); return t; });
-    check('健康のおすすめ・計算に、公的な資料への出典リンクが見つけやすく出る（おすすめケア・自分のケア・食事・アカウントの「情報の出典」）', r && r.care && r.mycare && r.acc && r.accRow && /mext\.go\.jp/.test(meal) && /mhlw\.go\.jp/.test(meal), JSON.stringify({ r, meal })); }
+    check('健康のおすすめ・計算に、公的な資料への出典リンクが出る（自分のケア・食事・アカウントの「情報の出典」。2026-12-06 ホームの出典カードは出さない）', r && !r.careN && r.mycare && r.acc && r.accRow && /mext\.go\.jp/.test(meal) && /mhlw\.go\.jp/.test(meal), JSON.stringify({ r, meal })); }
   // 2026-12-03 Apple審査 4.0（iPadで窮屈）：アクセス許可の行で、右の状態の文字が長いと左の説明が1文字ずつ縦に並んでいた。せまい幅（300px）でも説明の幅が十分ある
   { const ctxN = await b.newContext({ viewport: { width: 300, height: 700 } }), pN = await ctxN.newPage();
     await pN.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pN.goto(URL0); await pN.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pN.waitForTimeout(600);
@@ -2571,6 +2571,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-06 Web版の登録画面：LINEで登録があるときは、注意書きも「LINE・Googleで続けると…同意したことになります」
   { const fr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), keep = LINE_ON, ku = acct.user; LINE_ON = true; acct.user = null; openAuth('signup'); await w(400); const t = ((document.querySelector('.au-ov .au-fine') || {}).textContent || '').replace(/[\u200b-\u200d\ufeff]/g, ''); const btn = !!document.querySelector('.au-ov [data-au="line"]'); document.querySelectorAll('.au-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ } LINE_ON = keep; acct.user = ku; return btn && /LINE・Googleで続けると/.test(t) ? true : (btn ? '' : 'LINEのボタンがない ') + t; });
     check('Web版の登録画面：LINEで登録があるときは、注意書きも「LINE・Googleで続けると」', fr === true, fr); }
+  // 2026-12-06 はじめの質問：うしろの画面が透けない（キーボードのすき間からホームが見えていた）・すべる間はカーソルを消す・数字の欄のカーソルは左／ホームに「このおすすめの出典」を出さない（アカウントの「情報の出典」には残す）
+  { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { closeModal(true); } catch (e) { /* 何もしない */ } const ku = acct.user; acct.user = null; swState = null; state.settings.onboarded = false; openSetupWizard('first'); await w(300);
+    const bd = document.querySelector('#modal-root .modal-backdrop:not(.closing)'); if (!bd || !swState) return 'はじめの質問が開かない'; const bg = getComputedStyle(bd).backgroundColor; if (!bd.classList.contains('sw-bd') || /rgba\(.*,\s*0(\.\d+)?\)$/.test(bg) || bg === 'transparent') bad.push('うしろの画面が透ける：' + bg);
+    swState.v.gender = '女性'; swState.i = swPages().indexOf('gender'); swPaint(); await w(50); document.querySelector('#sw-foot .swp-next').click(); await w(60); if (!document.getElementById('swp-stage').classList.contains('swp-anim')) bad.push('すべっている間にカーソルを消していない'); await w(400); if (document.getElementById('swp-stage').classList.contains('swp-anim')) bad.push('すべり終わってもカーソルが消えたまま');
+    swState.i = swPages().indexOf('height'); swPaint(); await w(100); const hIn = document.getElementById('sw-h'); if (!hIn) bad.push('身長の画面にならない：' + swPages().join(',')); else if (getComputedStyle(hIn).textAlign !== 'left') bad.push('数字の欄のカーソルが真ん中に出る');
+    try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.user = ku; state.settings.onboarded = true; await w(250);
+    if (document.querySelector('#modal-root .modal-backdrop.sw-bd')) bad.push('閉じたあとも白いおおいが残る');
+    location.hash = '#/home'; render(); await w(300); if (document.querySelector('#main .cite-card')) bad.push('ホームに出典のカードが出る');
+    location.hash = '#/account/s/sources'; render(); await w(300); if (!document.querySelector('#main .cite-list li')) bad.push('アカウントの「情報の出典」がなくなった');
+    location.hash = '#/home'; render(); return bad.length ? bad.join(' / ') : true; }); check('はじめの質問はうしろが透けない・すべる間はカーソルを消す／ホームに出典のカードを出さない', rr === true, rr); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない
