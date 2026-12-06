@@ -2391,13 +2391,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
     const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; document.querySelectorAll('.pm-ov,.tw-ov,.boot-cover').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
       // ② 最初の許可：カメラ・写真・モーションとフィットネスも続けて聞く
-      window.__req.length = 0; await permSheet(true, null, true); await w(200); ['notifications', 'health', 'camera', 'photos', 'motion'].forEach((k) => { if (!window.__req.includes(k)) bad.push('最初に「' + k + '」の許可を聞かない'); });
+      window.__req.length = 0; await permSheet(true, null, true); await w(200); ['notifications', 'health', 'photos', 'motion'].forEach((k) => { if (!window.__req.includes(k)) bad.push('最初に「' + k + '」の許可を聞かない'); }); if (window.__req.includes('camera')) bad.push('カメラの許可を最初に聞いている（はじめてカメラを使うときに聞く）'); /* 2026-12-06 */
       // ③ ホームのカロリー：摂取カロリー・消費カロリー・PFCバランスのタブ、目標と不足
       ui.homeTab = 'today'; location.hash = '#/home'; render(); await w(400); const kp = document.querySelector('#main .kp'); if (!kp) bad.push('ホームにカロリーの欄がない');
       else { const tabs = [...kp.querySelectorAll('.kp-tab')].map((x) => x.textContent.trim()).join(','); if (tabs !== '睡眠,食事,運動') bad.push('タブ：' + tabs); /* 2026-12-05 睡眠・食事（栄養素ごと）・運動（消費カロリー）に分ける */
         const l = blankLife(todayStr()); l.foods = [normFood({ name: 'ごはん', kcal: 250, p: 4, f: 0.5, c: 55, veg: 0, qty: 2 })]; state.lifeLogs = [l]; render(); await w(300);
         actions['kcal-tab']('meal'); await w(100); const k2 = document.querySelector('#main .kp'); const rows = [...k2.querySelectorAll('.kp-pr')].map((r) => r.textContent.replace(/[\u200b\s]/g, ''));
-        if (rows.length !== 5 || !/^エネルギー500\//.test(rows[0]) || !/^たんぱく質8\//.test(rows[1])) bad.push('食事が栄養素ごとに出ない：' + rows.join(' | '));
+        if (rows.length !== 4 || !/500/.test((document.querySelector('#main .kp-big') || {}).textContent || '') || !/^たんぱく質8\//.test(rows[0].replace(/\s/g, ''))) bad.push('食事が栄養素ごとに出ない：' + rows.join(' | '));
         actions['kcal-tab']('ex'); await w(100); if (!/消費/.test(document.querySelector('#main .kp').textContent)) bad.push('運動が消費カロリーで出ない');
         actions['kcal-tab']('sleep'); await w(100); const k3 = document.querySelector('#main .kp'); if (!/睡眠/.test(k3.textContent) || !k3.querySelector('a[href="#/sleep"]')) bad.push('睡眠のタブがない'); }
       // ④ メールの確認：「あとで」で先に進めない
@@ -2501,6 +2501,30 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.user = null;
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
     await cx.close(); check('はじめの質問：上は固定（戻る・オレンジの進み具合・次へ／スキップ）、質問だけ横にすべる。答えないと進めない・連続タップで2つ進まない・戻っても値が残る・下線の入力欄・ログイン済みの人にはようこそを出さない', r === true && !errs.length, String(r) + ' ' + errs.join(' | ')); }
+  // 2026-12-06 アプリ：カメラの許可は、はじめてカメラを使うときに聞く・「ヘルスケアから読み込む」「昨日と同じ」のボタンを出さない・歩数から消費カロリーが自動で入る
+  //   今日の記録（睡眠・食事・運動）は見やすく：「目安を変更」の左の文字をなくす・大きな数字
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(), errs = [];
+    pg.on('pageerror', (e) => errs.push(e.message)); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { window.__req = []; const st = { location: 'granted', notifications: 'granted', health: 'asked', camera: 'notDetermined', photos: 'granted', motion: 'granted' };
+      const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => Object.assign({}, st), request: async (x) => { window.__req.push(x.kind); st[x.kind] = 'granted'; return { status: 'granted' }; }, location: async () => ({ lat: 35.68, lon: 139.76 }), health: async () => ({ days: [] }), motion: async () => ({ days: [{ date: new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10), steps: 8000 }] }), schedule: async () => ({ count: 0 }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } };
+      localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true, weight: 60 } })); });
+    await pg.goto(URL0); await pg.waitForTimeout(4500);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; document.querySelectorAll('.tw-ov,.pm-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ }
+      // カメラ：使う前に許可を聞く
+      window.__req.length = 0; await appCamAsk(); if (window.__req.join() !== 'camera') bad.push('カメラを使う前に許可を聞かない：' + window.__req.join()); window.__req.length = 0; await appCamAsk(); if (window.__req.length) bad.push('許可したあとも何度も聞く');
+      // 歩数計の歩数から、消費カロリーが自動で入る
+      const t = todayStr(), lf = getLife(t); if (!lf || lf.steps !== 8000) bad.push('歩数計の歩数が自動で入らない：' + (lf && lf.steps));
+      location.hash = '#/home'; ui.kcalTab = 'ex'; render(); await w(300); const big = document.querySelector('#main .life-sum .kp-big'); if (!big || !/264/.test(big.textContent)) bad.push('歩数から消費カロリーが出ない：' + (big && big.textContent));
+      const head = document.querySelector('#main .life-sum .ls-head'); if (!head || head.textContent.trim() !== '目安を変更') bad.push('「目安を変更」の左に文字が残る：' + (head && head.textContent));
+      ui.kcalTab = 'sleep'; render(); await w(200); { const b2 = document.querySelector('#main .life-sum .kp-big'); if (!b2 || parseFloat(getComputedStyle(b2).fontSize) < 24) bad.push('数字が大きくない'); }
+      // 記録の画面に「ヘルスケアから読み込む」「昨日と同じ」を出さない
+      const y = addDays(t, -1); state.lifeLogs.push(Object.assign(blankLife(y), { bed: '23:00', wake: '06:00', exercise: [{ type: 'ウォーキング', minutes: 20 }], exRecorded: true })); save();
+      for (const part of ['sleep', 'exercise']) { openLifeForm(null, part, t); await w(250); if (document.querySelector('#modal-root .health-btn')) bad.push(part + 'に「ヘルスケアから読み込む」がある'); if (document.querySelector('#modal-root [data-lsame]')) bad.push(part + 'に「昨日と同じ」がある'); try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); }
+      location.hash = '#/sleep'; render(); await w(300); if (document.querySelector('#main [data-action="sleep-sync"]')) bad.push('睡眠の画面に「ヘルスケアから更新」がある');
+      location.hash = '#/home'; render();
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
+    await cx.close(); check('アプリ：カメラの許可は使うときに聞く・「ヘルスケアから読み込む」「昨日と同じ」なし・歩数から消費カロリーが自動・今日の記録は「目安を変更」だけで数字が大きい', r === true && !errs.length, String(r) + ' ' + errs.join(' | ')); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない
