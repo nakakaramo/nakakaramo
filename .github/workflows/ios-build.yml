@@ -42,7 +42,8 @@ jobs:
           d=ios/App/App/NKDevicePlugin.swift; grep -q 'struct NKSleepNight' $d && grep -q 'n.betterThan(best!)' $d && grep -q '"stages"' $d && grep -q '"source": n.source' $d || ng '睡眠の時間を、アプリごとに分けずに足し算している／眠りの種類を渡していない'
           grep -q 'showSplash(on: host)' $f || ng '起動したとき、ページの準備ができるまでロゴを出していない'
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
-          grep -q 'scrollView.bounces = true' $f || ng 'スクロールのバウンスが止まったまま'
+          # 2026-12-06 弾む動きは止める（上の帯とタブがガタつかないように。引っぱって更新はページ側）
+          grep -q 'scrollView.bounces = false' $f || ng 'スクロールが弾む（上の帯とタブがガタつく）'
           # 2026-12-01 キーボードはWebKit本来（Safari）の出方
           grep -q 'setKeyboardShouldRequireUserInteraction(nil)' $f || ng 'キーボードの出方がSafariと違う'
           # 2026-12-03 起動時の画面：Capacitorのロゴ（ダンベルのような形）が、拡大した表示部品の中で右下にずれて出ていた
