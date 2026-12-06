@@ -1,0 +1,36 @@
+name: アプリからサーバーにつながるかの見回り
+# 2026-12-06 iPhoneアプリ（住所が capacitor://localhost）からのお願いを、サーバーの関数が断っていて、
+# 献立・AIの機能がアプリだけ全部動かなかった（Keiichiroの指摘）。手元のテストではサーバーにつなげないので、
+# ここで6時間ごと（と公開のたび）に、アプリの住所からのお願いを受け付けるか・ログインの設定が生きているかを確かめる。
+# 失敗したら、この見回りが赤くなり、GitHubからメールが届く。1時間ごとの見回り（Claude）も、赤くなっていたら直す
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: アプリの住所（capacitor://localhost）からのお願いを、すべての関数が受け付ける
+        run: |
+          base='https://qrcgdukoptqhprhksfou.supabase.co/functions/v1'
+          bad=0
+          for fn in vision prices push billing line-auth apple-auth; do
+            h=$(curl -sS --max-time 30 -o /dev/null -D - -X OPTIONS "$base/$fn" \
+              -H 'Origin: capacitor://localhost' -H 'Access-Control-Request-Method: POST' \
+              -H 'Access-Control-Request-Headers: authorization,apikey,content-type,x-client-info' | tr -d '\r')
+            ao=$(printf '%s\n' "$h" | grep -i '^access-control-allow-origin:' | head -1 | cut -d' ' -f2-)
+            if [ "$ao" = 'capacitor://localhost' ] || [ "$ao" = '*' ]; then echo "OK  $fn ($ao)"; else echo "NG  $fn は、アプリからのお願いを断っている（allow-origin: ${ao:-なし}）"; bad=1; fi
+          done
+          exit $bad
+      - name: LINE・Appleでログインの設定が生きている
+        run: |
+          base='https://qrcgdukoptqhprhksfou.supabase.co/functions/v1'
+          l=$(curl -sS --max-time 30 "$base/line-auth/ok"); echo "LINE: $l"
+          echo "$l" | grep -q '"ok":true' || { echo 'NG: LINEでログインの設定（チャネルID・シークレット）がない'; exit 1; }
+          a=$(curl -sS --max-time 30 -X POST "$base/apple-auth" -H 'Content-Type: application/json' -d '{"action":"selftest"}'); echo "Apple: $a"
+          echo "$a" | grep -q '"ok":true' || { echo 'NG: Appleでサインインの鍵がAppleに通用しない（削除のときの取り消しができない）'; exit 1; }
