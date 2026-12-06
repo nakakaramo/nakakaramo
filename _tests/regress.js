@@ -2634,7 +2634,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const rr = await pg.evaluate(async () => {
       let Y = 0, H = 852; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => H });
       const off = () => document.documentElement.classList.contains('bars-off');
-      const go = async (y) => { Y = y; window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
+      const go = async (y) => { Y = y; window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise((r) => setTimeout(r, 250)); }; // 止まってから、全部出す・全部隠すにそろうのを待つ
       const out = [];
       H = 1500; await go(0); await go(12); await go(28); out.push(off()); // 少しだけ下へ → 隠れる
       await go(20); out.push(off()); // 少し上へ → 出る
@@ -2643,6 +2643,39 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await new Promise((r) => setTimeout(r, 800)); await go(-20); out.push(off()); // 一番上で引っぱる → 出る
       return out.join(',') === 'true,false,true,true,false' ? true : out.join(','); });
     await cx.close(); check('少し下へ動かしただけ・短い画面で押し上げても上下のバーが隠れ、弾んで戻る間は出さない', rr === true, rr); }
+  // 2026-12-06 Xと同じ：上の帯（タブも）と下のバーは、読み進めた量だけ一緒に動く（急に消えない）。止まったら向きに合わせてそろう
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
+    await pg.goto(URL0); await pg.waitForTimeout(2500);
+    const rr = await pg.evaluate(async () => {
+      let Y = 0; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => 2000 });
+      const go = async (y) => { Y = y; window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
+      const tb = document.querySelector('.topbar'), tabs = document.querySelector('.home-tabs'), nav = document.getElementById('bottom-nav');
+      window.dispatchEvent(new Event('touchstart')); // 指を置いたまま
+      await go(0); await go(30);
+      const mid = [tb.style.translate, tabs.style.translate, !!nav.style.translate, document.documentElement.classList.contains('bars-off')];
+      window.dispatchEvent(new Event('touchend')); await new Promise((r) => setTimeout(r, 300));
+      const end = document.documentElement.classList.contains('bars-off');
+      const ok = mid[0] === '0px -30px' && mid[1] === '0px -30px' && mid[2] && !mid[3] && end;
+      return ok ? true : JSON.stringify({ mid, end }); });
+    await cx.close(); check('上の帯とタブ・下のバーは読み進めた量だけ動き、指を離すと向きに合わせて隠れきる（Xと同じ）', rr === true, rr); }
+  // 2026-12-06 横スワイプ：隣のタブの中身は先に用意しておく。払って戻したら切り替えない。指についてきて隣の中身が横から出る
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
+    await pg.goto(URL0 + '#/home'); await pg.waitForTimeout(2500);
+    await pg.evaluate(() => { window.careLocked = () => false; window.careLockLoading = () => false; render(); }); await pg.waitForTimeout(1500);
+    const cdp = await cx.newCDPSession(pg), T = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 740 }] });
+    const pre = await pg.evaluate(() => Object.keys((document.querySelector('.home-pane:not(.hp-ghost)') || {}).__ghosts || {}).join(','));
+    await T('touchStart', 300); for (let i = 1; i <= 8; i++) { await T('touchMove', 300 - i * 15); await pg.waitForTimeout(16); }
+    const peek = await pg.evaluate(() => { const g = document.querySelector('.hp-ghost'); return !!g && g.getBoundingClientRect().left < innerWidth; });
+    for (let i = 1; i <= 3; i++) { await T('touchMove', 180 + i * 25); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(800);
+    const stay = await pg.evaluate(() => ui.homeTab);
+    await T('touchStart', 320); for (let i = 1; i <= 10; i++) { await T('touchMove', 320 - i * 20); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(900);
+    const moved = await pg.evaluate(() => ui.homeTab); await cx.close();
+    const ok = pre === 'care' && peek && stay === 'today' && moved === 'care';
+    check('横スワイプ：隣のタブは先に用意・指について横から出る・払って戻したら切り替えない', ok, JSON.stringify({ pre, peek, stay, moved })); }
   // 2026-12-06 アプリの中で起きたエラーも記録に送る（アプリの画面は「localhost」なので、手元のテストと間違えて送っていなかった）
   { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage(), posts = [];
     await pg.route(/^(?!http:\/\/localhost)/, (r) => { if (/\/rest\/v1\/app_errors/.test(r.request().url())) posts.push(r.request().postData() || ''); r.abort(); });
