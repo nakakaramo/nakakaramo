@@ -5,6 +5,7 @@
 // ・motion   … iPhoneの歩数計（モーションとフィットネス）から、日ごとの歩数・距離・上った階数を読む（7日分まで）
 // ・schedule … 通知（リマインダー）を登録し直す（このアプリが前に登録したものは消してから入れる）
 // ・openSettings … iPhoneの「設定」のナカカラモの画面を開く（拒否したあとに変えたいとき）
+// ・appleSignIn … 2026-12-06 Appleでサインイン（iPhone標準の画面）。Supabaseに渡す身分証（idToken）と、元のnonceを返す
 // ・location … 今いる場所を、iPhoneの位置情報から直接取る（2026-12-03：ページの位置情報だと、iPhoneの許可のあとに
 //              「"localhost"が現在地の使用を求めています」がもう一度出ていた。アプリの許可1回だけで済むようにする）
 import Foundation
@@ -16,6 +17,8 @@ import AVFoundation
 import Photos
 import UserNotifications
 import CoreMotion
+import AuthenticationServices
+import CryptoKit
 
 @objc(NKDevicePlugin)
 public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -29,12 +32,33 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "schedule", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "location", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
     private let pedometer = CMPedometer()
     private let idPrefix = "nk-"
     private lazy var geo = NKLocation()
+    private var appleAuth: NKAppleAuth?
+
+    // ===== Appleでサインイン =====
+    @objc func appleSignIn(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let a = NKAppleAuth(window: self.bridge?.viewController?.view.window) { [weak self] result in
+                DispatchQueue.main.async {
+                    switch result {
+                    case .success(let r): call.resolve(r)
+                    case .failure(let e):
+                        if let ae = e as? ASAuthorizationError, ae.code == .canceled { call.resolve(["canceled": true]) }
+                        else { call.reject(e.localizedDescription) }
+                    }
+                    self?.appleAuth = nil
+                }
+            }
+            self.appleAuth = a
+            a.start()
+        }
+    }
 
     // 読むデータ：歩数・睡眠・運動（ワークアウト）・運動時間・消費カロリー（活動・安静時）
     private var readTypes: Set<HKObjectType> {
@@ -100,7 +124,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         healthStatus { h in
             self.notifyStatus { n in
                 DispatchQueue.main.async {
-                    call.resolve(["health": h, "camera": self.cameraStatus(), "photos": self.photosStatus(), "notifications": n, "motion": self.motionStatus(), "location": NKLocation.status()])
+                    call.resolve(["health": h, "camera": self.cameraStatus(), "photos": self.photosStatus(), "notifications": n, "motion": self.motionStatus(), "location": NKLocation.status(), "apple": true])
                 }
             }
         }
@@ -436,3 +460,44 @@ struct NKSleepNight {
     }
 }
 
+
+// Appleでサインイン：nonce（使い捨ての合言葉）をハッシュにしてAppleへ、元の値はSupabaseへ渡して、なりすましを防ぐ
+final class NKAppleAuth: NSObject, ASAuthorizationControllerDelegate, ASAuthorizationControllerPresentationContextProviding {
+    private let rawNonce: String
+    private weak var window: UIWindow?
+    private let done: (Result<[String: Any], Error>) -> Void
+
+    init(window: UIWindow?, done: @escaping (Result<[String: Any], Error>) -> Void) {
+        let cs = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._")
+        var n = ""; for _ in 0..<32 { n.append(cs[Int.random(in: 0..<cs.count)]) }
+        self.rawNonce = n; self.window = window; self.done = done
+        super.init()
+    }
+
+    func start() {
+        let req = ASAuthorizationAppleIDProvider().createRequest()
+        req.requestedScopes = [.email]
+        req.nonce = SHA256.hash(data: Data(rawNonce.utf8)).map { String(format: "%02x", $0) }.joined()
+        let c = ASAuthorizationController(authorizationRequests: [req])
+        c.delegate = self; c.presentationContextProvider = self
+        c.performRequests()
+    }
+
+    func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
+        if let w = window { return w }
+        let ws = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return ws.compactMap { $0.keyWindow }.first ?? ws.first.map { UIWindow(windowScene: $0) } ?? UIWindow()
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithAuthorization authorization: ASAuthorization) {
+        guard let cred = authorization.credential as? ASAuthorizationAppleIDCredential, let t = cred.identityToken, let token = String(data: t, encoding: .utf8) else {
+            return done(.failure(NSError(domain: "NKApple", code: 1, userInfo: [NSLocalizedDescriptionKey: "Appleから情報を受け取れませんでした"])))
+        }
+        var r: [String: Any] = ["idToken": token, "nonce": rawNonce, "user": cred.user]
+        if let c = cred.authorizationCode, let s = String(data: c, encoding: .utf8) { r["code"] = s }
+        if let e = cred.email { r["email"] = e }
+        done(.success(r))
+    }
+
+    func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) { done(.failure(error)) }
+}
