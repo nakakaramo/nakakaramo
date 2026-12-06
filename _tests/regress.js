@@ -2238,7 +2238,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('はじめの質問は1画面に1問の全画面（進み具合・戻る・次へ）。肌の質問は選ばないと進めず、生年月日の画面はスクロールしない', r === true, String(r)); }
   // （2026-12-05 キーボードのときの形は、下の「はじめの質問：「あとで」がなく…」の確認に移した：全画面の位置は動かさず、高さだけ）
   // 2026-12-05 あすけんのような形：ようこそに「ログイン」、性別は大きな2つのカードと「すでにアカウントをお持ちの方」、下のバーは浮いた角の丸いバー、料金の画面の説明は短く小さく
-  check('ようこそに「ログイン」・性別は大きな2つのカード・下のバーは浮いた丸いバー・料金の説明は短く1行のリンク', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keepU = acct.user;
+  check('ようこそに「ログイン」・性別は大きな2つのカード・下のバーは画面の下いっぱいの帯・料金の説明は短く1行のリンク', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keepU = acct.user;
     try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.user = null; state.settings.onboarded = false; openSetupWizard(); await w(300);
     if (!document.querySelector('#sw-foot [data-swauth="login"]')) bad.push('ようこそに「ログイン」がない');
     swState.i = swPages().indexOf('gender'); swPaint(); await w(100);
@@ -2248,7 +2248,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     { const ku = acct.user; acct.user = null; swState.i = 0; swPaint(); await w(100); if (swPages()[0] === 'hello' && !document.querySelector('#sw-foot [data-swauth="login"], #sw-body [data-swauth="login"]')) bad.push('ようこそに「ログイン」がない'); acct.user = ku; }
     try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = true; render(); await w(200);
     const nav = document.getElementById('bottom-nav').getBoundingClientRect(), cs = getComputedStyle(document.getElementById('bottom-nav'));
-    if (!(nav.left >= 8 && innerWidth - nav.right >= 8 && innerHeight - nav.bottom >= 6 && parseFloat(cs.borderTopLeftRadius) >= 20)) bad.push('下のバーが浮いた丸いバーでない：' + JSON.stringify([nav.left, innerWidth - nav.right, innerHeight - nav.bottom, cs.borderTopLeftRadius]));
+    if (!(Math.round(nav.left) === 0 && Math.round(innerWidth - nav.right) === 0 && Math.round(innerHeight - nav.bottom) === 0 && parseFloat(cs.borderTopLeftRadius) === 0)) bad.push('下のバーが画面の下いっぱいの帯でない：' + JSON.stringify([nav.left, innerWidth - nav.right, innerHeight - nav.bottom, cs.borderTopLeftRadius])); /* 2026-12-06 浮いた丸いバー → Xのような下いっぱいの帯に変更（Keiichiroの希望） */
     openPremiumSheet(); await w(400); const L = document.querySelector('#prem-sheet .ps-legal'), LL = document.querySelector('#prem-sheet .ps-legal-links');
     if (!L || parseFloat(getComputedStyle(L).fontSize) > 12.5) bad.push('料金の説明の文字が大きい'); if (!LL || LL.getBoundingClientRect().height > 26) bad.push('料金のリンクが1行でない');
     try { closeModal(true); } catch (e) { /* 何もしない */ } const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ } acct.user = keepU;
@@ -2268,36 +2268,26 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const web = await one(false), app = await one(true);
     check('アプリで登録した人には「登録で3日間無料」を使わず（Appleの無料お試しだけ）、ウェブ版で登録した人の無料期間はアプリでも使える。アプリでは紹介コードを出さない', web && web.iosSignup === true && web.webSignup === true && web.ref === true && web.src === 'web' && app && app.iosSignup === false && app.webSignup === true && app.oldSignup === true && app.bonus === true && app.ref === false && app.src === 'ios', JSON.stringify({ web, app })); }
   // 2026-12-05 アンケートの背景は白で、上の時計の帯も同じ白（帯だけ暗い灰色になっていた）。下のバーは、選んでいる項目の後ろの丸いガラスが押した項目へ動く
-  check('アンケートは白い背景で上の帯も同じ白・下のバーの丸いガラスが選んだ項目に重なる', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('アンケートは白い背景で上の帯も同じ白・下のバーは押した項目が選んだ印になる', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.removeAttribute('data-theme'); try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = false; openSetupWizard(); await w(400);
     const md = getComputedStyle(document.querySelector('#modal-root .modal.sw-full')).backgroundColor, band = getComputedStyle(document.body, '::before').backgroundColor;
     if (md !== 'rgb(255, 255, 255)') bad.push('アンケートの背景が白でない：' + md); if (band !== md) bad.push('上の帯の色がアンケートと違う：' + band + ' / ' + md);
     try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = true; location.hash = '#/home'; render(); await w(300);
     for (const r of ['log', 'my', 'home']) { const a = document.querySelector(`#bottom-nav .bn-item[data-r="${r}"]`); if (!a) { bad.push('下のバーに ' + r + ' がない'); continue; } a.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); a.click(); await w(600);
-      const ind = document.querySelector('#bottom-nav .bn-ind'); if (!ind) { bad.push('動く丸いガラスがない'); break; } const ib = ind.getBoundingClientRect(), ab = a.getBoundingClientRect();
-      if (Math.abs(ib.left - ab.left) > 2 || Math.abs(ib.width - ab.width) > 2 || getComputedStyle(ind).opacity !== '1') bad.push(r + 'で丸いガラスが重ならない'); }
+      if (!a.classList.contains('active') || document.querySelectorAll('#bottom-nav .bn-item.active').length !== 1) bad.push(r + 'を押しても選んだ印にならない'); } /* 2026-12-06 丸いガラスはやめて、選んだアイコンを濃くする形に */
     const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
-  // 2026-12-05 下のバーをLINEのようなフローティング・タブバーに（その4：参考動画に合わせる）：カプセル・高さ約60px・アイコン20〜22px・文字9〜10px。選んでいるタブだけ内側に薄い灰色の丸い背景＋濃い色、ほかは透明の背景に灰色。等間隔。ホームの線と重ならない
-  check('下のバーは参考動画（LINE）と同じフローティング・タブバー（カプセル・小さいアイコンと文字・選んでいるタブだけ薄い灰色の丸い背景で濃い色・ほかは灰色・等間隔）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  // 2026-12-06 下のバーはXのような形（Keiichiroの希望・4枚目の写真）：画面の下いっぱいの白い帯・上に細い線・アイコンだけ（文字は読み上げ用）・選んでいるアイコンだけ濃い色・等間隔・押せる高さ44px以上
+  check('下のバーはXと同じ形（下いっぱいの白い帯・細い線・アイコンだけ・選んでいるものだけ濃い・等間隔）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(700);
-    const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')], ind = nav.querySelector('.bn-ind');
-    if (nb.height > 64 || nb.height < 54) bad.push('バーの高さ ' + Math.round(nb.height));
-    if (Math.abs(nb.left - (innerWidth - nb.right)) > 1 || nb.left < 12) bad.push('左右の余白がそろっていない');
-    if (innerHeight - nb.bottom < 9) bad.push('下にくっつきすぎ'); if (parseFloat(cs.borderTopLeftRadius) < nb.height / 2) bad.push('角が丸くない');
-    if (!/blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || '')) bad.push('すりガラスでない');
-    const bgm = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number); if (!(bgm[0] === 255 && bgm[1] === 255 && bgm[2] === 255 && bgm[3] > 0.5 && bgm[3] < 0.95)) bad.push('背景が半透明の白でない：' + cs.backgroundColor);
-    if (cs.boxShadow === 'none' || parseFloat(cs.borderTopWidth) <= 0) bad.push('影か境界線がない');
-    const sizes = new Set(), fonts = new Set(), widths = [], tops = new Set(); let dark = 0;
-    for (const a of items) { const sv = a.querySelector('svg'), sp = a.querySelector('span'), r = a.getBoundingClientRect(), sr = sv.getBoundingClientRect(); sizes.add(Math.round(sr.width)); fonts.add(getComputedStyle(sp).fontSize); widths.push(r.width); tops.add(Math.round(sr.top) + '/' + Math.round(sp.getBoundingClientRect().top));
-      if (getComputedStyle(a).backgroundColor !== 'rgba(0, 0, 0, 0)') bad.push('タブ自体に背景がある');
-      const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (Math.max(...m) < 70) dark++; else bad.push('選んでいるタブが濃い色でない：' + m); } else if (!(Math.max(...m) - Math.min(...m) < 16 && m[0] > 110 && m[0] < 170)) bad.push('選んでいないタブが灰色でない：' + m);
-      if (sp.scrollWidth > sp.clientWidth + 1) bad.push(sp.textContent + ' の文字が切れる'); if (r.height < 44) bad.push('押せる高さが44px未満'); if (sr.bottom > sp.getBoundingClientRect().top + 1) bad.push('アイコンの下に文字がない'); }
-    const sz = [...sizes][0], fz = parseFloat([...fonts][0]); if (sizes.size !== 1 || sz < 20 || sz > 22) bad.push('アイコンの大きさ：' + [...sizes]); if (fonts.size !== 1 || fz < 9 || fz > 10) bad.push('文字の大きさ：' + [...fonts]);
-    if (tops.size !== 1) bad.push('アイコンと文字の高さがタブごとにずれる'); if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (dark !== 1) bad.push('濃い色のタブが1つでない');
-    const act = nav.querySelector('.bn-item.active'), ib = ind.getBoundingClientRect(), ab = act.getBoundingClientRect(), ic = getComputedStyle(ind), im = (ic.backgroundColor.match(/[\d.]+/g) || []).map(Number);
-    if (ib.left < ab.left - 1 || ib.right > ab.right + 1 || ib.top < nb.top || ib.bottom > nb.bottom) bad.push('丸い背景がタブの内側に収まらない'); if (!(im.length === 4 && im[3] > 0.05 && im[3] < 0.25 && Math.abs(im[0] - im[2]) < 20)) bad.push('丸い背景が薄い灰色でない：' + ic.backgroundColor);
-    if (!/transform/.test(ic.transitionProperty) || parseFloat(ic.transitionDuration) < 0.15) bad.push('切り替えのアニメーションがない');
+    const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')];
+    if (Math.round(nb.left) !== 0 || Math.round(nb.width) !== innerWidth || Math.round(nb.bottom) !== innerHeight) bad.push('下いっぱいでない');
+    if (parseFloat(cs.borderTopLeftRadius) !== 0) bad.push('角が丸い'); if (cs.backgroundColor !== 'rgb(255, 255, 255)') bad.push('背景が白でない：' + cs.backgroundColor); if (!(parseFloat(cs.borderTopWidth) > 0)) bad.push('上の線がない'); if (cs.boxShadow !== 'none') bad.push('影がある');
+    const widths = [], sizes = new Set(), tops = new Set(); let dark = 0;
+    for (const a of items) { const sv = a.querySelector('svg'), sp = a.querySelector('span'), r = a.getBoundingClientRect(), sr = sv.getBoundingClientRect(); widths.push(r.width); sizes.add(Math.round(sr.width)); tops.add(Math.round(sr.top));
+      if (sp && sp.getBoundingClientRect().width > 1) bad.push('文字が見えている'); if (sp && !sp.textContent.trim()) bad.push('読み上げ用の文字がない'); if (r.height < 44) bad.push('押せる高さが44px未満');
+      const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (Math.max(...m) < 70) dark++; else bad.push('選んでいるアイコンが濃くない'); } else if (Math.max(...m) < 110) bad.push('選んでいないアイコンが濃い'); }
+    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (sizes.size !== 1 || [...sizes][0] < 24) bad.push('アイコンの大きさ：' + [...sizes]); if (tops.size !== 1) bad.push('アイコンの高さがずれる'); if (dark !== 1) bad.push('濃いアイコンが1つでない');
     document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 上の時計の帯は、シート・料金の画面・メニューが開いても一瞬でも暗くならない（アプリの録画：プレミアムの画面・はじめの質問で帯が灰色に）
   check('上の時計の帯は、シート・料金の画面・メニューを開いても一瞬でも暗くならない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
@@ -2394,7 +2384,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       window.__req.length = 0; await permSheet(true, null, true); await w(200); ['notifications', 'health', 'photos', 'motion'].forEach((k) => { if (!window.__req.includes(k)) bad.push('最初に「' + k + '」の許可を聞かない'); }); if (window.__req.includes('camera')) bad.push('カメラの許可を最初に聞いている（はじめてカメラを使うときに聞く）'); /* 2026-12-06 */
       // ③ ホームのカロリー：摂取カロリー・消費カロリー・PFCバランスのタブ、目標と不足
       ui.homeTab = 'today'; location.hash = '#/home'; render(); await w(400); const kp = document.querySelector('#main .kp'); if (!kp) bad.push('ホームにカロリーの欄がない');
-      else { const tabs = [...kp.querySelectorAll('.kp-tab')].map((x) => x.textContent.trim()).join(','); if (tabs !== '睡眠,食事,運動') bad.push('タブ：' + tabs); /* 2026-12-05 睡眠・食事（栄養素ごと）・運動（消費カロリー）に分ける */
+      else { const tabs = [...kp.querySelectorAll('.kp-tab')].map((x) => x.textContent.trim()).join(','); if (tabs !== '睡眠,運動,食事') bad.push('タブ：' + tabs); /* 2026-12-05 睡眠・食事（栄養素ごと）・運動（消費カロリー）に分ける / 2026-12-06 並びは睡眠・運動・食事 */
         const l = blankLife(todayStr()); l.foods = [normFood({ name: 'ごはん', kcal: 250, p: 4, f: 0.5, c: 55, veg: 0, qty: 2 })]; state.lifeLogs = [l]; render(); await w(300);
         actions['kcal-tab']('meal'); await w(100); const k2 = document.querySelector('#main .kp'); const rows = [...k2.querySelectorAll('.kp-pr')].map((r) => r.textContent.replace(/[\u200b\s]/g, ''));
         if (rows.length !== 4 || !/500/.test((document.querySelector('#main .kp-big') || {}).textContent || '') || !/^たんぱく質8\//.test(rows[0].replace(/\s/g, ''))) bad.push('食事が栄養素ごとに出ない：' + rows.join(' | '));
@@ -2411,7 +2401,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const pgT = document.getElementById('page').style.transform; if (!/translate3d\((1[5-9]\d|20\d)/.test(pgT)) bad.push('画面が指についてこない：' + pgT);
       T('touchend', 200); await w(1400); if (location.hash !== '#/account') bad.push('なぞって戻れない：' + location.hash); if (document.querySelector('.bk-under') || document.getElementById('page').style.transform) bad.push('戻ったあとに前の画面の影・ずれが残る');
       return bad; }).catch((e) => ['エラー ' + e.message]);
-    await cx.close(); check('アプリ：なぞって戻ると下に前の画面・最初から全部の許可・ホームは睡眠・食事・運動のタブ（あすけんの形）・メールの確認が済むまで登録は完了しない', !r.length, r.join(' / ')); }
+    await cx.close(); check('アプリ：なぞって戻ると下に前の画面・最初から全部の許可・ホームは睡眠・運動・食事のタブ（あすけんの形）・メールの確認が済むまで登録は完了しない', !r.length, r.join(' / ')); }
   // 2026-12-05 はじめの質問：「あとで」をなくし、最後はあすけんのように「アカウントの作成」（同意→メールアドレス・パスワード→メールの6桁の認証コード→診断へ）。Web版もアプリも必須
   //   キーボードを閉じたとき・次の画面へ移るときにガクガクしない（全画面の位置は動かさず、高さだけ）
   check('はじめの質問：「あとで」がなく、最後はアカウントの作成（同意・メールで登録・認証コード→診断へ）。キーボードで画面がガクッと動かない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], T = () => ((document.getElementById('sw-body') || {}).textContent || '').replace(/[\u200b-\u200d\ufeff]/g, '');
@@ -2615,51 +2605,6 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const kl = LINE_ON; LINE_ON = true; openAuth('login'); await w(500); const bs = [...document.querySelectorAll('.au-ov .au-sso')]; if (bs.length >= 2) { const g = bs[1].getBoundingClientRect().top - bs[0].getBoundingClientRect().bottom; if (g < 8) bad.push('ログイン画面のボタンの間がつまっている：' + g); } else bad.push('ログイン画面のボタンが足りない');
     document.querySelectorAll('.au-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ } LINE_ON = kl; acct.user = ku; state.settings.onboarded = true;
     return bad.length ? bad.join(' / ') : true; }); check('あすけんと同じ動き：次へで新しい画面が重なって入る・認証コードは下から・送信中のくるくる／ログイン画面のボタンの間をあける', rr === true, rr); }
-  // 2026-12-06 Xと同じ動き：下へ読み進めると上の帯と下のバーが隠れ、少し上へ戻すとまた出る
-  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
-    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
-    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
-    await pg.goto(URL0); await pg.waitForTimeout(2500);
-    const st = () => pg.evaluate(() => { const t = (s) => { const e = document.querySelector(s); return e ? Math.round(e.getBoundingClientRect().top) : null; }; return { off: document.documentElement.classList.contains('bars-off'), top: t('.topbar'), nav: t('#bottom-nav'), vh: innerHeight }; });
-    const s0 = await st();
-    for (let i = 0; i < 6; i++) { await pg.mouse.wheel(0, 80); await pg.waitForTimeout(60); } await pg.waitForTimeout(500); const s1 = await st();
-    await pg.mouse.wheel(0, -40); await pg.waitForTimeout(500); const s2 = await st(); await cx.close();
-    const ok = !s0.off && s1.off && s1.top < 0 && s1.nav >= s1.vh && !s2.off && s2.top === 0 && s2.nav < s2.vh;
-    check('下へ読み進めると上の帯と下のバーが隠れ、少し上へ戻すとまた出る（Xと同じ）', ok, JSON.stringify([s0, s1, s2])); }
-  // 2026-12-06 録画：少し下へ動かしただけ・短い画面で押し上げたときにも隠れる（前は下のバーが残っていた）。弾んで戻る間は出さない
-  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
-    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
-    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
-    await pg.goto(URL0); await pg.waitForTimeout(2500);
-    const rr = await pg.evaluate(async () => {
-      let Y = 0, H = 852; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => H });
-      const off = () => document.documentElement.classList.contains('bars-off');
-      const go = async (y) => { Y = y; window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); await new Promise((r) => setTimeout(r, 250)); }; // 止まってから、全部出す・全部隠すにそろうのを待つ
-      const out = [];
-      H = 1500; await go(0); await go(12); await go(28); out.push(off()); // 少しだけ下へ → 隠れる
-      await go(20); out.push(off()); // 少し上へ → 出る
-      await go(0); H = 852; await go(10); await go(30); out.push(off()); // 短い画面で押し上げる → 隠れる
-      await go(12); await go(0); out.push(off()); // 弾んで戻る → 隠れたまま
-      await new Promise((r) => setTimeout(r, 800)); await go(-20); out.push(off()); // 一番上で引っぱる → 出る
-      return out.join(',') === 'true,false,true,true,false' ? true : out.join(','); });
-    await cx.close(); check('少し下へ動かしただけ・短い画面で押し上げても上下のバーが隠れ、弾んで戻る間は出さない', rr === true, rr); }
-  // 2026-12-06 Xと同じ：上の帯（タブも）と下のバーは、読み進めた量だけ一緒に動く（急に消えない）。止まったら向きに合わせてそろう
-  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
-    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
-    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
-    await pg.goto(URL0); await pg.waitForTimeout(2500);
-    const rr = await pg.evaluate(async () => {
-      let Y = 0; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); Object.defineProperty(document.documentElement, 'scrollHeight', { configurable: true, get: () => 2000 });
-      const go = async (y) => { Y = y; window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
-      const tb = document.querySelector('.topbar'), tabs = document.querySelector('.home-tabs'), nav = document.getElementById('bottom-nav');
-      window.dispatchEvent(new Event('touchstart')); // 指を置いたまま
-      await go(0); await go(30);
-      const mid = [tb.style.translate, tabs.style.translate, !!nav.style.translate, document.documentElement.classList.contains('bars-off')];
-      window.dispatchEvent(new Event('touchend')); await new Promise((r) => setTimeout(r, 300));
-      const end = document.documentElement.classList.contains('bars-off');
-      const ok = mid[0] === '0px -30px' && mid[1] === '0px -30px' && mid[2] && !mid[3] && end;
-      return ok ? true : JSON.stringify({ mid, end }); });
-    await cx.close(); check('上の帯とタブ・下のバーは読み進めた量だけ動き、指を離すと向きに合わせて隠れきる（Xと同じ）', rr === true, rr); }
   // 2026-12-06 横スワイプ：隣のタブの中身は先に用意しておく。払って戻したら切り替えない。指についてきて隣の中身が横から出る
   { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
     await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
@@ -2691,6 +2636,53 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pg.evaluate(() => swSave(true)); const left = await pg.evaluate(() => localStorage.getItem('nk_sw_draft_v1')); await cx.close();
     const ok = before.pg === 'weight' && after.pg === 'weight' && after.g === '女性' && String(after.h) === '158' && left === null;
     check('はじめの質問は途中で閉じても続きから再開でき、答えも残る（終わったら消える）', ok, JSON.stringify({ before, after, left })); }
+  // 2026-12-06 あすけんと同じく、上の帯と下のバーは固定（読み進めても隠れない）。一番下で弾んでも上の帯は画面の上に止まる。下のバーは画面の下いっぱいの帯（Xの形）
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); });
+    await pg.goto(URL0); await pg.waitForTimeout(2500);
+    for (let i = 0; i < 6; i++) { await pg.mouse.wheel(0, 80); await pg.waitForTimeout(60); } await pg.waitForTimeout(600);
+    const rr = await pg.evaluate(async () => {
+      const t = (s) => document.querySelector(s).getBoundingClientRect(), nav = t('#bottom-nav'), cs = getComputedStyle(document.getElementById('bottom-nav'));
+      const fixed = scrollY > 200 && t('.topbar').top === 0 && Math.round(nav.bottom) === innerHeight && !document.documentElement.classList.contains('bars-off');
+      const flat = Math.round(nav.left) === 0 && Math.round(nav.width) === innerWidth && cs.borderTopLeftRadius === '0px';
+      const lbl = document.querySelector('#bottom-nav .bn-item span'), hidden = !lbl || lbl.getBoundingClientRect().width <= 1;
+      const H = document.documentElement.scrollHeight, max = H - innerHeight; let Y = max + 40; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y });
+      window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const pin = document.querySelector('.topbar').style.translate === '0px 40px';
+      return fixed && flat && hidden && pin ? true : JSON.stringify({ fixed, flat, hidden, pin }); });
+    await cx.close(); check('上の帯と下のバーは固定・弾んでも上の帯は止まる・下のバーは画面の下いっぱいの帯', rr === true, rr); }
+  // 2026-12-06 アプリ：睡眠の記録は就寝・起床の時刻が空にならない。運動の記録は歩数と消費カロリーだけ。今日の記録の切り替えは「睡眠・運動・食事」の順で、切り替えるとバイブ
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } }));
+      const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => ({}), request: async () => ({ status: 'granted' }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.goto(URL0 + '#/home'); await pg.waitForTimeout(3000);
+    const rr = await pg.evaluate(async () => {
+      const w = (ms) => new Promise((r) => setTimeout(r, ms)), vis = (sel) => { const e = document.querySelector(sel); return !!e && !!e.closest('.lf-row, p') && e.closest('.lf-row, p').offsetParent !== null; };
+      const order = [...document.querySelectorAll('.kp-tab')].map((x) => x.textContent).join(',');
+      let n = 0; window.hapticTick = () => { n++; }; document.querySelector('.kp-tab[data-id="ex"]').click(); await w(200); const buzz = n === 1;
+      document.querySelector('.kp-tab[data-id="sleep"]').click(); await w(200); document.querySelector('.kp-body').click(); await w(700);
+      const bed = document.getElementById('f_bed').value, wake = document.getElementById('f_wake').value, calc = document.getElementById('sleep-calc').textContent; closeModal(); await w(500);
+      document.querySelector('.kp-tab[data-id="ex"]').click(); await w(200); document.querySelector('.kp-body').click(); await w(700);
+      const ex = { type: vis('#ex-type'), min: vis('#ex-min'), steps: vis('#f_steps'), burn: vis('#f_burn') }; closeModal();
+      const ok = order === '睡眠,運動,食事' && buzz && bed === '23:00' && wake === '06:00' && calc !== '－' && !ex.type && !ex.min && ex.steps && ex.burn;
+      return ok ? true : JSON.stringify({ order, buzz, bed, wake, calc, ex }); });
+    await cx.close(); check('アプリ：睡眠の時刻は空にしない・運動は歩数と消費カロリーだけ・切り替えは睡眠→運動→食事でバイブ', rr === true, rr); }
+  // 2026-12-06 アプリ：左はしからなぞって戻ったとき、一瞬まっ白にならない（本物の画面ができるまで、下の前の画面を片づけない）
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } }));
+      const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => ({}), request: async () => ({ status: 'granted' }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.goto(URL0 + '#/account'); await pg.waitForTimeout(2500);
+    await pg.evaluate(() => { location.hash = '#/settings'; }); await pg.waitForTimeout(1200);
+    const cdp = await cx.newCDPSession(pg), T = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 400 }] });
+    await pg.evaluate(() => { window.__blank = 0; window.__seen = 0; const f = () => { const pgEl = document.getElementById('page'), u = document.querySelector('.bk-under'); if (u) window.__seen++; const off = pgEl && /translate3d\((\d+)/.test(pgEl.style.transform) && +RegExp.$1 > 200; const empty = !u || !u.querySelector('.bk-main') || !u.querySelector('.bk-main').children.length; if (off && empty) window.__blank++; if (performance.now() < window.__until) requestAnimationFrame(f); }; window.__until = performance.now() + 3000; requestAnimationFrame(f); });
+    await T('touchStart', 5); for (let i = 1; i <= 12; i++) { await T('touchMove', 5 + i * 25); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(1600);
+    const rr = await pg.evaluate(() => ({ blank: window.__blank, seen: window.__seen, hash: location.hash })); await cx.close();
+    check('アプリ：なぞって戻ったとき、一瞬まっ白にならない', rr.seen > 0 && rr.blank === 0 && rr.hash === '#/account', JSON.stringify(rr)); }
   // 2026-12-06 アプリの中で起きたエラーも記録に送る（アプリの画面は「localhost」なので、手元のテストと間違えて送っていなかった）
   { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage(), posts = [];
     await pg.route(/^(?!http:\/\/localhost)/, (r) => { if (/\/rest\/v1\/app_errors/.test(r.request().url())) posts.push(r.request().postData() || ''); r.abort(); });

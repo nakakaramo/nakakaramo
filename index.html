@@ -3205,14 +3205,25 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .swp-sub .nw,.tw-h .nw,.swa-agree .nw,.otp-s .nw,.swp-q .nw{display:inline-block;white-space:nowrap}
 /* 小さいiPhone（SE）で、ようこその説明が「はじめる」の下に隠れないように */
 @media (max-height:620px){.swp-hello img{width:76px!important;height:76px!important;margin-bottom:6px!important}.swp-hello .swp-q{font-size:20px!important;margin-top:8px!important}.swp-hello .swp-sub{margin-top:6px!important;line-height:1.6}}
-/* 2026-12-06 Xと同じ動き：上の帯（タブも）と下のバーは、読み進めた量だけ一緒に動いて隠れ、戻した量だけ出てくる。
-   指を離して止まったら、最後に動かした向きに合わせて、全部出す・全部隠すのどちらかにそろえる（途中で止まらない） */
+/* 2026-12-06 あすけんと同じく、上の帯（タブも）と下のバーは固定。上の帯は画面の上にとどまり、タブはそのすぐ下にとどまる */
 @media (max-width:959px){
   html{scroll-padding-top:var(--tbh,46px)}
   .topbar{position:sticky!important;top:0}
   .home-tabs{top:var(--tbh,46px)!important}
-  html.bars-anim .topbar,html.bars-anim .home-tabs,html.bars-anim .bottom-nav{transition:translate .26s cubic-bezier(.2,.8,.2,1)}
+  /* 下のバー：Xのように、画面の下いっぱいの白い帯に、アイコンを並べる（浮いた丸い形・文字はやめた。文字は読み上げ用に残す） */
+  .bottom-nav{left:0!important;right:0!important;bottom:0!important;max-width:none!important;margin:0!important;border:0!important;border-top:.5px solid rgba(0,0,0,.13)!important;border-radius:0!important;padding:4px 0 max(6px,calc(env(safe-area-inset-bottom) - 8px))!important;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
+  :root[data-theme="dark"] .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}
+  .bn-ind{display:none!important}
+  .bn-item{min-height:50px!important;padding:0!important;justify-content:center!important;color:#8A8E8C!important;background:none!important}
+  .bn-item svg{width:26px!important;height:26px!important}
+  .bn-item span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+  .bn-item.active{color:var(--ink)!important}
+  .bn-item.active svg *{stroke-width:2.4}
 }
+@media (max-width:959px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}}
+/* 2026-12-06 今日の記録の「睡眠・運動・食事」の切り替え：少し細く、文字を読みやすく */
+.life-sum .kp-tabs{margin:4px 12px 2px!important;padding:2px!important;border-radius:10px!important}
+.life-sum .kp-tab{padding:5px 0!important;font-size:13.5px!important;border-radius:8px!important}
 </style>
 </head>
 <body>
@@ -3536,7 +3547,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206204624'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206213807'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5767,7 +5778,7 @@ function kcalPanelHtml(lf) {
       + (bo ? `<p class="kp-src">${esc(bo.src)}</p>` : '');
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part];
-  return `<div class="kp" data-kp="${tab}"><div class="kp-tabs" role="tablist">${[['sleep', '睡眠'], ['meal', '食事'], ['ex', '運動']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="kp-tab ${k === tab ? 'on' : ''}" data-action="kcal-tab" data-id="${k}">${l}</button>`).join('')}</div>
+  return `<div class="kp" data-kp="${tab}"><div class="kp-tabs" role="tablist">${[['sleep', '睡眠'], ['ex', '運動'], ['meal', '食事']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="kp-tab ${k === tab ? 'on' : ''}" data-action="kcal-tab" data-id="${k}">${l}</button>`).join('')}</div>
     <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}<span class="kp-go">${lbl}を記録する ›</span></button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
 }
 function openLifeGoal() {
@@ -13005,14 +13016,18 @@ function openLifeForm(id, part, forDate) {
       <button type="button" class="btn btn-primary btn-sm" data-cadd="${m.k}" style="grid-column:1/-1;justify-self:start">この内容で追加</button>
     </div>
     <div class="field-error" data-err="food_${m.k}"></div></details>`;
+  // 2026-12-06 アプリ：睡眠の記録を開いたとき、就寝・起床の時刻を空にしない（iPhoneでは空の時刻の欄が何も見えないため）。
+  // 前回の記録の時刻、なければ「23:00に就寝・必要な睡眠時間ぶんあとに起床」を入れておく（ヘルスケアの記録があれば、それが入っている）
+  const slDef = (() => { if (!IS_APP || part !== 'sleep' || (d.bed && d.wake)) return {bed:'', wake:''}; const pv = lifePrev(d.date || t, 'sleep'); if (pv) return {bed:pv.bed, wake:pv.wake};
+    const need = sleepNeedNow(), wm = (23 * 60 + need) % 1440; return {bed:'23:00', wake:`${String(Math.floor(wm / 60)).padStart(2, '0')}:${String(wm % 60).padStart(2, '0')}`}; })();
   openModal({title: part ? `${LIFE_PARTS[part].t}の記録` : (ex ? '食事・運動・睡眠を編集' : '食事・運動・睡眠の記録'), body:`<form id="life-form" novalidate><div class="form-grid">
     ${part ? '' : '<p class="small muted">分かる項目だけで大丈夫です。未入力の項目は「記録なし」として扱います。</p>'}
     ${d.date ? `<input type="hidden" id="f_date" name="date" value="${esc(d.date)}">` : field('日付', `<input type="date" class="input" id="f_date" name="date" value="${esc(d.date)}" max="${t}">`, {name:'date', required:true, hint:'睡眠は「この日の朝に起きた睡眠」を記録します'})}
     <div class="form-grid" data-part="sleep" ${show('sleep')}>${part ? '' : '<div class="section-title">SLEEP 睡眠</div>'}
     
     <div class="lf-rows">
-      <label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed)}"></label>
-      <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake)}"></label>
+      <label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed || slDef.bed)}"></label>
+      <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake || slDef.wake)}"></label>
       <div class="lf-row"><span>睡眠時間</span><b id="sleep-calc">－</b></div>
     </div>
     <div class="field-error" data-err="bed"></div><div class="field-error" data-err="wake"></div>
@@ -13020,12 +13035,12 @@ function openLifeForm(id, part, forDate) {
     <div class="form-grid" data-part="exercise" ${show('exercise')}>${part ? '' : '<div class="section-title">EXERCISE 運動</div>'}
     
     <div class="lf-rows" data-field="exercise">
-      <label class="lf-row"><span>運動種目</span><select class="select" id="ex-type" aria-label="運動種目">${EX_TYPES.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
-      <div class="lf-row"><span>時間</span><span class="lf-in"><input class="input" id="ex-min" inputmode="numeric" placeholder="30" aria-label="運動の時間（分）"><em>分</em><button type="button" class="btn btn-soft btn-sm" id="ex-add">追加</button></span></div>
-      <div class="lf-row lf-list"><div id="ex-list"></div></div>
+      <label class="lf-row"${IS_APP ? ' style="display:none"' : ''}><span>運動種目</span><select class="select" id="ex-type" aria-label="運動種目">${EX_TYPES.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
+      <div class="lf-row"${IS_APP ? ' style="display:none"' : ''}><span>時間</span><span class="lf-in"><input class="input" id="ex-min" inputmode="numeric" placeholder="30" aria-label="運動の時間（分）"><em>分</em><button type="button" class="btn btn-soft btn-sm" id="ex-add">追加</button></span></div>
+      <div class="lf-row lf-list"${IS_APP ? ' style="display:none"' : ''}><div id="ex-list"></div></div>
       <label class="lf-row"><span>歩数</span><span class="lf-in"><input class="input" id="f_steps" name="steps" inputmode="numeric" value="${d.steps == null ? '' : esc(d.steps)}" placeholder="6500" aria-label="歩数"><em>歩</em></span></label>
       <label class="lf-row"><span>消費カロリー</span><span class="lf-in"><input class="input" id="f_burn" name="burn" inputmode="numeric" value="${d.burnA == null ? '' : esc(d.burnA)}" placeholder="300" aria-label="運動・活動で消費したカロリー（kcal）"><em>kcal</em></span></label>
-      <p class="small muted lf-hint" style="margin:0;padding:0 14px 12px">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'Apple ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でApple ヘルスケアをつなぐと、自動で入ります。' : ''}</p>
+      <p class="small muted lf-hint" style="margin:0;padding:0 14px 12px${IS_APP ? ';display:none' : ''}">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'Apple ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でApple ヘルスケアをつなぐと、自動で入ります。' : ''}</p>
     </div>
     <div class="field-error" data-err="exercise"></div><div class="field-error" data-err="steps"></div><div class="field-error" data-err="burn"></div>
     ${(p => p && part && !IS_APP ? `<button type="button" class="btn btn-soft lf-same" data-lsame="${esc(d.date || t)}|exercise">${sameLabel(d.date || t, p)}</button>` : '')(lifePrev(d.date || t, 'exercise'))}</div>
@@ -13271,7 +13286,8 @@ function openLifeForm(id, part, forDate) {
   // ヘルスケア（アプリ版）から睡眠・運動・歩数を入れる。空いている欄だけ（ボタンを押したときは上書き）
   const applyHealth = async (what, force) => {
     const h = await healthDay(form.elements.date.value || t); if (!h) return;
-    if ((what === 'sleep' || what === 'all') && h.sleep && h.sleep.bed && h.sleep.wake && (force || (!form.elements.bed.value && !form.elements.wake.value))) { form.elements.bed.value = h.sleep.bed; form.elements.wake.value = h.sleep.wake; calc(); }
+    if ((what === 'sleep' || what === 'all') && h.sleep && h.sleep.bed && h.sleep.wake && (force || (!form.elements.bed.value && !form.elements.wake.value) || (slDef.bed && form.elements.bed.value === slDef.bed && form.elements.wake.value === slDef.wake))) { // 仮に入れておいた時刻は、ヘルスケアの記録で置きかえる
+      form.elements.bed.value = h.sleep.bed; form.elements.wake.value = h.sleep.wake; calc(); }
     if (what === 'exercise' || what === 'all') {
       if (h.workouts.length && (force || !exercise.length)) { exercise = h.workouts.slice(); renderExercise(); }
       if (h.steps != null && (force || !form.elements.steps.value)) form.elements.steps.value = h.steps;
@@ -17529,7 +17545,7 @@ const actions = {
   },
   'life-part': v => { const t = getLife(todayStr()); openLifeForm(t ? t.id : null, v); },
   'life-edit': v => { const t = getLife(todayStr()); openLifeForm(t ? t.id : null, v); },
-  'kcal-tab': v => { ui.kcalTab = v; const box = document.querySelector('#main .kp'); if (box) { const h = kcalPanelHtml(getLife(todayStr())); box.outerHTML = h; } else render(); },
+  'kcal-tab': v => { if (ui.kcalTab !== v) hapticTick(); /* 2026-12-06 切り替えたら「コツッ」 */ ui.kcalTab = v; const box = document.querySelector('#main .kp'); if (box) { const h = kcalPanelHtml(getLife(todayStr())); box.outerHTML = h; } else render(); },
   'sleep-sync': () => { SLEEP_SYNC_AT = Date.now(); appHealthSync(true); },
   'sleep-range': v => { ui.sleepRange = Number(v) === 30 ? 30 : 14; render(); },
   'sleep-del': async v => { const l = getLife(v); if (!l || sleepMin(l) == null) return; if (!(await confirmDialog(`${fmtShort(v)}の睡眠の記録を消しますか？`, {ok:'消す'}))) return;
@@ -18497,7 +18513,6 @@ function render() {
   if (r.name === 'my' && r.id) { const pm = getMy(r.id); if (pm) setTimeout(() => myOffFetch(pm), 0); }
   if (r.name === 'my' && !r.id) setTimeout(myOffFillAll, 800);
   hapticizeTargets();
-  if (window.NK_BARS) NK_BARS.paint(); // 作り直したタブにも、いまの上の帯の位置を当てる
   if (window.NK_SWIPE_PREP) NK_SWIPE_PREP(); // 隣のタブの中身を、先に用意しておく
   requestAnimationFrame(swAnimAll); // 切り替えの印をすべらせる
   drawCharts();
@@ -18588,7 +18603,9 @@ if (IS_APP) {
     const go = s0.dx > w * 0.35 || (v > 0.45 && s0.dx > 40);
     pg.style.transition = 'transform .26s cubic-bezier(.2,.8,.2,1)'; s0.u.style.transition = 'transform .26s cubic-bezier(.2,.8,.2,1)';
     if (go) { pg.style.transform = `translate3d(${w}px,0,0)`; s0.u.style.transform = 'translate3d(0,0,0)'; s0.u.lastChild.style.opacity = '0';
-      setTimeout(() => { giveBack(); NAV_SRC.back = Date.now(); const done = () => { removeEventListener('hashchange', done); requestAnimationFrame(() => requestAnimationFrame(clean)); }; addEventListener('hashchange', done); setTimeout(done, 900); history.back(); }, 260); }
+      // 2026-12-06 戻ったときに一瞬まっ白になっていた（録画）：前は、本物の画面ができる前に下の画面の中身を片づけていた。
+      // 本物の画面ができて表示されてから、下の画面を片づける
+      setTimeout(() => { NAV_SRC.back = Date.now(); let fin = false; const done = () => { if (fin) return; fin = true; removeEventListener('hashchange', done); requestAnimationFrame(() => requestAnimationFrame(() => { clean(); giveBack(); })); }; addEventListener('hashchange', done); setTimeout(done, 900); history.back(); }, 260); }
     else { pg.style.transform = 'translate3d(0,0,0)'; s0.u.style.transform = `translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`; setTimeout(() => { giveBack(); clean(); }, 270); }
     st = null;
   };
@@ -18657,48 +18674,17 @@ function ptrRepaint() {
 // 画面の動きは、CSSのトランジションではなく、毎フレーム自分で位置を計算して動かす（iPhoneでも途中で飛ばないように）
 // 決まった距離まで引っぱった時点で（指を離すのを待たずに）更新を始める。iPhoneの標準アプリと同じ動き
 // 下のバーの上で指を上下に動かすと、iPhoneではバーごと画面が引っぱられることがあるため止める（タップはそのまま効く）
-// 2026-12-06 Xと同じ動き：上の帯（タブも）と下のバーは、読み進めた量だけ一緒に動いて隠れ、上へ戻した量だけ出てくる。
-// 指を離して止まったら、最後に動かした向きに合わせて全部出す・全部隠す（途中で止めない）。
-// 一番上（引っぱって更新のときも）・画面を移ったとき・文字の入力中は出したまま。一番下で押し上げた（弾んだ）ときは隠し、弾んで戻る間は変えない
-(function hideBarsOnScroll() {
-  const root = document.documentElement;
-  let lastY = window.scrollY, o = 0, H = 0, raf = 0, bbAt = 0, dir = 0, snapT = 0, touching = false, painted = -1;
-  const els = () => ({ tb: document.querySelector('.topbar'), tabs: document.querySelector('#main .home-tabs'), nav: document.getElementById('bottom-nav') });
-  const measure = () => { const e = els(); if (!e.tb || !e.tb.offsetHeight) { H = 0; return; } const h = e.tb.offsetHeight, pt = parseFloat(getComputedStyle(e.tb).paddingTop) || 0;
-    root.style.setProperty('--tbh', h + 'px'); H = Math.max(0, h - pt) + (e.tabs ? e.tabs.offsetHeight : 0); if (o > H) o = H; };
-  const paint = (anim) => {
-    const e = els(), v = Math.round(o), p = H ? Math.min(1, o / H) : 0;
-    root.classList.toggle('bars-anim', !!anim);
-    [e.tb, e.tabs].forEach(x => { if (x) x.style.translate = v ? `0 ${-v}px` : ''; });
-    if (e.nav) e.nav.style.translate = p > 0.001 ? `0 calc(${p.toFixed(3)} * (100% + 40px))` : '';
-    root.classList.toggle('bars-off', H > 0 && o >= H - 0.5); painted = v;
-  };
-  const to = (v, anim) => { o = Math.max(0, Math.min(H, v)); paint(anim); };
-  const set = (h) => { measure(); to(h ? H : 0, true); };
-  const snap = () => { clearTimeout(snapT); snapT = setTimeout(() => { if (touching || o <= 0 || o >= H) return; to(dir > 0 ? H : 0, true); }, 130); };
-  const typing = () => { const a = document.activeElement; return !!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+// 2026-12-06 あすけんと同じく、上の帯（タブも）と下のバーは固定（読み進めても隠さない）。
+// 一番下で押し上げて画面が弾んでいる間も、上の帯とタブは画面の上に止めておく（前は画面と一緒に上へ消えていた）
+(function pinBarsOnBounce() {
+  const root = document.documentElement; let raf = 0, last = 0;
   const tick = () => {
-    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight);
-    const dy = y - lastY; lastY = y;
-    if (window.innerWidth >= 960) { if (o) to(0); return; }
-    if (typing() || document.querySelector('#modal-root > *') || window.__hSwipe) return;
-    if (!H) measure(); if (!H) return;
-    if (y < 0) { dir = -1; if (o) to(0, true); return; } // 一番上で下へ引っぱった
-    if (y > max + 1) { bbAt = Date.now(); if (dy > 0) { dir = 1; to(o + dy); snap(); } return; } // 一番下で押し上げた
-    if (Date.now() - bbAt < 700) return; // 弾んで戻っている間（短い画面では一番上まで戻る）は変えない
-    if (Math.abs(dy) < 0.5) return;
-    dir = dy > 0 ? 1 : -1;
-    let n = o + dy; if (n > y) n = Math.max(0, y); // 一番上の近くでは、上の帯は中身にくっついたまま（出したままにする）
-    to(n); snap();
+    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight), off = window.innerWidth < 960 && y > max + 0.5 ? Math.round(y - max) : 0;
+    if (off === last) return; last = off;
+    [document.querySelector('.topbar'), document.querySelector('#main .home-tabs')].forEach(x => { if (x) x.style.translate = off ? `0 ${off}px` : ''; });
   };
   window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, {passive:true});
-  window.addEventListener('touchstart', () => { touching = true; clearTimeout(snapT); }, {passive:true});
-  const up = () => { touching = false; snap(); };
-  window.addEventListener('touchend', up, {passive:true}); window.addEventListener('touchcancel', up, {passive:true});
-  window.addEventListener('resize', () => { measure(); paint(); });
-  window.addEventListener('hashchange', () => { dir = 0; o = 0; setTimeout(() => { measure(); paint(true); }, 60); });
-  measure(); setTimeout(measure, 600);
-  window.NK_BARS = { set, measure, paint: () => { measure(); paint(); } };
+  window.addEventListener('hashchange', () => { last = -1; requestAnimationFrame(tick); });
 })();
 // 下のバー・上の帯を、いま見えている画面（visualViewport）の上下にぴったり合わせる。iPhoneで、見えている画面と
 // ページの枠がずれたとき（バーが途中に浮く・上の帯が消える）でも、見えている画面の端に置き直す。文字の入力中（キーボード表示中）はしない
