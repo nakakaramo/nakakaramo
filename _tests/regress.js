@@ -2568,6 +2568,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await cx.close(); return r === true && !errs.length ? true : String(r) + ' ' + errs.join(' | '); };
     const g1 = await run(true), g2 = await run(false);
     check('アプリ：あすけんと同じくApple・LINE・Google・メールの順で選べる（Google・LINEはログイン用シート→戻ってログイン→診断へ）。LINEは設定が済むまで出さない・古いアプリでは出さない', g1 === true && g2 === true, [g1, g2].join(' ; ')); }
+  // 2026-12-06 Web版の登録画面：LINEで登録があるときは、注意書きも「LINE・Googleで続けると…同意したことになります」
+  { const fr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), keep = LINE_ON, ku = acct.user; LINE_ON = true; acct.user = null; openAuth('signup'); await w(400); const t = ((document.querySelector('.au-ov .au-fine') || {}).textContent || '').replace(/[\u200b-\u200d\ufeff]/g, ''); const btn = !!document.querySelector('.au-ov [data-au="line"]'); document.querySelectorAll('.au-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ } LINE_ON = keep; acct.user = ku; return btn && /LINE・Googleで続けると/.test(t) ? true : (btn ? '' : 'LINEのボタンがない ') + t; });
+    check('Web版の登録画面：LINEで登録があるときは、注意書きも「LINE・Googleで続けると」', fr === true, fr); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない

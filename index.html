@@ -3511,7 +3511,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206123830'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206141510'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6853,7 +6853,7 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
       const appSso = (appleOK() ? `<button type="button" class="au-sso au-apple" data-au="apple">${AICON}<span>Appleで${up ? 'サインアップ' : 'サインイン'}</span></button>` : '') + (lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : '') + (webAuthOK() ? `<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>` : '');
       const sso = IS_APP ? (appSso ? `<p class="au-or">または</p>${appSso}` : '') + `<p class="au-hint" style="margin-top:14px">ウェブ版で「Googleで続行」で登録した人は、上の「パスワードを忘れた場合」からパスワードを作ると、アプリでもログインできます。</p>` : CLOUD.google ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
         ${lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : ''}<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
-        ${up ? '<p class="au-fine">Googleで続行すると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : '';
+        ${up ? '<p class="au-fine">' + (lineOK() ? 'LINE・Google' : 'Google') + 'で続けると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : '';
       if (!up) body = `<label class="au-lbl" for="au-email">メールアドレス</label>
         <input class="au-in" id="au-email" type="email" inputmode="email" autocomplete="username" maxlength="254" placeholder="例：name@example.com" value="${esc(st.email)}">
         <label class="au-lbl" for="au-pw" style="margin-top:14px">パスワード</label>
@@ -6870,7 +6870,7 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
         ${IS_APP && appSso ? `<p class="au-or">または</p>${appSso}<p class="au-fine">Apple・LINE・Googleで続けると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>` : ''}
         ${CLOUD.google && !IS_APP ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
         ${lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : ''}<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
-        ${up ? '<p class="au-fine">Googleで続行すると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : ''}`;
+        ${up ? '<p class="au-fine">' + (lineOK() ? 'LINE・Google' : 'Google') + 'で続けると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : ''}`;
       else body = `<p class="au-who">${esc(st.email)}<button type="button" class="au-chg" data-au="back">変更</button></p>
         <label class="au-lbl" for="au-pw">パスワード</label>
         <div class="au-pw"><input class="au-in" id="au-pw" type="password" autocomplete="new-password" maxlength="72">${eye('au-pw')}</div>
