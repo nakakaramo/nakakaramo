@@ -2218,20 +2218,20 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const md = document.querySelector('#modal-root .modal'); if (!md || !md.classList.contains('sw-full')) bad.push('全画面になっていない');
       if (md && md.getBoundingClientRect().top > 1) bad.push('上まで画面いっぱいでない');
       const page = () => (document.querySelector('.swp-page') || {}).dataset ? document.querySelector('.swp-page').dataset.page : null, bar = () => parseFloat(document.querySelector('.swp-bar > i').style.width), next = () => document.querySelector('#sw-foot .swp-next');
-      if (page() !== 'hello' || !/はじめる/.test(next().textContent)) bad.push('最初がようこその画面でない：' + page());
-      next().click(); await w(150); const b0 = bar(); if (page() !== 'gender' || !(b0 > 0)) bad.push('次へで進まない・バーが出ない');
-      if (!/1 \/ \d+/.test(document.querySelector('.swp-step').textContent)) bad.push('何問目か出ない');
-      document.querySelector('.swp-back').click(); await w(150); if (page() !== 'hello') bad.push('戻るで戻れない'); next().click(); await w(150);
-      next().click(); await w(150); if (page() !== 'age') bad.push('性別のあとが生年月日でない：' + page()); if (!(bar() > b0)) bad.push('進んでもバーが伸びない');
+      if (page() !== 'hello' || !/始める/.test(next().textContent)) bad.push('最初がようこその画面でない：' + page());
+      next().click(); await w(400); const b0 = bar(); if (page() !== 'gender' || !(b0 > 0)) bad.push('次へで進まない・バーが出ない');
+      if (!document.querySelector('.swp-back').disabled) bad.push('最初の質問で戻れてしまう'); /* 2026-12-06 最初の質問では戻るを押せない（何問目かは上のオレンジのバーで分かる） */
+      document.querySelector('[data-sw="gender"][data-v="女性"]').click(); await w(100);
+      next().click(); await w(400); if (page() !== 'age') bad.push('性別のあとが生年月日でない：' + page()); if (!(bar() > b0)) bad.push('進んでもバーが伸びない');
       { const t = document.querySelectorAll('#sw-body .sw-opts.tiles'); if (t.length) bad.push('性別以外にも大きなカードが出ている'); }
-      const mb = document.querySelector('#modal-root .modal-body'); if (mb.scrollHeight > mb.clientHeight + 1) bad.push('生年月日の画面がスクロールする（回す指とぶつかる）');
+      const mb = document.querySelector('.swp-page:not(.swp-out)'); if (mb.scrollHeight > mb.clientHeight + 1) bad.push('生年月日の画面がスクロールする（回す指とぶつかる）');
       const wh = document.getElementById('bd-wheel'), nb = next().getBoundingClientRect(); if (!wh) bad.push('生年月日を回すところがない'); else if (wh.getBoundingClientRect().bottom > nb.top || nb.bottom > innerHeight) bad.push('回すところか「次へ」が画面からはみ出る');
-      next().click(); await w(150); if (page() !== 'height' || document.activeElement !== document.getElementById('sw-h')) bad.push('生年月日のあとが身長で、すぐ数字を入れられる形でない：' + page());
-      next().click(); await w(150); if (page() !== 'weight') bad.push('身長のあとが体重でない：' + page());
-      next().click(); await w(150); if (!/^q:/.test(page())) bad.push('肌の質問にならない：' + page());
+      document.getElementById('swp-act').click(); await w(400); if (page() !== 'height' || document.activeElement !== document.getElementById('sw-h')) bad.push('生年月日のあとが身長で、すぐ数字を入れられる形でない：' + page());
+      document.getElementById('swp-act').click(); await w(400); if (page() !== 'weight') bad.push('身長のあとが体重でない：' + page());
+      document.getElementById('swp-act').click(); await w(400); if (!/^q:/.test(page())) bad.push('肌の質問にならない：' + page());
       { const q = document.querySelector('.swp-q'); if (parseFloat(getComputedStyle(q).fontSize) > 19) bad.push('質問の文字が大きい（あすけんのように小さめに）'); }
-      const q0 = page(); next().click(); await w(150); if (page() !== q0) bad.push('肌の質問を選ばずに次へ進めてしまう'); if (document.getElementById('sw-err').hidden) bad.push('選んでくださいと出ない');
-      document.querySelector('#sw-body .sw-opt').click(); await w(100); next().click(); await w(150); if (page() === q0) bad.push('選んでも次へ進めない');
+      const q0 = page(); next().click(); await w(400); if (page() !== q0) bad.push('肌の質問を選ばずに次へ進めてしまう'); if (document.getElementById('sw-err').hidden) bad.push('選んでくださいと出ない');
+      document.querySelector('#sw-body .sw-opt').click(); await w(100); next().click(); await w(400); if (page() === q0) bad.push('選んでも次へ進めない');
       try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null;
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
     await ctxB.close();
@@ -2422,7 +2422,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach((k) => { swState.v[k] = DIAG_Q.find((q) => q.k === k).o[0][0]; }); swState.i = swPages().indexOf('account'); swPaint(); await w(200);
     if (!/アカウントを作成/.test(T()) || !document.getElementById('sw-agree')) bad.push('同意のチェックがない'); if (document.querySelector('#sw-foot [data-action="setup-finish"]')) bad.push('登録しないで診断できる');
     document.querySelector('[data-swac="email"]').click(); await w(150); if (document.getElementById('sw-email')) bad.push('同意しないで先へ進める');
-    document.getElementById('sw-agree').click(); await w(50); document.querySelector('[data-swac="email"]').click(); await w(250); if (!document.getElementById('sw-email') || !document.getElementById('sw-pw')) bad.push('メールアドレス・パスワードの画面にならない');
+    document.getElementById('sw-agree').click(); await w(50); document.querySelector('[data-swac="email"]').click(); await w(400); /* 2026-12-06 横にすべる切り替え（0.3秒）が終わってから */ if (!document.getElementById('sw-email') || !document.getElementById('sw-pw')) bad.push('メールアドレス・パスワードの画面にならない');
     // 登録（サーバーは仮）：メールの確認が要る → 認証コードの画面 → 正しいコードで診断へ
     let ver = null; acct.status = 'ready'; acct.client = { auth: { signUp: async () => ({ data: { user: { id: 'u1', identities: [{}] }, session: null }, error: null }), resend: async () => ({}), verifyOtp: async (o) => { ver = o; if (o.token !== '123456') return { error: { message: 'Token has expired or is invalid' } }; acct.user = { id: 'u1', email: o.email, user_metadata: {} }; return { error: null }; } } };
     document.getElementById('sw-email').value = 'test@example.com'; document.getElementById('sw-pw').value = 'abc12345'; document.querySelector('#sw-foot [data-swac="next"]').click(); await w(400);
@@ -2460,13 +2460,54 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     { const kl = state.lifeLogs; state.lifeLogs = [Object.assign(blankLife(todayStr()), { bed: '23:30', wake: '06:40' })]; location.hash = '#/sleep'; render(); await w(400); drawCharts && drawCharts(); await w(300);
       if (document.querySelectorAll('#main circle.pt[stroke="#CFE3D3"]').length) bad.push('目標の線にも点が打たれる'); if (!document.querySelectorAll('#main circle.pt').length) bad.push('睡眠の推移の点がない'); state.lifeLogs = kl; location.hash = '#/home'; render(); }
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-06 はじめの質問を、あすけんの動画の形と操作感に作り直し：上（戻る・オレンジの進み具合・次へ／スキップ）は固定、質問だけ横にすべる。
+  //   最初の質問では戻れない・答えないと「次へ」を押せない（任意の質問は右上が「スキップ」）・連続タップで2つ進まない・戻っても入れた値が残る・下線の入力欄・ログイン済みの人にはようこそを出さない
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(), errs = [];
+    pg.on('pageerror', (e) => errs.push(e.message)); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } }))); await pg.goto(URL0); await pg.waitForTimeout(2500);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], P = () => (document.querySelector('.swp-page:not(.swp-out)') || { dataset: {} }).dataset.page, act = () => document.getElementById('swp-act'), nx = () => document.querySelector('#sw-foot .swp-next');
+      if (!document.querySelector('#sw-body .swp-page')) { acct.user = null; state.settings.onboarded = false; openSetupWizard(); await w(400); }
+      const top0 = document.getElementById('swp-top'); if (!top0) return 'ヘッダーがない';
+      if (P() !== 'hello' || !top0.classList.contains('hide')) bad.push('ようこそでヘッダー（進み具合）が出ている');
+      if (!document.querySelector('.swp-hello svg.swh-art')) bad.push('ようこそにイラストがない'); if (!/さっそく始める/.test(nx().textContent)) bad.push('「さっそく始める」がない');
+      nx().click(); await w(60); { const ps = document.querySelectorAll('.swp-page'); if (ps.length !== 2 || !ps[1].classList.contains('swp-out') || !ps[0].getAnimations().length) bad.push('横にすべって入れ替わらない（前の画面が反対へ出ていかない）'); }
+      await w(400); if (P() !== 'gender') bad.push('ようこその次が性別でない：' + P());
+      if (document.getElementById('swp-top') !== top0) bad.push('ヘッダーが固定でなく、描き直されている');
+      if (!/rgb\(242, 163, 58\)/.test(getComputedStyle(document.querySelector('.swp-bar>i')).backgroundColor)) bad.push('進み具合のバーがオレンジでない');
+      if (!/width/.test(getComputedStyle(document.querySelector('.swp-bar>i')).transitionProperty)) bad.push('バーがなめらかに伸びない');
+      if (!document.querySelector('.swp-back').disabled) bad.push('最初の質問で戻れる');
+      if (!nx().classList.contains('off') || !act().classList.contains('off') || act().textContent !== '次へ') bad.push('性別を選ぶ前から「次へ」を押せる');
+      nx().click(); await w(80); if (P() !== 'gender' || document.getElementById('sw-err').hidden) bad.push('選ばずに進めてしまう／知らせが出ない');
+      document.querySelector('[data-sw="gender"][data-v="女性"]').click(); await w(50); if (nx().classList.contains('off') || act().classList.contains('off')) bad.push('選んでも「次へ」が押せるようにならない');
+      { const on = document.querySelector('[data-sw="gender"].on'), cs = getComputedStyle(on); if (cs.borderTopColor === getComputedStyle(document.querySelector('[data-sw="gender"]:not(.on)')).borderTopColor) bad.push('選んだものが緑で目立たない'); }
+      const b1 = parseFloat(document.querySelector('.swp-bar>i').style.width); nx().click(); nx().click(); await w(80); nx().click(); await w(450); if (P() !== 'age') bad.push('連続タップで2つ以上進む：' + P());
+      if (!(parseFloat(document.querySelector('.swp-bar>i').style.width) > b1)) bad.push('進んでもバーが伸びない');
+      if (act().textContent !== 'スキップ' || act().classList.contains('off') || !nx().classList.contains('off')) bad.push('答えなくてよい質問で、右上が「スキップ」にならない');
+      act().click(); await w(450); if (P() !== 'height') bad.push('スキップで進まない：' + P());
+      { const ul = document.querySelector('.swp-big .swp-ul'), inp = document.getElementById('sw-h'); if (!ul || !document.querySelector('.swp-big .swp-lab')) bad.push('入力欄の上に小さなラベルがない'); else { const c = getComputedStyle(ul), ci = getComputedStyle(inp); if (parseFloat(c.borderBottomWidth) < 1 || parseFloat(ci.borderTopWidth) > 0 || parseFloat(c.borderTopWidth) > 0) bad.push('入力欄が下線だけの形でない'); }
+        if (inp.getAttribute('inputmode') !== 'decimal') bad.push('数字のキーボードにならない'); if (document.activeElement !== inp) bad.push('身長の欄にすぐ入力できない');
+        inp.value = '158'; inp.dispatchEvent(new Event('input', { bubbles: true })); await w(60); if (act().textContent !== '次へ' || nx().classList.contains('off')) bad.push('入力しても「次へ」にならない'); }
+      nx().click(); await w(450); document.querySelector('.swp-back').click(); await w(450); if (P() !== 'height' || document.getElementById('sw-h').value !== '158') bad.push('戻ると入れた値が消える：' + P() + ' ' + (document.getElementById('sw-h') || {}).value);
+      // 最後の登録：選ぶ画面 → メール（下線の欄・小さなラベル）→ 認証コード
+      ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach((k) => { swState.v[k] = DIAG_Q.find((q) => q.k === k).o[0][0]; }); swState.i = swPages().indexOf('account'); swPaint(); await w(100);
+      if (!document.querySelector('[data-swac="email"]') || !document.querySelector('.swa-login[data-swauth="login"]') || !document.querySelector('.swa-or')) bad.push('登録のしかたを選ぶ画面になっていない');
+      document.getElementById('sw-agree').click(); document.querySelector('[data-swac="email"]').click(); await w(450);
+      if (!document.querySelector('.fl #sw-email + .fl-l') || !document.querySelector('.fl #sw-pw + .fl-l')) bad.push('メールの画面が下線の欄・ラベルの形でない');
+      if (!nx().classList.contains('off') || !act().classList.contains('off')) bad.push('メールとパスワードを入れる前から「次へ」を押せる');
+      document.getElementById('sw-email').value = 'a@example.com'; document.getElementById('sw-pw').value = 'abc12345'; document.getElementById('sw-pw').dispatchEvent(new Event('input', { bubbles: true })); await w(60); if (nx().classList.contains('off')) bad.push('入れても「次へ」が押せるようにならない');
+      try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null;
+      // ログイン済みの人には、ようこそを出さない
+      acct.user = { id: 'u9', email: 'x@example.com', user_metadata: {} }; state.settings.onboarded = false; openSetupWizard(); await w(400); if (swPages()[0] === 'hello' || P() === 'hello') bad.push('ログイン済みなのに、ようこそが出る');
+      try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; acct.user = null;
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
+    await cx.close(); check('はじめの質問：上は固定（戻る・オレンジの進み具合・次へ／スキップ）、質問だけ横にすべる。答えないと進めない・連続タップで2つ進まない・戻っても値が残る・下線の入力欄・ログイン済みの人にはようこそを出さない', r === true && !errs.length, String(r) + ' ' + errs.join(' | ')); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない
   { const cx = await b.newContext({ viewport: { width: 320, height: 568 } }), pg = await cx.newPage(), errs = [];
     pg.on('pageerror', (e) => errs.push(e.message)); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForTimeout(3000);
     const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
-      const mb = document.querySelector('#modal-root .modal.sw-full>.modal-body'); if (mb && mb.scrollHeight > mb.clientHeight + 2) bad.push('SEでようこその説明が隠れる'); const sp = document.querySelector('.swp-sub .nw'); if (sp && getComputedStyle(sp).whiteSpace !== 'nowrap') bad.push('文の途中で改行する');
+      const mb = document.querySelector('#modal-root .modal.sw-full .swp-page') || document.querySelector('#modal-root .modal.sw-full>.modal-body'); if (mb && mb.scrollHeight > mb.clientHeight + 2) bad.push('SEでようこその説明が隠れる'); const sp = document.querySelector('.swp-sub .nw'); if (sp && getComputedStyle(sp).whiteSpace !== 'nowrap') bad.push('文の途中で改行する');
       try { closeModal(true); } catch (e) { /* 何もしない */ } state.settings.onboarded = true; window.confirmDialog = async () => false;
       state.myProducts = [{ id: 'z1', name: 'ビタミンC', category: 'その他', brand: '', startDate: todayStr() }]; location.hash = '#/my'; render(); await w(400); const b2 = document.querySelector('#main .mrow-b'); if (b2 && /^・/.test(b2.textContent.trim())) bad.push('ブランドがないのに「・その他」');
       location.hash = '#/account/s/support'; await w(600); if (!document.getElementById('main').textContent.trim()) bad.push('お問い合わせのページで画面が空になる');

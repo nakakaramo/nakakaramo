@@ -3076,6 +3076,79 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .modal.sw-full{transition:height .26s cubic-bezier(.2,.8,.2,1),transform .26s cubic-bezier(.2,.8,.2,1)}
 #modal-root .modal.sw-full.swk{height:var(--swh)!important;bottom:auto!important;transform:translate3d(0,var(--swy,0px),0)}
 #modal-root .modal.sw-full.swk>.modal-foot{padding-bottom:12px}
+/* 2026-12-06 はじめの質問を、あすけんの形と操作感に合わせて作り直し：上（戻る・オレンジの進み具合・次へ／スキップ）と下の緑のボタンは固定、質問の部分だけ横にすべる。白い背景・線画のアイコン・下線だけの入力欄 */
+#modal-root .modal.sw2{--sw-org:#F2A33A;--sw-on:var(--green-l,#E5F2EA);overflow:hidden;background:var(--bg)}
+#modal-root .modal.sw2::before{content:'';position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s ease;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 132' fill='none' stroke='%235A8A69' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round' opacity='.16'%3E%3Cpath d='M22 14c5 6.5 9 11 9 16a9 9 0 01-18 0c0-5 4-9.5 9-16z'/%3E%3Cpath d='M84 40c-10-6-12-18-6-26 10 3 15 14 6 26zM84 40c1-8 0-16-6-26'/%3E%3Cpath d='M106 86v12M100 92h12'/%3E%3Crect x='30' y='82' width='16' height='28' rx='5'/%3E%3Cpath d='M34 82v-6h8v6'/%3E%3Ccircle cx='76' cy='108' r='7'/%3E%3Cpath d='M58 58l3 3M64 52v4'/%3E%3C/svg%3E") 0 0/132px 132px repeat}
+#modal-root .modal.sw2.swh-on::before{opacity:1}
+#modal-root .modal.sw2>.modal-body{position:relative;z-index:1;display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden;padding:env(safe-area-inset-top) 0 0;background:transparent!important}
+#modal-root .modal.sw2>.modal-foot{position:relative;z-index:1;background:transparent!important;border-top:0;padding:10px 24px calc(14px + env(safe-area-inset-bottom))}
+#modal-root .modal.sw2.swk>.modal-foot{padding-bottom:10px}
+#modal-root .sw2 #sw-body{display:flex;flex-direction:column;flex:1;min-height:0}
+#modal-root .sw2 .swp-top{flex:none;display:flex;align-items:center;gap:8px;height:52px;min-height:0;margin:0;padding:0 14px 0 4px;transition:opacity .25s ease}
+#modal-root .sw2 .swp-top.hide{opacity:0;pointer-events:none}
+#modal-root .sw2 .swp-back{flex:none;width:44px;height:44px;color:var(--ink);transition:opacity .2s}
+#modal-root .sw2 .swp-back:disabled{opacity:.22;cursor:default}
+#modal-root .sw2 .swp-top .swp-bar{flex:1;height:6px;margin:0;border-radius:99px;background:var(--line);overflow:hidden;visibility:visible}
+#modal-root .sw2 .swp-top .swp-bar>i{display:block;height:100%;width:0;background:var(--sw-org);border-radius:99px;transition:width .35s cubic-bezier(.25,.8,.25,1)}
+#modal-root .sw2 .swp-act{flex:none;min-width:58px;min-height:44px;padding:0 2px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--green-d);text-align:right;cursor:pointer;transition:color .2s,opacity .2s}
+#modal-root .sw2 .swp-act.off{color:var(--muted);opacity:.5}
+#modal-root .sw2 .swp-act[hidden]{display:block;visibility:hidden}
+#modal-root .sw2 .swp-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#modal-root .sw2 .swp-page{position:absolute;inset:0;z-index:1;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 24px 20px;background:var(--bg);text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:none}
+#modal-root .sw2 .swp-page.swp-out{z-index:0;pointer-events:none}
+#modal-root .sw2.swh-on .swp-page[data-page="hello"]{background:transparent}
+#modal-root .sw2 .swp-ico{width:auto;height:auto;margin:6px auto 12px;background:none;border-radius:0;color:var(--ink2,var(--ink));display:flex;justify-content:center}
+#modal-root .sw2 .swp-ico svg{width:60px;height:60px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#modal-root .sw2 .swp-ico .ga{fill:var(--green);stroke:none;opacity:.5}
+#modal-root .sw2 .swp-q{font-size:18px;font-weight:700;line-height:1.6;margin:0 0 8px;color:var(--ink)}
+#modal-root .sw2 .swp-q-s{font-size:17px!important;margin:12px 0 6px}
+#modal-root .sw2 .swp-sub{font-size:13.5px;line-height:1.7;margin:0 auto 24px;color:var(--muted)}
+#modal-root .sw2 #sw-body .swp-page .sw-opts{gap:12px;max-width:420px;margin:0 auto}
+#modal-root .sw2 #sw-body .swp-page .sw-opts .sw-opt{min-height:58px;padding:12px 18px;border-radius:16px;border:1.5px solid var(--line2);background:var(--surface);color:var(--ink);font-size:15.5px;font-weight:600;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;transition:background-color .15s,border-color .15s,color .15s,box-shadow .15s}
+#modal-root .sw2 #sw-body .swp-page .sw-opts.single .sw-opt::after{display:none}
+#modal-root .sw2 #sw-body .swp-page .sw-opts.multi .sw-opt{flex-direction:row;justify-content:space-between;text-align:left}
+#modal-root .sw2 #sw-body .swp-page .sw-opts .sw-opt.on{background:var(--sw-on);border-color:var(--green);color:var(--green-d);box-shadow:inset 0 0 0 1px var(--green)}
+#modal-root .sw2 #sw-body .swp-page .sw-opts .sw-opt.on small{color:var(--green-d);opacity:.8}
+#modal-root .sw2 #sw-body .swp-page .sw-opts.tiles .sw-opt[data-v=""]{min-height:44px;border:0;box-shadow:none;background:none}
+#modal-root .sw2 #sw-body .swp-page .sw-opts.tiles .sw-opt[data-v=""].on{background:none;box-shadow:none}
+#modal-root .sw2 .swp-big{display:block;width:220px;max-width:100%;margin:10px auto 0;text-align:left}
+#modal-root .sw2 .swp-lab{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 2px;transition:color .2s}
+#modal-root .sw2 .swp-big:focus-within .swp-lab{color:var(--green-d)}
+#modal-root .sw2 .swp-ul{display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid var(--line2);transition:border-color .2s;transform:translateZ(0)}
+#modal-root .sw2 .swp-big:focus-within .swp-ul{border-bottom-color:var(--green)}
+#modal-root .sw2 #sw-body .swp-big .input{flex:1;min-width:0;width:auto;border:0;border-radius:0;background:none;box-shadow:none;outline:none;font-size:38px!important;font-weight:500;padding:2px 0 4px;height:auto;text-align:center;color:var(--ink);caret-color:var(--green)}
+#modal-root .sw2 .swp-big i{font-style:normal;font-size:16px;color:var(--muted)}
+#modal-root .sw2 .swp-next{min-height:54px;border-radius:999px;font-size:16px;font-weight:700;transition:opacity .2s}
+#modal-root .sw2 .swp-next.off{opacity:.38}
+#modal-root .sw2 .swp-hello{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:0 0 8px}
+#modal-root .sw2 .swh-art{display:block;width:min(76vw,300px);height:auto;margin:0 0 16px}
+#modal-root .sw2 .swh-blob{fill:var(--sw-on)}
+#modal-root .sw2 .swh-g{fill:var(--green);opacity:.55;stroke:none}
+#modal-root .sw2 .swh-w{fill:var(--surface);stroke:none}
+#modal-root .sw2 .swh-l path:not(.swh-g),#modal-root .sw2 .swh-l rect:not(.swh-g):not(.swh-w){fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#modal-root .sw2 .swp-hello .swp-q{font-size:21px;margin:0 0 6px}
+#modal-root .sw2 .swp-hello .swp-sub{margin:0}
+#modal-root .sw2 .swa-agree{max-width:340px;margin:18px auto 16px}
+#modal-root .sw2 .swa-btns{max-width:340px;margin:0 auto}
+#modal-root .sw2 .swa-btn{min-height:50px;border-radius:10px;font-size:15px}
+#modal-root .sw2 .swa-mail{background:var(--green);border-color:var(--green);color:#fff}
+#modal-root .sw2 .swa-or{display:flex;align-items:center;gap:12px;max-width:340px;margin:20px auto 12px}
+#modal-root .sw2 .swa-or::before,#modal-root .sw2 .swa-or::after{content:'';flex:1;height:1px;background:var(--line)}
+#modal-root .sw2 .swa-login{width:100%;max-width:340px;min-height:46px}
+#modal-root .sw2 .swa-form{display:block;max-width:420px;margin:8px auto 0;text-align:left}
+#modal-root .sw2 .fl{position:relative;display:block;padding-top:18px;margin:0 0 20px}
+#modal-root .sw2 .fl-in{display:block;width:100%;border:0;border-bottom:1.5px solid var(--line2);border-radius:0;background:none;font:inherit;font-size:17px;padding:8px 0;outline:none;color:var(--ink);transition:border-color .2s;transform:translateZ(0)}
+#modal-root .sw2 .fl-in:focus{border-bottom-color:var(--green)}
+#modal-root .sw2 .fl-l{position:absolute;left:0;top:26px;font-size:16px;color:var(--muted);pointer-events:none;transform-origin:0 0;transition:transform .2s ease,color .2s ease}
+#modal-root .sw2 .fl-in:focus+.fl-l,#modal-root .sw2 .fl-in:not(:placeholder-shown)+.fl-l{transform:translateY(-24px) scale(.75);font-weight:700}
+#modal-root .sw2 .fl-in:focus+.fl-l{color:var(--green-d)}
+#modal-root .sw2 .fl-pw .fl-in{padding-right:40px}
+#modal-root .sw2 .fl-pw .swa-eye{position:absolute;right:0;bottom:4px;margin:0;padding:8px}
+#modal-root .sw2 .fl-help{font-size:12px;color:var(--muted);margin:-12px 0 0}
+#modal-root .sw2 .swa-code{width:240px;border-bottom:0;letter-spacing:.3em;margin:30px auto 18px;caret-color:var(--green)}
+#modal-root .sw2 .swa-code::placeholder{color:var(--muted);opacity:.5;letter-spacing:.2em}
+#modal-root .sw2 .swa-sent{font-size:13px;color:var(--ink2,var(--ink))}
+@media (max-height:620px){#modal-root .sw2 .swh-art{width:200px;margin-bottom:10px}#modal-root .sw2 .swp-ico svg{width:46px;height:46px}#modal-root .sw2 .swp-ico{margin:0 auto 6px}#modal-root .sw2 .swp-sub{margin-bottom:16px}}
 /* 2026-12-05 ホームの「睡眠／食事／運動」のタブ */
 .kp-tab{font-size:14px!important;letter-spacing:0!important}
 .kp-bar.sl i{background:#8FA8E0}.kp-bar.pfc-kcal i{background:#E8A867}.kp-bar.pfc-veg i{background:#9DCB7A}
@@ -3414,7 +3487,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206090503'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206100644'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6408,11 +6481,11 @@ function openSetupWizard(mode) {
   const st = state.settings;
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
   Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
-  swState.i = 0;
-  const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) md.classList.add('sw-full'); // 2026-12-04 1画面に1問の全画面（メシトラのような形）
+  swState.i = 0; swState.hello = swState.acct; // 2026-12-06 ようこそは、ログインしていない人にだけ（ログイン済みの人には出さない）
+  const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) md.classList.add('sw-full', 'sw2'); // 2026-12-04 1画面に1問の全画面（メシトラのような形） // 2026-12-06 sw2：上の部分は固定、質問の部分だけ横にすべる（あすけんの形）
   const root = $('#modal-root');
   { const hx = root.querySelector('.modal-head [data-action="close-modal"]'); if (hx) hx.remove(); } // 全画面では上の見出しを出さない（閉じるのは右上の「あとで」）
-  if (!root._sw) { root.addEventListener('click', swClick); root._sw = 1; }
+  if (!root._sw) { root.addEventListener('click', swClick); root.addEventListener('input', swUpdQ); root.addEventListener('scroll', swUpdQ, true); root._sw = 1; } // 入れた内容に合わせて「次へ」を押せる・押せないを切り替える
   swPaint();
 }
 const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'account', 'done']; // 2026-12-05 最後はあすけんのように、アカウントの作成（同意→メールアドレスで登録→メールの認証コード）。登録が済むと診断へ進む（Keiichiroの希望：Web版もアプリも必須・「あとで」なし） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
@@ -6433,23 +6506,25 @@ async function swAcct(cmd, el) {
     const email = ($('#sw-email') || {}).value ? $('#sw-email').value.trim() : '', pw = ($('#sw-pw') || {}).value || ''; s.email = email;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return bad('メールアドレスを正しく入力してください');
     if (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw)) return bad('パスワードは8文字以上で、英字と数字を組み合わせてください');
-    s.busy = true; swPaint();
+    s.busy = true; swBusyUi();
     try { if (acct.status !== 'ready') await initCloud(); if (!acct.client) throw new Error('offline');
       const {data, error} = await withTO(acct.client.auth.signUp({email, password:pw, options:{emailRedirectTo:appUrl(), data:{src:SIGNUP_SRC}}})); if (error) throw error;
       if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error('already registered');
       state.settings.cloudSync = true; save(); s.busy = false;
       if (data.session) return swAcctDone();
       s.ac = 'code'; s.acMsg = ''; s.dir = 1; swPaint(); }
-    catch (e) { s.busy = false; swPaint(); bad(e && e.message === 'offline' ? '通信できませんでした。電波のよい場所で、もう一度お試しください' : authErrMsg(e)); }
+    catch (e) { s.busy = false; swBusyUi(); bad(e && e.message === 'offline' ? '通信できませんでした。電波のよい場所で、もう一度お試しください' : authErrMsg(e)); }
     return; }
   if (s.ac === 'code') {
     const code = (($('#sw-code') || {}).value || '').replace(/\D/g, ''); if (code.length < 6) return bad('メールに書かれた6桁の数字を入力してください');
-    s.busy = true; swPaint();
+    s.busy = true; swBusyUi();
     try { let r = await withTO(acct.client.auth.verifyOtp({email:s.email, token:code, type:'email'})); if (r.error) r = await withTO(acct.client.auth.verifyOtp({email:s.email, token:code, type:'signup'})); if (r.error) throw r.error;
       for (let i = 0; i < 10 && !acct.user; i++) await new Promise(x => setTimeout(x, 150)); s.busy = false; swAcctDone(); }
-    catch (e) { s.busy = false; swPaint(); bad(/expired|invalid|token/i.test(String(e && e.message)) ? '認証コードが違うか、有効期限が切れています。もう一度確かめるか、「メールが届かない時は？」から送り直してください' : authErrMsg(e)); }
+    catch (e) { s.busy = false; swBusyUi(); bad(/expired|invalid|token/i.test(String(e && e.message)) ? '認証コードが違うか、有効期限が切れています。もう一度確かめるか、「メールが届かない時は？」から送り直してください' : authErrMsg(e)); }
   }
 }
+// 送信中は、画面を描き直さずに下のボタンの文字だけ変える（入れたパスワードやコードが消えないように）
+function swBusyUi() { const s = swState; if (!s) return; const nx = $('#sw-foot .swp-next'); if (nx) nx.textContent = s.busy ? '送信しています…' : s.ac === 'code' ? '認証して診断へ' : '次へ'; swUpd(); }
 function swAcctDone() { if (!swState) return; if (!swRead()) return; swSave(true); hapticSaved(); } // 登録が済んだら、そのまま肌質診断を保存して結果へ
 // はじめの質問の「アカウントを作成／ログイン」：成功したら次の質問へ進む
 async function swAuth() {
@@ -6885,7 +6960,7 @@ const SW_LABEL = {hello:'ようこそ', gender:'性別', age:'生年月日', bod
 function swPages() {
   const s = swState; if (!s) return []; const out = [];
   for (const step of swSteps().filter(x => x !== 'done')) {
-    if (step === 'hello') { if (s.mode !== 'redo') out.push('hello'); }
+    if (step === 'hello') { if (s.mode !== 'redo' && s.hello !== false) out.push('hello'); }
     else if (step === 'skin') ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach(k => out.push('q:' + k));
     else if (step === 'preg') { if (s.v.gender !== '男性') out.push('preg'); } // 妊娠の質問は、男性と答えた人には出さない
     else if (step === 'body') out.push('height', 'weight'); // 2026-12-05 身長・体重は1画面に1つ（あすけんのような形）
@@ -6893,55 +6968,127 @@ function swPages() {
   }
   return out;
 }
-const SWP_ICON = {gender:'user', age:'calendar', body:'weight', height:'run', weight:'weight', concerns:'spark', preg:'heart', account:'user'};
-function swpIcon(pg) { const k = pg.startsWith('q:') ? 'drop' : SWP_ICON[pg]; return k && ICONS[k] ? `<div class="swp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34">${ICONS[k]}</svg></div>` : ''; }
+// 2026-12-06 質問の上の絵：シンプルな線画に、ナカカラモの緑を少しだけ（あすけんのアイコンのような形）
+const SWP_ART = {
+  gender:'<circle class="ga" cx="31" cy="15" r="9"/><circle cx="24" cy="18" r="7"/><path d="M11 40c1.6-7.4 6.6-11.5 13-11.5S35.4 32.6 37 40"/>',
+  age:'<rect class="ga" x="10" y="27" width="28" height="7" rx="1"/><rect x="10" y="22" width="28" height="18" rx="3"/><path d="M17 22v-6M24 22v-6M31 22v-6"/><path d="M17 12.5c0-1.4 1-2.5 1-2.5s1 1.1 1 2.5M24 12.5c0-1.4 1-2.5 1-2.5s1 1.1 1 2.5M31 12.5c0-1.4 1-2.5 1-2.5s1 1.1 1 2.5" transform="translate(-1 0)"/><path d="M6 40h36"/>',
+  height:'<rect class="ga" x="19" y="22" width="10" height="18" rx="1"/><rect x="19" y="8" width="10" height="32" rx="2"/><path d="M19 14h4M19 20h6M19 26h4M19 32h6"/><path d="M35 12v24M32 15l3-3 3 3M32 33l3 3 3-3"/>',
+  weight:'<rect class="ga" x="15" y="12" width="18" height="8" rx="3"/><rect x="9" y="7" width="30" height="34" rx="7"/><path d="M19 30c0 3 1 6 2 6M29 30c0 3-1 6-2 6"/><path d="M21 16.5l3 0.5"/>',
+  drop:'<path class="ga" d="M14 27c0 7 4.5 11 10 11s10-4 10-11z"/><path d="M24 7c5 6.5 10 12.6 10 19.5C34 33 29.5 38 24 38S14 33 14 26.5C14 19.6 19 13.5 24 7z"/><path d="M19 27c0 3 2 5 4 5.5"/>',
+  concerns:'<circle class="ga" cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="11"/><path d="M28 28l10 10"/><path d="M37 8v6M34 11h6"/>',
+  preg:'<path class="ga" d="M24 39s-12-7.2-12-16"/><path d="M24 39S10 30.6 10 20.5C10 15.3 13.6 12 17.8 12c2.8 0 4.9 1.5 6.2 3.6 1.3-2.1 3.4-3.6 6.2-3.6 4.2 0 7.8 3.3 7.8 8.5C38 30.6 24 39 24 39z"/>'
+};
+function swpIcon(pg) { const k = pg.startsWith('q:') ? 'drop' : pg; return SWP_ART[k] ? `<div class="swp-ico" aria-hidden="true"><svg viewBox="0 0 48 48" width="60" height="60">${SWP_ART[k]}</svg></div>` : ''; }
+// ようこその絵（ナカカラモの緑の、やわらかい形の上に、化粧水・クリーム・葉・しずく）
+const SW_HELLO_ART = `<svg class="swh-art" viewBox="0 0 280 230" aria-hidden="true"><path class="swh-blob" d="M58 64C86 22 168 8 216 40s54 110 18 146-118 40-160 14S30 106 58 64z"/>
+  <g class="swh-l"><path class="swh-g" d="M70 112c-14-10-16-26-10-38 14 4 22 18 10 38z"/><path class="swh-g" d="M76 132c4-16 18-24 32-22-2 14-14 24-32 22z"/><path d="M70 112c-14-10-16-26-10-38 14 4 22 18 10 38zM76 132c4-16 18-24 32-22-2 14-14 24-32 22zM68 78c4 30 6 60 4 104"/>
+  <rect class="swh-w" x="118" y="72" width="50" height="112" rx="14"/><rect class="swh-g" x="118" y="118" width="50" height="34"/><rect x="118" y="72" width="50" height="112" rx="14"/><path d="M132 72V58h22v14M136 58V46h14v12M150 50h14"/>
+  <rect class="swh-w" x="176" y="140" width="62" height="44" rx="10"/><rect class="swh-g" x="172" y="126" width="70" height="16" rx="6"/><rect x="176" y="140" width="62" height="44" rx="10"/><rect x="172" y="126" width="70" height="16" rx="6"/>
+  <path class="swh-g" d="M214 62c6 8 10 13 10 19a10 10 0 01-20 0c0-6 4-11 10-19z"/><path d="M214 62c6 8 10 13 10 19a10 10 0 01-20 0c0-6 4-11 10-19z"/>
+  <path d="M98 44v14M91 51h14M236 104v10M231 109h10M48 156v10M43 161h10"/><path d="M40 196h200"/></g></svg>`;
 function swPageHtml(pg) {
   const v = swState.v;
-  if (pg === 'hello') return `<div class="swp-hello"><img src="icon-192.png" alt="" width="112" height="112"><h2 class="swp-q swp-c">記録するだけで、<br>自分に合うケアが見つかる。</h2><p class="swp-sub swp-c"><span class="nw">はじめに、いくつか</span><span class="nw">質問させてください</span><span class="nw">（1分ほど）。</span><br><span class="nw">答えた内容は、</span><span class="nw">あとから設定で</span><span class="nw">いつでも変えられます。</span></p></div>`;
+  if (pg === 'hello') return `<div class="swp-hello">${SW_HELLO_ART}<h2 class="swp-q swp-c">ようこそ、ナカカラモへ</h2><p class="swp-sub swp-c"><span class="nw">記録するだけで、</span><span class="nw">自分に合うケアが見つかる。</span></p></div>`;
   if (pg === 'gender') return `<h2 class="swp-q">まずはあなたのことを、<br>少しだけ教えてください。</h2><p class="swp-sub">性別は、年代や体に合わせたケア・栄養の目安に使います。</p>` + swOpts('gender', [['女性', '女性'], ['男性', '男性'], ['', '回答しない', 1]], v.gender).replace('class="sw-opts single"', 'class="sw-opts single tiles"')
 ; // 2026-12-06 「すでにアカウントをお持ちの方」は、ようこその「ログイン」と最後の登録の画面にあるので、ここでは出さない（同じ内容）
-  if (pg === 'age') return `<h2 class="swp-q">生年月日は？</h2><p class="swp-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted swp-note">回して選んでください。答えないときは、さわらずに「次へ」で大丈夫です。</p>`;
+  if (pg === 'age') return `<h2 class="swp-q">あなたの生年月日は？</h2><p class="swp-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted swp-note">回して選んでください。答えないときは、右上の「スキップ」で進めます。</p>`;
   if (pg === 'body') return `<h2 class="swp-q">身長と体重を教えてください。</h2><p class="swp-sub">1日のたんぱく質の目安（体重×1g）などに使います。空欄でも大丈夫です。</p>
     <div class="swp-nums"><label class="swp-num"><span>身長</span><span class="swp-in"><input class="input" id="sw-h" inputmode="decimal" enterkeyhint="next" placeholder="例 160" value="${esc(v.height)}"><i>cm</i></span></label><label class="swp-num"><span>体重</span><span class="swp-in"><input class="input" id="sw-w" inputmode="decimal" enterkeyhint="done" placeholder="例 52" value="${esc(v.weight)}"><i>kg</i></span></label></div>`;
-  if (pg === 'height' || pg === 'weight') { const H = pg === 'height';
+  if (pg === 'height' || pg === 'weight') { const H = pg === 'height'; // 2026-12-06 下線だけの入力欄（ふだんは薄いグレー、入力中は緑）・上に小さなラベル・大きな数字
     return `<h2 class="swp-q">${H ? 'あなたの身長は？' : 'あなたの体重は？'}</h2><p class="swp-sub">${H ? 'たんぱく質などの目安に使います。' : '大体でOKです。あとでいつでも変えられます。'}</p>
-    <label class="swp-big"><input class="input" id="${H ? 'sw-h' : 'sw-w'}" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="${H ? '0.0' : '0.0'}" value="${esc(H ? v.height : v.weight)}" aria-label="${H ? '身長' : '体重'}"><i>${H ? 'cm' : 'kg'}</i></label>`; }
+    <label class="swp-big"><span class="swp-lab">${H ? '身長' : '体重'}</span><span class="swp-ul"><input class="input" id="${H ? 'sw-h' : 'sw-w'}" type="text" inputmode="decimal" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" placeholder="0.0" value="${esc(H ? v.height : v.weight)}" aria-label="${H ? '身長（cm）' : '体重（kg）'}"><i>${H ? 'cm' : 'kg'}</i></span></label>`; }
   if (pg.startsWith('q:')) { const q = DIAG_Q.find(x => x.k === pg.slice(2)); return `<h2 class="swp-q">${esc(q.q)}</h2><p class="swp-sub">いちばん近いものを選んでください。</p>` + swOpts(q.k, q.o, v[q.k] || ''); }
-  if (pg === 'concerns') return `<h2 class="swp-q">気になる肌の悩みは？</h2><p class="swp-sub">いくつでも選べます。なければそのまま「次へ」。</p>` + swOpts('concerns', CONCERN_MASTER.map(c => [c.k, c.l]), v.concerns, true);
+  if (pg === 'concerns') return `<h2 class="swp-q">気になる肌の悩みは？</h2><p class="swp-sub">いくつでも選べます。なければ右上の「スキップ」で進めます。</p>` + swOpts('concerns', CONCERN_MASTER.map(c => [c.k, c.l]), v.concerns, true);
   if (pg === 'preg') { const q = DIAG_Q.find(x => x.k === 'preg'); return `<h2 class="swp-q">今、妊娠中・授乳中ですか？</h2><p class="swp-sub">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p>` + swOpts('preg', q.o, v.preg || ''); }
   if (pg === 'account') { const ac = swState.ac || 'entry', ag = !!swState.agree, em = swState.email || '';
-    if (ac === 'email') return `<h2 class="swp-q swp-q-s">メールアドレスで登録</h2>
-      <div class="swa-form"><label class="swa-f"><span>メールアドレス</span><input class="swa-in" id="sw-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="next" value="${esc(em)}"></label>
-      <label class="swa-f"><span>パスワード</span><span class="swa-pw"><input class="swa-in" id="sw-pw" type="password" autocomplete="new-password" enterkeyhint="go" placeholder="英字と数字を含む8文字以上"><button type="button" class="swa-eye" data-swac="eye" aria-label="パスワードを表示">${icon('eye')}</button></span></label></div>`;
+    if (ac === 'email') return `<div class="swa-form"><label class="fl"><input class="fl-in" id="sw-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder=" " value="${esc(em)}"><span class="fl-l">メールアドレス</span></label>
+      <label class="fl fl-pw"><input class="fl-in" id="sw-pw" type="password" autocomplete="new-password" enterkeyhint="go" placeholder=" "><span class="fl-l">パスワード</span><button type="button" class="swa-eye" data-swac="eye" aria-label="パスワードを表示">${icon('eye')}</button></label>
+      <p class="fl-help">英字と数字を組み合わせた、8文字以上</p></div>`;
     if (ac === 'code') return `<h2 class="swp-q swp-q-s">メールに届いた認証コードを入力</h2>
-      <input class="swa-code" id="sw-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" aria-label="認証コード（6桁）">
-      <p class="swa-sent"><b>${esc(em)}</b><br>に認証コードを送信しました。</p>
+      <input class="swa-code" id="sw-code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="- - - - - -" aria-label="認証コード（6桁）">
+      <p class="swa-sent">${esc(em)}<br>に認証コードを送信しました。</p>
       <p class="swp-c"><button type="button" class="swa-help" data-swac="resend">${icon('info')}メールが届かない時は？</button></p>${swState.acMsg ? `<p class="swa-msg">${esc(swState.acMsg)}</p>` : ''}`;
+    // 2026-12-06 登録のしかたを選ぶ画面（あすけんの形）。ナカカラモで今使える登録だけを出す（Web版：Google・メール／アプリ：メール）
     return `<h2 class="swp-q swp-q-s">アカウントを作成して、<br>あなたの肌の診断へ進みましょう</h2>
       <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank" class="nw">利用規約</a>、<a href="#/privacy" target="_blank" class="nw">プライバシーポリシー</a><span class="nw">に同意する</span></span></label>
       <div class="swa-btns ${ag ? '' : 'off'}">${IS_APP ? '' : `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>`}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
-      <p class="swa-or">または</p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>`; }
+      <p class="swa-or"><span>または</span></p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>`; }
   return '';
+}
+// 2026-12-06 答えなくても進める質問（右上が「スキップ」になる）。性別・肌の質問は答えないと進めない
+const SW_OPT = {age:1, height:1, weight:1, concerns:1, preg:1};
+function swFilled(pg) {
+  const s = swState, v = s.v;
+  if (pg === 'gender') return !!v.gender || !!(s.none && s.none.gender);
+  if (pg.startsWith('q:')) return !!v[pg.slice(2)];
+  if (pg === 'age') { const w = document.getElementById('bd-wheel'); return w ? !!w.dataset.touched : !!v.birthDate; }
+  if (pg === 'height' || pg === 'weight') { const e = document.getElementById(pg === 'height' ? 'sw-h' : 'sw-w'); return !!String(e ? e.value : (pg === 'height' ? v.height : v.weight) || '').trim(); }
+  if (pg === 'concerns') return (v.concerns || []).length > 0;
+  if (pg === 'preg') return !!v.preg;
+  if (pg === 'account') { const ac = s.ac || 'entry'; if (s.busy) return false;
+    if (ac === 'email') { const em = ((document.getElementById('sw-email') || {}).value || '').trim(), pw = (document.getElementById('sw-pw') || {}).value || ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) && pw.length >= 8; }
+    if (ac === 'code') return ((document.getElementById('sw-code') || {}).value || '').replace(/\D/g, '').length === 6; }
+  return true;
+}
+// 進み具合（0〜1）。最後の登録は「選ぶ・メール・認証コード」の3つに分けて伸ばす
+function swProg(pages, pg) {
+  if (pg === 'hello') return 0; const q = pages.filter(x => x !== 'hello'), extra = q.includes('account') ? 2 : 0;
+  let i = q.indexOf(pg) + 1; if (pg === 'account') i += ({entry:0, email:1, code:2})[swState.ac || 'entry'] || 0;
+  return Math.max(0, Math.min(1, i / (q.length + extra)));
+}
+// 上の右の「次へ」「スキップ」と、下の「次へ」を、入れた内容に合わせて押せる・押せないにする（画面は描き直さない）
+function swUpd() {
+  const s = swState; if (!s) return; const pg = swPages()[s.i]; if (!pg) return;
+  const ok = swFilled(pg), skip = !ok && !!SW_OPT[pg], nx = document.querySelector('#sw-foot .swp-next'), act = document.getElementById('swp-act');
+  if (nx) { nx.classList.toggle('off', !ok); nx.setAttribute('aria-disabled', String(!ok)); }
+  if (act && act.dataset.kind === 'ac') { act.classList.toggle('off', !ok); act.setAttribute('aria-disabled', String(!ok)); }
+  if (act && act.dataset.kind === 'go') { act.textContent = skip ? 'スキップ' : '次へ'; act.classList.toggle('off', !ok && !skip); act.setAttribute('aria-disabled', String(!ok && !skip)); act.dataset.skip = skip ? '1' : ''; }
+}
+let swUpdRaf = 0; function swUpdQ() { if (!swUpdRaf) swUpdRaf = requestAnimationFrame(() => { swUpdRaf = 0; swUpd(); }); }
+// 質問の部分だけを横にすべらせて入れ替える（上の部分・下のボタンは動かさない）。前の画面は反対へ出ていく
+const SW_ANIM = 300;
+function swSwap(pg, html, dir) {
+  const st = document.getElementById('swp-stage'); if (!st) return;
+  const sec = document.createElement('section'); sec.className = 'swp-page'; sec.id = 'sw-s-' + pg.replace(':', '-'); sec.dataset.page = pg; sec.innerHTML = html;
+  const olds = [...st.querySelectorAll('.swp-page')];
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!dir || !olds.length || reduce || !sec.animate) { olds.forEach(o => o.remove()); st.appendChild(sec); swState.anim = 0; return; }
+  olds.forEach(o => { o.classList.add('swp-out'); o.removeAttribute('id'); o.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); o.setAttribute('aria-hidden', 'true'); o.inert = true; }); // 出ていく画面は、もう押せない・同じ名前の欄を残さない
+  st.prepend(sec);
+  const ease = 'cubic-bezier(.25,.8,.25,1)', X = n => `translate3d(${n}%,0,0)`;
+  try { sec.animate([{transform:X(dir > 0 ? 100 : -100)}, {transform:X(0)}], {duration:SW_ANIM, easing:ease});
+    olds.forEach(o => o.animate([{transform:X(0)}, {transform:X(dir > 0 ? -100 : 100)}], {duration:SW_ANIM, easing:ease, fill:'forwards'})); } catch (e) { olds.forEach(o => o.remove()); return; }
+  swState.anim = Date.now() + SW_ANIM; setTimeout(() => olds.forEach(o => o.remove()), SW_ANIM + 30);
 }
 function swPaint() {
   const s = swState; if (!s) return; const b = $('#sw-body'), f = $('#sw-foot'); if (!b || !f) return;
-  if (b.firstChild) swGrab();
-  const pages = swPages(); s.i = clamp(s.i || 0, 0, pages.length - 1); const pg = pages[s.i], last = s.i === pages.length - 1;
-  const qPages = pages.filter(x => x !== 'hello'), qi = qPages.indexOf(pg);
-  const label = pg.startsWith('q:') ? '肌について' : SW_LABEL[pg] || '', dir = s.dir || 0; s.dir = 0;
-  b.innerHTML = `<div class="swp-top"><button type="button" class="swp-back" data-swgo="-1" aria-label="ひとつ前へ" ${s.i === 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <div class="swp-bar" aria-hidden="true">${pg === 'hello' ? '' : `<i style="width:${Math.round((qi + 1) / qPages.length * 100)}%"></i>`}</div>${s.mode === 'redo' ? '<button type="button" class="swp-later" data-action="setup-later">閉じる</button>' : (pg === 'account' && (s.ac === 'email' || s.ac === 'code') ? `<button type="button" class="swp-later ${s.ac === 'email' ? '' : 'off'}" data-swac="next">次へ</button>` : '<span class="swp-later" aria-hidden="true"></span>')}</div>
-    <section class="swp-page ${dir > 0 ? 'in-r' : dir < 0 ? 'in-l' : ''}" id="sw-s-${esc(pg.replace(':', '-'))}" data-page="${esc(pg)}">${pg === 'hello' ? '' : swpIcon(pg)}${qi >= 0 ? `<p class="swp-step">${qi + 1} / ${qPages.length} · ${esc(label)}</p>` : ''}${swPageHtml(pg)}<p class="sw-err" id="sw-err" hidden></p></section>`;
-  const need = pg.startsWith('q:') && !s.v[pg.slice(2)];
-  f.innerHTML = pg === 'account' ? ((s.ac || 'entry') === 'entry' ? '' : `<button type="button" class="btn btn-primary swp-next ${s.busy ? 'off' : ''}" data-swac="next">${s.busy ? '送信しています…' : s.ac === 'code' ? '認証して診断へ' : '次へ'}</button>`)
-    : last ? `<button type="button" class="btn btn-primary swp-next" data-action="setup-finish">${s.mode === 'redo' ? '診断する' : '診断する'}</button>`
-    : `<button type="button" class="btn btn-primary swp-next ${need ? 'off' : ''}" data-swgo="1">${pg === 'hello' ? 'はじめる' : pg === 'account' ? 'あとで登録する' : '次へ'}</button>${pg === 'hello' && !acct.user ? '<button type="button" class="swp-login swp-login-foot" data-swauth="login">ログイン</button>' : ''}`;
-  const mb = $('#modal-root .modal-body'); if (mb) mb.scrollTop = 0;
+  if (b.querySelector('.swp-page')) swGrab();
+  const pages = swPages(); s.i = clamp(s.i || 0, 0, pages.length - 1); const pg = pages[s.i], last = s.i === pages.length - 1, dir = s.dir || 0; s.dir = 0;
+  if (!document.getElementById('swp-stage')) b.innerHTML = `<div class="swp-top" id="swp-top"><button type="button" class="swp-back" data-swgo="-1" aria-label="ひとつ前へ"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="swp-bar" aria-hidden="true"><i></i></div><button type="button" class="swp-act" id="swp-act"></button></div><div class="swp-stage" id="swp-stage"></div>`;
+  // 上の部分（固定）：戻る・進み具合・次へ／スキップ
+  const top = document.getElementById('swp-top'), firstQ = pages.findIndex(x => x !== 'hello'), sub = pg === 'account' && s.ac && s.ac !== 'entry';
+  top.classList.toggle('hide', pg === 'hello');
+  const bk = top.querySelector('.swp-back'); bk.disabled = !(s.i > firstQ || sub); // 最初の質問では戻れない
+  top.querySelector('.swp-bar > i').style.width = (swProg(pages, pg) * 100).toFixed(1) + '%';
+  const act = document.getElementById('swp-act'); act.className = 'swp-act'; ['data-swgo', 'data-swac', 'data-action', 'data-kind', 'data-skip'].forEach(k => act.removeAttribute(k)); act.hidden = false; act.removeAttribute('aria-disabled');
+  if (s.mode === 'redo') { act.textContent = '閉じる'; act.dataset.action = 'setup-later'; act.classList.add('swp-later'); }
+  else if (pg === 'hello' || (pg === 'account' && !sub)) { act.textContent = ''; act.hidden = true; }
+  else if (sub) { act.textContent = '次へ'; act.dataset.swac = 'next'; act.dataset.kind = 'ac'; }
+  else if (last) { act.textContent = '次へ'; act.dataset.action = 'setup-finish'; act.dataset.kind = 'go'; }
+  else { act.dataset.swgo = '1'; act.dataset.kind = 'go'; }
+  // 質問の部分（横にすべる）
+  swSwap(pg, `${pg === 'hello' || pg === 'account' ? '' : swpIcon(pg)}${swPageHtml(pg)}<p class="sw-err" id="sw-err" hidden></p>`, dir);
+  const md = $('#modal-root .modal.sw-full'); if (md) md.classList.toggle('swh-on', pg === 'hello');
+  // 下のボタン（固定）
+  f.innerHTML = pg === 'account' ? ((s.ac || 'entry') === 'entry' ? '' : `<button type="button" class="btn btn-primary swp-next" data-swac="next">${s.busy ? '送信しています…' : s.ac === 'code' ? '認証して診断へ' : '次へ'}</button>`)
+    : last ? `<button type="button" class="btn btn-primary swp-next" data-action="setup-finish">診断する</button>`
+    : `<button type="button" class="btn btn-primary swp-next" data-swgo="1">${pg === 'hello' ? 'さっそく始める' : '次へ'}</button>${pg === 'hello' && !acct.user ? '<button type="button" class="swp-login swp-login-foot" data-swauth="login">ログイン</button>' : ''}`;
   whInit(); // 生年月日を回して選ぶところ
-  if (pg === 'account' && (s.ac === 'email' || s.ac === 'code')) { const inp = $(s.ac === 'code' ? '#sw-code' : '#sw-email'); if (inp) { inp.focus({preventScroll:true});
+  if (pg === 'account' && sub) { const inp = $(s.ac === 'code' ? '#sw-code' : '#sw-email'); if (inp) { inp.focus({preventScroll:true});
     if (s.ac === 'code') inp.addEventListener('input', () => { const d = inp.value.replace(/\D/g, '').slice(0, 6); if (d !== inp.value) inp.value = d; if (d.length === 6) swAcct('next'); });
     else { inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const pw = $('#sw-pw'); if (pw) pw.focus(); } }); const pw = $('#sw-pw'); if (pw) pw.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); swAcct('next'); } }); } } }
   if (pg === 'height' || pg === 'weight') { const inp = $(pg === 'height' ? '#sw-h' : '#sw-w'); if (inp) { inp.focus({preventScroll:true}); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const n = $('#sw-foot .swp-next'); if (n) n.click(); } }); } } // 数字のキーボードをすぐ出す
+  swUpd();
 }
 // 入力欄の値を読み取る（数字のまちがいがあれば止める）
 function swRead() {
@@ -6969,6 +7116,10 @@ function swRead() {
 }
 function swClick(e) {
   if (!swState) return;
+  // 2026-12-06 画面が切り替わっている途中は、次へ・戻るを受け付けない（連続タップで2つ進んだり、もとに戻ったりしない）
+  if (e.target.closest('[data-swgo],[data-swac="next"],[data-swac="email"],[data-swac="google"],[data-action="setup-finish"]') && swState.anim && Date.now() < swState.anim) { e.preventDefault(); e.stopPropagation(); return; }
+  { const off = e.target.closest('.swp-next.off,.swp-act.off'), pg = swPages()[swState.i] || ''; // まだ答えていない：進まずに、どうすればよいかを出す（登録の画面は、くわしい知らせを出す swAcct に任せる）
+    if (off && pg !== 'account') { e.preventDefault(); e.stopPropagation(); const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = SW_OPT[pg] ? '入力するか、右上の「スキップ」で進めます' : 'いちばん近いものを選んでください'; } hapticTick(); return; } }
   const sa = e.target.closest('[data-swauth]');
   if (sa) { const onAcc = swPages()[swState.i] === 'account'; openAuth(sa.dataset.swauth).then(ok => { if (!ok || !swState) return; swState.authMsg = ''; if (onAcc && acct.user) return swAcctDone(); swPaint(); }); return; } // 最後の登録の画面からログインしたら、そのまま診断へ
   const md = e.target.closest('[data-swmode]');
@@ -6978,7 +7129,7 @@ function swClick(e) {
     const k = o.dataset.sw, val = o.dataset.v, v = swState.v;
     if (o.closest('.sw-opts.multi')) { const cur = Array.isArray(v[k]) ? v[k] : []; v[k] = val === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(val) ? cur.filter(x => x !== val) : cur.filter(x => x !== 'none').concat(val)); }
     else { v[k] = v[k] === val && val !== '' ? '' : val; swState.none = swState.none || {}; swState.none[k] = val === '' ? !swState.none[k] : false; }
-    swSyncOpts(o.closest('.sw-opts'), k); const er = $('#sw-err'); if (er) er.hidden = true; const nx = $('#sw-foot .swp-next'); if (nx) nx.classList.remove('off'); hapticTick(); return; // 押したボタンのまわりだけ変える（全体を描き直すと画面ごとチカッと光るため）
+    swSyncOpts(o.closest('.sw-opts'), k); const er = $('#sw-err'); if (er) er.hidden = true; swUpd(); hapticTick(); return; // 押したボタンのまわりだけ変える（全体を描き直すと画面ごとチカッと光るため）
   }
   const ac = e.target.closest('[data-swac]'); if (ac) { swAcct(ac.dataset.swac, ac); return; }
   const agr = e.target.closest('#sw-agree'); if (agr) { swState.agree = agr.checked; const bx = $('.swa-btns'); if (bx) bx.classList.toggle('off', !agr.checked); const er = $('#sw-err'); if (er) er.hidden = true; return; }
