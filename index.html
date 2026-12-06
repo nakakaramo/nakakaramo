@@ -3536,7 +3536,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206200440'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206204624'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6552,6 +6552,7 @@ function openSetupWizard(mode) {
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
   Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
   swState.i = 0; swState.hello = swState.acct; // 2026-12-06 ようこそは、ログインしていない人にだけ（ログイン済みの人には出さない）
+  if (swState.mode === 'first') { const d = swDraftLoad(); if (d) { Object.assign(swState.v, d.v); swState.i = d.i; } } // 途中でアプリを閉じた人は、続きの質問から
   swShell();
 }
 // 全画面の枠を作る。2026-12-06 アプリで同意の「利用規約」などを重ねて開いて閉じたとき、ここから開き直す（答えた内容・今の画面はそのまま）。前はアンケートが消えて、登録しないまま使えてしまっていた
@@ -7212,6 +7213,7 @@ function swPaint() {
   const s = swState; if (!s) return; const b = $('#sw-body'), f = $('#sw-foot'); if (!b || !f) return;
   if (b.querySelector('.swp-page')) swGrab();
   const pages = swPages(); s.i = clamp(s.i || 0, 0, pages.length - 1); const pg = pages[s.i], last = s.i === pages.length - 1, dir = s.dir || 0; s.dir = 0;
+  swDraftSave(); // 2026-12-06 アプリを閉じても、続きから再開できるように、答えた内容と今の質問を取っておく
   if (!document.getElementById('swp-stage')) b.innerHTML = `<div class="swp-top" id="swp-top"><button type="button" class="swp-back" data-swgo="-1" aria-label="ひとつ前へ"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="swp-bar" aria-hidden="true"><i></i></div><button type="button" class="swp-act" id="swp-act"></button></div><div class="swp-stage" id="swp-stage"></div>`;
   // 上の部分（固定）：戻る・進み具合・次へ／スキップ
   const top = document.getElementById('swp-top'), firstQ = pages.findIndex(x => x !== 'hello'), sub = pg === 'account' && s.ac && s.ac !== 'entry';
@@ -7298,7 +7300,13 @@ function swSyncOpts(box, k) {
   });
   const sec = box.closest('.sw-card.sw-bad'); if (sec) { sec.classList.remove('sw-bad'); sec.querySelectorAll('.sw-err-in').forEach(x => x.remove()); }
 }
+// 2026-12-06 はじめの質問の途中の答え（アプリを閉じても続きから再開できるように）。登録の画面のメールアドレス・パスワードは入れない。14日たったら使わない
+const SW_DRAFT_KEY = 'nk_sw_draft_v1';
+function swDraftSave() { try { const s = swState; if (!s || s.mode !== 'first') return; localStorage.setItem(SW_DRAFT_KEY, JSON.stringify({at:Date.now(), i:s.i || 0, v:s.v})); } catch (e) { /* 何もしない */ } }
+function swDraftLoad() { try { const d = JSON.parse(localStorage.getItem(SW_DRAFT_KEY) || 'null'); if (!d || !d.v || Date.now() - (d.at || 0) > 14 * 864e5) return null; return d; } catch (e) { return null; } }
+function swDraftClear() { try { localStorage.removeItem(SW_DRAFT_KEY); } catch (e) { /* 何もしない */ } }
 function swSave(done) {
+  swDraftClear();
   const st = state.settings, v = swState ? swState.v : null, first = !!(swState && swState.mode !== 'redo');
   if (first && done && !state.skinLogs.length && !state.myProducts.length) st.policySeen = POLICY_VER; // 2026-12-06 はじめて使う人は今の規約に同意して始めるので、「プライバシーポリシーを改定しました」は出さない
   if (v && done) {

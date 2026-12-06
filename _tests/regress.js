@@ -2676,6 +2676,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const moved = await pg.evaluate(() => ui.homeTab); await cx.close();
     const ok = pre === 'care' && peek && stay === 'today' && moved === 'care';
     check('横スワイプ：隣のタブは先に用意・指について横から出る・払って戻したら切り替えない', ok, JSON.stringify({ pre, peek, stay, moved })); }
+  // 2026-12-06 はじめの質問の途中でアプリを閉じても、続きの質問から再開でき、答えも残る（登録まで済んだら消える）
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { if (!sessionStorage.getItem('once')) { sessionStorage.setItem('once', '1'); localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); } });
+    await pg.goto(URL0); await pg.waitForSelector('#sw-body .swp-page', { timeout: 15000 }); await pg.waitForTimeout(600);
+    const cur = () => pg.evaluate(() => ({ pg: (document.querySelector('.swp-page:not(.swp-out)') || {}).dataset?.page, g: swState && swState.v.gender, h: swState && swState.v.height }));
+    await pg.tap('#sw-foot .swp-next', { force: true }); await pg.waitForTimeout(450);
+    await pg.tap('[data-sw="gender"][data-v="女性"]', { force: true }); await pg.waitForTimeout(100); await pg.tap('#sw-foot .swp-next', { force: true }); await pg.waitForTimeout(450);
+    await pg.tap('#swp-act', { force: true }); await pg.waitForTimeout(450); await pg.keyboard.type('158'); await pg.tap('#sw-foot .swp-next', { force: true }); await pg.waitForTimeout(450);
+    const before = await cur();
+    await pg.reload(); await pg.waitForSelector('#sw-body .swp-page', { timeout: 15000 }); await pg.waitForTimeout(800);
+    const after = await cur();
+    await pg.evaluate(() => swSave(true)); const left = await pg.evaluate(() => localStorage.getItem('nk_sw_draft_v1')); await cx.close();
+    const ok = before.pg === 'weight' && after.pg === 'weight' && after.g === '女性' && String(after.h) === '158' && left === null;
+    check('はじめの質問は途中で閉じても続きから再開でき、答えも残る（終わったら消える）', ok, JSON.stringify({ before, after, left })); }
   // 2026-12-06 アプリの中で起きたエラーも記録に送る（アプリの画面は「localhost」なので、手元のテストと間違えて送っていなかった）
   { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage(), posts = [];
     await pg.route(/^(?!http:\/\/localhost)/, (r) => { if (/\/rest\/v1\/app_errors/.test(r.request().url())) posts.push(r.request().postData() || ''); r.abort(); });
