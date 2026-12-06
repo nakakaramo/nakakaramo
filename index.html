@@ -3133,7 +3133,8 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 .swa-btn{min-height:50px;border-radius:10px;font-size:15px}
 #modal-root .sw2 .swa-mail{background:var(--green);border-color:var(--green);color:#fff}
 #modal-root .sw2 .swa-apple,.au-sso.au-apple{background:#000;border-color:#000;color:#fff}
-.au-sso.au-apple svg{color:#fff}
+.aicon{position:absolute;left:16px;font-family:-apple-system,system-ui,sans-serif;font-size:20px;line-height:1;color:#fff}
+#modal-root .sw2 .swa-line,.au-sso.au-line{background:#06C755;border-color:#06C755;color:#fff}
 #modal-root .sw2 .swa-or{display:flex;align-items:center;gap:12px;max-width:340px;margin:20px auto 12px}
 #modal-root .sw2 .swa-or::before,#modal-root .sw2 .swa-or::after{content:'';flex:1;height:1px;background:var(--line)}
 #modal-root .sw2 .swa-login{width:100%;max-width:340px;min-height:46px}
@@ -3219,7 +3220,7 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 let AUTH_RET = (() => {
   try {
     const h = location.hash || '';
-    if (!/(access_token|error_description|error_code)=/.test(h)) return null;
+    if (!/(access_token|error_description|error_code|line_th)=/.test(h)) return null; // 2026-12-06 line_th：LINEで登録から戻ってきた
     const p = new URLSearchParams(h.replace(/^#\/?/, '')), o = {}; p.forEach((v, k) => { o[k] = v; });
     history.replaceState(null, '', location.pathname + location.search + (o.type === 'recovery' ? '#/plan' : '#/home')); // ログインしたらホームへ
     return o;
@@ -3510,7 +3511,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206114637'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206123830'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6532,7 +6533,9 @@ const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情
 async function swAcct(cmd, el) {
   const s = swState; if (!s) return; const bad = m => { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; }; // 描き直したあとの欄に出す
   if (cmd === 'eye') { const pw = $('#sw-pw'); if (pw) { pw.type = pw.type === 'password' ? 'text' : 'password'; el.classList.toggle('on', pw.type === 'text'); } return; }
-  if (cmd === 'email' || cmd === 'google' || cmd === 'apple') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
+  if (cmd === 'email' || cmd === 'google' || cmd === 'apple' || cmd === 'line') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
+    if ((cmd === 'google' || cmd === 'line') && IS_APP) { if (s.busy) return; s.busy = true; try { const ok = await (cmd === 'google' ? googleLoginApp() : lineLogin()); s.busy = false; if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; bad(ssoErrMsg(e, cmd === 'google' ? 'Google' : 'LINE')); } return; } // 2026-12-06 アプリ：ログイン用シートで開いて、戻ってきたら診断へ
+    if (cmd === 'line') { swGrab(); if (!swRead()) return; policyAgree(); swSave(true); lineLogin(); return; } // Web版：先に答えを保存してから、LINEの画面へ
     if (cmd === 'google') { swGrab(); if (!swRead()) return; swSave(true); googleLogin(); return; }
     if (cmd === 'apple') { if (s.busy) return; s.busy = true; try { const ok = await appleLogin(); s.busy = false; if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; bad(appleErrMsg(e)); } return; } // 2026-12-06 Appleでサインアップ（アプリだけ） // Googleの画面に移るので、先に答えを保存して診断を済ませる
     s.ac = 'email'; s.dir = 1; swPaint(); return; }
@@ -6652,7 +6655,7 @@ let supportLog = []; // 会話はこの画面を開いている間だけ（ど�
 function supportMail(withLog) {
   const line = '――――――――――';
   const parts = ['ナカカラモ お問い合わせ窓口 御中', '', '（ここにお問い合わせの内容をお書きください）', '', '', ''];
-  if (acct.user && acct.user.email) parts.push(line, `ご登録のメールアドレス：${acct.user.email}`);
+  if (acct.user && acct.user.email) parts.push(line, `ご登録のメールアドレス：${acctMail()}`);
   if (withLog && supportLog.length) {
     parts.push(line, '【サポートとのやりとり】', '');
     supportLog.slice(-8).forEach(m => { parts.push(`■ ${m.role === 'ai' ? 'サポート' : 'わたし'}`, String(m.text).replace(/\n{2,}/g, '\n').trim(), ''); });
@@ -6787,7 +6790,7 @@ function openSupport() {
 // openAuth('login' | 'signup') … ログインできたら true、閉じたら false を返す
 const GICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.4 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3a11.5 11.5 0 0 0 10.2 6.3z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.6c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 6.6 9 4.6 12 4.6z"/></svg>';
 // 2026-12-06 Appleでサインイン（iPhoneアプリだけ。あすけんと同じく、登録のしかたを選べるように）。iPhone標準の画面で本人確認 → Supabaseにログイン
-const AICON = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.75.73 1.05 1.59 2.24 2.72 2.2 1.1-.05 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.41 1.2-2.47-.03-.01-2.3-.88-2.32-3.51zM14.2 6.13c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.68-.92 2.67.97.08 1.96-.49 2.56-1.22z"/></svg>';
+const AICON = '<span class="aicon" aria-hidden="true">\uF8FF</span>'; // iPhoneの文字（システムフォント）にあるAppleのマーク。この形の絵は描かない
 const appleOK = () => IS_APP && !!NKDEV && !!(DEV_PERM && DEV_PERM.apple); // このビルドのアプリがAppleでサインインに対応しているか
 async function appleLogin() { // true：ログインできた／false：やめた
   if (!appleOK()) return false;
@@ -6795,8 +6798,42 @@ async function appleLogin() { // true：ログインできた／false：やめ�
   if (acct.status !== 'ready' || !acct.client) await initCloud(); if (!acct.client) throw new Error('offline');
   const {error} = await withTO(acct.client.auth.signInWithIdToken({provider:'apple', token:r.idToken, nonce:r.nonce})); if (error) throw error;
   for (let i = 0; i < 12 && !acct.user; i++) await new Promise(x => setTimeout(x, 150));
+  if (r.code) acct.client.functions.invoke('apple-auth', {body:{action:'store', code:r.code}}).catch(() => {}); // アカウントを削除するときに、Appleとのつながりを取り消せるようにしておく（Apple審査 5.1.1(v)）
   state.settings.cloudSync = true; save(); return true;
 }
+// 2026-12-06 Google・LINEで登録（あすけんと同じく選べるように）。アプリはiPhone標準のログイン用シートで開き、ナカカラモに戻ってきたURLでログインする
+const APP_CB = 'com.nakakaramo.app://auth-callback';
+const webAuthOK = () => IS_APP && !!NKDEV && !!(DEV_PERM && DEV_PERM.webAuth);
+const googleOK = () => IS_APP ? webAuthOK() : !!CLOUD.google;
+let LINE_ON = null; // LINEの設定が済んでいるか（サーバーに聞く。済むまでボタンは出さない）
+async function lineReady() { if (LINE_ON !== null) return LINE_ON; try { const r = await withTO(fetch(CLOUD.url + '/functions/v1/line-auth/ok', {headers:{apikey:CLOUD.key}}), 6000); const j = r.ok ? await r.json() : null; LINE_ON = !!(j && j.ok); } catch (e) { LINE_ON = false; } return LINE_ON; }
+const lineOK = () => !!LINE_ON && (!IS_APP || webAuthOK());
+async function sessionFromUrl(u) {
+  if (acct.status !== 'ready' || !acct.client) await initCloud(); if (!acct.client) throw new Error('offline');
+  const url = new URL(u), h = new URLSearchParams(url.hash.replace(/^#\/?/, '')), q = url.searchParams, g = k => h.get(k) || q.get(k);
+  if (g('access_token')) { const {error} = await acct.client.auth.setSession({access_token:g('access_token'), refresh_token:g('refresh_token')}); if (error) throw error; }
+  else if (g('code')) { const {error} = await acct.client.auth.exchangeCodeForSession(g('code')); if (error) throw error; }
+  else if (g('line_th')) { const {error} = await acct.client.auth.verifyOtp({token_hash:g('line_th'), type:'magiclink'}); if (error) throw error; }
+  else throw new Error(g('error_description') || g('error') || 'no token');
+  for (let i = 0; i < 12 && !acct.user; i++) await new Promise(x => setTimeout(x, 150));
+  state.settings.cloudSync = true; save(); return true;
+}
+async function googleLoginApp() { // true：ログインできた／false：やめた
+  if (!webAuthOK()) return false;
+  if (acct.status !== 'ready' || !acct.client) await initCloud(); if (!acct.client) throw new Error('offline');
+  const {data, error} = await acct.client.auth.signInWithOAuth({provider:'google', options:{redirectTo:APP_CB, skipBrowserRedirect:true}}); if (error) throw error;
+  const r = await NKDEV.webAuth({url:data.url, scheme:'com.nakakaramo.app'}); if (!r || r.canceled || !r.url) return false;
+  return sessionFromUrl(r.url);
+}
+async function lineLogin() { // アプリ：シートで開いて戻ってくる／Web版：LINEの画面へ移って、戻ってきたら受け取る
+  const start = CLOUD.url + '/functions/v1/line-auth/start?ret=' + (IS_APP ? 'app' : encodeURIComponent(appUrl()));
+  if (!IS_APP) { location.href = start; return false; }
+  if (!webAuthOK()) return false;
+  const r = await NKDEV.webAuth({url:start, scheme:'com.nakakaramo.app'}); if (!r || r.canceled || !r.url) return false;
+  return sessionFromUrl(r.url);
+}
+const ssoErrMsg = (e, who) => e && e.message === 'offline' ? '通信できませんでした。電波のよい場所で、もう一度お試しください' : `${who}でログインできませんでした。時間をおいて、もう一度お試しください`;
+const acctMail = () => { const e = (acct.user && acct.user.email) || ''; return /@line\.nakakaramo\.com$/i.test(e) ? 'LINEのアカウント' : e; }; // LINEで登録した人は、メールの代わりの名前を出さない
 const appleErrMsg = e => e && e.message === 'offline' ? '通信できませんでした。電波のよい場所で、もう一度お試しください' : 'Appleでサインインできませんでした。時間をおいて、もう一度お試しください';
 function openAuth(mode = 'login', {email = '', sync = true} = {}) {
   return new Promise(resolve => {
@@ -6813,8 +6850,9 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
       let body = '';
       const ERR = `<p class="au-err" role="alert" ${st.err ? '' : 'hidden'}>${esc(st.err)}</p>`; // まちがいの知らせは、押すボタンのすぐ上に出す
       // 2026-11-29 iPhoneアプリでは「Googleで続行」を出さない（アプリの中の画面ではGoogleがログインを断る。Appleの審査でも、Googleログインだけを出すと「Appleでサインイン」も求められる）。ウェブ版でGoogleで登録した人には、パスワードの作り方を案内する
-      const sso = IS_APP ? (appleOK() ? `<p class="au-or">または</p><button type="button" class="au-sso au-apple" data-au="apple">${AICON}<span>Appleでサインイン</span></button>` : '') + `<p class="au-hint" style="margin-top:14px">ウェブ版で「Googleで続行」で登録した人は、上の「パスワードを忘れた場合」からパスワードを作ると、アプリでもログインできます。</p>` : CLOUD.google ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
-        <button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
+      const appSso = (appleOK() ? `<button type="button" class="au-sso au-apple" data-au="apple">${AICON}<span>Appleで${up ? 'サインアップ' : 'サインイン'}</span></button>` : '') + (lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : '') + (webAuthOK() ? `<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>` : '');
+      const sso = IS_APP ? (appSso ? `<p class="au-or">または</p>${appSso}` : '') + `<p class="au-hint" style="margin-top:14px">ウェブ版で「Googleで続行」で登録した人は、上の「パスワードを忘れた場合」からパスワードを作ると、アプリでもログインできます。</p>` : CLOUD.google ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
+        ${lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : ''}<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
         ${up ? '<p class="au-fine">Googleで続行すると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : '';
       if (!up) body = `<label class="au-lbl" for="au-email">メールアドレス</label>
         <input class="au-in" id="au-email" type="email" inputmode="email" autocomplete="username" maxlength="254" placeholder="例：name@example.com" value="${esc(st.email)}">
@@ -6829,9 +6867,9 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
         <input class="au-in" id="au-email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="例：name@example.com" value="${esc(st.email)}">
         ${ERR}
         <button type="button" class="au-go" data-au="next">続行</button>
-        ${appleOK() ? `<p class="au-or">または</p><button type="button" class="au-sso au-apple" data-au="apple">${AICON}<span>Appleでサインアップ</span></button><p class="au-fine">Appleで続けると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>` : ''}
+        ${IS_APP && appSso ? `<p class="au-or">または</p>${appSso}<p class="au-fine">Apple・LINE・Googleで続けると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>` : ''}
         ${CLOUD.google && !IS_APP ? `<p class="au-or">または以下の方法でも${up ? '登録' : 'ログイン'}できます</p>
-        <button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
+        ${lineOK() ? `<button type="button" class="au-sso au-line" data-au="line"><span>LINEで${up ? '登録' : 'ログイン'}</span></button>` : ''}<button type="button" class="au-sso" data-au="google">${GICON}<span>Googleで続行</span></button>
         ${up ? '<p class="au-fine">Googleで続行すると、<a href="#/terms" target="_blank" rel="noopener">利用規約</a>と<a href="#/privacy" target="_blank" rel="noopener">プライバシーポリシー</a>に同意したことになります。</p>' : ''}` : ''}`;
       else body = `<p class="au-who">${esc(st.email)}<button type="button" class="au-chg" data-au="back">変更</button></p>
         <label class="au-lbl" for="au-pw">パスワード</label>
@@ -6866,6 +6904,9 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
       if (a === 'tologin' || a === 'tosignup') { st.email = emv() || st.email; st.mode = a === 'tologin' ? 'login' : 'signup'; st.err = ''; st.info = ''; return paint('fade'); }
       if (a === 'apple') { if (st.mode === 'login' && !(ov.querySelector('#au-agree') || {}).checked) return setErr('プライバシーポリシーへの同意にチェックを入れてください'); if (st.busy) return; st.busy = true; setErr('');
         try { const ok = await appleLogin(); st.busy = false; if (ok) { policyAgree(); return done('ログインしました'); } } catch (e) { st.busy = false; setErr(appleErrMsg(e)); } return; }
+      if ((a === 'google' && IS_APP) || a === 'line') { if (st.mode === 'login' && !(ov.querySelector('#au-agree') || {}).checked) return setErr('プライバシーポリシーへの同意にチェックを入れてください'); if (st.busy) return; policyAgree();
+        if (!IS_APP) { if (swState) { try { swSave(true); } catch (e) { /* 何もしない */ } } finish(false); return lineLogin(); }
+        st.busy = true; setErr(''); try { const ok = await (a === 'google' ? googleLoginApp() : lineLogin()); st.busy = false; if (ok) return done('ログインしました'); } catch (e) { st.busy = false; setErr(ssoErrMsg(e, a === 'google' ? 'Google' : 'LINE')); } return; }
       if (a === 'google') { if (st.mode === 'login' && !(ov.querySelector('#au-agree') || {}).checked) return setErr('プライバシーポリシーへの同意にチェックを入れてください'); policyAgree(); if (swState) { try { swSave(true); } catch (e) { /* 何もしない */ } } finish(false); return googleLogin(); } // はじめの質問の答えは、Googleの画面へ移る前に保存しておく
       if (a === 'next') {
         const em = emv();
@@ -6922,6 +6963,7 @@ function openAuth(mode = 'login', {email = '', sync = true} = {}) {
     ov.addEventListener('input', () => { if (st.err) setErr(''); }); // 入れ直したら、前のまちがいの知らせは消す
     ov.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing) return; const go = ov.querySelector('.au-go'); if (go && e.target.matches('input')) { e.preventDefault(); act(go.dataset.au); } });
     paint();
+    if (LINE_ON === null || (NKDEV && !DEV_PERM)) Promise.all([lineReady(), NKDEV && !DEV_PERM ? devPermRefresh().catch(() => null) : null]).then(() => { if (ov.isConnected && !st.busy && (lineOK() || webAuthOK() || appleOK())) paint(); }); // 使える登録のしかたが分かったら出し直す
   });
 }
 // ===== メールに届いた6桁のコードで登録を完了する（リンクを押さなくてもアプリの中だけで終わる） =====
@@ -7062,11 +7104,13 @@ function swPageHtml(pg) {
       <input class="swa-code" id="sw-code" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" placeholder="- - - - - -" aria-label="認証コード（6桁）">
       <p class="swa-sent">${esc(em)}<br>に認証コードを送信しました。</p>
       <p class="swp-c"><button type="button" class="swa-help" data-swac="resend">${icon('info')}メールが届かない時は？</button></p>${swState.acMsg ? `<p class="swa-msg">${esc(swState.acMsg)}</p>` : ''}`;
-    if (NKDEV && !DEV_PERM) setTimeout(() => devPermRefresh().then(() => { if (swState && swPages()[swState.i] === 'account' && (swState.ac || 'entry') === 'entry' && appleOK()) swPaint(); }).catch(() => {}), 0); // アプリが「Appleでサインイン」に対応しているかを調べてから出す
+    { const again = () => { if (swState && swPages()[swState.i] === 'account' && (swState.ac || 'entry') === 'entry' && !document.querySelector('.swp-page.swp-out')) swPaint(); }; // 使える登録のしかたが分かったら、出し直す
+      if (NKDEV && !DEV_PERM) setTimeout(() => devPermRefresh().then(() => { if (appleOK() || webAuthOK()) again(); }).catch(() => {}), 0);
+      if (LINE_ON === null) setTimeout(() => lineReady().then(on => { if (on) again(); }), 0); } // アプリが「Appleでサインイン」に対応しているかを調べてから出す
     // 2026-12-06 登録のしかたを選ぶ画面（あすけんの形）。ナカカラモで今使える登録だけを出す（Web版：Google・メール／アプリ：メール）
     return `<h2 class="swp-q swp-q-s">アカウントを作成して、<br>あなたの肌の診断へ進みましょう</h2>
       <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank" class="nw">利用規約</a>、<a href="#/privacy" target="_blank" class="nw">プライバシーポリシー</a><span class="nw">に同意する</span></span></label>
-      <div class="swa-btns ${ag ? '' : 'off'}">${appleOK() ? `<button type="button" class="swa-btn swa-apple" data-swac="apple">${AICON}<span>Appleでサインアップ</span></button>` : ''}${IS_APP ? '' : `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>`}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
+      <div class="swa-btns ${ag ? '' : 'off'}">${appleOK() ? `<button type="button" class="swa-btn swa-apple" data-swac="apple">${AICON}<span>Appleでサインアップ</span></button>` : ''}${lineOK() ? '<button type="button" class="swa-btn swa-line" data-swac="line"><span>LINEで登録</span></button>' : ''}${googleOK() ? `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>` : ''}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
       <p class="swa-or"><span>または</span></p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>`; }
   return '';
 }
@@ -15952,7 +15996,7 @@ function syncCardHtml() {
     : on ? `<p class="small" style="margin:8px 0 0;color:${SYNC.err ? 'var(--warn)' : 'var(--green-d)'}">${SYNC.err ? esc(SYNC.err) : SYNC.busy ? 'クラウドに保存しています…' : SYNC.at ? `クラウドに保存済み（${esc(new Date(SYNC.at).toLocaleString('ja-JP', {month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}))}）` : '自動でバックアップします'}</p>` : '';
   return `<div class="card" id="sync-card"><div class="card-h"><h2>自動バックアップ</h2></div>
     <p class="small muted" style="margin:0 0 10px">${acct.user && state.settings.backupPaused ? '<span style="color:var(--warn)">プライバシーポリシーに同意していないため、バックアップを止めています。記録はこの端末の中だけにあり、機種変更やログアウトをすると戻せません。</span>' : acct.user ? '記録・化粧品・設定・写真を、あなたのアカウントに自動でバックアップしています。機種変更しても、ログインすれば続きから使えます。' : 'ログインしていないので、記録はこの端末の中だけにあり、バックアップされません。端末をなくしたり、アプリを消したりすると記録も消えます。ログイン（無料）すると、自動でバックアップされます。'}</p>
-    ${acct.user && !state.settings.backupPaused ? `<p class="small" style="margin:0">バックアップ先：<b>${esc((acct.user.email || 'Googleのアカウント'))}</b></p>` : ''}${status}</div>`;
+    ${acct.user && !state.settings.backupPaused ? `<p class="small" style="margin:0">バックアップ先：<b>${esc((acctMail() || 'Googleのアカウント'))}</b></p>` : ''}${status}</div>`;
 }
 async function initCloud() {
   if (acct.status === 'loading' || acct.status === 'ready') return;
@@ -15967,6 +16011,9 @@ async function initCloud() {
         if (error) setTimeout(() => toast('ログインできませんでした。もう一度お試しください', 'error'), 300);
         else if (r.type === 'recovery') { acct.recovery = true; setTimeout(() => { location.hash = '#/plan'; toast('新しいパスワードを決めてください'); }, 300); }
         else setTimeout(() => toast(r.type === 'signup' ? 'メールアドレスを確認できました。ログインしました' : 'ログインしました'), 300);
+      } else if (r.line_th) { // 2026-12-06 LINEで登録（Web版）から戻ってきた
+        const {error} = await acct.client.auth.verifyOtp({token_hash:r.line_th, type:'magiclink'});
+        if (error) setTimeout(() => toast('LINEでログインできませんでした。もう一度お試しください', 'error'), 300); else { state.settings.cloudSync = true; save(); setTimeout(() => toast('ログインしました'), 300); }
       } else if (r.error_description || r.error_code) {
         const d = String(r.error_description || r.error_code).replace(/\+/g, ' ');
         setTimeout(() => toast(/expired|invalid/i.test(d) ? 'リンクの有効期限が切れています。もう一度お試しください' : 'ログインできませんでした（' + d + '）', 'error'), 300);
@@ -16164,7 +16211,7 @@ function openPremiumSheet(feature) {
       <div class="auth-entry"><button type="button" class="btn btn-primary" data-psauth="signup">新規登録</button><button type="button" class="btn btn-ghost" data-psauth="login">ログイン</button></div>
       <p class="ps-legal">1か月・1年ごとに自動で更新されます。${IS_APP ? '解約はiPhoneの設定からいつでも（期間が終わる24時間前まで）。' : '解約はアカウントからいつでもできます。'}</p><p class="ps-legal-links"><a href="#/terms" target="_blank">利用規約</a><a href="#/privacy" target="_blank">プライバシー</a><a href="#/law" target="_blank">特定商取引法</a></p></div>`}
     <form id="ps-form" novalidate ${logged ? '' : 'hidden'}>
-      ${logged ? `<p class="small muted ps-me">${esc(acct.user.email || '')} で申し込みます</p>` : ''}
+      ${logged ? `<p class="small muted ps-me">${esc(acctMail())} で申し込みます</p>` : ''}
       ${IS_APP ? `<p class="ps-agree ps-agree-app"><input type="hidden" name="agree" value="1">「${CO_BTN}」を押すと、<a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a>を確認のうえ、同意したものとします。このあとAppleの確認画面で、料金と自動更新を確かめてから申し込めます。</p>` : `<label class="ps-agree"><input type="checkbox" name="agree"> <span><a href="#/terms" target="_blank">利用規約</a>・<a href="#/privacy" target="_blank">プライバシーポリシー</a>・<a href="#/law" target="_blank">特定商取引法の表記</a>を確認し、選んだ期間（1か月または1年）ごとに自動で更新されること（解約はアカウントからいつでも可能）に同意します</span></label>`}
       <p class="ps-msg" role="alert" hidden></p>
       <button type="submit" class="btn btn-primary ps-go">${CO_BTN}</button>
@@ -16368,10 +16415,10 @@ function viewPlan(query) {
     const gi = grantInfo();
     const stateTxt = !acct.subLoaded ? '<span class="muted">読み込み中…</span>' : !paidPremium() && grantActive() ? `${gi.kind === 'trial' ? '無料お試し中' : 'お友だち紹介で無料'}（${fmtEnd(gi.end)}まで・あと${daysLeft(gi.end)}日）` : isPremium() ? (ownerFree ? '有効（運営者の確認用・無料）' : s.cancel_at_period_end ? `<span style="color:var(--warn)">解約手続き済み（${esc(end)}で終了）</span>` : `有効${end ? `（次回の更新日：${esc(end)}）` : ''}`)
       : s && ['past_due','unpaid','incomplete'].includes(s.status) ? '<span style="color:var(--danger)">お支払いを確認できていません</span>' : '未契約';
-    html += `<div class="card"><dl class="kv"><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd><dt>メールアドレス</dt><dd>${esc(acct.user.email || '')}</dd><dt>状態</dt><dd>${stateTxt}</dd></dl>
+    html += `<div class="card"><dl class="kv"><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd><dt>メールアドレス</dt><dd>${esc(acctMail())}</dd><dt>状態</dt><dd>${stateTxt}</dd></dl>
       ${s && !ownerFree && (s.source === 'apple' || (s.stripe_customer_id && IS_APP)) ? subManageHtml(s, true) : ''}${s && !ownerFree && s.source !== 'apple' && s.stripe_customer_id && !IS_APP ? `<button class="btn btn-ghost btn-sm" style="margin-top:12px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button><p class="hint">Stripe（決済サービス）の画面が開きます。</p>` : ''}
       <div class="page-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
-  } else html += `<div class="card"><div class="card-h"><h2>アカウント</h2></div><dl class="kv"><dt>メールアドレス</dt><dd>${esc(acct.user.email || '')}</dd><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd></dl>
+  } else html += `<div class="card"><div class="card-h"><h2>アカウント</h2></div><dl class="kv"><dt>メールアドレス</dt><dd>${esc(acctMail())}</dd><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd></dl>
     <div class="page-actions" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
   if (isDev()) html += diagCardHtml(); // サーバーの設定の診断は、運営者だけ（?dev=1 で開いた端末）に出す
   if (!acct.subLoaded) return done(html);
@@ -16634,6 +16681,7 @@ ${row('Supabase（お知らせ・東京）', '通知の宛先、お知らせの�
 ${row('Apple・Google・Mozilla（各ブラウザの通知の配信）', 'お知らせの文面（化粧品の名前を含むことがあります）', 'お知らせを端末に届けるため。お知らせをオンにした場合だけ')}
 ${row('Resend（Resend, Inc.）', 'メールアドレス、送るメールの内容（確認コード・ログイン用のリンク）', '登録・ログイン・パスワード再設定の確認メールの送信。メールを送るときだけ')}
 ${row('Google（Googleログイン）', 'Googleアカウントのメールアドレス・名前（Googleの画面で同意した場合）', '「Googleでログイン」を使ったときの本人確認')}
+${row('LINE（LINEで登録）', 'LINEの利用者を見分けるための番号（LINEのプロフィール・メールアドレスは保存しません）', '「LINEで登録」を使ったときの本人確認')}
 ${row('Apple（Appleでサインイン・iPhoneアプリ）', 'Apple IDのメールアドレス（「メールを非公開」を選んだ場合は、Appleが作る転送用のアドレス）', '「Appleでサインイン」を使ったときの本人確認')}
 ${row('Open-Meteo', '湿度・気温を表示する場所の座標（都道府県を選んだ場合はその代表地点）', 'ホームに今日の湿度・気温・紫外線を表示するため。ホームを開いたとき')}
 ${row('BigDataCloud', '約100mに丸めた緯度・経度（地名を出すため）。位置情報が許可されていないときは、位置は送らず、通信元（ネット回線）からおおよその市区町村を調べます', '天気を出す場所の名前と、位置情報が使えないときのおおよその場所を知るため。ホームを開いたとき')}
@@ -16784,7 +16832,7 @@ function embedView(fn) { const prev = EMBED; EMBED = true; try { return fn(); } 
 const ACC_SECTIONS = {
   spend: {icon:'wallet', t:'支出', d:() => { const mk = monthKey(todayStr()), b = state.settings.monthlyBudget; return `今月のスキンケア代 ${en(monthTotal(mk))}${b ? `（予算 ${en(b)}）` : ''}`; },
     body:() => `<div class="mb-card" id="acc-money">${moneyCardHtml()}</div>`},
-  plan: {icon:'user', t:'プラン・アカウント', d:() => acct.user ? `${esc(acct.user.email || '')}・${isPremium() ? PREMIUM_NAME : '無料プラン'}` : 'ログイン・プレミアムの申し込み',
+  plan: {icon:'user', t:'プラン・アカウント', d:() => acct.user ? `${esc(acctMail())}・${isPremium() ? PREMIUM_NAME : '無料プラン'}` : 'ログイン・プレミアムの申し込み',
     body:() => embedView(() => viewPlan({}))},
   body: {icon:'bodyskin', t:'からだと肌', d:() => '身長・体重、肌質・性別・生年月日・肌悩み', body:() => settingsEmbedHtml('body')},
   settings: {icon:'gear', t:'設定', d:() => 'お知らせ、画面の表示、アプリとして使う', body:() => settingsEmbedHtml('settings')},
@@ -16795,7 +16843,7 @@ function accSectionHtml(k) { // 押すと、横から次のページが出る
   return `<a class="card acc-sec acc-link" id="acc-sec-${k}" href="#/account/${k}"><span class="acc-row">${icon(x.icon)}<span><b>${esc(x.t)}</b></span><i>›</i></span></a>`;
 }
 function avatarHtml(size) {
-  const a = state.settings.avatar, nm = state.settings.nickname || (acct.user && acct.user.email) || '';
+  const a = state.settings.avatar, nm = state.settings.nickname || (acct.user && acctMail()) || '';
   if (a && a.t === 'img') return `<span class="av" style="width:${size}px;height:${size}px"><img src="${a.v}" alt=""></span>`;
   if (a && a.t === 'emoji') return `<span class="av" style="width:${size}px;height:${size}px;background:${a.c};font-size:${Math.round(size * 0.52)}px">${a.v}</span>`;
   return `<span class="av av-def" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${nm ? esc([...nm][0].toUpperCase()) : icon('user')}</span>`;
@@ -17276,7 +17324,7 @@ function viewSettings() {
   return pageHead('設定・プライバシー', 'データの管理、プライバシー、アプリについて') +
     `${EMBED ? '' : `<div class="card"><div class="card-h"><h2>プラン・アカウント</h2><span class="chip ${isPremium() ? 'beige' : 'green'}">現在：${isPremium() ? PREMIUM_NAME : '無料プラン'}</span></div>
       ${planTable()}
-      <p class="small muted" style="margin-top:10px">${acct.user ? `ログイン中：${esc(acct.user.email || '')}` : 'ログインしていません（無料プランはログインなしで使えます）'}</p>
+      <p class="small muted" style="margin-top:10px">${acct.user ? `ログイン中：${esc(acctMail())}` : 'ログインしていません（無料プランはログインなしで使えます）'}</p>
       <a class="btn btn-soft btn-sm" style="margin-top:10px" href="#/plan">プラン・アカウントの画面へ</a></div>`}
     ${installCardHtml()}
     <div class="card"><div class="card-h"><h2>身長・体重</h2></div>
@@ -17683,7 +17731,7 @@ const actions = {
     const warn = appleSub ? '\n・iPhoneアプリ（Apple）で申し込んだプレミアムプランは、アカウントを削除しても自動では止まりません。先にiPhoneの「設定」→自分の名前→「サブスクリプション」で解約してください' : paidPremium() ? '\n・ご契約中のプレミアムプランは、ただちに解約されます（日割りの返金はありません）' : '';
     if (!await confirmDialog(`アカウントを削除しますか？\n・メールアドレスと契約状況がサーバーから削除されます${warn}\n・この端末の中の肌の記録などは削除されません\n・元に戻せません`, {ok:'削除する', title:'アカウントの削除'})) return;
     acct.busy = true; render();
-    try { await photoDeleteAll(); try { const sub = pushSupported() ? await pushSub() : null; if (sub) { await callPush('unsubscribe', {endpoint:sub.endpoint}); await sub.unsubscribe(); } } catch (e) { /* 何もしない */ } await callBilling('delete_account'); try { await acct.client.auth.signOut(); } catch (e) { /* 何もしない */ } acct.user = null; acct.sub = null; toast('アカウントを削除しました'); }
+    try { await photoDeleteAll(); try { const sub = pushSupported() ? await pushSub() : null; if (sub) { await callPush('unsubscribe', {endpoint:sub.endpoint}); await sub.unsubscribe(); } } catch (e) { /* 何もしない */ } { const pv = (acct.user && acct.user.app_metadata && acct.user.app_metadata.providers) || []; if (pv.includes('apple') || (acct.user && acct.user.app_metadata && acct.user.app_metadata.provider === 'apple')) { try { await withTO(acct.client.functions.invoke('apple-auth', {body:{action:'revoke'}}), 15000); } catch (e) { /* 何もしない（削除は続ける） */ } } } await callBilling('delete_account'); /* 2026-12-06 Appleで登録した人は、Appleとのつながりも取り消す */ try { await acct.client.auth.signOut(); } catch (e) { /* 何もしない */ } acct.user = null; acct.sub = null; toast('アカウントを削除しました'); }
     catch (e) { toast(e.message, 'error'); }
     acct.busy = false; render();
   },

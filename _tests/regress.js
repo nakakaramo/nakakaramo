@@ -2545,6 +2545,29 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await cx.close(); return r === true && !errs.length ? true : String(r) + ' ' + errs.join(' | '); };
     const a1 = await run(true, true), a2 = await run(false, true), a3 = await run(false, false);
     check('アプリ：あすけんのように「Appleでサインアップ／サインイン」を選べる（同意のあと・Supabaseへ・診断へ）。古いアプリ・ウェブ版では出さない', a1 === true && a2 === true && a3 === true, [a1, a2, a3].join(' ; ')); }
+  // 2026-12-06 あすけんと同じく、アプリでもGoogle・LINEで登録できる（iPhone標準のログイン用シート→戻ってきたURLでログイン→診断へ）。LINEは設定が済むまで出さない。LINEの人はメールの代わりに「LINEのアカウント」と出す
+  { const run = async (webAuth) => { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(), errs = [];
+      pg.on('pageerror', (e) => errs.push(e.message)); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+      await pg.addInitScript((webAuth) => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } })); window.__wa = [];
+        const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => Object.assign({ location: 'granted', notifications: 'granted', health: 'asked', camera: 'granted', photos: 'granted', motion: 'granted', apple: true }, webAuth ? { webAuth: true } : {}), request: async () => ({ status: 'granted' }), location: async () => ({ lat: 35.68, lon: 139.76 }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }),
+          webAuth: async (x) => { window.__wa.push(x); return { url: /line-auth/.test(x.url) ? 'com.nakakaramo.app://auth-callback#line_th=TH1' : 'com.nakakaramo.app://auth-callback#access_token=AT&refresh_token=RT' }; } };
+        window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; }, webAuth);
+      await pg.goto(URL0); await pg.waitForTimeout(3000);
+      const r = await pg.evaluate(async (webAuth) => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (!swState) { acct.user = null; state.settings.onboarded = false; openSetupWizard(); await w(300); }
+        try { await devPermRefresh(); } catch (e) { /* 何もしない */ } ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach((k) => { swState.v[k] = DIAG_Q.find((q) => q.k === k).o[0][0]; }); swState.v.gender = '女性'; swState.i = swPages().indexOf('account'); swPaint(); await w(300);
+        const has = (k) => !!document.querySelector(`[data-swac="${k}"]`);
+        if (!webAuth) { if (has('google') || has('line')) bad.push('古いアプリにGoogle・LINEが出る'); return bad.length ? bad.join(' / ') : true; }
+        if (!has('google')) bad.push('アプリにGoogleで登録がない'); if (has('line')) bad.push('LINEの設定が済む前にLINEが出る');
+        LINE_ON = true; swPaint(); await w(100); const order = [...document.querySelectorAll('.swa-btns [data-swac]')].map((x) => x.dataset.swac).join(','); if (order !== 'apple,line,google,email') bad.push('並びがあすけんと違う：' + order);
+        let sess = null, otp = null; acct.status = 'ready'; acct.client = { auth: { signInWithOAuth: async (o) => ({ data: { url: 'https://example.supabase.co/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(o.options.redirectTo) }, error: o.options.skipBrowserRedirect ? null : { message: 'redirect' } }), setSession: async (x) => { sess = x; acct.user = { id: 'ug', email: 'g@example.com', user_metadata: {} }; return { error: null }; }, verifyOtp: async (x) => { otp = x; acct.user = { id: 'ul', email: 'line_u1@line.nakakaramo.com', user_metadata: {} }; return { error: null }; } } };
+        document.getElementById('sw-agree').click(); await w(50); document.querySelector('[data-swac="google"]').click(); await w(1200);
+        if (!sess || sess.access_token !== 'AT' || sess.refresh_token !== 'RT') bad.push('Googleから戻ってきてもログインしない'); if (!window.__wa[0] || window.__wa[0].scheme !== 'com.nakakaramo.app' || !/redirect_to=com\.nakakaramo\.app/.test(window.__wa[0].url)) bad.push('ログイン用シートの開き方が違う'); if (swState) bad.push('Googleで登録のあと診断へ進まない');
+        document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); acct.user = null; const ok = await lineLogin(); if (!ok || !otp || otp.token_hash !== 'TH1' || otp.type !== 'magiclink') bad.push('LINEから戻ってきてもログインしない'); if (!/\/functions\/v1\/line-auth\/start\?ret=app$/.test((window.__wa[1] || {}).url || '')) bad.push('LINEの入り口が違う');
+        if (acctMail() !== 'LINEのアカウント') bad.push('LINEの人に機械的なメールが出る');
+        return bad.length ? bad.join(' / ') : true; }, webAuth).catch((e) => 'err ' + e.message);
+      await cx.close(); return r === true && !errs.length ? true : String(r) + ' ' + errs.join(' | '); };
+    const g1 = await run(true), g2 = await run(false);
+    check('アプリ：あすけんと同じくApple・LINE・Google・メールの順で選べる（Google・LINEはログイン用シート→戻ってログイン→診断へ）。LINEは設定が済むまで出さない・古いアプリでは出さない', g1 === true && g2 === true, [g1, g2].join(' ; ')); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない
