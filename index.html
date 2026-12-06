@@ -3205,23 +3205,48 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .swp-sub .nw,.tw-h .nw,.swa-agree .nw,.otp-s .nw,.swp-q .nw{display:inline-block;white-space:nowrap}
 /* 小さいiPhone（SE）で、ようこその説明が「はじめる」の下に隠れないように */
 @media (max-height:620px){.swp-hello img{width:76px!important;height:76px!important;margin-bottom:6px!important}.swp-hello .swp-q{font-size:20px!important;margin-top:8px!important}.swp-hello .swp-sub{margin-top:6px!important;line-height:1.6}}
-/* 2026-12-06 あすけんと同じく、上の帯（タブも）と下のバーは固定。上の帯は画面の上にとどまり、タブはそのすぐ下にとどまる */
+/* 2026-12-06 上の帯とタブは画面に「固定」（position:fixed）。画面が弾んでも、上の帯とタブは1pxも動かない（前は画面と一緒に動き、
+   それを後から戻していたのでガタついた）。タブは上の帯にぴったりつける（前は間に細いすき間と二重の線があった：Keiichiroの録画） */
 @media (max-width:959px){
-  html{scroll-padding-top:var(--tbh,46px)}
-  .topbar{position:sticky!important;top:0}
-  .home-tabs{top:var(--tbh,46px)!important}
-  /* 下のバー：Xのように、画面の下いっぱいの白い帯（浮いた丸い形はやめた）。アイコンは小さめで、下に文字（2026-12-06 Keiichiro：記号が大きい・文字がない） */
+  html{scroll-padding-top:calc(var(--tb-h) + var(--sat) + var(--tabs-h,0px))}
+  .topbar{position:fixed!important;top:0;left:0;right:0;z-index:20}
+  #page{padding-top:calc(var(--tb-h) + var(--sat))}
+  #main > .home-tabs{position:fixed!important;top:calc(var(--tb-h) + var(--sat))!important;left:0;right:0;margin:0!important;z-index:19}
+  #main.has-tabs{padding-top:calc(var(--tabs-h,39px) + 14px)!important}
+  html.has-tabs .topbar{border-bottom-color:transparent!important}
+  /* 左はしからなぞって戻っている間：動いている画面の中では、上の帯とタブを、いま見えている位置に置く */
+  body.bk-on .topbar{position:absolute!important;top:var(--bk-sy,0px)!important}
+  body.bk-on #main > .home-tabs{position:absolute!important;top:calc(var(--bk-sy,0px) + var(--tb-h) + var(--sat))!important}
+  .bk-in{padding-top:calc(var(--tb-h) + var(--sat))}
+  .bk-in .topbar{position:absolute!important;top:var(--bk-y,0px)!important;left:0;right:0}
+  .bk-in .home-tabs{position:absolute!important;top:calc(var(--bk-y,0px) + var(--tb-h) + var(--sat))!important;left:0;right:0;margin:0!important}
+  .bk-in .bk-main.has-tabs{padding-top:calc(var(--tabs-h,39px) + 14px)!important}
+  /* 下のバー：画面の下いっぱいの白い帯。アイコンと文字の大きさ・色は、オレンジだったときと同じ（選んでいるものはオレンジ） */
   .bottom-nav{left:0!important;right:0!important;bottom:0!important;max-width:none!important;margin:0!important;border:0!important;border-top:.5px solid rgba(0,0,0,.13)!important;border-radius:0!important;padding:4px 0 max(6px,calc(env(safe-area-inset-bottom) - 8px))!important;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
   :root[data-theme="dark"] .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}
   .bn-ind{display:none!important}
-  .bn-item{min-height:50px!important;padding:5px 0 3px!important;gap:3px!important;justify-content:center!important;color:#8A8E8C!important;background:none!important}
-  .bn-item svg{width:22px!important;height:22px!important}
-  .bn-item span{font-size:10px!important;line-height:1.2!important;font-weight:600!important;letter-spacing:0!important}
-  .bn-item.active{color:var(--ink)!important}
-  .bn-item.active span{font-weight:700!important}
-  .bn-item.active svg *{stroke-width:2.3}
+  .bn-item{min-height:50px!important;padding:6px 0 4px!important;gap:2px!important;justify-content:center!important;color:var(--ink)!important;background:none!important}
+  .bn-item svg{width:23px!important;height:23px!important}
+  .bn-item span{font-size:10.5px!important;line-height:1.2!important;font-weight:700!important;letter-spacing:0!important}
+  .bn-item.active{color:#E8781E!important}
 }
-@media (max-width:959px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}}
+@media (max-width:959px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}:root:not([data-theme="light"]) .bn-item{color:var(--ink)!important}:root:not([data-theme="light"]) .bn-item.active{color:#E8781E!important}}
+/* 2026-12-06 ページの右はしのスクロールバー：動かしている間だけ出る。長押しすると太くなり、つかんで上下に動かすと、すぐに一番下（上）まで行ける */
+.psb{position:fixed;right:1px;width:28px;z-index:26;opacity:0;pointer-events:none;transition:opacity .3s}
+.psb i{position:absolute;right:2px;top:0;width:4px;border-radius:4px;background:rgba(0,0,0,.38);transition:width .15s,right .15s,background .15s}
+.psb.act{opacity:1;pointer-events:auto;transition:opacity .1s}
+.psb.grab i{width:8px;right:3px;background:rgba(0,0,0,.55)}
+:root[data-theme="dark"] .psb i{background:rgba(255,255,255,.45)}
+.msb.act{pointer-events:auto}
+.msb::before{content:'';position:absolute;left:-14px;right:-4px;top:-6px;bottom:-6px}
+.msb.grab{width:8px!important;background:rgba(0,0,0,.55)!important}
+/* 2026-12-06 今日の記録：睡眠・運動・食事を、切り替えではなく縦に並んだ3つのカードに分ける */
+.kp-stack{display:grid;gap:10px;padding:6px 12px 12px;border-top:0!important}
+.kp-card{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
+.kp-card .kp-ttl{display:flex;align-items:center;gap:7px;margin:0;padding:12px 16px 0;font-size:14.5px;font-weight:700;color:var(--ink)}
+.kp-card .kp-ttl svg{width:18px;height:18px;color:var(--green-d)}
+.life-sum .kp-card .kp-body{padding:8px 16px 12px}
+.kp-card .kp-more{display:block;padding:0 16px 12px}
 /* 2026-12-06 今日の記録の「睡眠・運動・食事」の切り替え：少し細く、文字を読みやすく */
 .life-sum .kp-tabs{margin:4px 12px 2px!important;padding:2px!important;border-radius:10px!important}
 .life-sum .kp-tab{padding:5px 0!important;font-size:13.5px!important;border-radius:8px!important}
@@ -3554,7 +3579,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206235632'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261207012128'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5148,6 +5173,9 @@ function attachSbar(sc, host) {
   let touching = false;
   const show = () => { upd(); bar.classList.add('act'); clearTimeout(t); if (!touching) t = setTimeout(() => bar.classList.remove('act'), 700); };
   sc.addEventListener('scroll', show, {passive:true});
+  // 2026-12-06 窓のバーも、長押ししてつかむと、上下に動かしてすぐにその位置へ行ける
+  try { sbGrab(bar, () => { const H = sc.clientHeight, S = sc.scrollHeight, h = Math.max(28, H * H / S); return {top:sc.offsetTop + 6, h:H - 12, th:h, max:Math.max(0, S - H), cur:sc.scrollTop}; }, y => { sc.scrollTop = y; },
+    k => { touching = k; if (k) { bar.classList.add('act'); clearTimeout(t); } else { clearTimeout(t); t = setTimeout(() => bar.classList.remove('act'), 700); } }); } catch (e) { /* 何もしない */ }
   sc.addEventListener('touchstart', () => { touching = true; show(); }, {passive:true});
   sc.addEventListener('touchend', () => { touching = false; clearTimeout(t); t = setTimeout(() => bar.classList.remove('act'), 700); }, {passive:true});
   sc.addEventListener('touchcancel', () => { touching = false; clearTimeout(t); t = setTimeout(() => bar.classList.remove('act'), 700); }, {passive:true});
@@ -5761,8 +5789,10 @@ function burnOf(lf, g) {
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
 // 2026-12-06 見やすく：タブは丸い切り替え、いちばん大事な数字を大きく、目標と差は右に小さなラベルで、くわしい内容は下に1行
-function kcalPanelHtml(lf) {
-  const legacy = {in:'meal', pfc:'meal', out:'ex'}, tab = ['sleep', 'meal', 'ex'].includes(ui.kcalTab) ? ui.kcalTab : legacy[ui.kcalTab] || 'sleep', n = nutNeeds(), g = lifeGoals(), fmt = v => Math.round(Number(v) || 0).toLocaleString();
+// 2026-12-06 今日の記録：睡眠・運動・食事は、切り替えではなく、縦に並んだ3つのカードで見せる（Keiichiro：それぞれ縦にカードを分けて見やすく）
+function kcalPanelHtml(lf) { return `<div class="kp kp-stack">${['sleep', 'ex', 'meal'].map(k => kcalOneHtml(lf, k)).join('')}</div>`; }
+function kcalOneHtml(lf, tab) {
+  const n = nutNeeds(), g = lifeGoals(), fmt = v => Math.round(Number(v) || 0).toLocaleString();
   const t = lf && lf.foods && lf.foods.length ? nutTotals(lf.foods) : null, auto = !!NKDEV;
   const bar = (cur, goal, cls) => { const pct = goal ? Math.min(100, cur / goal * 100) : 0, over = goal && cur > goal * 1.1; return `<div class="kp-bar ${cls || ''}"><i class="${over ? 'over' : ''}" style="width:${pct.toFixed(1)}%"></i></div>`; };
   const hero = (big, unit, chip, cls) => `<div class="kp-hero"><p class="kp-big"><span class="kp-cap">${{sleep:'睡眠時間', meal:'摂取カロリー', ex:'消費カロリー'}[tab]}</span>${big}${unit ? `<small>${unit}</small>` : ''}</p>${chip ? `<span class="kp-chip ${cls || ''}">${chip}</span>` : ''}</div>`;
@@ -5784,8 +5814,8 @@ function kcalPanelHtml(lf) {
       + meta(lf && lf.steps != null ? `歩数 ${lf.steps.toLocaleString()}歩${m ? '・運動 ' + esc(fmtMin(m)) : ''}` : m ? '運動 ' + esc(fmtMin(m)) : auto ? 'ヘルスケア・歩数計から自動で入ります' : '運動を記録すると出ます', '目安 150kcal')
       + (bo ? `<p class="kp-src">${esc(bo.src)}</p>` : '');
   }
-  const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part];
-  return `<div class="kp" data-kp="${tab}"><div class="kp-tabs" role="tablist">${[['sleep', '睡眠'], ['ex', '運動'], ['meal', '食事']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${k === tab}" class="kp-tab ${k === tab ? 'on' : ''}" data-action="kcal-tab" data-id="${k}">${l}</button>`).join('')}</div>
+  const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
+  return `<div class="kp-card" data-kp="${tab}"><p class="kp-ttl">${icon(ic)}${lbl}</p>
     <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}<span class="kp-go">${lbl}を記録する ›</span></button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
 }
 function openLifeGoal() {
@@ -18522,6 +18552,8 @@ function render() {
   hapticizeTargets();
   if (window.NK_SWIPE_PREP) NK_SWIPE_PREP(); // 隣のタブの中身を、先に用意しておく
   if (window.NK_PTR2) NK_PTR2.reattach();
+  { const m = document.getElementById('main'), t = m && m.querySelector(':scope > .home-tabs'); if (m) m.classList.toggle('has-tabs', !!t); document.documentElement.classList.toggle('has-tabs', !!t); if (t && t.offsetHeight) document.documentElement.style.setProperty('--tabs-h', t.offsetHeight + 'px'); else document.documentElement.style.removeProperty('--tabs-h'); } // 上に固定したタブの分だけ、中身を下げる
+  if (window.NK_PSB) NK_PSB.upd();
   requestAnimationFrame(swAnimAll); // 切り替えの印をすべらせる
   drawCharts();
   const histQuiet = Date.now() - HIST_NAV < 1200; HIST_NAV = 0; // iPhoneの「なぞって戻る」などで戻ったときは、iPhoneが動かしてくれるので、こちらでは動かさない（二重に動いてブレないように）
@@ -18597,8 +18629,8 @@ if (IS_APP) {
     if (!st) return; const t = e.touches[0], dx = t.clientX - st.x0, dy = t.clientY - st.y0;
     if (!st.on) { if (Math.abs(dy) > 10 && Math.abs(dy) > dx) { st = null; return; } if (dx < 8) return;
       st.on = true; const u = document.createElement('div'); u.className = 'bk-under'; u.setAttribute('aria-hidden', 'true');
-      const inner = document.createElement('div'); inner.className = 'bk-in'; inner.style.transform = `translateY(${-st.snap.y}px)`;
-      if (st.snap.top) inner.appendChild(st.snap.top.cloneNode(true)); const mm = document.createElement('main'); mm.id = 'main'; mm.className = 'bk-main'; mm.appendChild(st.snap.frag); inner.appendChild(mm); u.appendChild(inner);
+      const inner = document.createElement('div'); inner.className = 'bk-in'; inner.style.transform = `translateY(${-st.snap.y}px)`; inner.style.setProperty('--bk-y', st.snap.y + 'px'); document.documentElement.style.setProperty('--bk-sy', Math.max(0, window.scrollY) + 'px'); // 上に固定した帯・タブを、動く画面の中でも見えている位置に
+      if (st.snap.top) inner.appendChild(st.snap.top.cloneNode(true)); const mm = document.createElement('main'); mm.id = 'main'; mm.className = 'bk-main' + (st.snap.frag.querySelector && st.snap.frag.querySelector('.home-tabs') ? ' has-tabs' : ''); mm.appendChild(st.snap.frag); inner.appendChild(mm); u.appendChild(inner);
       const sh = document.createElement('i'); sh.className = 'bk-shade'; u.appendChild(sh);
       document.getElementById('app')?.appendChild(u) || document.body.appendChild(u); st.u = u; st.mm = mm; document.body.classList.add('bk-on'); }
     e.preventDefault(); e.stopPropagation();
@@ -18682,18 +18714,6 @@ function ptrRepaint() {
 // 画面の動きは、CSSのトランジションではなく、毎フレーム自分で位置を計算して動かす（iPhoneでも途中で飛ばないように）
 // 決まった距離まで引っぱった時点で（指を離すのを待たずに）更新を始める。iPhoneの標準アプリと同じ動き
 // 下のバーの上で指を上下に動かすと、iPhoneではバーごと画面が引っぱられることがあるため止める（タップはそのまま効く）
-// 2026-12-06 あすけんと同じく、上の帯（タブも）と下のバーは固定（読み進めても隠さない）。
-// 一番下で押し上げて画面が弾んでいる間も、上の帯とタブは画面の上に止めておく（前は画面と一緒に上へ消えていた）
-(function pinBarsOnBounce() {
-  const root = document.documentElement; let raf = 0, last = 0;
-  const tick = () => {
-    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight), off = window.innerWidth < 960 && y > max + 0.5 ? Math.round(y - max) : 0;
-    if (off === last) return; last = off;
-    [document.querySelector('.topbar'), document.querySelector('#main .home-tabs')].forEach(x => { if (x) x.style.translate = off ? `0 ${off}px` : ''; });
-  };
-  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, {passive:true});
-  window.addEventListener('hashchange', () => { last = -1; requestAnimationFrame(tick); });
-})();
 // 下のバー・上の帯を、いま見えている画面（visualViewport）の上下にぴったり合わせる。iPhoneで、見えている画面と
 // ページの枠がずれたとき（バーが途中に浮く・上の帯が消える）でも、見えている画面の端に置き直す。文字の入力中（キーボード表示中）はしない
 (function pinBars() {
@@ -18768,46 +18788,62 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 window.addEventListener('resize', () => { const a = document.querySelector('#bottom-nav .bn-item.active'); if (a) bnIndMove(a.dataset.r, true); });
 (function lockBottomNav() { const nav = document.getElementById('bottom-nav'); if (nav) nav.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive:false}); })();
 // 2026-12-03 iPhoneアプリは、引っぱって更新をiPhone標準のくるくる（カチッと振動つき）でする。ページのくるくるは出さず、更新の中身だけここを呼ぶ
-// 2026-12-06 アプリ：一番上で下へ引っぱって更新。あすけんと同じく、上の帯とタブは止めたまま、タブより下の中身だけを指に合わせて下げ、
-// タブと中身の間にくるくるを出す。十分に引っぱって離すと「コツッ」として更新し、その間はくるくるの分だけ中身を下げておく。
-// （アプリは画面の弾む動きを止めてあるので、引っぱる動きはここで作る。前は弾む動きに合わせて上の帯を動かしていたので、ガタついていた：録画）
+// 2026-12-06 アプリ：一番上で下へ引っぱって更新。上の帯とタブは画面に固定してあるので、画面が弾むと、タブの下にすき間ができる。
+// そのすき間にくるくるを出し（引っぱった量で濃くなる）、十分に引っぱって離すと「コツッ」として更新。更新している間は、くるくるの分だけ中身を下げておく
+// （iPhone標準のくるくるは、上の帯に隠れて見えなくなるので、アプリ側では使わない。画面の弾む動きはiPhoneのまま：Keiichiroの希望）
 (function appPullRefresh() {
   if (!IS_APP) return;
-  const GO = 70, HOLD = 56, MAX = 130, EASE = 'translate .32s cubic-bezier(.2,.8,.2,1)';
+  const GO = 70, HOLD = 56;
   const sp = document.createElement('div'); sp.className = 'ptr2'; sp.setAttribute('aria-hidden', 'true');
   sp.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26">' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<line x1="12" y1="2.6" x2="12" y2="7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="${(1 - i * 0.11).toFixed(2)}" transform="rotate(${-i * 45} 12 12)"/>`).join('') + '</svg>';
   document.body.appendChild(sp);
-  const root = document.documentElement; let busy = false, st = null, pull = 0;
-  const edge = () => { const tb = document.querySelector('.topbar'), t = document.querySelector('#main .home-tabs'); return (tb ? tb.offsetHeight : 0) + (t ? t.offsetHeight : 0); };
+  let busy = false, raf = 0;
+  const edge = () => { const tb = document.querySelector('.topbar'), t = document.querySelector('#main > .home-tabs'); return (tb ? tb.offsetHeight : 0) + (t ? t.offsetHeight : 0); };
   const blocked = () => !!document.querySelector('#modal-root > *, #confirm-root > *, .au-ov, .pm-ov, .ps-wrap, .bk-under, .tw-ov, .fp-big, #f3-full') || document.body.classList.contains('no-scroll') || !!window.__hSwipe;
-  const setPull = (v, anim) => { // タブより下の中身（#main の中のタブ以外）を下げる
-    pull = v; const m = document.getElementById('main'); if (!m) return;
-    m.classList.toggle('ptr-on', v > 0 || busy); m.classList.toggle('ptr-anim', !!anim); m.style.setProperty('--pull', Math.round(v) + 'px');
+  const setPull = (v, anim) => { const m = document.getElementById('main'); if (!m) return; m.classList.toggle('ptr-on', v > 0); m.classList.toggle('ptr-anim', !!anim); m.style.setProperty('--pull', Math.round(v) + 'px'); };
+  const tick = () => {
+    raf = 0; if (busy) return; const pull = window.scrollY < 0 ? -window.scrollY : 0;
+    if (pull > 2 && !blocked()) { sp.style.top = (edge() + Math.max(6, (Math.min(pull, HOLD) - 26) / 2)) + 'px'; sp.style.opacity = String(Math.min(1, pull / GO)); sp.style.transform = `rotate(${Math.round(Math.min(pull, GO) * 4)}deg)`; }
+    else sp.style.opacity = '0';
   };
-  const spin = (v) => { sp.style.top = (edge() + Math.max(6, (Math.min(v, HOLD) - 26) / 2)) + 'px'; };
-  addEventListener('touchstart', e => {
-    st = null; if (busy || e.touches.length !== 1 || window.scrollY > 0 || blocked()) return;
-    if (e.target.closest && e.target.closest('input,textarea,select,.ld-cal,#ld-swipe,.ld-stage,#face3d-home,.t3-stage,[data-noswipe]')) return;
-    st = {x:e.touches[0].clientX, y:e.touches[0].clientY, on:false};
-  }, {passive:true});
-  addEventListener('touchmove', e => {
-    if (!st || busy) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
-    if (!st.on) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || window.__hSwipe) { st = null; return; } st.on = true; window.__ptrOn = true; st.y = e.touches[0].clientY; }
-    if (e.cancelable) e.preventDefault();
-    const d = Math.max(0, e.touches[0].clientY - st.y), v = Math.min(MAX, d * 0.55); // 指の半分ほどの量だけ、重く下がる
-    setPull(v); spin(v); sp.style.opacity = String(Math.min(1, v / GO)); sp.style.transform = `rotate(${Math.round(v * 4)}deg)`;
-  }, {passive:false});
-  const end = async () => {
-    const was = st; st = null; window.__ptrOn = false; if (!was || !was.on || busy) return;
-    if (pull < GO) { setPull(0, true); sp.style.transition = 'opacity .25s'; sp.style.opacity = '0'; setTimeout(() => { sp.style.transition = ''; if (!busy && !pull) document.getElementById('main')?.classList.remove('ptr-on', 'ptr-anim'); }, 340); return; }
-    busy = true; hapticTick(); setPull(HOLD, true); spin(HOLD); sp.style.opacity = '1'; sp.style.transform = ''; sp.classList.add('spin');
+  const start = async () => {
+    busy = true; hapticTick(); sp.style.top = (edge() + (HOLD - 26) / 2) + 'px'; sp.style.opacity = '1'; sp.style.transform = ''; sp.classList.add('spin');
+    setPull(HOLD, true); // 弾んで戻る間に、くるくるの分だけ中身を下げる
     try { await window.nkPullRefresh(); } catch (e) { /* 何もしない */ }
     await new Promise(r => setTimeout(r, 250));
     busy = false; setPull(0, true); sp.style.transition = 'opacity .25s'; sp.style.opacity = '0';
-    setTimeout(() => { sp.classList.remove('spin'); sp.style.transition = ''; if (!pull) document.getElementById('main')?.classList.remove('ptr-on', 'ptr-anim'); }, 340);
+    setTimeout(() => { sp.classList.remove('spin'); sp.style.transition = ''; const m = document.getElementById('main'); if (m && !busy) m.classList.remove('ptr-on', 'ptr-anim'); }, 340);
   };
-  addEventListener('touchend', end, {passive:true}); addEventListener('touchcancel', end, {passive:true});
+  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, {passive:true});
+  window.addEventListener('touchend', () => { if (!busy && window.scrollY <= -GO && !blocked()) start(); }, {passive:true});
   window.NK_PTR2 = { reattach: () => { if (busy) setPull(HOLD); } }; // 更新の途中で画面を作り直したときも、下げたままにする
+})();
+// 2026-12-06 ページの右はしのスクロールバー（どの画面にも）。動かしている間だけ出て、長押しすると太くなり、つかんで上下に動かすと
+// その位置まですぐに行ける（iPhoneの「スクロールバーを長押しして動かす」と同じ）。下から出る窓のバーも、同じように長押しで動かせる
+function sbGrab(bar, get, setPos, keep) { // get()：{top, h, th, max, cur}（バーの通り道の上端・高さ・つまみの高さ・一番下までの量・今の位置）
+  let lp = 0, g = null, sx = 0, sy = 0;
+  const stop = () => { clearTimeout(lp); if (g) { g = null; bar.classList.remove('grab'); keep(false); } };
+  bar.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; keep(true); clearTimeout(lp);
+    lp = setTimeout(() => { const m = get(); g = {y0:sy, s0:m.cur}; bar.classList.add('grab'); hapticTick(); }, 260); }, {passive:true});
+  bar.addEventListener('touchmove', e => { const y = e.touches[0].clientY;
+    if (!g) { if (Math.abs(y - sy) > 8 || Math.abs(e.touches[0].clientX - sx) > 8) { clearTimeout(lp); keep(false); } return; }
+    if (e.cancelable) e.preventDefault(); const m = get(), span = Math.max(1, m.h - m.th); setPos(Math.max(0, Math.min(m.max, g.s0 + (y - g.y0) * m.max / span))); }, {passive:false});
+  bar.addEventListener('touchend', stop, {passive:true}); bar.addEventListener('touchcancel', stop, {passive:true});
+}
+(function pageScrollBar() {
+  const el = document.createElement('div'); el.className = 'psb'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i>'; document.body.appendChild(el);
+  const th = el.firstChild; let t = 0, hold = false, raf = 0;
+  const geo = () => { const tb = document.querySelector('.topbar'), tabs = document.querySelector('#main > .home-tabs'), nav = document.getElementById('bottom-nav');
+    const top = (tb && getComputedStyle(tb).position === 'fixed' ? tb.offsetHeight : 0) + (tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.offsetHeight : 0) + 4;
+    const bot = (nav && nav.offsetHeight && getComputedStyle(nav).display !== 'none' ? window.innerHeight - nav.getBoundingClientRect().top : 0) + 4;
+    const H = Math.max(40, window.innerHeight - top - bot), S = document.documentElement.scrollHeight, V = window.innerHeight, max = Math.max(0, S - V);
+    return {top, h:H, th:Math.max(36, H * V / Math.max(S, 1)), max, cur:Math.max(0, Math.min(max, window.scrollY))}; };
+  const upd = () => { raf = 0; const m = geo(); if (m.max < 40 || window.innerWidth >= 960) { el.classList.remove('act'); return; }
+    el.style.top = m.top + 'px'; el.style.height = m.h + 'px'; th.style.height = m.th + 'px'; th.style.transform = `translateY(${((m.h - m.th) * m.cur / m.max).toFixed(1)}px)`; };
+  const show = () => { if (document.body.classList.contains('no-scroll') || document.querySelector('#modal-root > *')) return; if (!raf) raf = requestAnimationFrame(upd); el.classList.add('act'); clearTimeout(t); if (!hold) t = setTimeout(() => el.classList.remove('act'), 1100); };
+  window.addEventListener('scroll', show, {passive:true});
+  sbGrab(el, geo, y => { window.scrollTo(0, y); }, k => { hold = k; clearTimeout(t); if (!k) t = setTimeout(() => el.classList.remove('act'), 1100); });
+  window.NK_PSB = { upd: () => { if (!raf) raf = requestAnimationFrame(upd); } };
 })();
 window.nkPullRefresh = () => Promise.race([ptrRefresh(), new Promise(r => setTimeout(r, 12000))]).catch(() => {}).then(() => true);
 (function pullToRefresh() {
