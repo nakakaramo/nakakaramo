@@ -34,7 +34,8 @@ jobs:
           # 2026-12-03 部品ごと拡大しても、上下のセーフエリア（時刻の帯・下のバー）をページに伝える（「<」が時刻と重なった）
           grep -q 'override var safeAreaInsets: UIEdgeInsets { nkSafeInsets }' $f && grep -q 'return NKWebView(frame: frame, configuration: configuration)' $f || ng 'セーフエリアがページに伝わらない'
           ! grep -q "var Z=1.25" scripts/copy-web.js || ng 'ページに表示幅を書き換える処理を入れている'
-          grep -q 'UIRefreshControl()' $f && grep -q 'UIImpactFeedbackGenerator' $f && grep -q 'nkPullRefresh' $f || ng '引っぱって更新が、iPhone標準のくるくる＋振動になっていない'
+          # 2026-12-06 引っぱって更新は、上の帯とタブを止めたまま、タブと中身の間にページ側のくるくる（あすけんと同じ）。標準のくるくるは出さない
+          grep -q 'refreshControl = nil' $f && grep -q 'appPullRefresh' ios/App/App/public/index.html || ng '引っぱって更新が、タブと中身の間のくるくるになっていない'
           # 2026-12-05 Swift用のWebKit部品（libswiftWebKit）を使うと iOS 18 以前で起動直後に落ちる
           ! grep -rqE 'callAsyncJavaScript|import SwiftUI' ios/App/App/*.swift || ng 'callAsyncJavaScript など、古いiOSで起動時に落ちる書き方が入っている'
           # 2026-12-05 睡眠：いくつものアプリの記録を足し算しない（夜ごとに1つのアプリを選ぶ・重なりは1回）。眠りの種類と記録したアプリも渡す
