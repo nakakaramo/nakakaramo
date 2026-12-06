@@ -2479,7 +2479,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!nx().classList.contains('off') || !act().classList.contains('off') || act().textContent !== '次へ') bad.push('性別を選ぶ前から「次へ」を押せる');
       nx().click(); await w(80); if (P() !== 'gender' || document.getElementById('sw-err').hidden) bad.push('選ばずに進めてしまう／知らせが出ない');
       document.querySelector('[data-sw="gender"][data-v="女性"]').click(); await w(50); if (nx().classList.contains('off') || act().classList.contains('off')) bad.push('選んでも「次へ」が押せるようにならない');
-      { const on = document.querySelector('[data-sw="gender"].on'), cs = getComputedStyle(on); if (cs.borderTopColor === getComputedStyle(document.querySelector('[data-sw="gender"]:not(.on)')).borderTopColor) bad.push('選んだものが緑で目立たない'); }
+      { await w(250); /* 2026-12-06 見回り：色は0.15秒かけて変わるので、変わり終わるのを待ってから比べる（重いときにたまたま落ちていた） */ const on = document.querySelector('[data-sw="gender"].on'), cs = getComputedStyle(on); if (cs.borderTopColor === getComputedStyle(document.querySelector('[data-sw="gender"]:not(.on)')).borderTopColor) bad.push('選んだものが緑で目立たない'); }
       const b1 = parseFloat(document.querySelector('.swp-bar>i').style.width); nx().click(); nx().click(); await w(80); nx().click(); await w(450); if (P() !== 'age') bad.push('連続タップで2つ以上進む：' + P());
       if (!(parseFloat(document.querySelector('.swp-bar>i').style.width) > b1)) bad.push('進んでもバーが伸びない');
       if (act().textContent !== 'スキップ' || act().classList.contains('off') || !nx().classList.contains('off')) bad.push('答えなくてよい質問で、右上が「スキップ」にならない');
