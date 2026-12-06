@@ -6,6 +6,7 @@
 // ・schedule … 通知（リマインダー）を登録し直す（このアプリが前に登録したものは消してから入れる）
 // ・openSettings … iPhoneの「設定」のナカカラモの画面を開く（拒否したあとに変えたいとき）
 // ・appleSignIn … 2026-12-06 Appleでサインイン（iPhone標準の画面）。Supabaseに渡す身分証（idToken）と、元のnonceを返す
+// ・webAuth … 2026-12-06 iPhone標準のログイン用シート（Safari）でGoogle・LINEにログインし、アプリへ戻ってきたURLを返す
 // ・location … 今いる場所を、iPhoneの位置情報から直接取る（2026-12-03：ページの位置情報だと、iPhoneの許可のあとに
 //              「"localhost"が現在地の使用を求めています」がもう一度出ていた。アプリの許可1回だけで済むようにする）
 import Foundation
@@ -33,6 +34,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "location", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
@@ -40,6 +42,28 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     private let idPrefix = "nk-"
     private lazy var geo = NKLocation()
     private var appleAuth: NKAppleAuth?
+    private var webSession: ASWebAuthenticationSession?
+    private var webAnchor: NKWebAnchor?
+
+    // ===== ログイン用シート（Google・LINE）=====
+    @objc func webAuth(_ call: CAPPluginCall) {
+        guard let s = call.getString("url"), let url = URL(string: s), let scheme = call.getString("scheme") else { return call.reject("bad url") }
+        DispatchQueue.main.async {
+            let session = ASWebAuthenticationSession(url: url, callbackURLScheme: scheme) { [weak self] cb, err in
+                DispatchQueue.main.async {
+                    if let cb = cb { call.resolve(["url": cb.absoluteString]) }
+                    else if let e = err as? ASWebAuthenticationSessionError, e.code == .canceledLogin { call.resolve(["canceled": true]) }
+                    else { call.reject(err?.localizedDescription ?? "failed") }
+                    self?.webSession = nil; self?.webAnchor = nil
+                }
+            }
+            let a = NKWebAnchor(window: self.bridge?.viewController?.view.window)
+            session.presentationContextProvider = a
+            session.prefersEphemeralWebBrowserSession = false
+            self.webAnchor = a; self.webSession = session
+            if !session.start() { self.webSession = nil; self.webAnchor = nil; call.reject("could not start") }
+        }
+    }
 
     // ===== Appleでサインイン =====
     @objc func appleSignIn(_ call: CAPPluginCall) {
@@ -124,7 +148,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         healthStatus { h in
             self.notifyStatus { n in
                 DispatchQueue.main.async {
-                    call.resolve(["health": h, "camera": self.cameraStatus(), "photos": self.photosStatus(), "notifications": n, "motion": self.motionStatus(), "location": NKLocation.status(), "apple": true])
+                    call.resolve(["health": h, "camera": self.cameraStatus(), "photos": self.photosStatus(), "notifications": n, "motion": self.motionStatus(), "location": NKLocation.status(), "apple": true, "webAuth": true])
                 }
             }
         }
@@ -500,4 +524,14 @@ final class NKAppleAuth: NSObject, ASAuthorizationControllerDelegate, ASAuthoriz
     }
 
     func authorizationController(controller: ASAuthorizationController, didCompleteWithError error: Error) { done(.failure(error)) }
+}
+
+final class NKWebAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
+    private weak var window: UIWindow?
+    init(window: UIWindow?) { self.window = window; super.init() }
+    func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+        if let w = window { return w }
+        let ws = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return ws.compactMap { $0.keyWindow }.first ?? ws.first.map { UIWindow(windowScene: $0) } ?? UIWindow()
+    }
 }
