@@ -2278,16 +2278,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-06 下のバーはXのような形（Keiichiroの希望・4枚目の写真）：画面の下いっぱいの白い帯・上に細い線・アイコンだけ（文字は読み上げ用）・選んでいるアイコンだけ濃い色・等間隔・押せる高さ44px以上
-  check('下のバーはXと同じ形（下いっぱいの白い帯・細い線・アイコンだけ・選んでいるものだけ濃い・等間隔）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('下のバーは下いっぱいの白い帯・細い線・小さめのアイコンと文字・選んでいるものだけ濃い・等間隔', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(700);
     const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')];
     if (Math.round(nb.left) !== 0 || Math.round(nb.width) !== innerWidth || Math.round(nb.bottom) !== innerHeight) bad.push('下いっぱいでない');
     if (parseFloat(cs.borderTopLeftRadius) !== 0) bad.push('角が丸い'); if (cs.backgroundColor !== 'rgb(255, 255, 255)') bad.push('背景が白でない：' + cs.backgroundColor); if (!(parseFloat(cs.borderTopWidth) > 0)) bad.push('上の線がない'); if (cs.boxShadow !== 'none') bad.push('影がある');
     const widths = [], sizes = new Set(), tops = new Set(); let dark = 0;
     for (const a of items) { const sv = a.querySelector('svg'), sp = a.querySelector('span'), r = a.getBoundingClientRect(), sr = sv.getBoundingClientRect(); widths.push(r.width); sizes.add(Math.round(sr.width)); tops.add(Math.round(sr.top));
-      if (sp && sp.getBoundingClientRect().width > 1) bad.push('文字が見えている'); if (sp && !sp.textContent.trim()) bad.push('読み上げ用の文字がない'); if (r.height < 44) bad.push('押せる高さが44px未満');
+      if (!sp || sp.getBoundingClientRect().width < 10 || !sp.textContent.trim()) bad.push('アイコンの下に文字がない'); else if (sr.bottom > sp.getBoundingClientRect().top + 1) bad.push('文字がアイコンの下にない'); if (r.height < 44) bad.push('押せる高さが44px未満');
       const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (Math.max(...m) < 70) dark++; else bad.push('選んでいるアイコンが濃くない'); } else if (Math.max(...m) < 110) bad.push('選んでいないアイコンが濃い'); }
-    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (sizes.size !== 1 || [...sizes][0] < 24) bad.push('アイコンの大きさ：' + [...sizes]); if (tops.size !== 1) bad.push('アイコンの高さがずれる'); if (dark !== 1) bad.push('濃いアイコンが1つでない');
+    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (sizes.size !== 1 || [...sizes][0] < 20 || [...sizes][0] > 23) bad.push('アイコンの大きさ：' + [...sizes]); /* 2026-12-06 大きすぎた（26px）→ 22px */ if (tops.size !== 1) bad.push('アイコンの高さがずれる'); if (dark !== 1) bad.push('濃いアイコンが1つでない');
     document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 上の時計の帯は、シート・料金の画面・メニューが開いても一瞬でも暗くならない（アプリの録画：プレミアムの画面・はじめの質問で帯が灰色に）
   check('上の時計の帯は、シート・料金の画面・メニューを開いても一瞬でも暗くならない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
@@ -2646,7 +2646,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const t = (s) => document.querySelector(s).getBoundingClientRect(), nav = t('#bottom-nav'), cs = getComputedStyle(document.getElementById('bottom-nav'));
       const fixed = scrollY > 200 && t('.topbar').top === 0 && Math.round(nav.bottom) === innerHeight && !document.documentElement.classList.contains('bars-off');
       const flat = Math.round(nav.left) === 0 && Math.round(nav.width) === innerWidth && cs.borderTopLeftRadius === '0px';
-      const lbl = document.querySelector('#bottom-nav .bn-item span'), hidden = !lbl || lbl.getBoundingClientRect().width <= 1;
+      const lbl = document.querySelector('#bottom-nav .bn-item span'), hidden = !!lbl && lbl.getBoundingClientRect().width > 10 && parseFloat(getComputedStyle(lbl).fontSize) >= 9.5; /* 2026-12-06 文字は出す（Keiichiro） */
       const H = document.documentElement.scrollHeight, max = H - innerHeight; let Y = max + 40; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y });
       window.dispatchEvent(new Event('scroll')); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const pin = document.querySelector('.topbar').style.translate === '0px 40px';
@@ -2773,21 +2773,23 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const ok = typeof window.nkPullRefresh === 'function' ? await window.nkPullRefresh() : 'none'; return { moved, ok }; }).catch((e) => ({ err: e.message }));
     await cx.close();
     check('アプリでは、引っぱってもページ全体は動かず緑のくるくるも出ない。更新はページの nkPullRefresh でできる', r && r.moved === '' && r.ok === true, JSON.stringify(r)); }
-  // 2026-12-06 アプリの引っぱって更新：上の帯とタブは止めたまま、タブと中身の間にくるくる（あすけんと同じ）。離すと更新し、その間はすき間を保つ
+  // 2026-12-06 アプリの引っぱって更新：上の帯とタブは1pxも動かさず、タブより下の中身だけが指に合わせて下がり、タブと中身の間にくるくる。離すと更新し、その間は中身を下げたまま
+  // （前は画面の弾む動きに合わせて上の帯を動かしていたので、ガタついていた：録画）
   { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
     await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } })); const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({}), health: async () => ({ days: [] }), motion: async () => ({ days: [] }) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
     await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0 + '#/home'); await pg.waitForTimeout(2500);
     const r = await pg.evaluate(async () => {
-      const w = (ms) => new Promise((x) => setTimeout(x, ms)), raf2 = () => new Promise((x) => requestAnimationFrame(() => requestAnimationFrame(x)));
-      let Y = 0; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); let called = 0; window.nkPullRefresh = async () => { called++; await w(400); return true; };
-      Y = -80; window.dispatchEvent(new Event('scroll')); await raf2();
-      const sp = document.querySelector('.ptr2'), tabs = document.querySelector('#main .home-tabs'), tb = document.querySelector('.topbar');
-      const pinned = tb.style.translate === '0px -80px' && tabs.style.translate === '0px -80px', shown = sp && +sp.style.opacity === 1 && Math.abs(parseFloat(sp.style.top) - (tb.offsetHeight + tabs.offsetHeight + 13)) < 2;
-      window.dispatchEvent(new Event('touchend')); Y = 0; window.dispatchEvent(new Event('scroll')); await w(350);
-      const hold = document.querySelector('#main .home-tabs + .ptr2-hold'), during = !!hold && hold.offsetHeight > 40 && !!sp && sp.classList.contains('spin') && called === 1;
-      await w(1200); const after = !!sp && !document.querySelector('.ptr2-hold') && !sp.classList.contains('spin') && tb.style.translate === '';
-      return pinned && shown && during && after ? true : JSON.stringify({ pinned, shown, during, after, called }); });
-    await cx.close(); check('アプリの引っぱって更新：上の帯とタブは止まり、タブと中身の間にくるくる・離すと更新してその間すき間を保つ', r === true, r); }
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)); scrollTo(0, 0); let called = 0; window.nkPullRefresh = async () => { called++; await w(400); return true; };
+      const tb = document.querySelector('.topbar'), tabs = document.querySelector('#main .home-tabs'), pane = document.querySelector('#main .home-pane'), sp = document.querySelector('.ptr2');
+      const top0 = [tb.getBoundingClientRect().top, tabs.getBoundingClientRect().top], p0 = pane.getBoundingClientRect().top;
+      const tg = document.querySelector('.ls-head') || pane, T = (type, y) => { const t = new Touch({ identifier: 1, target: tg, clientX: 200, clientY: y }); tg.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
+      T('touchstart', 300); for (let y = 310; y <= 500; y += 10) { T('touchmove', y); await w(16); }
+      const moved = pane.getBoundingClientRect().top - p0, still = tb.getBoundingClientRect().top === top0[0] && tabs.getBoundingClientRect().top === top0[1], shown = !!sp && +sp.style.opacity === 1 && parseFloat(sp.style.top) >= tabs.getBoundingClientRect().bottom - 1;
+      T('touchend', 500); await w(380);
+      const held = Math.round(pane.getBoundingClientRect().top - p0), during = !!sp && sp.classList.contains('spin') && called === 1 && held >= 50 && held <= 60;
+      await w(1200); const back = Math.round(pane.getBoundingClientRect().top - p0) === 0 && !!sp && !sp.classList.contains('spin') && tb.getBoundingClientRect().top === top0[0];
+      return still && moved > 60 && shown && during && back ? true : JSON.stringify({ still, moved, shown, held, during, back, called }); });
+    await cx.close(); check('アプリの引っぱって更新：上の帯とタブは動かず、タブより下の中身だけ下がってくるくる・離すと更新してその間は下げたまま', r === true, r); }
   // 2026-12-05 アカウントの「サポート」に公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
   check('公式SNS（Instagram・TikTok・X：@nakakaramo）は「ナカカラモについて」にだけあり、アカウントの一覧に同じ内容の「公式SNS」を出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account'; await w(400);
     const dup = [...document.querySelectorAll('#main .acc-row')].some((r) => /公式SNS/.test(r.textContent)); location.hash = '#/account/s/about'; await w(600);

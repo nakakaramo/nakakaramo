@@ -3210,15 +3210,16 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
   html{scroll-padding-top:var(--tbh,46px)}
   .topbar{position:sticky!important;top:0}
   .home-tabs{top:var(--tbh,46px)!important}
-  /* 下のバー：Xのように、画面の下いっぱいの白い帯に、アイコンを並べる（浮いた丸い形・文字はやめた。文字は読み上げ用に残す） */
+  /* 下のバー：Xのように、画面の下いっぱいの白い帯（浮いた丸い形はやめた）。アイコンは小さめで、下に文字（2026-12-06 Keiichiro：記号が大きい・文字がない） */
   .bottom-nav{left:0!important;right:0!important;bottom:0!important;max-width:none!important;margin:0!important;border:0!important;border-top:.5px solid rgba(0,0,0,.13)!important;border-radius:0!important;padding:4px 0 max(6px,calc(env(safe-area-inset-bottom) - 8px))!important;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
   :root[data-theme="dark"] .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}
   .bn-ind{display:none!important}
-  .bn-item{min-height:50px!important;padding:0!important;justify-content:center!important;color:#8A8E8C!important;background:none!important}
-  .bn-item svg{width:26px!important;height:26px!important}
-  .bn-item span{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;white-space:nowrap!important}
+  .bn-item{min-height:50px!important;padding:5px 0 3px!important;gap:3px!important;justify-content:center!important;color:#8A8E8C!important;background:none!important}
+  .bn-item svg{width:22px!important;height:22px!important}
+  .bn-item span{font-size:10px!important;line-height:1.2!important;font-weight:600!important;letter-spacing:0!important}
   .bn-item.active{color:var(--ink)!important}
-  .bn-item.active svg *{stroke-width:2.4}
+  .bn-item.active span{font-weight:700!important}
+  .bn-item.active svg *{stroke-width:2.3}
 }
 @media (max-width:959px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}}
 /* 2026-12-06 今日の記録の「睡眠・運動・食事」の切り替え：少し細く、文字を読みやすく */
@@ -3228,7 +3229,8 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .ptr2 svg{display:block}
 .ptr2.spin svg{animation:ptr2Spin .8s steps(8) infinite}
 @keyframes ptr2Spin{to{transform:rotate(360deg)}}
-.ptr2-hold{height:0;overflow:hidden}
+#main.ptr-on > :not(.home-tabs){translate:0 var(--pull,0px)}
+#main.ptr-anim > :not(.home-tabs){transition:translate .32s cubic-bezier(.2,.8,.2,1)}
 </style>
 </head>
 <body>
@@ -3552,7 +3554,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206223847'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206235632'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18685,8 +18687,7 @@ function ptrRepaint() {
 (function pinBarsOnBounce() {
   const root = document.documentElement; let raf = 0, last = 0;
   const tick = () => {
-    // アプリで一番上から下へ引っぱったとき（y がマイナス）も、上の帯とタブは止めておく（タブと中身の間に、更新のくるくるを出すため）
-    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight), off = window.innerWidth >= 960 ? 0 : y > max + 0.5 ? Math.round(y - max) : IS_APP && y < -0.5 ? Math.round(y) : 0;
+    raf = 0; const y = window.scrollY, max = Math.max(0, root.scrollHeight - window.innerHeight), off = window.innerWidth < 960 && y > max + 0.5 ? Math.round(y - max) : 0;
     if (off === last) return; last = off;
     [document.querySelector('.topbar'), document.querySelector('#main .home-tabs')].forEach(x => { if (x) x.style.translate = off ? `0 ${off}px` : ''; });
   };
@@ -18767,40 +18768,46 @@ document.addEventListener('pointerdown', e => { const a = e.target.closest && e.
 window.addEventListener('resize', () => { const a = document.querySelector('#bottom-nav .bn-item.active'); if (a) bnIndMove(a.dataset.r, true); });
 (function lockBottomNav() { const nav = document.getElementById('bottom-nav'); if (nav) nav.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive:false}); })();
 // 2026-12-03 iPhoneアプリは、引っぱって更新をiPhone標準のくるくる（カチッと振動つき）でする。ページのくるくるは出さず、更新の中身だけここを呼ぶ
-// 2026-12-06 アプリ：一番上で下へ引っぱって更新。あすけんと同じく、上の帯とタブは止めたまま、タブと中身の間にくるくるを出す。
-// 引っぱった量に合わせてくるくるが濃くなり、十分に引っぱって離すと「コツッ」として更新。更新している間は、くるくるの分だけ中身を下げておく
-// （iPhone標準のくるくるは、上の帯に隠れて見えなくなるので、アプリ側では使わない）
+// 2026-12-06 アプリ：一番上で下へ引っぱって更新。あすけんと同じく、上の帯とタブは止めたまま、タブより下の中身だけを指に合わせて下げ、
+// タブと中身の間にくるくるを出す。十分に引っぱって離すと「コツッ」として更新し、その間はくるくるの分だけ中身を下げておく。
+// （アプリは画面の弾む動きを止めてあるので、引っぱる動きはここで作る。前は弾む動きに合わせて上の帯を動かしていたので、ガタついていた：録画）
 (function appPullRefresh() {
   if (!IS_APP) return;
-  const GO = 64, HOLD = 52;
+  const GO = 70, HOLD = 56, MAX = 130, EASE = 'translate .32s cubic-bezier(.2,.8,.2,1)';
   const sp = document.createElement('div'); sp.className = 'ptr2'; sp.setAttribute('aria-hidden', 'true');
   sp.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26">' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<line x1="12" y1="2.6" x2="12" y2="7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="${(1 - i * 0.11).toFixed(2)}" transform="rotate(${-i * 45} 12 12)"/>`).join('') + '</svg>';
   document.body.appendChild(sp);
-  let busy = false, raf = 0, hold = null;
+  const root = document.documentElement; let busy = false, st = null, pull = 0;
   const edge = () => { const tb = document.querySelector('.topbar'), t = document.querySelector('#main .home-tabs'); return (tb ? tb.offsetHeight : 0) + (t ? t.offsetHeight : 0); };
-  const blocked = () => !!document.querySelector('#modal-root > *, #confirm-root > *, .au-ov, .pm-ov, .ps-wrap, .bk-under, .tw-ov') || document.body.classList.contains('no-scroll') || !!window.__hSwipe;
-  const tick = () => {
-    raf = 0; if (busy) return; const pull = window.scrollY < 0 ? -window.scrollY : 0;
-    if (pull > 2 && !blocked()) { sp.style.top = (edge() + 13) + 'px'; sp.style.opacity = String(Math.min(1, pull / GO)); sp.style.transform = `rotate(${Math.round(Math.min(pull, GO) * 4)}deg)`; }
-    else sp.style.opacity = '0';
+  const blocked = () => !!document.querySelector('#modal-root > *, #confirm-root > *, .au-ov, .pm-ov, .ps-wrap, .bk-under, .tw-ov, .fp-big, #f3-full') || document.body.classList.contains('no-scroll') || !!window.__hSwipe;
+  const setPull = (v, anim) => { // タブより下の中身（#main の中のタブ以外）を下げる
+    pull = v; const m = document.getElementById('main'); if (!m) return;
+    m.classList.toggle('ptr-on', v > 0 || busy); m.classList.toggle('ptr-anim', !!anim); m.style.setProperty('--pull', Math.round(v) + 'px');
   };
-  const attach = (h) => { // タブのすぐ下（タブがない画面は、中身のいちばん上）に、くるくるの分のすき間を入れる
-    const m = document.getElementById('main'); if (!m) return; if (hold && hold.isConnected) return;
-    hold = document.createElement('div'); hold.className = 'ptr2-hold'; hold.style.height = h + 'px';
-    const t = m.querySelector(':scope > .home-tabs'); if (t) t.after(hold); else m.prepend(hold);
-  };
-  const start = async () => {
-    busy = true; hapticTick(); sp.style.top = (edge() + 13) + 'px'; sp.style.opacity = '1'; sp.style.transform = ''; sp.classList.add('spin');
-    attach(0); void hold.offsetHeight; hold.style.transition = 'height .3s cubic-bezier(.2,.8,.2,1)'; hold.style.height = HOLD + 'px';
+  const spin = (v) => { sp.style.top = (edge() + Math.max(6, (Math.min(v, HOLD) - 26) / 2)) + 'px'; };
+  addEventListener('touchstart', e => {
+    st = null; if (busy || e.touches.length !== 1 || window.scrollY > 0 || blocked()) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,.ld-cal,#ld-swipe,.ld-stage,#face3d-home,.t3-stage,[data-noswipe]')) return;
+    st = {x:e.touches[0].clientX, y:e.touches[0].clientY, on:false};
+  }, {passive:true});
+  addEventListener('touchmove', e => {
+    if (!st || busy) return; const dx = e.touches[0].clientX - st.x, dy = e.touches[0].clientY - st.y;
+    if (!st.on) { if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return; if (dy <= 0 || Math.abs(dx) > Math.abs(dy) || window.__hSwipe) { st = null; return; } st.on = true; window.__ptrOn = true; st.y = e.touches[0].clientY; }
+    if (e.cancelable) e.preventDefault();
+    const d = Math.max(0, e.touches[0].clientY - st.y), v = Math.min(MAX, d * 0.55); // 指の半分ほどの量だけ、重く下がる
+    setPull(v); spin(v); sp.style.opacity = String(Math.min(1, v / GO)); sp.style.transform = `rotate(${Math.round(v * 4)}deg)`;
+  }, {passive:false});
+  const end = async () => {
+    const was = st; st = null; window.__ptrOn = false; if (!was || !was.on || busy) return;
+    if (pull < GO) { setPull(0, true); sp.style.transition = 'opacity .25s'; sp.style.opacity = '0'; setTimeout(() => { sp.style.transition = ''; if (!busy && !pull) document.getElementById('main')?.classList.remove('ptr-on', 'ptr-anim'); }, 340); return; }
+    busy = true; hapticTick(); setPull(HOLD, true); spin(HOLD); sp.style.opacity = '1'; sp.style.transform = ''; sp.classList.add('spin');
     try { await window.nkPullRefresh(); } catch (e) { /* 何もしない */ }
     await new Promise(r => setTimeout(r, 250));
-    if (!hold || !hold.isConnected) attach(HOLD);
-    const h = hold; h.style.transition = 'height .3s cubic-bezier(.2,.8,.2,1)'; h.style.height = '0px'; sp.style.transition = 'opacity .25s'; sp.style.opacity = '0';
-    setTimeout(() => { h.remove(); if (hold === h) hold = null; sp.classList.remove('spin'); sp.style.transition = ''; busy = false; }, 320);
+    busy = false; setPull(0, true); sp.style.transition = 'opacity .25s'; sp.style.opacity = '0';
+    setTimeout(() => { sp.classList.remove('spin'); sp.style.transition = ''; if (!pull) document.getElementById('main')?.classList.remove('ptr-on', 'ptr-anim'); }, 340);
   };
-  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(tick); }, {passive:true});
-  window.addEventListener('touchend', () => { if (!busy && window.scrollY <= -GO && !blocked()) start(); }, {passive:true});
-  window.NK_PTR2 = { reattach: () => { if (busy && (!hold || !hold.isConnected)) attach(HOLD); } }; // 更新の途中で画面を作り直したときも、すき間を保つ
+  addEventListener('touchend', end, {passive:true}); addEventListener('touchcancel', end, {passive:true});
+  window.NK_PTR2 = { reattach: () => { if (busy) setPull(HOLD); } }; // 更新の途中で画面を作り直したときも、下げたままにする
 })();
 window.nkPullRefresh = () => Promise.race([ptrRefresh(), new Promise(r => setTimeout(r, 12000))]).catch(() => {}).then(() => true);
 (function pullToRefresh() {
