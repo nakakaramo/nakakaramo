@@ -3516,7 +3516,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261206152751'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261206160953'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3689,6 +3689,11 @@ const GEOAPIFY_KEY = '62196491f4be442c8e3a051e294c620f';
 // 公開の無料サーバー。混み合っているときは、順番にほかのサーバーで試します
 const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 // 地名・住所の検索：国土地理院の地名検索（無料・登録不要）
+// 2026-12-06 毎日更新するデータ（人気ランキング・提携先）は、アプリではWeb版から最新を取る（アプリに入っている分は作った日のまま古くなるため）。取れないときはアプリの中の分を使う
+async function dataFetch(path) {
+  if (IS_APP) { try { const r = await withTO(fetch('https://nakakaramo.com/' + path, {cache:'no-cache'}), 8000); if (r.ok) return r; } catch (e) { /* アプリの中の分を使う */ } }
+  return fetch(path, {cache:'no-cache'});
+}
 const GSI_SEARCH = 'https://msearch.gsi.go.jp/address-search/AddressSearch?q=';
 const ING_DB_UPDATED = '2026-10-24'; // 成分辞典の内容を更新した日
 const BRAND_SUGGEST = ['Anua','Torriden','medicube','numbuzin','COSRX','VT','SKIN1004','Round Lab','AESTURA','キュレル','ミノン','肌ラボ','イハダ','無印良品','カルテHD','オルビス','dプログラム','ナチュリエ'];
@@ -6065,7 +6070,7 @@ const shopSingle = (x, w0) => { const n = String(x.name || '').normalize('NFKC')
 let POPULAR = null, popN = 20;
 async function popularLoad() {
   if (POPULAR) return POPULAR;
-  try { const r = await fetch('popular.json?d=' + todayStr(), {cache:'no-cache'}); if (!r.ok) throw new Error('x'); const j = await r.json(); POPULAR = {updatedAt:j.updatedAt || '', items:j.genre === '216131' ? [] : (j.items || []).filter(x => x && x.name && x.url && shopSingle(x)).sort((a, b) => (a.rank || 9999) - (b.rank || 9999))}; } // セット・福袋などは外して、単品だけで並べる // 216131 は化粧品ではないジャンル（最初の版のまちがい）なので使わない
+  try { const r = await dataFetch('popular.json?d=' + todayStr()); if (!r.ok) throw new Error('x'); const j = await r.json(); POPULAR = {updatedAt:j.updatedAt || '', items:j.genre === '216131' ? [] : (j.items || []).filter(x => x && x.name && x.url && shopSingle(x)).sort((a, b) => (a.rank || 9999) - (b.rank || 9999))}; } // セット・福袋などは外して、単品だけで並べる // 216131 は化粧品ではないジャンル（最初の版のまちがい）なので使わない
   catch (e) { POPULAR = {updatedAt:'', items:[]}; }
   return POPULAR;
 }
@@ -6526,11 +6531,17 @@ function openSetupWizard(mode) {
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
   Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
   swState.i = 0; swState.hello = swState.acct; // 2026-12-06 ようこそは、ログインしていない人にだけ（ログイン済みの人には出さない）
+  swShell();
+}
+// 全画面の枠を作る。2026-12-06 アプリで同意の「利用規約」などを重ねて開いて閉じたとき、ここから開き直す（答えた内容・今の画面はそのまま）。前はアンケートが消えて、登録しないまま使えてしまっていた
+function swShell() {
+  if (!swState) return;
   const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) { md.classList.add('sw-full', 'sw2'); if (md.parentElement) md.parentElement.classList.add('sw-bd'); } // 2026-12-06 sw-bd：うしろの画面を白でおおう（キーボードのすき間から、うしろのページが透けて見えないように） // 2026-12-04 1画面に1問の全画面（メシトラのような形） // 2026-12-06 sw2：上の部分は固定、質問の部分だけ横にすべる（あすけんの形）
   const root = $('#modal-root');
   { const hx = root.querySelector('.modal-head [data-action="close-modal"]'); if (hx) hx.remove(); } // 全画面では上の見出しを出さない（閉じるのは右上の「あとで」）
   if (!root._sw) { root.addEventListener('click', swClick); root.addEventListener('input', swUpdQ); root.addEventListener('scroll', swUpdQ, true); root._sw = 1; } // 入れた内容に合わせて「次へ」を押せる・押せないを切り替える
-  swPaint();
+  MODAL_REOPEN = () => swShell(); // 上に別の画面を重ねて開いたら、閉じたときにアンケートへ戻る
+  swState.anim = 0; swPaint();
 }
 const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'account', 'done']; // 2026-12-05 最後はあすけんのように、アカウントの作成（同意→メールアドレスで登録→メールの認証コード）。登録が済むと診断へ進む（Keiichiroの希望：Web版もアプリも必須・「あとで」なし） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
 const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情報」の「妊娠・授乳」でいつでも変えられる // 質問は少なく：性別・年代・肌の5問・肌悩みだけ（身長・睡眠・予算・研究への協力などは設定から） // 肌質診断の質問を先に // アカウント作成は質問のあと（最初にやめてしまわないように）
@@ -7613,7 +7624,7 @@ let PARTNERS = null;
 async function partnersLoad() {
   if (PARTNERS) return PARTNERS;
   if (IS_APP) return (PARTNERS = []); // アプリでは提携ブランド（PR）を出さない
-  try { const r = await fetch('partners.json?d=' + todayStr(), {cache:'no-cache'}); if (!r.ok) throw new Error('x'); const j = await r.json(); PARTNERS = (Array.isArray(j) ? j : j.items || []).filter(x => x && x.name && /^https:\/\//.test(x.url || '')); }
+  try { const r = await dataFetch('partners.json?d=' + todayStr()); if (!r.ok) throw new Error('x'); const j = await r.json(); PARTNERS = (Array.isArray(j) ? j : j.items || []).filter(x => x && x.name && /^https:\/\//.test(x.url || '')); }
   catch (e) { PARTNERS = []; }
   return PARTNERS;
 }

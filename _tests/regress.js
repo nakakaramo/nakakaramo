@@ -2582,6 +2582,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     location.hash = '#/home'; render(); await w(300); if (document.querySelector('#main .cite-card')) bad.push('ホームに出典のカードが出る');
     location.hash = '#/account/s/sources'; render(); await w(300); if (!document.querySelector('#main .cite-list li')) bad.push('アカウントの「情報の出典」がなくなった');
     location.hash = '#/home'; render(); return bad.length ? bad.join(' / ') : true; }); check('はじめの質問はうしろが透けない・すべる間はカーソルを消す／ホームに出典のカードを出さない', rr === true, rr); }
+  // 2026-12-06 アプリ：アンケートの登録の画面で「利用規約」を開いて閉じると、アンケートに戻る（前はアンケートが消えて、登録しないまま使えた）／毎日更新するランキングはWeb版から最新を取る
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(), errs = [], asked = [];
+    pg.on('pageerror', (e) => errs.push(e.message)); await pg.route(/^(?!http:\/\/localhost)/, (r) => { asked.push(r.request().url()); r.abort(); });
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true } }));
+      const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => ({ location: 'granted', notifications: 'granted', health: 'asked', camera: 'granted', photos: 'granted', motion: 'granted' }), request: async () => ({ status: 'granted' }), location: async () => ({ lat: 35.68, lon: 139.76 }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.goto(URL0); await pg.waitForTimeout(3000);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (!swState) { acct.user = null; state.settings.onboarded = false; openSetupWizard('first'); await w(300); }
+      ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach((k) => { swState.v[k] = DIAG_Q.find((q) => q.k === k).o[0][0]; }); swState.v.gender = '女性'; swState.i = swPages().indexOf('account'); swPaint(); await w(300);
+      document.getElementById('sw-agree').click(); await w(50); const l = document.querySelector('.swa-agree a[href="#/terms"]'); if (!l) return '同意のリンクがない'; l.click(); await w(500);
+      if (!/利用規約/.test((document.querySelector('#modal-root .modal') || {}).textContent || '')) bad.push('利用規約が開かない');
+      await dismissModal(); await w(600); if (!document.querySelector('#sw-body .swp-page') || swPages()[swState.i] !== 'account') bad.push('規約を閉じるとアンケートが消える'); if (!swState.agree || !document.getElementById('sw-agree').checked) bad.push('同意のチェックが消える');
+      try { await dataFetch('popular.json?d=x'); } catch (e) { /* 何もしない */ }
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'err ' + e.message);
+    await cx.close(); const remote = asked.some((u) => /^https:\/\/nakakaramo\.com\/popular\.json/.test(u));
+    check('アプリ：アンケートで利用規約を開いて閉じるとアンケートに戻る・ランキングはWeb版の最新を取る', r === true && remote && !errs.length, String(r) + (remote ? '' : ' / ランキングをWeb版から取らない') + ' ' + errs.join(' | ')); }
   // 2026-12-06 「ナカカラモについて」に「試作」「未実装」のような作りかけに見える表示を出さない（Apple審査）
   { const abr = await ev(() => { const t = viewSettings(); return !/試作|未実装/.test(t) && /<dt>バージョン<\/dt>/.test(t) ? true : 'まだある'; }); check('「ナカカラモについて」に「試作」「未実装」を出さない', abr === true, abr); }
   // 2026-12-06 不具合の点検：#/account/s/support で画面が止まらない・ブランドのない物に「・その他」と点が先に出ない・小さいiPhone（SE）でようこその説明が隠れず、文の途中で改行しない
