@@ -3231,20 +3231,17 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
   .bn-item span{font-size:9.5px!important;line-height:1.2!important;font-weight:500!important;letter-spacing:0!important}
   .bn-item.active{color:#E8781E!important}
   .bn-item.active span{font-weight:600!important}
+  /* 2026-12-07 アプリだけ：下のバーのアイコンと文字を、もっと小さく細く（太くて窮屈だった） */
+  .is-app .bn-item{gap:2px!important;padding:7px 0 4px!important}
+  .is-app .bn-item svg{width:19px!important;height:19px!important}
+  .is-app .bn-item svg *{stroke-width:1.25}
+  .is-app .bn-item span{font-size:9px!important;font-weight:400!important}
+  .is-app .bn-item.active span{font-weight:500!important}
   /* 2026-12-07 上の帯とタブを、ちょうどよい高さまで上へ（どの画面も同じ高さ） */
   :root{--tb-h:38px}
   .home-tabs .ht{min-height:35px!important}
 }
 @media (max-width:959px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}:root:not([data-theme="light"]) .bn-item{color:#A9AEAB!important}:root:not([data-theme="light"]) .bn-item.active{color:#E8781E!important}}
-/* 2026-12-06 ページの右はしのスクロールバー：動かしている間だけ出る。長押しすると太くなり、つかんで上下に動かすと、すぐに一番下（上）まで行ける */
-.psb{position:fixed;right:1px;width:28px;z-index:26;opacity:0;pointer-events:none;transition:opacity .3s}
-.psb i{position:absolute;right:2px;top:0;width:2.5px;border-radius:3px;background:rgba(0,0,0,.35);transition:width .15s,right .15s,background .15s}
-.psb.act{opacity:1;pointer-events:auto;transition:opacity .1s}
-.psb.grab i{width:6px;right:2px;background:rgba(0,0,0,.5)}
-:root[data-theme="dark"] .psb i{background:rgba(255,255,255,.45)}
-.msb.act{pointer-events:auto}
-.msb::before{content:'';position:absolute;left:-14px;right:-4px;top:-6px;bottom:-6px}
-.msb.grab{width:6px!important;opacity:.55!important}
 /* 2026-12-06 今日の記録：睡眠・運動・食事を、切り替えではなく縦に並んだ3つのカードに分ける */
 .kp-stack{display:grid;gap:10px;padding:6px 12px 12px;border-top:0!important}
 .kp-card{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
@@ -3584,7 +3581,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261207105012'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261207114243'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5178,9 +5175,6 @@ function attachSbar(sc, host) {
   let touching = false;
   const show = () => { upd(); bar.classList.add('act'); clearTimeout(t); if (!touching) t = setTimeout(() => bar.classList.remove('act'), 700); };
   sc.addEventListener('scroll', show, {passive:true});
-  // 2026-12-06 窓のバーも、長押ししてつかむと、上下に動かしてすぐにその位置へ行ける
-  try { sbGrab(bar, () => { const H = sc.clientHeight, S = sc.scrollHeight, h = Math.max(28, H * H / S); return {top:sc.offsetTop + 6, h:H - 12, th:h, max:Math.max(0, S - H), cur:sc.scrollTop}; }, y => { sc.scrollTop = y; },
-    k => { touching = k; if (k) { bar.classList.add('act'); clearTimeout(t); } else { clearTimeout(t); t = setTimeout(() => bar.classList.remove('act'), 700); } }); } catch (e) { /* 何もしない */ }
   sc.addEventListener('touchstart', () => { touching = true; show(); }, {passive:true});
   sc.addEventListener('touchend', () => { touching = false; clearTimeout(t); t = setTimeout(() => bar.classList.remove('act'), 700); }, {passive:true});
   sc.addEventListener('touchcancel', () => { touching = false; clearTimeout(t); t = setTimeout(() => bar.classList.remove('act'), 700); }, {passive:true});
@@ -18558,7 +18552,6 @@ function render() {
   if (window.NK_SWIPE_PREP) NK_SWIPE_PREP(); // 隣のタブの中身を、先に用意しておく
   if (window.NK_PTR2) NK_PTR2.reattach();
   { const m = document.getElementById('main'), t = m && m.querySelector(':scope > .home-tabs'); if (m) m.classList.toggle('has-tabs', !!t); document.documentElement.classList.toggle('has-tabs', !!t); if (t && t.offsetHeight) document.documentElement.style.setProperty('--tabs-h', t.offsetHeight + 'px'); else document.documentElement.style.removeProperty('--tabs-h'); } // 上に固定したタブの分だけ、中身を下げる
-  if (window.NK_PSB) NK_PSB.upd();
   requestAnimationFrame(swAnimAll); // 切り替えの印をすべらせる
   drawCharts();
   const histQuiet = Date.now() - HIST_NAV < 1200; HIST_NAV = 0; // iPhoneの「なぞって戻る」などで戻ったときは、iPhoneが動かしてくれるので、こちらでは動かさない（二重に動いてブレないように）
@@ -18824,35 +18817,8 @@ window.addEventListener('resize', () => { const a = document.querySelector('#bot
   window.addEventListener('touchend', () => { if (!busy && window.scrollY <= -GO && !blocked()) start(); }, {passive:true});
   window.NK_PTR2 = { reattach: () => { if (busy) setPull(HOLD); } }; // 更新の途中で画面を作り直したときも、下げたままにする
 })();
-// 2026-12-06 ページの右はしのスクロールバー（どの画面にも）。動かしている間だけ出て、長押しすると太くなり、つかんで上下に動かすと
-// その位置まですぐに行ける（iPhoneの「スクロールバーを長押しして動かす」と同じ）。下から出る窓のバーも、同じように長押しで動かせる
 // 2026-12-07 アプリでは、iPhone本体で「カチッ」と鳴らす（ページからは鳴らないことがある）。ウェブ版はこれまでのバイブ
 function nativeHaptic(style) { try { const p = IS_APP && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NKDevice; if (p && p.haptic) { hapticAt = Date.now(); p.haptic({style:style || 'medium'}).catch(() => {}); return; } } catch (e) { /* 次の方法へ */ } hapticTick(); }
-function sbGrab(bar, get, setPos, keep) { // get()：{top, h, th, max, cur}（バーの通り道の上端・高さ・つまみの高さ・一番下までの量・今の位置）
-  let lp = 0, g = null, sx = 0, sy = 0;
-  const stop = () => { clearTimeout(lp); if (g) { g = null; bar.classList.remove('grab'); keep(false); } };
-  bar.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; keep(true); clearTimeout(lp);
-    lp = setTimeout(() => { const m = get(); g = {y0:sy, s0:m.cur}; bar.classList.add('grab'); nativeHaptic('light'); }, 260); }, {passive:true});
-  bar.addEventListener('touchmove', e => { const y = e.touches[0].clientY;
-    if (!g) { if (Math.abs(y - sy) > 8 || Math.abs(e.touches[0].clientX - sx) > 8) { clearTimeout(lp); keep(false); } return; }
-    if (e.cancelable) e.preventDefault(); const m = get(), span = Math.max(1, m.h - m.th); setPos(Math.max(0, Math.min(m.max, g.s0 + (y - g.y0) * m.max / span))); }, {passive:false});
-  bar.addEventListener('touchend', stop, {passive:true}); bar.addEventListener('touchcancel', stop, {passive:true});
-}
-(function pageScrollBar() {
-  const el = document.createElement('div'); el.className = 'psb'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<i></i>'; document.body.appendChild(el);
-  const th = el.firstChild; let t = 0, hold = false, raf = 0;
-  const geo = () => { const tb = document.querySelector('.topbar'), tabs = document.querySelector('#main > .home-tabs'), nav = document.getElementById('bottom-nav');
-    const top = (tb && getComputedStyle(tb).position === 'fixed' ? tb.offsetHeight : 0) + (tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.offsetHeight : 0) + 4;
-    const bot = (nav && nav.offsetHeight && getComputedStyle(nav).display !== 'none' ? window.innerHeight - nav.getBoundingClientRect().top : 0) + 4;
-    const H = Math.max(40, window.innerHeight - top - bot), S = document.documentElement.scrollHeight, V = window.innerHeight, max = Math.max(0, S - V);
-    return {top, h:H, th:Math.max(36, H * V / Math.max(S, 1)), max, cur:Math.max(0, Math.min(max, window.scrollY))}; };
-  const upd = () => { raf = 0; const m = geo(); if (m.max < 40 || window.innerWidth >= 960) { el.classList.remove('act'); return; }
-    el.style.top = m.top + 'px'; el.style.height = m.h + 'px'; th.style.height = m.th + 'px'; th.style.transform = `translateY(${((m.h - m.th) * m.cur / m.max).toFixed(1)}px)`; };
-  const show = () => { if (document.body.classList.contains('no-scroll') || document.querySelector('#modal-root > *')) return; if (!raf) raf = requestAnimationFrame(upd); el.classList.add('act'); clearTimeout(t); if (!hold) t = setTimeout(() => el.classList.remove('act'), 1100); };
-  window.addEventListener('scroll', show, {passive:true});
-  sbGrab(el, geo, y => { window.scrollTo(0, y); }, k => { hold = k; clearTimeout(t); if (!k) t = setTimeout(() => el.classList.remove('act'), 1100); });
-  window.NK_PSB = { upd: () => { if (!raf) raf = requestAnimationFrame(upd); } };
-})();
 window.nkPullRefresh = () => Promise.race([ptrRefresh(), new Promise(r => setTimeout(r, 12000))]).catch(() => {}).then(() => true);
 (function pullToRefresh() {
   if (IS_APP) return; // アプリはiPhone標準のくるくるを使う（2つ出ないように）
