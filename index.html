@@ -3221,25 +3221,30 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
   .bk-in .topbar{position:absolute!important;top:var(--bk-y,0px)!important;left:0;right:0}
   .bk-in .home-tabs{position:absolute!important;top:calc(var(--bk-y,0px) + var(--tb-h) + var(--sat))!important;left:0;right:0;margin:0!important}
   .bk-in .bk-main.has-tabs{padding-top:calc(var(--tabs-h,39px) + 14px)!important}
-  /* 下のバー：画面の下いっぱいの白い帯。アイコンと文字の大きさ・色は、オレンジだったときと同じ（選んでいるものはオレンジ） */
+  /* 下のバー：画面の下いっぱいの白い帯。アイコンと文字は小さく細く、選んでいるものだけオレンジ（2026-12-07） */
   .bottom-nav{left:0!important;right:0!important;bottom:0!important;max-width:none!important;margin:0!important;border:0!important;border-top:.5px solid rgba(0,0,0,.13)!important;border-radius:0!important;padding:4px 0 max(6px,calc(env(safe-area-inset-bottom) - 8px))!important;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
   :root[data-theme="dark"] .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}
   .bn-ind{display:none!important}
-  .bn-item{min-height:50px!important;padding:6px 0 4px!important;gap:2px!important;justify-content:center!important;color:var(--ink)!important;background:none!important}
-  .bn-item svg{width:23px!important;height:23px!important}
-  .bn-item span{font-size:10.5px!important;line-height:1.2!important;font-weight:700!important;letter-spacing:0!important}
+  .bn-item{min-height:48px!important;padding:6px 0 4px!important;gap:3px!important;justify-content:center!important;color:#5E6361!important;background:none!important}
+  .bn-item svg{width:21px!important;height:21px!important}
+  .bn-item svg *{stroke-width:1.5}
+  .bn-item span{font-size:9.5px!important;line-height:1.2!important;font-weight:500!important;letter-spacing:0!important}
   .bn-item.active{color:#E8781E!important}
+  .bn-item.active span{font-weight:600!important}
+  /* 2026-12-07 上の帯とタブを、ちょうどよい高さまで上へ（どの画面も同じ高さ） */
+  :root{--tb-h:38px}
+  .home-tabs .ht{min-height:35px!important}
 }
-@media (max-width:959px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}:root:not([data-theme="light"]) .bn-item{color:var(--ink)!important}:root:not([data-theme="light"]) .bn-item.active{color:#E8781E!important}}
+@media (max-width:959px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)!important;border-top-color:rgba(255,255,255,.12)!important}:root:not([data-theme="light"]) .bn-item{color:#A9AEAB!important}:root:not([data-theme="light"]) .bn-item.active{color:#E8781E!important}}
 /* 2026-12-06 ページの右はしのスクロールバー：動かしている間だけ出る。長押しすると太くなり、つかんで上下に動かすと、すぐに一番下（上）まで行ける */
 .psb{position:fixed;right:1px;width:28px;z-index:26;opacity:0;pointer-events:none;transition:opacity .3s}
-.psb i{position:absolute;right:2px;top:0;width:4px;border-radius:4px;background:rgba(0,0,0,.38);transition:width .15s,right .15s,background .15s}
+.psb i{position:absolute;right:2px;top:0;width:2.5px;border-radius:3px;background:rgba(0,0,0,.35);transition:width .15s,right .15s,background .15s}
 .psb.act{opacity:1;pointer-events:auto;transition:opacity .1s}
-.psb.grab i{width:8px;right:3px;background:rgba(0,0,0,.55)}
+.psb.grab i{width:6px;right:2px;background:rgba(0,0,0,.5)}
 :root[data-theme="dark"] .psb i{background:rgba(255,255,255,.45)}
 .msb.act{pointer-events:auto}
 .msb::before{content:'';position:absolute;left:-14px;right:-4px;top:-6px;bottom:-6px}
-.msb.grab{width:8px!important;background:rgba(0,0,0,.55)!important}
+.msb.grab{width:6px!important;opacity:.55!important}
 /* 2026-12-06 今日の記録：睡眠・運動・食事を、切り替えではなく縦に並んだ3つのカードに分ける */
 .kp-stack{display:grid;gap:10px;padding:6px 12px 12px;border-top:0!important}
 .kp-card{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
@@ -3579,7 +3584,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261207012128'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261207105012'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18797,17 +18802,18 @@ window.addEventListener('resize', () => { const a = document.querySelector('#bot
   const sp = document.createElement('div'); sp.className = 'ptr2'; sp.setAttribute('aria-hidden', 'true');
   sp.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26">' + [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<line x1="12" y1="2.6" x2="12" y2="7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" opacity="${(1 - i * 0.11).toFixed(2)}" transform="rotate(${-i * 45} 12 12)"/>`).join('') + '</svg>';
   document.body.appendChild(sp);
-  let busy = false, raf = 0;
+  let busy = false, raf = 0, armed = false;
   const edge = () => { const tb = document.querySelector('.topbar'), t = document.querySelector('#main > .home-tabs'); return (tb ? tb.offsetHeight : 0) + (t ? t.offsetHeight : 0); };
   const blocked = () => !!document.querySelector('#modal-root > *, #confirm-root > *, .au-ov, .pm-ov, .ps-wrap, .bk-under, .tw-ov, .fp-big, #f3-full') || document.body.classList.contains('no-scroll') || !!window.__hSwipe;
   const setPull = (v, anim) => { const m = document.getElementById('main'); if (!m) return; m.classList.toggle('ptr-on', v > 0); m.classList.toggle('ptr-anim', !!anim); m.style.setProperty('--pull', Math.round(v) + 'px'); };
   const tick = () => {
     raf = 0; if (busy) return; const pull = window.scrollY < 0 ? -window.scrollY : 0;
-    if (pull > 2 && !blocked()) { sp.style.top = (edge() + Math.max(6, (Math.min(pull, HOLD) - 26) / 2)) + 'px'; sp.style.opacity = String(Math.min(1, pull / GO)); sp.style.transform = `rotate(${Math.round(Math.min(pull, GO) * 4)}deg)`; }
-    else sp.style.opacity = '0';
+    if (pull > 2 && !blocked()) { sp.style.top = (edge() + Math.max(6, (Math.min(pull, HOLD) - 26) / 2)) + 'px'; sp.style.opacity = String(Math.min(1, pull / GO)); sp.style.transform = `rotate(${Math.round(Math.min(pull, GO) * 4)}deg)`;
+      if (pull >= GO && !armed) { armed = true; nativeHaptic('medium'); } else if (pull < GO - 20) armed = false; } // 2026-12-07 十分に引っぱったところで「カチッ」（iPhone標準と同じ）
+    else { sp.style.opacity = '0'; if (pull <= 2) armed = false; }
   };
   const start = async () => {
-    busy = true; hapticTick(); sp.style.top = (edge() + (HOLD - 26) / 2) + 'px'; sp.style.opacity = '1'; sp.style.transform = ''; sp.classList.add('spin');
+    busy = true; if (!armed) nativeHaptic('medium'); armed = false; sp.style.top = (edge() + (HOLD - 26) / 2) + 'px'; sp.style.opacity = '1'; sp.style.transform = ''; sp.classList.add('spin');
     setPull(HOLD, true); // 弾んで戻る間に、くるくるの分だけ中身を下げる
     try { await window.nkPullRefresh(); } catch (e) { /* 何もしない */ }
     await new Promise(r => setTimeout(r, 250));
@@ -18820,11 +18826,13 @@ window.addEventListener('resize', () => { const a = document.querySelector('#bot
 })();
 // 2026-12-06 ページの右はしのスクロールバー（どの画面にも）。動かしている間だけ出て、長押しすると太くなり、つかんで上下に動かすと
 // その位置まですぐに行ける（iPhoneの「スクロールバーを長押しして動かす」と同じ）。下から出る窓のバーも、同じように長押しで動かせる
+// 2026-12-07 アプリでは、iPhone本体で「カチッ」と鳴らす（ページからは鳴らないことがある）。ウェブ版はこれまでのバイブ
+function nativeHaptic(style) { try { const p = IS_APP && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NKDevice; if (p && p.haptic) { hapticAt = Date.now(); p.haptic({style:style || 'medium'}).catch(() => {}); return; } } catch (e) { /* 次の方法へ */ } hapticTick(); }
 function sbGrab(bar, get, setPos, keep) { // get()：{top, h, th, max, cur}（バーの通り道の上端・高さ・つまみの高さ・一番下までの量・今の位置）
   let lp = 0, g = null, sx = 0, sy = 0;
   const stop = () => { clearTimeout(lp); if (g) { g = null; bar.classList.remove('grab'); keep(false); } };
   bar.addEventListener('touchstart', e => { if (e.touches.length !== 1) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; keep(true); clearTimeout(lp);
-    lp = setTimeout(() => { const m = get(); g = {y0:sy, s0:m.cur}; bar.classList.add('grab'); hapticTick(); }, 260); }, {passive:true});
+    lp = setTimeout(() => { const m = get(); g = {y0:sy, s0:m.cur}; bar.classList.add('grab'); nativeHaptic('light'); }, 260); }, {passive:true});
   bar.addEventListener('touchmove', e => { const y = e.touches[0].clientY;
     if (!g) { if (Math.abs(y - sy) > 8 || Math.abs(e.touches[0].clientX - sx) > 8) { clearTimeout(lp); keep(false); } return; }
     if (e.cancelable) e.preventDefault(); const m = get(), span = Math.max(1, m.h - m.th); setPos(Math.max(0, Math.min(m.max, g.s0 + (y - g.y0) * m.max / span))); }, {passive:false});

@@ -2278,7 +2278,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-06 下のバーはXのような形（Keiichiroの希望・4枚目の写真）：画面の下いっぱいの白い帯・上に細い線・アイコンだけ（文字は読み上げ用）・選んでいるアイコンだけ濃い色・等間隔・押せる高さ44px以上
-  check('下のバーは下いっぱいの白い帯・細い線・アイコンと文字（オレンジだったときの大きさ）・選んでいるものだけオレンジ・等間隔', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('下のバーは下いっぱいの白い帯・細い線・小さく細いアイコンと文字・選んでいるものだけオレンジ・等間隔', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(700);
     const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')];
     if (Math.round(nb.left) !== 0 || Math.round(nb.width) !== innerWidth || Math.round(nb.bottom) !== innerHeight) bad.push('下いっぱいでない');
@@ -2286,9 +2286,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const widths = [], sizes = new Set(), tops = new Set(); let dark = 0;
     for (const a of items) { const sv = a.querySelector('svg'), sp = a.querySelector('span'), r = a.getBoundingClientRect(), sr = sv.getBoundingClientRect(); widths.push(r.width); sizes.add(Math.round(sr.width)); tops.add(Math.round(sr.top));
       if (!sp || sp.getBoundingClientRect().width < 10 || !sp.textContent.trim()) bad.push('アイコンの下に文字がない'); else if (sr.bottom > sp.getBoundingClientRect().top + 1) bad.push('文字がアイコンの下にない'); if (r.height < 44) bad.push('押せる高さが44px未満');
-      const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (m[0] === 232 && m[1] === 120 && m[2] === 30) dark++; else bad.push('選んでいるアイコンがオレンジでない：' + m); } else if (Math.max(...m) > 80) bad.push('選んでいないアイコンが濃い色でない：' + m);
-      if (sp && parseFloat(getComputedStyle(sp).fontSize) !== 10.5) bad.push('文字の大きさ：' + getComputedStyle(sp).fontSize); } /* 2026-12-06 色と大きさは、オレンジだったときに戻す（Keiichiro） */
-    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (sizes.size !== 1 || [...sizes][0] !== 23) bad.push('アイコンの大きさ：' + [...sizes]); /* 2026-12-06 大きすぎた（26px）→ オレンジのときの23px */ if (tops.size !== 1) bad.push('アイコンの高さがずれる'); if (dark !== 1) bad.push('オレンジのアイコンが1つでない');
+      const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (m[0] === 232 && m[1] === 120 && m[2] === 30) dark++; else bad.push('選んでいるアイコンがオレンジでない：' + m); } else if (Math.max(...m) > 110 || (m[0] > m[2] + 40)) bad.push('選んでいないアイコンが灰色でない：' + m);
+      if (sp && parseFloat(getComputedStyle(sp).fontSize) !== 9.5) bad.push('文字の大きさ：' + getComputedStyle(sp).fontSize); if (sv && parseFloat(getComputedStyle(sv.querySelector('path,rect,circle,line,polyline') || sv).strokeWidth) > 1.6) bad.push('アイコンの線が太い'); } /* 2026-12-07 小さく細く、選んでいるものだけオレンジ（Keiichiro） */
+    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (sizes.size !== 1 || [...sizes][0] !== 21) bad.push('アイコンの大きさ：' + [...sizes]); /* 2026-12-06 大きすぎた（26px）→ 2026-12-07 小さく21px */ if (tops.size !== 1) bad.push('アイコンの高さがずれる'); if (dark !== 1) bad.push('オレンジのアイコンが1つでない');
     document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 上の時計の帯は、シート・料金の画面・メニューが開いても一瞬でも暗くならない（アプリの録画：プレミアムの画面・はじめの質問で帯が灰色に）
   check('上の時計の帯は、シート・料金の画面・メニューを開いても一瞬でも暗くならない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
@@ -2803,6 +2803,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const max = document.documentElement.scrollHeight - innerHeight, bottom = Math.abs(window.scrollY - max) < 3; T('touchend', innerHeight); await w(100);
       return shown && grab && bottom ? true : JSON.stringify({ shown, grab, bottom, y: scrollY, max }); });
     await cx.close(); check('どの画面にも右はしのスクロールバー：動かすと出て、長押しでつかむと一番下まですぐ行ける', r === true, r); }
+  // 2026-12-07 上の帯とタブは、ちょうどよい高さまで上へ（どの画面も上の帯は同じ高さ）。スクロールバーは普通のアプリと同じ細さ。引っぱって十分なところと、バーをつかんだときに、アプリ本体で「カチッ」
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } })); window.__hap = []; const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({}), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), haptic: async (a) => { window.__hap.push(a.style); } }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0 + '#/home'); await pg.waitForTimeout(2500);
+    const r = await pg.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)), raf2 = () => new Promise((x) => requestAnimationFrame(() => requestAnimationFrame(x))), bad = [];
+      const hts = []; for (const h of ['#/home', '#/log', '#/my', '#/routine', '#/account']) { location.hash = h; await w(500); hts.push(document.querySelector('.topbar').offsetHeight); }
+      if (new Set(hts).size !== 1 || hts[0] !== 38) bad.push('上の帯の高さ：' + hts.join(','));
+      location.hash = '#/home'; await w(600); try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('#confirm-root > *, .ps-wrap, #prem-sheet').forEach((x) => x.remove()); await w(300); const tabs = document.querySelector('#main > .home-tabs'); if (!tabs || tabs.offsetHeight > 37) bad.push('タブの高さ：' + (tabs && tabs.offsetHeight));
+      let Y = 0; Object.defineProperty(window, 'scrollY', { configurable: true, get: () => Y }); window.nkPullRefresh = async () => true; window.__hap.length = 0;
+      for (const y of [-20, -50, -75, -90]) { Y = y; window.dispatchEvent(new Event('scroll')); await raf2(); }
+      if (window.__hap.join() !== 'medium') bad.push('十分に引っぱったところで「カチッ」が1回鳴らない：' + window.__hap.join());
+      window.dispatchEvent(new Event('touchend')); Y = 0; window.dispatchEvent(new Event('scroll')); await w(1500); if (window.__hap.length !== 1) bad.push('離したときに2回鳴る');
+      const th = document.querySelector('.psb i'); if (!th || parseFloat(getComputedStyle(th).width) > 3) bad.push('スクロールバーが太い：' + (th && getComputedStyle(th).width));
+      return bad.length ? bad.join(' / ') : true; });
+    await cx.close(); check('上の帯はどの画面も同じ高さで上に寄せた・タブも低め・スクロールバーは細い・引っぱって十分なところでアプリ本体の「カチッ」', r === true, r); }
   // 2026-12-05 アカウントの「サポート」に公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
   check('公式SNS（Instagram・TikTok・X：@nakakaramo）は「ナカカラモについて」にだけあり、アカウントの一覧に同じ内容の「公式SNS」を出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account'; await w(400);
     const dup = [...document.querySelectorAll('#main .acc-row')].some((r) => /公式SNS/.test(r.textContent)); location.hash = '#/account/s/about'; await w(600);
