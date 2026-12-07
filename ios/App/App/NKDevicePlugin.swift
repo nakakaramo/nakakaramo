@@ -35,6 +35,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "location", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
@@ -142,6 +143,16 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         case .restricted: return "restricted"
         default: return "notDetermined"
         }
+    }
+
+    // 2026-12-07 iPhoneの「カチッ」（引っぱって更新・スクロールバーをつかんだとき）。ページからは確実に鳴らせないので、アプリ本体で鳴らす
+    @objc func haptic(_ call: CAPPluginCall) {
+        let style = call.getString("style") ?? "medium"
+        DispatchQueue.main.async {
+            if style == "select" { let g = UISelectionFeedbackGenerator(); g.prepare(); g.selectionChanged() }
+            else { let g = UIImpactFeedbackGenerator(style: style == "light" ? .light : (style == "rigid" ? .rigid : .medium)); g.prepare(); g.impactOccurred() }
+        }
+        call.resolve()
     }
 
     @objc func status(_ call: CAPPluginCall) {

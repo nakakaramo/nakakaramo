@@ -44,6 +44,8 @@ jobs:
           # 2026-12-01 端で弾むスクロール（Safariと同じ）。Capacitorは止めているので戻していること
           # 2026-12-06 上下に行ったときは弾む（Keiichiroの希望）。上の帯とタブは、ページ側で画面に固定（弾んでも動かない）
           grep -q 'scrollView.bounces = true' $f || ng 'スクロールが弾まない'
+          # 2026-12-07 引っぱって更新・スクロールバーをつかんだときの「カチッ」は、アプリ本体で鳴らす
+          grep -q 'name: "haptic"' ios/App/App/NKDevicePlugin.swift && grep -q 'UIImpactFeedbackGenerator' ios/App/App/NKDevicePlugin.swift || ng 'アプリ本体のバイブ（haptic）がない'
           grep -q '.topbar{position:fixed!important' ios/App/App/public/index.html || ng '上の帯が画面に固定されていない（弾むとガタつく）'
           # 2026-12-01 キーボードはWebKit本来（Safari）の出方
           grep -q 'setKeyboardShouldRequireUserInteraction(nil)' $f || ng 'キーボードの出方がSafariと違う'
