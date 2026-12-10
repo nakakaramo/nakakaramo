@@ -3235,12 +3235,13 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
   .bn-item span{font-size:9.5px!important;line-height:1.2!important;font-weight:500!important;letter-spacing:0!important}
   .bn-item.active{color:#E8781E!important}
   .bn-item.active span{font-weight:600!important}
-  /* 2026-12-07 アプリだけ：下のバーのアイコンと文字を、もっと小さく細く（太くて窮屈だった） */
-  .is-app .bn-item{gap:2px!important;padding:7px 0 4px!important}
-  .is-app .bn-item svg{width:19px!important;height:19px!important}
-  .is-app .bn-item svg *{stroke-width:1.25}
-  .is-app .bn-item span{font-size:9px!important;font-weight:400!important}
-  .is-app .bn-item.active span{font-weight:500!important}
+  /* 2026-12-10 アプリだけ：下のバーのアイコンと文字を「ちょうどよく見やすく」（12-07の19px・9pxは小さすぎて見にくかった）。アイコン21px・線1.4・文字10px、選んでいない項目の色も少し濃く */
+  .is-app .bn-item{gap:3px!important;padding:6px 0 4px!important;color:#4F5452!important}
+  .is-app .bn-item.active{color:#E8781E!important}
+  .is-app .bn-item svg{width:21px!important;height:21px!important}
+  .is-app .bn-item svg *{stroke-width:1.4}
+  .is-app .bn-item span{font-size:10px!important;font-weight:500!important}
+  .is-app .bn-item.active span{font-weight:600!important}
   /* 2026-12-07 上の帯とタブを、ちょうどよい高さまで上へ（どの画面も同じ高さ） */
   :root{--tb-h:38px}
   .home-tabs .ht{min-height:35px!important}
@@ -3597,7 +3598,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261210194546'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261210233455'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {

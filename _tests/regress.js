@@ -2807,9 +2807,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       window.dispatchEvent(new Event('touchend')); Y = 0; window.dispatchEvent(new Event('scroll')); await w(1500); if (window.__hap.length !== 1) bad.push('離したときに2回鳴る');
       if (document.querySelector('.psb')) bad.push('ページのスクロールバーが残っている'); /* 2026-12-07 ページのスクロールバー（長押しでつかむ）はやめた（Keiichiro） */
       const nv = document.querySelector('#bottom-nav .bn-item svg'), ns = document.querySelector('#bottom-nav .bn-item span'); /* 2026-12-07 アプリだけ、下のバーはもっと小さく細く */
-      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 19 || parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) > 1.3 || parseFloat(getComputedStyle(ns).fontSize) !== 9) bad.push('アプリの下のバーが小さく細くない');
+      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 21 || Math.abs(parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) - 1.4) > 0.05 || parseFloat(getComputedStyle(ns).fontSize) !== 10) bad.push('アプリの下のバーが「ちょうどよい」大きさ（アイコン21px・線1.4・文字10px）でない'); /* 2026-12-10 小さすぎて見にくい → ちょうどよく（Keiichiro） */
       return bad.length ? bad.join(' / ') : true; });
-    await cx.close(); check('上の帯はどの画面も同じ高さで上に寄せた・タブも低め・ページのスクロールバーなし・アプリの下のバーは小さく細い・引っぱって十分なところでアプリ本体の「カチッ」', r === true, r); }
+    await cx.close(); check('上の帯はどの画面も同じ高さで上に寄せた・タブも低め・ページのスクロールバーなし・アプリの下のバーはちょうどよい大きさ・引っぱって十分なところでアプリ本体の「カチッ」', r === true, r); }
   // 2026-12-10 App Store審査で却下（5.1.1(v)）：アカウントの削除が見つからなかった。ログインしているときは、アカウントのページにはっきり「アカウントを削除」を出す
   { const cx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
     await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } })); });
