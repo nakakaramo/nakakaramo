@@ -2861,6 +2861,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     // ウェブ版（アプリの仕組みが無い）は、今までどおりページの位置情報を使う
     const web = await ev(() => !NKDEV && navigator.geolocation && /Geolocation/.test(Object.prototype.toString.call(navigator.geolocation)));
     check('iPhoneアプリの位置情報は、iPhoneから直接取る（「localhost」の2回目の確認を出さない）。ウェブ版は今までどおり', r && r.pos === '35.68,139.77' && r.wx === '35.68,139.77' && r.granted === true && (r.q === 'granted' || r.q === 'none') && r.native >= 2 && web === true && !eG.length, JSON.stringify(r) + ' web=' + web + ' ' + eG.join(' / ')); }
+  // 2026-12-11 見回り：「画面の表示」でダークを選ぶと、下のバーの選んでいるアイコンがオレンジでなく白になっていた（端末のダーク設定のときはオレンジ）
+  check('ダークを選んだときも、下のバーの選んでいるアイコンだけオレンジ・ほかは読める灰色', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'dark'); location.hash = '#/home'; render(); await w(500);
+      const items = [...document.querySelectorAll('#bottom-nav .bn-item')]; if (!items.length) bad.push('下のバーがない');
+      for (const a of items) { const m = getComputedStyle(a).color.match(/\d+/g).map(Number);
+        if (a.classList.contains('active')) { if (!(m[0] === 232 && m[1] === 120 && m[2] === 30)) bad.push('選んでいるアイコンがオレンジでない：' + m); } else if (Math.min(...m) < 140) bad.push('選んでいないアイコンが暗くて読みにくい：' + m); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep); }
+    return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

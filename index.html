@@ -3242,6 +3242,9 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
   .is-app .bn-item svg *{stroke-width:1.4}
   .is-app .bn-item span{font-size:10px!important;font-weight:500!important}
   .is-app .bn-item.active span{font-weight:600!important}
+  /* 2026-12-11 見回り：「画面の表示」でダークを選んだときも、端末のダーク設定のときと同じ色（選んでいるものだけオレンジ）にする（白になっていた） */
+  :root[data-theme="dark"] .bn-item{color:#A9AEAB!important}
+  :root[data-theme="dark"] .bn-item.active{color:#E8781E!important}
   /* 2026-12-07 上の帯とタブを、ちょうどよい高さまで上へ（どの画面も同じ高さ） */
   :root{--tb-h:38px}
   .home-tabs .ht{min-height:35px!important}
@@ -3598,7 +3601,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261210233455'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211042627'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
