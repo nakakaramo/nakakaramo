@@ -3264,6 +3264,16 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #main.ptr-anim > :not(.home-tabs){transition:translate .32s cubic-bezier(.2,.8,.2,1)}
 .life-sum.ls-home{border:0;border-radius:0;background:none;overflow:visible;margin-top:12px}
 .life-sum.ls-home .kp-stack{padding:0}
+
+/* 2026-12-10 ホームの睡眠・運動・食事：「○○を記録する」と「目安クリア」をなくした（カードを押せば記録できる）。「睡眠の記録・推移を見る」は右にそろえる */
+.kp-card .kp-more{display:block!important;text-align:right!important;margin:0!important;padding:0 16px 14px!important;font-size:12.5px;font-weight:700;color:var(--green-d)}
+/* 2026-12-10 睡眠の記録のページが窮屈：カードと3つの数字の間をあけ、数字の枠にもゆとりを */
+.card + .stat-row{margin-top:14px}
+.sl-stats{gap:10px!important;margin:14px 0 16px!important}
+.sl-stats .stat{padding:14px 12px!important}
+.sl-stats .sub{margin-top:2px}
+.sl-card .sl-empty{padding:16px 0 6px}
+.sl-card .sl-btns{margin-top:18px}
 </style>
 </head>
 <body>
@@ -3587,7 +3597,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261210181452'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261210190305'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5807,22 +5817,22 @@ function kcalOneHtml(lf, tab) {
   if (tab === 'sleep') { part = 'sleep';
     const sm = lf ? sleepMin(lf) : null, need = g.sleep;
     body = sm == null ? hero('<span class="kp-none">未記録</span>', '', '', '') + bar(0, need, 'sl') + meta(auto ? 'ヘルスケアに昨夜の睡眠がありません' : '寝た時刻と起きた時刻を入れると出ます', `目標 ${esc(fmtSleep(need))}`) + (auto ? '<p class="kp-src">iPhoneの「ヘルスケア」→「睡眠」で睡眠スケジュールを設定するか、Apple Watchをつけて寝ると、睡眠時間が自動で入ります</p>' : '')
-      : hero(esc(fmtSleep(sm)), '', need - sm > 10 ? `あと${esc(fmtSleep(need - sm))}` : '目標達成', need - sm > 10 ? 'lack' : 'ok') + bar(sm, need, 'sl')
+      : hero(esc(fmtSleep(sm)), '', need - sm > 10 ? `あと${esc(fmtSleep(need - sm))}` : '', 'lack') + bar(sm, need, 'sl')
         + meta(`${esc(lf.bed)} → ${esc(lf.wake)}`, `目標 ${esc(fmtSleep(need))}`) + (lf.sleepSrc === 'hk' ? '<p class="kp-src">Apple ヘルスケアから自動で記録</p>' : '');
   } else if (tab === 'meal') { part = 'meal';
     const rows = [['たんぱく質', 'p', n.p, 'g'], ['脂質', 'f', n.f, 'g'], ['炭水化物', 'c', n.c, 'g'], ['野菜', 'veg', n.veg, 'g']], kc = t ? Number(t.kcal) || 0 : 0;
-    body = hero(t ? fmt(kc) : '<span class="kp-none">未記録</span>', t ? 'kcal' : '', t ? (n.kcal - kc > 0 ? `あと${fmt(n.kcal - kc)}kcal` : '目安に達しました') : '', t ? (n.kcal - kc > 0 ? 'rest' : 'ok') : '') + bar(kc, n.kcal, 'pfc-kcal') + meta(t ? '食べた物から計算' : '食べた物を入れると出ます', `目安 ${fmt(n.kcal)}kcal`)
+    body = hero(t ? fmt(kc) : '<span class="kp-none">未記録</span>', t ? 'kcal' : '', t && n.kcal - kc > 0 ? `あと${fmt(n.kcal - kc)}kcal` : '', 'rest') + bar(kc, n.kcal, 'pfc-kcal') + meta(t ? '食べた物から計算' : '食べた物を入れると出ます', `目安 ${fmt(n.kcal)}kcal`)
       + `<div class="kp-pfc">${rows.map(([l, k, goal, u]) => { const cur = t ? t[k] || 0 : 0; return `<div class="kp-pr"><span class="kp-pl">${l}</span>${bar(cur, goal, 'pfc-' + k)}<span class="kp-pv"><b>${t ? fmt(cur) : '—'}</b> / ${fmt(goal)}${u}</span></div>`; }).join('')}</div>`
-      + (t ? (() => { const lack = Math.round(g.protein - t.p); return `<p class="kp-src">${lack > 0 ? `肌のために、たんぱく質をあと<b>${lack}g</b>` : 'たんぱく質は目標クリア'}</p>`; })() : '');
+      + (t ? (() => { const lack = Math.round(g.protein - t.p); return lack > 0 ? `<p class="kp-src">肌のために、たんぱく質をあと<b>${lack}g</b></p>` : ''; })() : '');
   } else { part = 'exercise';
     const bo = burnOf(lf, g), cur = bo ? bo.kcal : null, m = lf ? exTotal(lf) : 0;
-    body = hero(cur != null ? fmt(cur) : '<span class="kp-none">未記録</span>', cur != null ? 'kcal' : '', cur != null ? (cur >= 150 ? '目安クリア' : `あと${fmt(150 - cur)}kcal`) : '', cur >= 150 ? 'ok' : 'rest') + bar(cur || 0, 150, 'out')
+    body = hero(cur != null ? fmt(cur) : '<span class="kp-none">未記録</span>', cur != null ? 'kcal' : '', cur != null && cur < 150 ? `あと${fmt(150 - cur)}kcal` : '', 'rest') + bar(cur || 0, 150, 'out')
       + meta(lf && lf.steps != null ? `歩数 ${lf.steps.toLocaleString()}歩${m ? '・運動 ' + esc(fmtMin(m)) : ''}` : m ? '運動 ' + esc(fmtMin(m)) : auto ? 'ヘルスケア・歩数計から自動で入ります' : '運動を記録すると出ます', '目安 150kcal')
       + (bo ? `<p class="kp-src">${esc(bo.src)}</p>` : '');
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
   return `<div class="kp-card" data-kp="${tab}"><p class="kp-ttl">${icon(ic)}${lbl}</p>
-    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}<span class="kp-go">${lbl}を記録する ›</span></button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
+    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る ›</a>' : ''}</div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);

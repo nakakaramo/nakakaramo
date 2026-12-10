@@ -480,6 +480,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     let txt = ''; try { txt = JSON.stringify(rtPlan('pm').steps.map((z) => [z.today, (z.avoidOwn || []).map((a) => a.c && a.c.who && a.c.who.name)])); } catch (e) { txt = 'err'; }
     const ok3 = !/ヘパリン類似物質の塗り薬と併用注意|ヘパリン類似物質の塗り薬/.test(txt);
     state = normalize(JSON.parse(keep)); window.isPremium = keepPrem; render(); if (!(ok1 && ok2 && ok3)) console.log('  ' + [ok1, ok2, ok3, ks]); return ok1 && ok2 && ok3; }));
+  // 2026-12-10 ホームの睡眠・運動・食事のカードに「○○を記録する」「目安クリア」を出さない（Keiichiro）／睡眠の記録のページは、今日のカードと3つの数字の間をあける（窮屈だった）
+  check('ホームのカードに「記録する」「目安クリア」なし・睡眠のページのカードと数字の間があく', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms));
+    try { const h = kcalPanelHtml(null) + kcalOneHtml.toString(); if (/を記録する ›|目安クリア|目標達成|目安に達しました|目標クリア|kp-go/.test(h)) bad.push('ホームのカードに「記録する」か「目安クリア」がある');
+      location.hash = '#/sleep'; await w(500); const c = document.querySelector('.sl-card'), st = document.querySelector('.sl-stats');
+      if (!c || !st) bad.push('睡眠のページの部品がない'); else { const gap = st.getBoundingClientRect().top - c.getBoundingClientRect().bottom; if (gap < 10) bad.push('今日のカードと数字の間が狭い：' + gap); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/'; await w(200); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-10 アイコン（写真・絵文字）の機能はいらない（Keiichiro）：アカウントにもアカウント情報にもアイコンを出さない・変える仕組みも無い
   check('アイコン機能はなくした（アカウント・アカウント情報にアイコンなし）', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms));
     ['openAvatarMenu', 'openAvatarCrop', 'openAvatarCam', 'openProfile', 'avatarHtml'].forEach((f) => { if (typeof window[f] === 'function') bad.push(f + 'が残っている'); });
