@@ -2808,6 +2808,20 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!nv || Math.round(nv.getBoundingClientRect().width) !== 19 || parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) > 1.3 || parseFloat(getComputedStyle(ns).fontSize) !== 9) bad.push('アプリの下のバーが小さく細くない');
       return bad.length ? bad.join(' / ') : true; });
     await cx.close(); check('上の帯はどの画面も同じ高さで上に寄せた・タブも低め・ページのスクロールバーなし・アプリの下のバーは小さく細い・引っぱって十分なところでアプリ本体の「カチッ」', r === true, r); }
+  // 2026-12-10 App Store審査で却下（5.1.1(v)）：アカウントの削除が見つからなかった。ログインしているときは、アカウントのページにはっきり「アカウントを削除」を出す
+  { const cx = await b.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } })); });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0 + '#/account'); await pg.waitForTimeout(2500);
+    const r = await pg.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)); const out = [];
+      const none = !document.querySelector('.acc-del'); // ログインしていないときは出さない
+      acct.user = { id: 'u1', email: 'test@example.com', app_metadata: {} }; acct.status = 'ready'; render(); await w(400);
+      const btn = document.querySelector('.acc-del [data-action="acct-delete"]'); if (!btn) return 'ボタンがない';
+      btn.scrollIntoView(); await w(200); const rc = btn.getBoundingClientRect();
+      const seen = rc.width > 100 && rc.height >= 36 && getComputedStyle(btn).visibility === 'visible' && /アカウントを削除/.test(btn.textContent);
+      let asked = ''; window.confirmDialog = async (m) => { asked = m; return false; }; btn.click(); await w(300);
+      return none && seen && /アカウントを削除しますか/.test(asked) ? true : JSON.stringify({ none, seen, asked: asked.slice(0, 30) }); });
+    await cx.close(); check('アカウントのページに「アカウントを削除」がはっきり出て、押すと確認が出る（App Store審査 5.1.1(v)）', r === true, r); }
   // 2026-12-05 アカウントの「サポート」に公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
   check('公式SNS（Instagram・TikTok・X：@nakakaramo）は「ナカカラモについて」にだけあり、アカウントの一覧に同じ内容の「公式SNS」を出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account'; await w(400);
     const dup = [...document.querySelectorAll('#main .acc-row')].some((r) => /公式SNS/.test(r.textContent)); location.hash = '#/account/s/about'; await w(600);
