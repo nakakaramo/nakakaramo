@@ -3597,7 +3597,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261210190305'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261210194546'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5024,13 +5024,15 @@ function condAiNote(pred) {
 }
 // 2026-12-05 眠りの種類（分）：深い・コア・レム・覚醒。どれもなければ null
 function normSleepStg(x) { if (!x || typeof x !== 'object') return null; const o = {}; let any = false; ['deep', 'core', 'rem', 'awake'].forEach(k => { const v = Math.round(Number(x[k])); o[k] = Number.isFinite(v) && v > 0 ? Math.min(v, 1440) : 0; if (k !== 'awake' && o[k]) any = true; }); return any ? o : null; }
-function sleepMin(l) {
-  if (l && l.sleepSrc === 'hk' && l.sleepM > 0 && l.bed && l.wake) return l.sleepM; // ヘルスケア：実際に眠っていた時間（途中で起きた時間を除く）
+// 2026-12-10 1時間より短い睡眠は、平均・目標の達成・グラフに数えない（ヘルスケアからの読み込みと同じ。試しに押した「6分」などが平均を下げていた）。raw=trueは入力欄の表示用（短くてもそのまま出す）
+const SLEEP_MIN_COUNT = 60;
+function sleepMin(l, raw) {
+  if (l && l.sleepSrc === 'hk' && l.sleepM > 0 && l.bed && l.wake) return raw || l.sleepM >= SLEEP_MIN_COUNT ? l.sleepM : null; // ヘルスケア：実際に眠っていた時間（途中で起きた時間を除く）
   if (!l || !l.bed || !l.wake) return null;
   const [bh,bm] = l.bed.split(':').map(Number), [wh,wm] = l.wake.split(':').map(Number);
   let d = (wh*60+wm) - (bh*60+bm);
   if (d <= 0) d += 1440;
-  return d;
+  return raw || d >= SLEEP_MIN_COUNT ? d : null;
 }
 const fmtHM = m => m == null ? '記録なし' : `${Math.floor(m/60)}時間${Math.round(m%60)}分`;
 const nutTotals = foods => foods.reduce((a, x) => { ['kcal','p','f','c','veg','salt'].forEach(k => a[k] += (x[k] || 0) * x.qty); return a; }, {kcal:0, p:0, f:0, c:0, veg:0, salt:0});
@@ -13334,7 +13336,7 @@ function openLifeForm(id, part, forDate) {
       el.value = ''; return;
     }
   });
-  const calc = () => { const m = sleepMin({bed:form.elements.bed.value, wake:form.elements.wake.value}); $('#sleep-calc').textContent = m == null ? '－' : fmtDur(m); };
+  const calc = () => { const m = sleepMin({bed:form.elements.bed.value, wake:form.elements.wake.value}, true); $('#sleep-calc').textContent = m == null ? '－' : fmtDur(m); };
   // ヘルスケア（アプリ版）から睡眠・運動・歩数を入れる。空いている欄だけ（ボタンを押したときは上書き）
   const applyHealth = async (what, force) => {
     const h = await healthDay(form.elements.date.value || t); if (!h) return;
@@ -13367,6 +13369,10 @@ function openLifeForm(id, part, forDate) {
     if (burnRaw) { if (!/^\d{1,5}$/.test(burnRaw) || Number(burnRaw) > 10000) errors.burn = '消費カロリーは0〜10,000の整数（半角数字）で入力してください。'; else burnA = Number(burnRaw); }
     const radio = n => { const r = $(`input[name="${n}"]:checked`, form); return r ? r.value : ''; };
     if (!showErrors(form, errors)) return;
+    { const smin = bed && wake ? sleepMin({bed, wake}, true) : null; // 2026-12-10 1時間より短い睡眠は、保存する前に確かめる
+      if (smin != null && smin < SLEEP_MIN_COUNT && form.dataset.shortOk !== bed + '-' + wake) {
+        confirmDialog(`睡眠時間が${fmtDur(smin)}になっています。このまま保存しますか？\n（1時間より短い睡眠は、平均やグラフには数えません）`, {ok:'このまま保存', danger:false, title:'睡眠時間の確認'}).then(ok => { if (!ok) return; form.dataset.shortOk = bed + '-' + wake; if (form.requestSubmit) form.requestSubmit(); else form.onsubmit(new Event('submit')); });
+        return; } }
     const mealPhotos = {};
     FOOD_MEALS.forEach(m => { const chk = $(`[data-mpsave="${m.k}"]`, form); if (pending[m.k] && chk && chk.checked) mealPhotos[m.k] = pending[m.k]; else if (saved[m.k]) mealPhotos[m.k] = saved[m.k]; });
     const data = {date, bed, wake, meals:Object.fromEntries(MEALS.map(m => [m.k, {ate:fe['ate_' + m.k].checked, time:fe['ate_' + m.k].checked ? fe['time_' + m.k].value : ''}])),

@@ -480,6 +480,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     let txt = ''; try { txt = JSON.stringify(rtPlan('pm').steps.map((z) => [z.today, (z.avoidOwn || []).map((a) => a.c && a.c.who && a.c.who.name)])); } catch (e) { txt = 'err'; }
     const ok3 = !/ヘパリン類似物質の塗り薬と併用注意|ヘパリン類似物質の塗り薬/.test(txt);
     state = normalize(JSON.parse(keep)); window.isPremium = keepPrem; render(); if (!(ok1 && ok2 && ok3)) console.log('  ' + [ok1, ok2, ok3, ks]); return ok1 && ok2 && ok3; }));
+  // 2026-12-10 「1か月の平均 6分」と出ていた（試しに入れた16:04→16:10の記録）：1時間より短い睡眠は平均・達成・グラフに数えない。手で入れるときは保存の前に確かめる
+  check('1時間より短い睡眠は平均に数えず、保存の前に確かめる', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state.lifeLogs);
+    try { if (sleepMin({bed: '16:04', wake: '16:10'}) != null) bad.push('6分の睡眠を数えている'); if (sleepMin({bed: '16:04', wake: '16:10'}, true) !== 6) bad.push('入力欄の表示用に6分が出ない'); if (sleepMin({bed: '23:00', wake: '06:00'}) !== 420) bad.push('7時間を数えない');
+      if (sleepMin({bed: '23:00', wake: '23:20', sleepSrc: 'hk', sleepM: 20}) != null) bad.push('ヘルスケアの20分を数えている');
+      const d = addDays(todayStr(), -3); state.lifeLogs = state.lifeLogs.filter((l) => l.date !== d).concat([{id: 'tshort', date: d, bed: '16:04', wake: '16:10', meals: {}, exercises: [], foods: []}]);
+      if (sleepDays(addDays(todayStr(), -29), todayStr()).some((l) => l.id === 'tshort')) bad.push('6分の記録が平均の対象に入る');
+      const src = document.documentElement.innerHTML; if (!/睡眠時間の確認/.test(src) || !/SLEEP_MIN_COUNT/.test(src)) bad.push('短い睡眠を保存の前に確かめていない');
+    } catch (e) { bad.push('エラー ' + e.message); } finally { state.lifeLogs = JSON.parse(keep); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-10 ホームの睡眠・運動・食事のカードに「○○を記録する」「目安クリア」を出さない（Keiichiro）／睡眠の記録のページは、今日のカードと3つの数字の間をあける（窮屈だった）
   check('ホームのカードに「記録する」「目安クリア」なし・睡眠のページのカードと数字の間があく', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms));
     try { const h = kcalPanelHtml(null) + kcalOneHtml.toString(); if (/を記録する ›|目安クリア|目標達成|目安に達しました|目標クリア|kp-go/.test(h)) bad.push('ホームのカードに「記録する」か「目安クリア」がある');
