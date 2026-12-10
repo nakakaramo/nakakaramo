@@ -3214,6 +3214,9 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
   #main > .home-tabs{position:fixed!important;top:calc(var(--tb-h) + var(--sat))!important;left:0;right:0;margin:0!important;z-index:19}
   #main.has-tabs{padding-top:calc(var(--tabs-h,39px) + 14px)!important}
   html.has-tabs .topbar{border-bottom-color:transparent!important}
+  /* 2026-12-10 タブのない画面（アカウントなど）も、上の帯の下の線をなくし、中身をちょうどよく上へ */
+  html:not(.has-tabs) .topbar{border-bottom-color:transparent!important}
+  #main:not(.has-tabs){padding-top:8px}
   /* 左はしからなぞって戻っている間：動いている画面の中では、上の帯とタブを、いま見えている位置に置く */
   body.bk-on .topbar{position:absolute!important;top:var(--bk-sy,0px)!important}
   body.bk-on #main > .home-tabs{position:absolute!important;top:calc(var(--bk-sy,0px) + var(--tb-h) + var(--sat))!important}
@@ -3258,6 +3261,8 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 @keyframes ptr2Spin{to{transform:rotate(360deg)}}
 #main.ptr-on > :not(.home-tabs){translate:0 var(--pull,0px)}
 #main.ptr-anim > :not(.home-tabs){transition:translate .32s cubic-bezier(.2,.8,.2,1)}
+.life-sum.ls-home{border:0;border-radius:0;background:none;overflow:visible;margin-top:12px}
+.life-sum.ls-home .kp-stack{padding:0}
 </style>
 </head>
 <body>
@@ -3581,7 +3586,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261210161140'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261210170321'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5692,7 +5697,7 @@ function viewSleep() {
     <div class="card"><div class="card-h"><h2>睡眠時間の推移</h2><span class="sl-rg"><button class="chip ${range === 14 ? 'on' : ''}" data-action="sleep-range" data-id="14">2週間</button><button class="chip ${range === 30 ? 'on' : ''}" data-action="sleep-range" data-id="30">1か月</button></span></div>${chart}<p class="small muted sl-key"><i></i>薄い線が目標（${fmtSleep(need)}）</p></div>
     <div class="card"><div class="card-h"><h2>日ごとの記録</h2><button class="link small" data-action="life-day" data-id="${addDays(t, -1)}|sleep">前の日を記録</button></div>${rows}</div>
     ${link}
-    <p class="small muted pg-foot" style="margin-top:16px">睡眠は、起きた日の記録です。目標は「必要な睡眠時間」（ホームの「目安を変更」で変えられます）。睡眠時間の目安で、医学的な診断ではありません。</p>`;
+    <p class="small muted pg-foot" style="margin-top:16px">睡眠は、起きた日の記録です。目標は「必要な睡眠時間」（<button class="link" data-action="life-goal">目安を変更</button>で変えられます）。睡眠時間の目安で、医学的な診断ではありません。</p>`;
 }
 /* ---------- UI状態（画面の絞り込みなど） ---------- */
 const scanInit = () => ({photo:null, photoHi:null, jan:'', name:'', brand:'', ings:'', volume:'', category:'', searched:false, msg:'', janErr:'', aiBusy:false, aiMsg:''});
@@ -5771,7 +5776,8 @@ function lifeSumHtml(lf, date) {
   const ft = lf && lf.foods && lf.foods.length ? nutTotals(lf.foods) : {kcal:0, p:0, f:0, c:0, veg:0};
   const mealRadar = `<button type="button" class="ls-radar" data-action="${date ? 'life-day' : 'life-edit'}" data-id="${date ? date + '|meal' : 'meal'}" aria-label="栄養のバランスを見る">${nutRadarSvg(ft, 210, true)}<span class="ls-rnote"><i class="ls-rkey"></i>緑の点線が1日の目安（100%）</span></button>`;
   // 記録一覧（date あり）では見出しを出さない
-  return `<div class="life-sum">${date ? '' : `<div class="ls-head"><button class="link small" data-action="life-goal">目安を変更</button></div>`}
+  // 2026-12-10 ホームでは「目安を変更」と外の大きな枠をなくす（目安は、睡眠の記録・推移のページから変えられる）
+  return `<div class="life-sum${date ? '' : ' ls-home'}">
     ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : kcalPanelHtml(lf)}</div>`;
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
@@ -5799,7 +5805,7 @@ function kcalOneHtml(lf, tab) {
   let body, part;
   if (tab === 'sleep') { part = 'sleep';
     const sm = lf ? sleepMin(lf) : null, need = g.sleep;
-    body = sm == null ? hero('<span class="kp-none">未記録</span>', '', '', '') + bar(0, need, 'sl') + meta(auto ? 'ヘルスケアの睡眠が自動で入ります' : '寝た時刻と起きた時刻を入れると出ます', `目標 ${esc(fmtSleep(need))}`)
+    body = sm == null ? hero('<span class="kp-none">未記録</span>', '', '', '') + bar(0, need, 'sl') + meta(auto ? 'ヘルスケアに昨夜の睡眠がありません' : '寝た時刻と起きた時刻を入れると出ます', `目標 ${esc(fmtSleep(need))}`) + (auto ? '<p class="kp-src">iPhoneの「ヘルスケア」→「睡眠」で睡眠スケジュールを設定するか、Apple Watchをつけて寝ると、睡眠時間が自動で入ります</p>' : '')
       : hero(esc(fmtSleep(sm)), '', need - sm > 10 ? `あと${esc(fmtSleep(need - sm))}` : '目標達成', need - sm > 10 ? 'lack' : 'ok') + bar(sm, need, 'sl')
         + meta(`${esc(lf.bed)} → ${esc(lf.wake)}`, `目標 ${esc(fmtSleep(need))}`) + (lf.sleepSrc === 'hk' ? '<p class="kp-src">Apple ヘルスケアから自動で記録</p>' : '');
   } else if (tab === 'meal') { part = 'meal';

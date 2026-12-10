@@ -2507,7 +2507,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       // 歩数計の歩数から、消費カロリーが自動で入る
       const t = todayStr(), lf = getLife(t); if (!lf || lf.steps !== 8000) bad.push('歩数計の歩数が自動で入らない：' + (lf && lf.steps));
       location.hash = '#/home'; ui.kcalTab = 'ex'; render(); await w(300); const big = document.querySelector('#main .life-sum .kp-card[data-kp="ex"] .kp-big'); /* 2026-12-06 3つのカードに分けた */ if (!big || !/264/.test(big.textContent)) bad.push('歩数から消費カロリーが出ない：' + (big && big.textContent));
-      const head = document.querySelector('#main .life-sum .ls-head'); if (!head || head.textContent.trim() !== '目安を変更') bad.push('「目安を変更」の左に文字が残る：' + (head && head.textContent));
+      if (document.querySelector('#main .life-sum .ls-head')) bad.push('ホームに「目安を変更」が残る'); /* 2026-12-10 ホームの「目安を変更」はなくした（睡眠の記録・推移のページへ） */
       ui.kcalTab = 'sleep'; render(); await w(200); { const b2 = document.querySelector('#main .life-sum .kp-big'); if (!b2 || parseFloat(getComputedStyle(b2).fontSize) < 24) bad.push('数字が大きくない'); }
       // 記録の画面に「ヘルスケアから読み込む」「昨日と同じ」を出さない
       const y = addDays(t, -1); state.lifeLogs.push(Object.assign(blankLife(y), { bed: '23:00', wake: '06:00', exercise: [{ type: 'ウォーキング', minutes: 20 }], exRecorded: true })); save();
@@ -2822,6 +2822,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       let asked = ''; window.confirmDialog = async (m) => { asked = m; return false; }; btn.click(); await w(300);
       return none && seen && /アカウントを削除しますか/.test(asked) ? true : JSON.stringify({ none, seen, asked: asked.slice(0, 30) }); });
     await cx.close(); check('アカウントのページに「アカウントを削除」がはっきり出て、押すと確認が出る（App Store審査 5.1.1(v)）', r === true, r); }
+  // 2026-12-10 ホーム：「目安を変更」と外の大きな枠をなくす（目安は睡眠のページで変えられる）。アカウントなどタブのない画面は、上の帯の下の線をなくし中身を上へ。
+  // アプリでヘルスケアに睡眠がないときは、なぜ入らないか・どうすれば入るかを出す
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true }), pg = await cx.newPage();
+    await pg.addInitScript(() => { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true, hkSync: true } })); const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), status: async () => ({ health: 'granted' }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0 + '#/home'); await pg.waitForTimeout(2500);
+    const r = await pg.evaluate(async () => {
+      const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      const ls = document.querySelector('#main .life-sum'); if (!ls) return 'ホームに今日の記録がない';
+      if (ls.querySelector('[data-action="life-goal"]')) bad.push('ホームに「目安を変更」が残る');
+      const cs = getComputedStyle(ls); if (parseFloat(cs.borderTopWidth) > 0) bad.push('外の大きな枠が残る');
+      location.hash = '#/sleep'; await w(700); if (!document.querySelector('#main [data-action="life-goal"]')) bad.push('睡眠のページで目安を変えられない');
+      location.hash = '#/account'; await w(800); const tb = document.querySelector('.topbar'), first = [...document.getElementById('main').children].find((x) => x.offsetHeight);
+      if (getComputedStyle(tb).borderBottomColor !== 'rgba(0, 0, 0, 0)') bad.push('アカウントの上の帯の下に線が残る');
+      const gap = first.getBoundingClientRect().top - tb.getBoundingClientRect().bottom; if (gap > 14) bad.push('アカウントの中身が下がりすぎ：' + Math.round(gap));
+      return bad.length ? bad.join(' / ') : true; });
+    await cx.close(); check('ホームの「目安を変更」と外の枠なし・アカウントは上の線なしで中身を上へ', r === true, r); }
   // 2026-12-05 アカウントの「サポート」に公式SNS（Instagram・X・TikTok：どれも @nakakaramo）
   check('公式SNS（Instagram・TikTok・X：@nakakaramo）は「ナカカラモについて」にだけあり、アカウントの一覧に同じ内容の「公式SNS」を出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account'; await w(400);
     const dup = [...document.querySelectorAll('#main .acc-row')].some((r) => /公式SNS/.test(r.textContent)); location.hash = '#/account/s/about'; await w(600);
