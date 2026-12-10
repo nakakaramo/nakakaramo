@@ -2871,7 +2871,8 @@ html[data-theme="dark"] .cm-c.good{background:rgba(90,150,110,.16)}html[data-the
 .acc-me.acc-login{display:flex;align-items:center;gap:12px;padding:16px 18px;width:100%;text-align:left;font:inherit;color:inherit}
 .acc-me.acc-login .am-t{flex:1;text-align:center}
 .acc-me.acc-login .am-t b{font-size:16px;color:var(--ink)}
-.acc-me.acc-login .am-go{width:52px;text-align:right}
+.acc-me.acc-login .am-go{width:auto;text-align:right}
+.acc-me.acc-login .am-t{text-align:left!important} /* 2026-12-10 アイコンをなくしたので左寄せ */
 .acc-me .am-go{font-style:normal;color:var(--muted);font-size:18px;flex:none}
 .acc-me .am-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 .acc-me .am-row b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3586,7 +3587,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261210170321'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261210181452'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6727,7 +6728,6 @@ const SUPPORT_FAQ = [
   [/表示.*(おかし|変|崩)|古い|更新され|反映され|バグ|動かな|固ま|真っ白|開かな|エラー/, '1. 画面のいちばん上で、下に引っぱって更新してください（新しい版があれば読み込み直します）。 2. 直らないときは、アプリを完全に閉じて開き直してください。それでも直らないときは、どの画面で何をしたかを書いて、' + MAIL_GO],
   [/ダーク|暗い表示|黒い画面|夜モード/, 'ダークモードは、「アカウント」→「設定・プライバシー」の表示の設定で切り替えられます。'],
   [/通知|お知らせ|リマインド/, '「アカウント」→「設定・プライバシー」の「お知らせ」で、記録のお知らせと、使用期限が近い化粧品のお知らせを受け取れます（ログインが必要です。iPhoneはホーム画面に追加したアプリで使えます）。'],
-  [/アイコン|プロフィール画像|プロフィール写真/, 'アカウントのアイコンを押すと、「ライブラリから選択」「写真を撮る」「絵文字で作る」「現在の写真を削除」が出ます。写真は、丸の中に合わせて「選択」を押すと変わります。'],
   [/(塗り)?薬.*(登録|追加|入れ)/, '塗り薬は、「Myアイテム」→「塗り薬」のタブ →「塗り薬を追加」から登録できます。'],
   [/(化粧品|商品|コスメ).*(登録|追加|入れ)|バーコード/, '化粧品は、「Myアイテム」→「化粧品を追加」から登録できます。商品名で探すか、プレミアムプランならカメラでパッケージ・バーコードから登録できます。'],
   [/合わなかった|肌荒れ|かぶれ|かゆ|赤く/, '合わなかった化粧品は、Myアイテムの商品の画面の「肌に合わなかった」から記録できます。記録した商品と、入っていた成分は、ケア管理の提案で使わないようにします。かゆみや腫れが強いとき・続くときは、使うのをやめて皮膚科に相談してください。'],
@@ -15721,7 +15721,7 @@ async function logoutAndWipe() {
     if (!await confirmDialog('プライバシーポリシーに同意していないため、バックアップを止めています。\nこのままログアウトすると、この端末の記録・写真は消えて、元に戻せません。\n\n記録を残したいときは、先に「アカウント」の「データ」の「自動バックアップ」から、同意してバックアップを再開してください。', {ok:'消えてもよいのでログアウト', title:'記録が消えます'})) return;
   } else if (!saved) {
     if (!await confirmDialog('クラウドにまだ保存できていない記録（または写真）があります。\n電波のよい場所で、もう一度ログアウトしてください。\n\nこのままログアウトすると、保存できていない分は消えて、元に戻せません。', {ok:'保存せずにログアウト', title:'まだ保存されていません'})) return;
-  } else if (!await confirmDialog('ログアウトすると、この端末から記録・写真・名前・アイコンが消えます。\nもう一度ログインすれば、クラウドから元に戻ります。', {ok:'ログアウト', danger:false, title:'ログアウト'})) return;
+  } else if (!await confirmDialog('ログアウトすると、この端末から記録・写真・名前が消えます。\nもう一度ログインすれば、クラウドから元に戻ります。', {ok:'ログアウト', danger:false, title:'ログアウト'})) return;
   acct.busy = true; render();
   const upTo = (pr, ms) => Promise.race([pr, waitMs(ms)]); // 電波が悪くても、止まらずに進む
   try { await upTo((async () => { const sub = pushSupported() ? await pushSub() : null; if (sub) await callPush('unsubscribe', {endpoint:sub.endpoint}); })(), 5000); } catch (e) { /* 何もしない */ } // このアカウントのお知らせを、この端末に送らない
@@ -16959,134 +16959,23 @@ function accSectionHtml(k) { // 押すと、横から次のページが出る
   const x = ACC_SECTIONS[k];
   return `<a class="card acc-sec acc-link" id="acc-sec-${k}" href="#/account/${k}"><span class="acc-row">${icon(x.icon)}<span><b>${esc(x.t)}</b></span><i>›</i></span></a>`;
 }
-function avatarHtml(size) {
-  const a = state.settings.avatar, nm = state.settings.nickname || (acct.user && acctMail()) || '';
-  if (a && a.t === 'img') return `<span class="av" style="width:${size}px;height:${size}px"><img src="${a.v}" alt=""></span>`;
-  if (a && a.t === 'emoji') return `<span class="av" style="width:${size}px;height:${size}px;background:${a.c};font-size:${Math.round(size * 0.52)}px">${a.v}</span>`;
-  return `<span class="av av-def" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.42)}px">${nm ? esc([...nm][0].toUpperCase()) : icon('user')}</span>`;
-}
 function accMeHtml() {
   const nm = state.settings.nickname;
-  if (!acct.user) return `<button type="button" class="card acc-me acc-link acc-login" data-action="acc-login">${avatarHtml(52)}<span class="am-t"><b>ログイン</b></span><i class="am-go" aria-hidden="true">›</i></button>`; // ログインしていないとき：アイコンと「ログイン」だけ
-  return `<a class="card acc-me" href="#/account/me">${avatarHtml(52)}
+  if (!acct.user) return `<button type="button" class="card acc-me acc-link acc-login" data-action="acc-login"><span class="am-t"><b>ログイン</b></span><i class="am-go" aria-hidden="true">›</i></button>`; // ログインしていないとき：アイコンと「ログイン」だけ
+  return `<a class="card acc-me" href="#/account/me">
     <span class="am-t"><span class="am-row"><b class="${nm ? '' : 'muted'}">${nm ? esc(nm) : '名前を設定'}</b><span class="am-edit">編集</span></span><small>${isPremium() ? esc(PREMIUM_NAME) + 'プラン' : '無料プラン'}</small></span></a>`;
 }
-// アカウント情報（一番上のプロフィールを押すと開く）：アイコン・名前・プランとログイン
+// アカウント情報（一番上のプロフィールを押すと開く）：名前・プランとログイン（2026-12-10 アイコン機能はなくした）
 function viewAccountMe() {
   const nm = state.settings.nickname;
   if (acct.status === 'idle') setTimeout(initCloud, 0);
   return `<a class="back" href="#/account">← アカウント</a>
-    <div class="ai-hero"><button type="button" class="ai-av" data-action="acc-profile" aria-label="アイコンを変える">${avatarHtml(80)}<i aria-hidden="true">${icon('edit')}</i></button></div>
     <h3 class="ai-sec">プロフィール</h3>
     <div class="card ai-list ai-prof"><div class="ai-row"><span><small>表示名</small><b class="${nm ? '' : 'muted'}">${nm ? esc(nm) : '未設定'}</b></span><button type="button" class="link ai-link" data-action="acc-name">編集する</button></div></div>
     <h3 class="ai-sec">プラン・ログイン</h3>
     ${embedView(() => viewPlan({}))}`;
 }
-let avDraft = null;
-// ===== アイコンの変更：押すと「ライブラリから選択・写真を撮る・現在の写真を削除・キャンセル」→ 写真は丸い枠の中で動かす・拡大して「選択」 =====
-function openAvatarMenu() {
-  document.getElementById('av-menu')?.remove();
-  const has = !!state.settings.avatar;
-  const el = document.createElement('div'); el.id = 'av-menu'; el.className = 'av-menu';
-  el.innerHTML = `<div class="avm-bg" data-avm="close"></div><div class="avm-box" role="dialog" aria-label="プロフィール画像の変更">
-    <div class="avm-grp"><p class="avm-t">プロフィール画像の変更</p>
-      <label class="avm-b">ライブラリから選択<input type="file" aria-label="写真を選ぶ" accept="image/*" class="vh" data-avfile></label>
-      <button type="button" class="avm-b" data-avm="cam">写真を撮る</button><input type="file" aria-label="写真を選ぶ" accept="image/*" capture="user" class="vh" data-avfile id="avm-cap">
-      <button type="button" class="avm-b" data-avm="emoji">絵文字で作る</button>
-      ${has ? '<button type="button" class="avm-b red" data-avm="del">現在の写真を削除</button>' : ''}</div>
-    <button type="button" class="avm-b avm-cancel" data-avm="close">キャンセル</button></div>`;
-  document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
-  const close = () => { el.classList.remove('on'); setTimeout(() => el.remove(), 200); };
-  el.addEventListener('click', e => { const b = e.target.closest('[data-avm]'); if (!b) return; hapticTick();
-    if (b.dataset.avm === 'close') close();
-    else if (b.dataset.avm === 'emoji') { close(); setTimeout(openProfile, 200); }
-    else if (b.dataset.avm === 'cam') { if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { close(); setTimeout(openAvatarCam, 120); } else el.querySelector('#avm-cap').click(); } /* 2026-11-21 押したらすぐカメラ（アプリの中のカメラ）。使えない端末は今までのカメラ */
-    else if (b.dataset.avm === 'del') { close(); state.settings.avatar = null; if (save()) { toast('写真を削除しました'); render(); } } });
-  el.querySelectorAll('[data-avfile]').forEach(inp => inp.addEventListener('change', async () => { const f = inp.files && inp.files[0]; if (!f) return; close();
-    try { const src = await readImage(f, 1400, 0.9); openAvatarCrop(src); } catch (er) { toast(er.message || '画像を読み込めませんでした', 'error'); } }));
-}
-// 2026-11-21 アイコンの「写真を撮る」：押したらすぐ、アプリの中でカメラが開く（内カメラ。切り替えもできる）。撮ったら丸に合わせる画面へ
-async function openAvatarCam() {
-  document.getElementById('av-cam')?.remove();
-  const el = document.createElement('div'); el.id = 'av-cam'; el.className = 'av-cam'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', '写真を撮る');
-  el.innerHTML = `<video playsinline muted autoplay></video><div class="avk-ring" aria-hidden="true"></div><p class="avk-msg" hidden></p>
-    <div class="avk-bar"><button type="button" class="avk-t" data-avk="cancel">キャンセル</button><button type="button" class="avk-shut" data-avk="shot" aria-label="撮る"><i></i></button><button type="button" class="avk-t" data-avk="flip" aria-label="カメラを切り替える">切り替え</button></div>`;
-  document.body.appendChild(el); try { lockScroll(); } catch (e) { /* 何もしない */ }
-  const v = el.querySelector('video'), msg = el.querySelector('.avk-msg'); let stream = null, face = 'user';
-  const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
-  const close = () => { stop(); el.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ } };
-  const start = async () => { stop(); try { stream = (await appCamAsk(), await navigator.mediaDevices.getUserMedia({video:{facingMode:face, width:{ideal:1440}, height:{ideal:1440}}, audio:false})); if (!el.isConnected) { stop(); return; } v.srcObject = stream; v.classList.toggle('mir', face === 'user'); try { await v.play(); } catch (e) { /* 何もしない */ } msg.hidden = true; }
-    catch (e) { msg.textContent = 'カメラを使えませんでした。iPhoneの設定で、カメラを許可してください。'; msg.hidden = false; } };
-  el.addEventListener('click', e => { const b = e.target.closest('[data-avk]'); if (!b) return; try { hapticTick(); } catch (x) { /* 何もしない */ }
-    if (b.dataset.avk === 'cancel') close();
-    else if (b.dataset.avk === 'flip') { face = face === 'user' ? 'environment' : 'user'; start(); }
-    else if (b.dataset.avk === 'shot') { const w = v.videoWidth, h = v.videoHeight; if (!w || !h) return; const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); if (face === 'user') { x.translate(w, 0); x.scale(-1, 1); } x.drawImage(v, 0, 0, w, h); const src = c.toDataURL('image/jpeg', 0.9); close(); openAvatarCrop(src); } });
-  window.addEventListener('hashchange', close, {once:true});
-  start();
-}
-// 写真を丸い枠に合わせる：指で動かす・2本の指で拡大縮小（パソコンはホイール）。枠の中がいつも写真で埋まるようにする
-function openAvatarCrop(src) {
-  const img = new Image(); img.src = src;
-  img.decode().then(() => {
-    const el = document.createElement('div'); el.className = 'av-crop';
-    el.innerHTML = `<div class="avc-stage"><img alt="" draggable="false"><div class="avc-ring" aria-hidden="true"></div></div>
-      <p class="avc-hint">動かして・拡大して、丸の中に合わせてください</p>
-      <div class="avc-bar"><button type="button" data-avc="cancel">キャンセル</button><button type="button" data-avc="ok"><b>選択</b></button></div>`;
-    document.body.appendChild(el);
-    const st = el.querySelector('.avc-stage'), im = el.querySelector('img'), ring = el.querySelector('.avc-ring'); im.src = src;
-    const W = img.naturalWidth, H = img.naturalHeight;
-    let D = 0, k0 = 1, k = 1, x = 0, y = 0; // D：丸の直径、k：倍率、x,y：写真の左上（丸の左上から）
-    const fit = () => { const r = st.getBoundingClientRect(); D = Math.min(r.width, r.height) - 40; ring.style.width = ring.style.height = D + 'px'; k0 = Math.max(D / W, D / H); if (k < k0) k = k0; clamp(); draw(); };
-    const clamp = () => { k = Math.min(Math.max(k, k0), k0 * 6); x = Math.min(0, Math.max(D - W * k, x)); y = Math.min(0, Math.max(D - H * k, y)); };
-    const draw = () => { const r = st.getBoundingClientRect(), ox = (r.width - D) / 2, oy = (r.height - D) / 2; im.style.width = W * k + 'px'; im.style.height = H * k + 'px'; im.style.transform = `translate(${ox + x}px,${oy + y}px)`; };
-    k = 0; requestAnimationFrame(() => { fit(); x = (D - W * k) / 2; y = (D - H * k) / 2; clamp(); draw(); });
-    const P = new Map(); let last = null;
-    const zoomAt = (nk, cx, cy) => { const r = st.getBoundingClientRect(), ox = (r.width - D) / 2, oy = (r.height - D) / 2, px = cx - r.left - ox, py = cy - r.top - oy; const old = k; k = Math.min(Math.max(nk, k0), k0 * 6); x = px - (px - x) * k / old; y = py - (py - y) * k / old; clamp(); draw(); };
-    st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); P.set(e.pointerId, {x:e.clientX, y:e.clientY}); last = null; });
-    st.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; const pr = P.get(e.pointerId); P.set(e.pointerId, {x:e.clientX, y:e.clientY});
-      if (P.size === 1) { x += e.clientX - pr.x; y += e.clientY - pr.y; clamp(); draw(); }
-      else if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (last) zoomAt(k * d / last, (a.x + b.x) / 2, (a.y + b.y) / 2); last = d; } });
-    const up = e => { P.delete(e.pointerId); last = null; }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-    st.addEventListener('wheel', e => { e.preventDefault(); zoomAt(k * (e.deltaY < 0 ? 1.08 : 1 / 1.08), e.clientX, e.clientY); }, {passive:false});
-    window.addEventListener('resize', fit);
-    const done = () => { window.removeEventListener('resize', fit); el.remove(); };
-    el.addEventListener('click', e => { const b = e.target.closest('[data-avc]'); if (!b) return; hapticTick();
-      if (b.dataset.avc === 'cancel') return done();
-      const c = document.createElement('canvas'), S = 320; c.width = c.height = S; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
-      g.drawImage(img, -x / k, -y / k, D / k, D / k, 0, 0, S, S);
-      state.settings.avatar = {t:'img', v:c.toDataURL('image/jpeg', 0.85)}; done();
-      if (save()) { hapticSaved(); toast('アイコンを変更しました'); render(); } });
-  }).catch(() => toast('画像を読み込めませんでした', 'error'));
-}
-function openProfile() {
-  avDraft = state.settings.avatar ? Object.assign({}, state.settings.avatar) : null;
-  const cur = () => avDraft || {};
-  openModal({title:'アイコン', body:`<div class="pf-top"><div id="pf-prev">${avatarHtml(84)}</div></div>
-    <div class="pf-row"><label class="btn btn-soft btn-sm pf-photo">${icon('camera')}写真から選ぶ<input type="file" aria-label="写真を選ぶ" accept="image/*" id="pf-file" hidden></label><button type="button" class="btn btn-ghost btn-sm" data-action="pf-reset">最初の文字に戻す</button></div>
-    <div class="pf-emo" role="group" aria-label="絵文字のアイコン">${AVATAR_EMOJI.map(e => `<button type="button" class="pf-e ${cur().t === 'emoji' && cur().v === e ? 'on' : ''}" data-action="pf-emoji" data-id="${e}">${e}</button>`).join('')}</div>
-    <p class="lbl" style="margin:12px 0 8px">背景の色</p>
-    <div class="pf-col">${AVATAR_COLORS.map(c => `<button type="button" class="pf-c ${(cur().c || AVATAR_COLORS[0]) === c ? 'on' : ''}" style="background:${c}" data-action="pf-color" data-id="${c}" aria-label="背景の色"></button>`).join('')}</div>
-    `,
-    footer:`<button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="button" class="btn btn-primary" data-action="pf-save">保存する</button>`});
-}
-function pfPaint() {
-  const keep = state.settings.avatar; state.settings.avatar = avDraft; const n = document.getElementById('pf-name'), nk = state.settings.nickname; if (n) state.settings.nickname = n.value.trim();
-  const pv = document.getElementById('pf-prev'); if (pv) pv.innerHTML = avatarHtml(84);
-  state.settings.avatar = keep; state.settings.nickname = nk;
-  document.querySelectorAll('.pf-e').forEach(b => b.classList.toggle('on', !!avDraft && avDraft.t === 'emoji' && avDraft.v === b.dataset.id));
-  document.querySelectorAll('.pf-c').forEach(b => b.classList.toggle('on', (avDraft && avDraft.c || AVATAR_COLORS[0]) === b.dataset.id));
-}
-document.addEventListener('change', async e => {
-  if (e.target.id !== 'pf-file') return;
-  const f = e.target.files && e.target.files[0]; if (!f) return;
-  try { // 真ん中を正方形に切り取って、小さく（160px）して保存する
-    const src = await readImage(f, 480, 0.85), img = new Image(); img.src = src; await img.decode();
-    const c = document.createElement('canvas'), S = 160, m = Math.min(img.width, img.height); c.width = c.height = S;
-    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
-    avDraft = {t:'img', v:c.toDataURL('image/jpeg', 0.85)}; pfPaint();
-  } catch (er) { toast(er.message || '画像を読み込めませんでした', 'error'); }
-});
-document.addEventListener('input', e => { if (e.target.id === 'pf-name') pfPaint(); });
+// 2026-12-10 アイコン（写真・絵文字）を変える機能はなくした（Keiichiro）
 // ボタンの中に重ねた見えないスイッチ（.hap-in-l）：指で押すとiPhoneが「コツッ」と鳴る。そのあと、下のボタンを押したことにする
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.hap-in-l')) e.stopPropagation(); }, true);
 document.addEventListener('change', e => { const i = e.target; if (!i.classList || !i.classList.contains('hap-in')) return; hapticAt = Date.now(); try { if (typeof navigator.vibrate === 'function') navigator.vibrate(12); } catch (er) { /* 何もしない */ } const b = i.closest('[data-action],[data-psheet]'); if (b) b.click(); });
@@ -17793,7 +17682,6 @@ const actions = {
   'support-open': () => openSupport(),
   'acc-login': () => { acct.msg = ''; openAuth('login').then(ok => { if (ok) render(); }); },
   'auth-open': v => { acct.msg = ''; openAuth(v === 'signup' ? 'signup' : 'login').then(ok => { if (!ok) return; if (parseRoute().name !== 'home') location.hash = '#/home'; else render(); }); }, // ログインしたらホームへ
-  'acc-profile': () => openAvatarMenu(),
   'perm-geo': () => {
     ui.permGeoBusy = true; permRefresh(); actions['wx-geo']();
     let n = 0; const t = setInterval(() => { n++; if (state.settings.wxLoc || n > 30 || !document.getElementById('perm-body')) { clearInterval(t); ui.permGeoBusy = false; permRefresh(); } }, 700);
@@ -17813,10 +17701,6 @@ const actions = {
     if (save()) { toast('保存しました'); if (parseRoute().id === 'me/name') { NAV_SRC.back = Date.now(); if (history.length > 1 && navStack[navStack.length - 2] === '#/account/me') history.back(); else location.hash = '#/account/me'; } else { closeModal(); render(); } } },
   'restore-no': () => { try { localStorage.setItem('nk_restore_no', '1'); } catch (e) { /* 何もしない */ } closeModal(); },
   'restore-yes': () => { try { const K = STORE_KEY + '_broken_backup', raw = localStorage.getItem(K); localStorage.setItem(STORE_KEY + '_before_restore', localStorage.getItem(STORE_KEY) || ''); state = normalize(JSON.parse(raw)); if (save()) { localStorage.removeItem(K); closeModal(); toast('以前のデータに戻しました'); render(); } } catch (e) { toast('戻せませんでした', 'error'); } },
-  'pf-emoji': id => { avDraft = {t:'emoji', v:id, c:(avDraft && avDraft.c) || AVATAR_COLORS[0]}; pfPaint(); },
-  'pf-color': id => { avDraft = {t:'emoji', v:avDraft && avDraft.t === 'emoji' ? avDraft.v : AVATAR_EMOJI[0], c:id}; pfPaint(); },
-  'pf-reset': () => { avDraft = null; pfPaint(); },
-  'pf-save': () => { const n = document.getElementById('pf-name'); if (n) state.settings.nickname = n.value.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 20); state.settings.avatar = avDraft; if (save()) { closeModal(); toast('保存しました'); render(); } },
   'acct-logout': () => logoutAndWipe(),
   'acct-confirm': async () => {
     acct.confirm = true; render();

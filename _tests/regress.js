@@ -303,8 +303,6 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const idle = getComputedStyle(bar).opacity === '0'; b.dispatchEvent(new Event('touchstart')); await new Promise((r) => setTimeout(r, 300)); const on = Number(getComputedStyle(bar).opacity) > 0.2; try { closeModal(true); } catch (e) {} return idle && on; }));
   // 2026-11-19 「顔を押して記録」の説明に、ニキビの種類（白・黒・赤・黄ニキビ）を書く
   check('顔を押して記録の説明に、ニキビの種類を書く', /ニキビ選択＝白ニキビ・黒ニキビ・赤ニキビ・黄ニキビなどの種類/.test(fs.readFileSync(FILE, 'utf8')) && !/ニキビ選択＝ニキビ、/.test(fs.readFileSync(FILE, 'utf8')));
-  // 2026-11-19 アカウントのアイコン（自分の写真）が丸からはみ出さない
-  check('アカウントのアイコンが丸からはみ出さない', await ev(() => { const css = [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules].map((x) => x.cssText); } catch (e) { return []; } }).join(' '); return /\.av img \{[^}]*border-radius: 50%/.test(css) && /\.av \{[^}]*isolation: isolate/.test(css); }));
   // 2026-11-19 お問い合わせに「ご意見・ご感想」を送るところ（種類3つ・1000文字まで・Supabaseのfeedbackに送る）
   check('ご意見・ご感想を送れる', await ev(async () => {
     const w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = window.fetch; let sent = null;
@@ -482,16 +480,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     let txt = ''; try { txt = JSON.stringify(rtPlan('pm').steps.map((z) => [z.today, (z.avoidOwn || []).map((a) => a.c && a.c.who && a.c.who.name)])); } catch (e) { txt = 'err'; }
     const ok3 = !/ヘパリン類似物質の塗り薬と併用注意|ヘパリン類似物質の塗り薬/.test(txt);
     state = normalize(JSON.parse(keep)); window.isPremium = keepPrem; render(); if (!(ok1 && ok2 && ok3)) console.log('  ' + [ok1, ok2, ok3, ks]); return ok1 && ok2 && ok3; }));
-  // 2026-11-19 アイコンの変更：ライブラリから選択・写真を撮る・現在の写真を削除・キャンセル → 丸い枠で合わせて「選択」
-  check('アイコンの変更（選ぶ・撮る・削除・丸い枠で合わせる）', await ev(async () => {
-    const w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = state.settings.avatar; state.settings.avatar = {t: 'emoji', v: AVATAR_EMOJI[0], c: AVATAR_COLORS[0]};
-    openAvatarMenu(); await w(100); const m = document.getElementById('av-menu'), t = m ? m.textContent : '';
-    const ok1 = /ライブラリから選択/.test(t) && /写真を撮る/.test(t) && /現在の写真を削除/.test(t) && /キャンセル/.test(t) && !!m.querySelector('input[capture]');
-    m.querySelector('[data-avm="close"].avm-cancel').click(); await w(300);
-    const c = document.createElement('canvas'); c.width = 400; c.height = 300; c.getContext('2d').fillRect(0, 0, 400, 300);
-    openAvatarCrop(c.toDataURL('image/png')); await w(400); const cr = document.querySelector('.av-crop'), ok2 = !!cr && !!cr.querySelector('.avc-ring');
-    cr.querySelector('[data-avc="ok"]').click(); await w(200); const ok3 = state.settings.avatar && state.settings.avatar.t === 'img' && /^data:image\/jpeg/.test(state.settings.avatar.v) && !document.querySelector('.av-crop');
-    state.settings.avatar = keep; save(); render(); return ok1 && ok2 && ok3 && !document.getElementById('av-menu'); }));
+  // 2026-12-10 アイコン（写真・絵文字）の機能はいらない（Keiichiro）：アカウントにもアカウント情報にもアイコンを出さない・変える仕組みも無い
+  check('アイコン機能はなくした（アカウント・アカウント情報にアイコンなし）', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms));
+    ['openAvatarMenu', 'openAvatarCrop', 'openAvatarCam', 'openProfile', 'avatarHtml'].forEach((f) => { if (typeof window[f] === 'function') bad.push(f + 'が残っている'); });
+    for (const h of ['#/account', '#/account/me']) { location.hash = h; await w(400); const m = document.getElementById('main'); if (m.querySelector('.av, .ai-av, [data-action="acc-profile"]')) bad.push(h + 'にアイコンがある'); if (/アイコンを変える/.test(m.innerHTML)) bad.push(h + 'にアイコンを変える'); }
+    location.hash = '#/'; await w(200); if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-19 ケア管理：登録した物を全部使おうとしない。今日の肌に一番いい成分を決めて、それが入った物だけ使う（合わない物はお休みと理由）
   check('ケア管理：肌に合う物だけ使う（登録した物を全部は使わない）', await ev(async () => {
     const keep = JSON.stringify(state), keepPrem = window.isPremium, d = todayStr(); window.isPremium = () => true;
@@ -1651,13 +1644,6 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (!(ok1 && ok2)) console.log('  ' + JSON.stringify([r1, r2]));
     check('全部の項目が入ったデータを、開き直しても読める・読めなかったデータは自動で元に戻す', ok1 && ok2);
     await p.evaluate((k) => { if (k) localStorage.setItem(STORE_KEY, k); else localStorage.removeItem(STORE_KEY); localStorage.removeItem(STORE_KEY + '_broken_backup'); localStorage.removeItem(STORE_KEY + '_restored_copy'); }, keepRaw); await p.reload(); await p.waitForTimeout(1500); }
-  // 2026-11-21 アイコンの「写真を撮る」は、押したらすぐカメラになる（アプリの中のカメラ）。「ライブラリから選択」は写真を選ぶだけ（カメラを指定しない）
-  check('アイコンの写真を撮るは押したらすぐカメラ・ライブラリは写真を選ぶ', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms));
-    try { openAvatarMenu(); await w(300); const m = document.getElementById('av-menu');
-      const lib = [...m.querySelectorAll('label.avm-b')].find((l) => /ライブラリ/.test(l.textContent)); const li = lib && lib.querySelector('input[type=file]'); if (!li || li.hasAttribute('capture') || !/image/.test(li.accept)) bad.push('ライブラリから選択が、写真を選ぶ入力になっていない');
-      const cam = m.querySelector('[data-avm="cam"]'); if (!cam) bad.push('写真を撮るのボタンがない'); else { cam.click(); await w(600); const k = document.getElementById('av-cam'); if (!k || !k.querySelector('video') || !k.querySelector('[data-avk="shot"]')) bad.push('写真を撮るを押しても、すぐカメラにならない'); else { k.querySelector('[data-avk="cancel"]').click(); await w(200); if (document.getElementById('av-cam')) bad.push('カメラのキャンセルで閉じない'); } }
-    } catch (e) { bad.push('エラー ' + e.message); } finally { document.getElementById('av-menu')?.remove(); document.getElementById('av-cam')?.remove(); try { unlockScroll(); } catch (e) {} }
-    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-21 使っている人の画面から「Myアイテムが横にはみ出している」が届いた：タブを横になぞっている途中・切り替えの動きの途中を測っていた。動いている途中は知らせず、止まってもはみ出しているときだけ知らせる
   check('横になぞっている途中・動きの途中は「はみ出し」と知らせない（止まってもずれていれば知らせる）', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms));
     const m = document.getElementById('main'), d = document.createElement('div'); d.style.cssText = 'width:300px;height:20px'; m.appendChild(d);
