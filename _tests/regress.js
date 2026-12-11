@@ -5,7 +5,7 @@
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const FILE = path.resolve(process.argv[2] || '/home/claude/skinwise.html');
-const srv = http.createServer((q, r) => { if (/^\/fooddb\.json/.test(q.url)) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(fs.readFileSync(require('path').join(__dirname, '..', 'fooddb.json'))); return; } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(FILE)); }).listen(0);
+const srv = http.createServer((q, r) => { if (/^\/vendor\//.test(q.url)) { r.writeHead(404); r.end(); return; } /* 2026-12-11 外の部品の写し（vendor）は、前のCDNと同じく読めない扱いにして、今までと同じ条件で確かめる */ if (/^\/fooddb\.json/.test(q.url)) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(fs.readFileSync(require('path').join(__dirname, '..', 'fooddb.json'))); return; } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(FILE)); }).listen(0);
 const URL0 = `http://localhost:${srv.address().port}/`;
 const results = [];
 // 手元だけにあるファイル（サーバーの関数・公開の手順など）。クラウドの見回りには無いので、そのときは、それを読む確かめだけ飛ばす
@@ -1342,7 +1342,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-20 プライバシーポリシーに飲み薬・サプリの扱いを書き足し、前から使っている人に1回だけ改定のお知らせを出す
   check('プライバシーポリシーの飲み薬・サプリの追記と、改定のお知らせ', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state);
     try { const pv = document.createElement('div'); pv.innerHTML = viewPrivacy(); const t = pv.textContent.replace(/[\u200b\s]/g, ''); /* 画面の切り替え（前の確認の残り）に左右されないように、中身を直接作る */
-      [['最終改定日：2026年12月3日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
+      [['最終改定日：2026年12月11日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
       if (/内服薬/.test(t)) bad.push('ポリシーに「内服薬」が残る');
       state.settings.policySeen = ''; state.myProducts = [{id: 'pp', name: 'テスト', brand: 'テスト', category: '化粧水・トナー', status: '使用中', timing: '朝', frequency: '毎日', startDate: todayStr(), purchases: []}]; state = normalize(JSON.parse(JSON.stringify(state))); if (!/pol-note/.test(policyNoticeHtml())) bad.push('前から使っている人に改定のお知らせが出ない');
       { const src = await (await fetch(location.href.split('#')[0])).text(); if (!/onboard \+ policyNoticeHtml\(\) \+ startHtml\(\)/.test(src)) bad.push('ホームに改定のお知らせを出す所がない'); }
@@ -1918,7 +1918,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-27 利用規約だけ変えたのに、プライバシーポリシーの最終改定日と改定のお知らせの日付まで変わっていた（文書ごとに日付を持つ）
   check('利用規約とプライバシーポリシーの最終改定日が、それぞれ正しい', await ev(async () => { const bad = [], T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/[​\s]/g, ''); };
-    try { if (!/最終改定日：2026年12月5日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年12月3日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年12月5日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
+    try { if (!/最終改定日：2026年12月5日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年12月11日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年12月5日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
       const keep = JSON.stringify(state); try { state.settings.policySeen = ''; state.settings.policyAgreed = ''; try { localStorage.removeItem(POL_LS); } catch (e) {} state.myProducts = [{id:'pq', name:'テスト', brand:'テスト', category:'化粧水・トナー', status:'使用中', timing:'朝', frequency:'毎日', startDate:todayStr(), purchases:[]}]; state = normalize(JSON.parse(JSON.stringify(state)));
         const n = T(policyNoticeHtml()); if (n && !/2026年11月21日に改定/.test(n)) bad.push('改定のお知らせの日付 ' + n.slice(0, 40)); } finally { state = normalize(JSON.parse(keep)); } }
     catch (e) { bad.push('エラー ' + e.message); }
@@ -1940,6 +1940,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('記事のページ：アプリの保存を壊さない・効能をうたわない・サイトマップにある', !bad.length); }
   // 2026-11-29 安全対策：埋め込み（object/embed）と、ページの基準のURLの書きかえを禁止する（どこかにHTMLが入っても、外のプログラムを読み込ませにくくする）
   check('ページの安全の設定（object を禁止・base を固定）', /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/.test(fs.readFileSync(FILE, 'utf8')) && await ev(() => { const b = document.createElement('base'); b.href = 'https://evil.example/'; document.head.appendChild(b); const ok = !/evil/.test(document.baseURI); b.remove(); return ok; }));
+  // 2026-12-11 ログインの部品（supabase-js）と3Dの部品（three.js）を外のサイト（jsDelivr・cdnjs）から読まず、ナカカラモの中の写し（vendor）を使う（電波が弱い・外のサイトが止まると3Dの顔やログインが動かなかった）
+  { const src = fs.readFileSync(FILE, 'utf8'), vd = require('path').join(__dirname, '..', 'vendor');
+    check('ログイン・3Dの部品を外のサイトから読まない（中に写しがある）', !/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/.test(src) && fs.existsSync(require('path').join(vd, 'three-r128.min.js')) && fs.existsSync(require('path').join(vd, 'supabase-2.45.4.js'))); }
   // 2026-12-11 いらない機能をなくした（Keiichiro）：コンビニの献立の部品・設定とプランの古い画面・グラフ・週次レポート・取扱店舗を探す・成分相性マップ
   check('なくした機能が残っていない（古い画面は別の場所へ移る）', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
     for (const [h, to] of [['#/settings', '#/account'], ['#/plan', '#/account/me'], ['#/stores', '#/my'], ['#/charts', '#/log'], ['#/report', '#/log']]) { location.hash = h; await w(450); if (location.hash !== to) bad.push(h + '→' + location.hash); }

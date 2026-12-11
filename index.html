@@ -3609,14 +3609,14 @@ const FOOD_DB = [
 const CLOUD = {
   url:'https://qrcgdukoptqhprhksfou.supabase.co',          // Supabase の Project URL
   key:'sb_publishable_xtJnC2PNzWSlbUGFLWcwWQ_DhntVy35',      // Supabase の Publishable key（公開用）
-  sdk:'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js',
+  sdk:'vendor/supabase-2.45.4.js', // 2026-12-11 外のサイト（jsDelivr）から読まず、ナカカラモの中に置いた写しを使う（電波が弱くても・外のサイトが止まっても動く。アプリにも入る）
   testMode:false,                                            // 本番に切り替えたら false にします
   storageKey:'hadatomo-auth',
   google:true                                                // Supabase で Google ログインを設定したら true にします
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261211143826'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211153712'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -13153,7 +13153,7 @@ function face3dLoad() {
   if (FACE3D.three && FACE3D.mesh) return Promise.resolve();
   if (FACE3D.loading) return FACE3D.loading;
   FACE3D.loading = Promise.race([Promise.all([
-    window.THREE ? Promise.resolve() : loadScript('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'),
+    window.THREE ? Promise.resolve() : loadScript('vendor/three-r128.min.js') /* 2026-12-11 cdnjsから読まず、中に置いた写しを使う（電波が弱くても3Dの顔が出る） */,
     fetch('face3d.json?v=20261101').then(r => { if (!r.ok) throw new Error('face'); return r.json(); })
   ]), new Promise((_, rej) => setTimeout(() => rej(new Error('face3d timeout')), 20000))]).then( /* 2026-11-20 電波が悪くて読み込みが止まっても、20秒であきらめて次にもう一度読む（くるくるが回り続けない） */([, m]) => { FACE3D.three = window.THREE; face3dSmoothEyes(m); FACE3D.base = m; FACE3D.mesh = m; }).catch(e => { FACE3D.loading = null; throw e; });
   return FACE3D.loading;
@@ -16119,7 +16119,7 @@ const LEGAL = {
   lawUpdated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）を追記
   privacyNoticeDate: '2026年11月21日', // 改定のお知らせ・再同意の画面に出す日付（飲み薬・サプリの扱いを追記した日。Appleの支払いの追記では再同意は求めない）
   // 特定商取引法に基づく表記の最終改定日
-  privacyUpdated: '2026年12月3日', // 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
+  privacyUpdated: '2026年12月11日', // 2026-12-11 ログインと3Dの部品を外のサイト（jsDelivr・cdnjs）から読まなくなったので、送り先の一覧から外した。献立の写真（ウィキメディア・コモンズ）を足した。 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
   // プライバシーポリシーの最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記）。改定のお知らせにもこの日付を出す
   updated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）の支払い・解約を追記
    // 最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記、2026-11-27 紹介した人の特典は、紹介された人が支払いを始めたときに付与）
@@ -16242,8 +16242,7 @@ ${row('気象庁（アメダス）', 'なし（全国の最新の観測値を読
 ${row('Google（Google AdSense）', 'Cookie等の識別子、IPアドレス、閲覧したページ、ブラウザの情報', '広告の配信と、広告の効果の測定。無料プランで広告が表示される画面を開いたとき（下の「5-2」）')}
 ${row('Stripe（Stripe, Inc.）', '支払いに必要な情報（カード情報はStripeに直接入力）', 'ウェブ版の有料プランの決済・解約。申し込み・管理画面を開いたときだけ')}
 ${row('Apple（App Store）', 'iPhoneアプリで申し込むとき、アカウントを結びつけるための番号（ランダムな番号。メールアドレスは送りません）。支払いはAppleの画面で行います', 'iPhoneアプリの有料プランの決済・更新・解約・返金。運営者のサーバーは、Appleから購入の記録（取引番号・プラン・有効期限）を受け取ります')}
-${row('jsDelivr（Prospect One）', 'IPアドレス、ブラウザの情報', 'ログイン機能の部品の読み込み。アカウント情報を開いたとき')}
-${row('cdnjs（Cloudflare）', 'IPアドレス、ブラウザの情報', '3D表示の部品（three.js）の読み込み。3Dの顔を表示したとき')}
+${row('ウィキメディア・コモンズ（Wikimedia Foundation）', 'IPアドレス、ブラウザの情報', '献立の料理の写真の表示。献立の提案を開いたとき')}
 ${row('Open Food Facts', '食事の写真に写っていたバーコードの数字（JANコード）だけ', '食品の栄養成分表示を調べるため。バーコードが写っていたときだけ')}
 ${row('Google（Gemini API）', '「写真から読み取る」で選んだ写真（食事・化粧品のパッケージ）／おすすめケアポイントのための直近7日の記録のまとめ（数値・食べた物の名前・化粧品の種類と主な成分名・使っている塗り薬・飲み薬・サプリメントの成分名。薬の商品名は送りません）', '写真読み取り・AI分析（プレミアム）。使ったときだけ。運営者は写真を保存しません。Googleの無料枠を使う場合、送った内容がGoogleのサービス改善に使われることがあります')}
 ${row('Supabase（運営者のデータベース・東京）', '肌質・敏感肌かどうか・年代・性別・肌悩み（答えた場合）、皮膚科の薬の種類（区分だけ）、記録の日数、肌の状態の平均、成分ごとの肌の変化の平均、肌に合わなかったときのアンケート（症状・時期・場所・強さ・成分の種類）、端末ごとのランダムな番号', '研究への協力（任意）。設定で「協力する」を選んだ場合だけ、1日1回まで')}
