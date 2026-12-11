@@ -2644,6 +2644,7 @@ a.acc-me:active{transform:scale(.96)}
 /* 2つを選んで調べる：入力＋候補 */
 .cc-pick{position:relative}.cc-in{position:static;min-width:0}.cc-iw{position:relative;display:block}
 .cc-in .input{width:100%;font-size:16px;padding-right:30px}
+.cc-in .input:placeholder-shown{padding-right:12px} /* 2026-12-11 空のときは×ボタンがないので、例の文字がはみ出さないよう右の余白を詰める */
 .cc-x{position:absolute;right:4px;top:0;bottom:0;margin:auto 0;transform:none!important;width:26px;height:26px;border:0;border-radius:50%;background:var(--surface2);color:var(--muted);font:inherit;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .cc-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;max-height:300px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:4px}
 .cc-opt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;border:0;background:none;border-radius:10px;padding:10px 10px;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
@@ -3601,7 +3602,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261211042627'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211121439'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3645,6 +3646,7 @@ window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if
    ・広告サービスと契約するまでは enabled:false のままにします（preview:true の間は「広告枠」の位置だけ表示） */
 // 2026-11-29 iPhoneアプリ（App Store版）として動いているか。アプリ版は広告なし・お支払いはAppleのアプリ内課金にする
 const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+const HERE_JA = IS_APP ? 'この端末' : 'このブラウザ'; // 2026-12-10 アプリでは「このブラウザ」ではなく「この端末」と書く
 if (IS_APP) document.documentElement.classList.add('is-app'); // アプリ版だけの見た目（PRの印を出さない など）
 // 2026-12-03 アプリ版：「新しいタブで開く」画面内リンク（#/terms・#/privacy・#/law）は、アプリには新しいタブが無いため押しても何も起きなかった
 // （Apple審査 3.1.2 で「購入画面の利用規約・プライバシーポリシーが反応しない」と指摘）。アプリでは、今の画面の上に重ねて開く（閉じると元の画面に戻る）
@@ -5844,8 +5846,8 @@ function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
   openModal({title:'身長・体重と目安', body:`<form id="goal-form" novalidate><div class="form-grid">
     ${field('必要な睡眠時間', `<select class="select" name="sleepNeed">${opts.map(m => `<option value="${m}" ${m === sleepNeedNow() ? 'selected' : ''}>${fmtDur(m)}</option>`).join('')}</select>`, {name:'sleepNeed', hint:'中高生は8〜10時間、大人はおよそ7時間前後が目安です（厚生労働省「健康づくりのための睡眠ガイド2023」）'})}
-    ${field('身長（cm）', `<input class="input" name="height" inputmode="decimal" value="${st.height || ''}" placeholder="例：160">`, {name:'height', hint:'このブラウザ内にだけ保存されます'})}
-    ${field('体重（kg）', `<input class="input" name="weight" inputmode="decimal" value="${st.weight || ''}" placeholder="例：55">`, {name:'weight', hint:'運動の消費カロリーの計算に使います。空欄なら55kgとして計算します。このブラウザ内にだけ保存されます'})}
+    ${field('身長（cm）', `<input class="input" name="height" inputmode="decimal" value="${st.height || ''}" placeholder="例：160">`, {name:'height', hint:HERE_JA + '内にだけ保存されます'})}
+    ${field('体重（kg）', `<input class="input" name="weight" inputmode="decimal" value="${st.weight || ''}" placeholder="例：55">`, {name:'weight', hint:'運動の消費カロリーの計算に使います。空欄なら55kgとして計算します。' + HERE_JA + '内にだけ保存されます'})}
     ${field('1日のたんぱく質の目標（g）', `<input class="input" name="proteinGoal" inputmode="numeric" value="${st.proteinGoal && st.proteinGoal !== Math.round(st.weight || 55) ? st.proteinGoal : ''}" placeholder="例：${Math.round(st.weight || 55)}">`, {name:'proteinGoal', hint:'たんぱく質は肌をつくる材料です。空欄なら「体重×1g」を目標にします（自分で決めることもできます）'})}
   </div></form>`, footer:`<button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" form="goal-form" class="btn btn-primary">保存する</button>`});
   // 体重を入れると、たんぱく質の目標に「体重×1g」を自動で入れる（自分で変えたあとは変えない）
@@ -8327,7 +8329,7 @@ function openCatForm(id, prefill) {
     ${field('内容量', `<input class="input" id="f_volume" name="volume" maxlength="20" value="${esc(p.volume)}" placeholder="例：150ml、50g、30枚">`, {name:'volume', hint:'「ml」「g」「枚」を付けると、1mlあたりの価格を計算します'})}
     ${field('JANコード（バーコードの数字）', `<input class="input" id="f_jan" name="jan" inputmode="numeric" maxlength="16" value="${esc(p.jan || '')}" placeholder="13桁または8桁">`, {name:'jan', cls:'span2', hint:'登録すると、次からバーコードの数字で呼び出せます'})}
     ${field('効果', checksHtml('purposes', PURPOSES, p.purposes), {name:'purposes', cls:'span2', optLabel:'任意・複数選択可'})}
-    ${field('商品画像', `<input type="file" aria-label="写真を選ぶ" accept="image/*" id="f_image" name="image" class="input" style="padding:9px"><div id="img-prev">${image ? `<img class="img-prev" src="${image}" alt=""><button type="button" class="btn btn-ghost btn-sm" id="img-clear" style="margin-top:6px">画像を外す</button>` : ''}</div>`, {name:'image', hint:'画像はこのブラウザ内にのみ保存されます', cls:'span2'})}
+    ${field('商品画像', `<input type="file" aria-label="写真を選ぶ" accept="image/*" id="f_image" name="image" class="input" style="padding:9px"><div id="img-prev">${image ? `<img class="img-prev" src="${image}" alt=""><button type="button" class="btn btn-ghost btn-sm" id="img-clear" style="margin-top:6px">画像を外す</button>` : ''}</div>`, {name:'image', hint:'画像は' + HERE_JA + '内にのみ保存されます', cls:'span2'})}
     ${field('全成分', `<textarea class="textarea" id="f_ingredients" name="ingredients" maxlength="4000" placeholder="読点（、）で区切って入力">${esc(p.ingredients)}</textarea><button type="button" class="btn btn-ghost btn-sm" id="ing-clean" style="margin-top:8px">貼り付けた文字を整える</button>`, {name:'ingredients', cls:'span2', hint:'iPhone・Macの「テキスト認識表示」を使うと、パッケージの写真から成分表示をコピーして貼り付けられます。改行やカンマは「整える」で読点に変わります。読み取りミスがないか、必ず目で確認してください。'})}
     ${field('商品の特徴', `<textarea class="textarea" id="f_features" name="features" maxlength="1000">${esc(p.features)}</textarea>`, {name:'features', cls:'span2'})}
     ${field('使用方法', `<textarea class="textarea" id="f_usage" name="usage" maxlength="1000">${esc(p.usage)}</textarea>`, {name:'usage', cls:'span2'})}
@@ -8737,7 +8739,7 @@ function viewScan() {
       ${sc.photo ? `<img class="img-prev" src="${sc.photo}" alt="撮影した写真" style="width:150px;height:150px"><div class="page-actions" style="margin-top:6px"><button class="btn btn-primary btn-sm has-prem${isPremium() ? '' : ' is-locked'}" data-action="scan-ai" ${sc.aiBusy ? 'disabled' : ''}>${sc.aiBusy ? '読み取っています…' : '写真から文字を読み取る'}${isPremium() ? '' : `${premLock()}`}</button><button class="btn btn-ghost btn-sm" data-action="scan-clear-photo">写真を外す</button></div>
         ${sc.aiBusy ? skelHtml(4, {label:'写真を読み取り中', note:'商品名・成分を読み取っています（10秒ほどかかります）'}) : ''}${sc.aiMsg ? `<p class="small" style="margin-top:6px">${esc(sc.aiMsg)}</p>` : ''}
         <p class="hint">${PREMIUM_NAME}では、商品名・内容量・全成分の文字を読み取って下の欄に入れます（成分表示は裏面を撮ると読み取れます。表と裏で2回読み取ると、成分は後ろに追加されます）。写真は読み取りのためだけにGoogle（Gemini）に送り、保存しません。</p>` : ''}
-      <p class="hint">${hasBD ? 'バーコードが写っていれば、数字を自動で読み取ります。' : 'このブラウザは、バーコードの自動読み取りに対応していません（iPhoneのSafariなど）。下の欄に、バーコードの下の数字を入力してください。'}撮影した写真は、新しく登録するときに商品画像として使えます。</p>
+      <p class="hint">${hasBD ? 'バーコードが写っていれば、数字を自動で読み取ります。' : 'バーコードが写っていれば、数字を自動で読み取ります（読み取れないときは、下の欄にバーコードの下の数字を入力してください）。'}撮影した写真は、新しく登録するときに商品画像として使えます。</p>
       ${sc.msg ? `<p class="small" style="margin-top:6px;color:var(--green-d)">${esc(sc.msg)}</p>` : ''}
     </div>
     <div class="card"><div class="card-h"><h2>2. 手がかりを入力</h2></div><div class="form-grid two">
@@ -11998,7 +12000,7 @@ document.addEventListener('keydown', e => {
 function comboPickerHtml() {
   const a = ui.ccA || '', b = ui.ccB || '', A = comboItem(a), B = comboItem(b), d = diagNow(), S = skinStateNow();
   let h = `<div class="card"><div class="card-h"><h2>2つを選んで調べる</h2></div>
-    <div class="cc-pick">${ccInHtml('a', a, '例：レチノール')}<span>×</span>${ccInHtml('b', b, '例：ビタミンC')}</div>`;
+    <div class="cc-pick">${ccInHtml('a', a, 'レチノール')}<span>×</span>${ccInHtml('b', b, 'ビタミンC')}</div>`;
   if (A && B) h += comboCardHtml(comboEval(A, B), {sub:esc([A.sub, B.sub].filter(Boolean).join(' ／ '))});
   else if (A) {
     const rxRep = [], seen = new Set();
@@ -13168,7 +13170,7 @@ function openLifeForm(id, part, forDate) {
   const renderPhoto = k => {
     const box = $(`[data-mprev="${k}"]`, form);
     const pbtn = `<button type="button" class="btn btn-soft btn-sm has-prem${isPremium() ? '' : ' is-locked'}" data-premium="${k}">写真から読み取る${isPremium() ? '' : `${premLock()}`}</button>`;
-    if (pending[k]) box.innerHTML = `<div class="photo-prev"><img class="meal-thumb" src="${pending[k]}" alt="選んだ写真"><div><label class="check"><input type="checkbox" data-mpsave="${k}"> このブラウザ内に保存する</label><div class="btn-pair" style="margin-top:6px"><button type="button" class="btn btn-ghost btn-sm" data-mpcancel="${k}">取り消す</button>${pbtn}</div></div></div>`;
+    if (pending[k]) box.innerHTML = `<div class="photo-prev"><img class="meal-thumb" src="${pending[k]}" alt="選んだ写真"><div><label class="check"><input type="checkbox" data-mpsave="${k}"> ${HERE_JA}内に保存する</label><div class="btn-pair" style="margin-top:6px"><button type="button" class="btn btn-ghost btn-sm" data-mpcancel="${k}">取り消す</button>${pbtn}</div></div></div>`;
     else if (saved[k]) box.innerHTML = `<div class="photo-prev"><img class="meal-thumb" src="${saved[k]}" alt="保存済みの写真"><div class="btn-pair" style="margin-top:6px"><button type="button" class="btn btn-danger-ghost btn-sm" data-mpdel="${k}">写真を削除</button>${pbtn}</div></div>`;
     else box.innerHTML = '';
   };
@@ -17089,7 +17091,7 @@ function accQuickPaint() { if (parseRoute().name !== 'account') return; const D 
 // 身長・体重：それぞれのページで、1つだけ入れる
 function accNumHtml(k) {
   const st = state.settings, H = k === 'height', unit = H ? 'cm' : 'kg';
-  return `<form id="acc-num-form" data-k="${k}" novalidate><div class="field"><label class="lbl" for="acc-num-in">${H ? '身長' : '体重'}</label><span class="unit acc-num-u"><input class="input" id="acc-num-in" name="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(String(st[k] || ''))}" placeholder="例：${H ? 160 : 55}">${unit}</span><p class="hint">${H ? 'たんぱく質の目安などの計算に使います。' : '運動の消費カロリーや、たんぱく質の目安の計算に使います。'}空欄にして保存すると消えます。このブラウザ内に保存されます。</p><div class="field-error" data-err="v"></div></div>
+  return `<form id="acc-num-form" data-k="${k}" novalidate><div class="field"><label class="lbl" for="acc-num-in">${H ? '身長' : '体重'}</label><span class="unit acc-num-u"><input class="input" id="acc-num-in" name="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(String(st[k] || ''))}" placeholder="例：${H ? 160 : 55}">${unit}</span><p class="hint">${H ? 'たんぱく質の目安などの計算に使います。' : '運動の消費カロリーや、たんぱく質の目安の計算に使います。'}空欄にして保存すると消えます。${HERE_JA}内に保存されます。</p><div class="field-error" data-err="v"></div></div>
     <button type="submit" class="btn btn-primary acc-save">保存する</button></form>`;
 }
 // 生年月日：年・月・日を、指でくるくる回して選ぶ（iPhoneの時刻の選び方と同じ形）
@@ -17317,7 +17319,7 @@ function genderFieldHtml() { const st = state.settings; return `<div class="fiel
 function ageFieldHtml() { const st = state.settings; return `<div class="field"><label class="lbl" for="f_birth">生年月日<span class="opt">任意</span></label><input class="input" type="date" id="f_birth" min="1900-01-01" max="${todayStr()}" value="${esc(st.birthDate || '')}"><p class="hint">年代（${st.ageBand ? esc(st.ageBand) : '未設定'}）は、生年月日から自動で決まります。研究への協力では、年代だけを送ります。</p></div>`; }
 function concernsPartHtml() { const ck = concernKeysNow(); return `<p class="lbl" style="margin:14px 0 6px">肌悩み<span class="opt">いくつでも</span></p>
     <div class="checks">${CONCERN_MASTER.map(c => `<label class="check"><input type="checkbox" name="st-concern2" value="${c.k}" ${ck.includes(c.k) ? 'checked' : ''}>${esc(c.l)}</label>`).join('')}</div>
-    <p class="small muted" style="margin:8px 0 0">肌悩みは、ケア管理とホームの「おすすめケア」に使います。このブラウザ内に保存されます。「研究への協力」をオンにした場合だけ、統計のために送られます。</p>`; }
+    <p class="small muted" style="margin:8px 0 0">肌悩みは、ケア管理とホームの「おすすめケア」に使います。${HERE_JA}内に保存されます。「研究への協力」をオンにした場合だけ、統計のために送られます。</p>`; }
 function skinProfileCardHtml() {
   return `<div class="card"><div class="card-h"><h2>肌質・性別・生年月日・肌悩み</h2></div>
     ${skinTypePartHtml()}
@@ -17359,7 +17361,7 @@ function viewSettings() {
     <div class="card"><div class="card-h"><h2>身長・体重</h2></div>
       ${(() => { const st = state.settings, bmi = st.height && st.weight ? st.weight / Math.pow(st.height / 100, 2) : null;
         return `<p style="margin:0">身長 <b>${st.height ? esc(String(st.height)) + 'cm' : '未設定'}</b>　体重 <b>${st.weight ? esc(String(st.weight)) + 'kg' : '未設定'}</b>${bmi ? `　<span class="small muted">BMI ${bmi.toFixed(1)}</span>` : ''}</p>`; })()}
-      <p class="small muted" style="margin:6px 0 0">運動の消費カロリーや、たんぱく質の目安の計算に使います。このブラウザ内にだけ保存されます。</p>
+      <p class="small muted" style="margin:6px 0 0">運動の消費カロリーや、たんぱく質の目安の計算に使います。${HERE_JA}内にだけ保存されます。</p>
       <button class="btn btn-soft btn-sm" style="margin-top:10px" data-action="life-goal">身長・体重を設定する</button></div>
     ${skinProfileCardHtml()}
     ${syncCardHtml()}
@@ -17377,17 +17379,17 @@ function viewSettings() {
 ${NATIVE_APP ? '' : '</template>'}
     
     <div class="card"><div class="card-h"><h2>プライバシー</h2></div>
-      <p class="small" style="margin:0">記録は<b>この端末のブラウザの中</b>に保存されます。ログインしている場合は、記録と写真をあなたのアカウントに自動でバックアップします。</p>
+      <p class="small" style="margin:0">記録は<b>${IS_APP ? 'この端末の中' : 'この端末のブラウザの中'}</b>に保存されます。ログインしている場合は、記録と写真をあなたのアカウントに自動でバックアップします。</p>
       <details class="fold" style="margin-top:10px"><summary>詳しく見る</summary>
       <ul class="points small">
-        <li><b>食品のバーコード</b>：食事の写真にバーコードが写っていた場合、その数字（JANコード）だけを食品データベース（Open Food Facts）に送り、栄養成分表示を受け取ります。写真そのものは送りません。</li><li><b>天気</b>：天気の地域を選んだ場合だけ、緯度・経度を天気サービス（Open-Meteo）に送り、湿度・気温・紫外線を受け取ります。都道府県を選んだときは県庁所在地の位置、「現在地」を選んで位置情報を許可したときは、約100mに丸めた今いる場所の位置です。現在地のときは、地名を表示するために同じ位置を地名の確認サービス（BigDataCloud）にも送ります。記録やアカウントの情報は送りません。位置はこの端末の中に保存します。</li><li><b>保存場所</b>：データは<b>このブラウザの中</b>（localStorage）に保存されます。ログインしている場合は、記録・Myアイテム・設定と写真を、あなたのアカウント（Supabase・東京）に自動でバックアップします。本人以外は読めません。</li>
+        <li><b>食品のバーコード</b>：食事の写真にバーコードが写っていた場合、その数字（JANコード）だけを食品データベース（Open Food Facts）に送り、栄養成分表示を受け取ります。写真そのものは送りません。</li><li><b>天気</b>：天気の地域を選んだ場合だけ、緯度・経度を天気サービス（Open-Meteo）に送り、湿度・気温・紫外線を受け取ります。都道府県を選んだときは県庁所在地の位置、「現在地」を選んで位置情報を許可したときは、約100mに丸めた今いる場所の位置です。現在地のときは、地名を表示するために同じ位置を地名の確認サービス（BigDataCloud）にも送ります。記録やアカウントの情報は送りません。位置はこの端末の中に保存します。</li><li><b>保存場所</b>：データは<b>${HERE_JA}の中</b>（localStorage）に保存されます。ログインしている場合は、記録・Myアイテム・設定と写真を、あなたのアカウント（Supabase・東京）に自動でバックアップします。本人以外は読めません。</li>
         <li><b>肌写真</b>：撮った写真は肌の記録と一緒にこの端末に保存し、ログインしている場合だけ、本人だけが読み書きできる保存場所（Supabase Storage・東京）にバックアップします。アカウントを削除すると一緒に削除します。</li>
         <li><b>Apple ヘルスケア・歩数計（iPhoneアプリ）</b>：許可した場合だけ、歩数・睡眠・運動・消費カロリーを読み込んで、記録とおすすめケアに使います。Apple ヘルスケアから読み込んだ情報は外部に送りません（ログインして自動バックアップを使う場合の保存と、「AIの提案にも使う」をオンにした場合のAIの分析を除く）。</li>
-        <li><b>お知らせ（通知）</b>：設定でオンにした場合だけ、通知の宛先（ブラウザが作る送り先の情報）、お知らせの時刻、最後に肌を記録した日、化粧品の名前と使用期限の目安の日付をサーバーに保存し、決めた時刻にお知らせを送ります。記録の中身は送りません。オフにすると削除します。</li>
+        <li><b>お知らせ（通知）</b>：設定でオンにした場合だけ、通知の宛先（${IS_APP ? '端末' : 'ブラウザ'}が作る送り先の情報）、お知らせの時刻、最後に肌を記録した日、化粧品の名前と使用期限の目安の日付をサーバーに保存し、決めた時刻にお知らせを送ります。記録の中身は送りません。オフにすると削除します。</li>
         <li><b>アカウント</b>：有料プランの申し込み・管理のため、ログインした場合だけ、メールアドレスと契約状況をサーバー（Supabase・東京リージョン）に保存します。${IS_APP ? '支払いはAppleが行い、カード情報はナカカラモに保存されません。' : '決済はStripeの画面で行い、カード情報はナカカラモに保存されません。'}ログイン機能の部品は、プラン・アカウントの画面を開いたときに jsDelivr から読み込みます。</li>
-        <li><b>食事の写真</b>：撮影した写真は端末内だけで使い、「保存する」にチェックしたものだけをこのブラウザ内に保存します。</li>
+        <li><b>食事の写真</b>：撮影した写真は端末内だけで使い、「保存する」にチェックしたものだけを${HERE_JA}内に保存します。</li>
         <li><b>写真読み取り（${PREMIUM_NAME}）</b>：「写真から読み取る」を使ったときだけ、その写真を${esc(SERVICE)}のサーバーを通してGoogleのAI（Gemini API）に送り、料理・文字を読み取ります。顔の写真はAIに送りません。写真と結果はサーバーに保存しません。使った回数（1日あたり）だけを記録します。</li>
-        <li><b>オフライン用の保存</b>：電波が弱い場所でも開けるように、アプリ本体・アイコンをこの端末のブラウザに保存します（記録の内容は含みません）。画面の表示（ダーク・ライト）の設定も、この端末にだけ保存します。</li>
+        <li><b>オフライン用の保存</b>：電波が弱い場所でも開けるように、アプリ本体・アイコンを${IS_APP ? 'この端末' : 'この端末のブラウザ'}に保存します（記録の内容は含みません）。画面の表示（ダーク・ライト）の設定も、この端末にだけ保存します。</li>
         <li><b>おすすめケアポイント（AI分析・${PREMIUM_NAME}）</b>：直近7日の記録の<b>まとめだけ</b>（睡眠時間の平均、ニキビの数、食べた物の名前と回数、使っている化粧品の種類と主な成分の名前など。商品名・メモ・写真は送りません）を${esc(SERVICE)}のサーバーを通してGoogleのAI（Gemini API）に送ります。メモ・写真・名前は送りません。</li>
         <li><b>外部リンク</b>：通販サイトなどのリンクを開くと、そのサイトの利用規約・プライバシーポリシーが適用されます。</li>
         <li><b>広告</b>：無料プランでは、ホーム・成分辞典などの画面に広告を表示する予定です（現在は準備中で、広告は配信していません）。肌の記録・グラフ・レポート・食事などの画面には表示しません。広告はナカカラモのおすすめや価格比較の結果とは関係がなく、広告であることを明示します。広告を配信するときは、広告サービスに送られる情報（Cookieなど）について、この画面でお知らせします。プレミアムプランでは広告を表示しません。</li>
@@ -17396,8 +17398,8 @@ ${NATIVE_APP ? '' : '</template>'}
     <div class="card"><div class="card-h"><h2>データの保存状況</h2></div>
       <p class="small" style="margin:0">使用容量 約${kb}KB・肌の記録 ${state.skinLogs.length}件</p>
       <details class="fold" style="margin-top:10px"><summary>詳しく見る</summary>
-      <dl class="kv"><dt>使用容量（目安）</dt><dd>約${kb}KB（ブラウザの上限は一般的に5MB前後）</dd><dt>肌の記録</dt><dd>${state.skinLogs.length}件（写真付き ${photos}件）</dd><dt>食事・運動・睡眠</dt><dd>${state.lifeLogs.length}件（食事の写真 ${mealPh}枚・自分で登録した食品 ${state.customFoods.length}件）</dd><dt>Myアイテム</dt><dd>${state.myProducts.length}件</dd><dt>商品データベース</dt><dd>${state.catalog.length}件</dd></dl></details>
-      ${storageOK ? '' : '<div class="notice warn" style="margin-top:12px">現在このブラウザでは保存ができない状態です。</div>'}</div>
+      <dl class="kv"><dt>使用容量（目安）</dt><dd>約${kb}KB（保存できる上限は一般的に5MB前後）</dd><dt>肌の記録</dt><dd>${state.skinLogs.length}件（写真付き ${photos}件）</dd><dt>食事・運動・睡眠</dt><dd>${state.lifeLogs.length}件（食事の写真 ${mealPh}枚・自分で登録した食品 ${state.customFoods.length}件）</dd><dt>Myアイテム</dt><dd>${state.myProducts.length}件</dd><dt>商品データベース</dt><dd>${state.catalog.length}件</dd></dl></details>
+      ${storageOK ? '' : '<div class="notice warn" style="margin-top:12px">現在' + HERE_JA + 'では保存ができない状態です。</div>'}</div>
     ${hasDemo ? '<div class="card"><div class="card-h"><h2>デモデータ</h2></div><button class="btn btn-danger-ghost btn-sm" data-action="demo-remove">デモデータを削除</button></div>' : ''}
     <div class="card"><div class="card-h"><h2>すべてのデータを削除</h2></div>
       <p class="small muted" style="margin-bottom:12px">肌の記録・食事睡眠・Myアイテム・登録した商品をすべて削除します。削除した直後（数秒間）だけ「元に戻す」で取り消せます。心配な場合は、先にバックアップを書き出してください。</p>
@@ -18105,15 +18107,10 @@ async function onScanPhoto(input) {
   try { ui.scan.photo = await readImage(file, 640, 0.8); ui.scan.photoHi = await readImageAI(file, 1600, 0.9).catch(() => ui.scan.photo); ui.scan.aiMsg = ''; }
   catch (err) { toast(err.message, 'error'); input.value = ''; return; }
   ui.scan.msg = '';
-  if ('BarcodeDetector' in window) {
-    try {
-      const bd = new window.BarcodeDetector({formats:['ean_13','ean_8']});
-      const codes = await bd.detect(await createImageBitmap(file));
-      const hit = codes.map(c => c.rawValue).find(v => isValidJan(v));
-      if (hit) { ui.scan.jan = hit; ui.scan.janErr = ''; ui.scan.msg = `バーコードを読み取りました：${hit}（数字が合っているか確認してください）`; }
-      else ui.scan.msg = 'バーコードを読み取れませんでした。数字を入力するか、バーコードに近づけて撮り直してください。';
-    } catch (err) { ui.scan.msg = 'このブラウザではバーコードを読み取れませんでした。数字を入力してください。'; }
-  }
+  // 2026-12-10 iPhone（Safari・アプリ）にはスマホのバーコード読み取り機能がないため、写真からまったく読めていなかった → 食事の写真と同じ、アプリの中の読み取り（janFromFile）も使う
+  { const hit = await janFromFile(file).catch(() => '');
+    if (hit && isValidJan(hit)) { ui.scan.jan = hit; ui.scan.janErr = ''; ui.scan.msg = `バーコードを読み取りました：${hit}（数字が合っているか確認してください）`; }
+    else ui.scan.msg = 'バーコードを読み取れませんでした。数字を入力するか、バーコードに近づけて撮り直してください。'; }
   render();
 }
 document.addEventListener('submit', e => {

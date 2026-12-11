@@ -1940,6 +1940,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('記事のページ：アプリの保存を壊さない・効能をうたわない・サイトマップにある', !bad.length); }
   // 2026-11-29 安全対策：埋め込み（object/embed）と、ページの基準のURLの書きかえを禁止する（どこかにHTMLが入っても、外のプログラムを読み込ませにくくする）
   check('ページの安全の設定（object を禁止・base を固定）', /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/.test(fs.readFileSync(FILE, 'utf8')) && await ev(() => { const b = document.createElement('base'); b.href = 'https://evil.example/'; document.head.appendChild(b); const ok = !/evil/.test(document.baseURI); b.remove(); return ok; }));
+  // 2026-12-11 アプリ版の点検：①アプリなのに「このブラウザ内に保存されます」と出ていた ②iPhoneでは商品の写真からバーコードを読めていなかった（スマホの読み取り機能がないときに、アプリの中の読み取りを使っていなかった） ③「成分で調べる」の2つの入力欄の例が欄からはみ出していた
+  { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 } }), pA = await ctxA.newPage(), bad = [];
+    await pA.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }; localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } })); });
+    await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForTimeout(1200);
+    const r = await pA.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = [];
+      for (const h of ['#/account/s/height', '#/account/s/weight', '#/account/s/concerns', '#/account/s/privacy', '#/account/s/data', '#/settings']) { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = h; await w(450); if (/このブラウザ|端末のブラウザ/.test(document.getElementById('main').innerText)) out.push(h + 'に「ブラウザ」'); }
+      if (/BarcodeDetector' in window\) \{\s*try \{\s*const bd = new window\.BarcodeDetector\(\{formats:\['ean_13','ean_8'\]\}\);\s*const codes/.test(document.documentElement.innerHTML)) out.push('商品の写真のバーコードを、スマホの機能があるときしか読まない');
+      location.hash = '#/combo/search'; await w(500); document.querySelectorAll('.cc-pick input').forEach((i) => { const c = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(i); c.font = cs.fontSize + ' ' + cs.fontFamily; const tw = c.measureText(i.placeholder).width, room = i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (tw > room) out.push('入力欄の例がはみ出す：' + i.placeholder); });
+      return out; });
+    await ctxA.close(); check('アプリ版：「このブラウザ」と出ない・商品の写真のバーコードをiPhoneでも読む・成分で調べるの例がはみ出さない', !r.length, r.join(' / ')); }
   // 2026-11-29 iPhoneアプリ版：広告を出さない・アプリの外の決済画面へ移らない（アプリ内課金だけ）。ウェブ版は今までどおり
   { const ctx3 = await b.newContext({ viewport: { width: 390, height: 844 } }), p3 = await ctx3.newPage(), e3 = []; p3.on('pageerror', (e) => e3.push(e.message));
     await p3.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }; });
