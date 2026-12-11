@@ -3279,6 +3279,16 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .sl-stats .sub{margin-top:2px}
 .sl-card .sl-empty{padding:16px 0 6px}
 .sl-card .sl-btns{margin-top:18px}
+
+/* 2026-12-11 今日のポイントを見やすく：番号を丸い印にして、1つずつ線で区切り、文字を少し大きく・リンクの下線は細く */
+.pc-mini .pc-ol{list-style:none;counter-reset:pcn;padding:0;margin:2px 0 0;font-size:15px;line-height:1.6}
+.pc-mini .pc-ol li{counter-increment:pcn;position:relative;padding:11px 0 11px 34px;margin:0!important}
+.pc-mini .pc-ol li+li{border-top:1px solid var(--line)}
+.pc-mini .pc-ol li::before{content:counter(pcn);position:absolute;left:0;top:12px;width:23px;height:23px;border-radius:50%;background:#E8F0EA;color:var(--green-d);font-size:12.5px;font-weight:700;display:flex;align-items:center;justify-content:center;line-height:1}
+:root[data-theme="dark"] .pc-mini .pc-ol li::before{background:rgba(120,170,135,.18)}
+.pc-mini .pc-ol .care-link{text-decoration-thickness:1px;text-underline-offset:4px}
+.pc-mini .pc-mini-h{margin-bottom:2px}
+.cite-line{margin:16px 4px 0}.cite-line a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 </style>
 </head>
 <body>
@@ -3602,7 +3612,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261211121439'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211125709'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6726,7 +6736,7 @@ const MAIL_GO = '下のボタンから、メールでお問い合わせくださ
 const SUPPORT_FAQ = [
   [/返金|お金.*(戻|返)|日割/, '月の途中で解約しても、日割りの返金はありません。法令で必要な場合や、こちらの不具合で使えなかった場合は、個別に対応します。iPhoneアプリ（Apple）で支払った場合の返金は、Appleの「問題を報告する」（reportaproblem.apple.com）から申請してください。' + MAIL_GO, true],
   [/二重|請求.*(おかし|違|多|間違)|引き落とし.*(おかし|違|2回)|身に覚え/, 'ご迷惑をおかけしています。お支払いの記録を確認しますので、' + MAIL_GO, true],
-  [/(アカウント|データ|記録).*(削除|消し|消す|消去)|退会/, 'アカウントの削除は、下の「アカウント」を開いて、いちばん下の「アカウントを削除」です（「プラン・アカウント」の中にもあります）。削除すると、クラウドに保存した記録も消えます。プレミアムプランの人は、先に解約をしてください（iPhoneアプリで申し込んだ人は、iPhoneの「設定」→自分の名前→「サブスクリプション」で解約します）。'],
+  [/(アカウント|データ|記録).*(削除|消し|消す|消去)|退会/, 'アカウントの削除は、下の「アカウント」を開いて、いちばん下の「アカウントを削除」です。削除すると、クラウドに保存した記録も消えます。プレミアムプランの人は、先に解約をしてください（iPhoneアプリで申し込んだ人は、iPhoneの「設定」→自分の名前→「サブスクリプション」で解約します）。'],
   [/解約.*(でき(た|て)|出来(た|て)|され|済|確認|確か|なって|反映)|解約した(?!い)/, '解約できたかは、1. 下の「アカウント」 2.「プラン・アカウント」 3.「状態」を見てください。「解約手続き済み：（日付）で終了します」と出ていれば解約できています。その日までは使えて、そのあとは請求されません。出ていないときは、解約の手順をもう一度行ってください。'],
   [/解約|やめたい|止めたい|キャンセル|サブスク|自動更新.*(止|やめ)/, (IS_APP ? '解約は、iPhoneの「設定」→自分の名前→「サブスクリプション」→「ナカカラモ」で行います。解約しても、支払った期間の終わりまで使えます。次からは請求されません。' : '解約は、1. 下の「アカウント」 2.「プラン・アカウント」 3.「契約内容の確認・解約・カード変更」 4. 開いた画面（Stripe）で解約、の順です。iPhoneアプリで申し込んだ場合は、iPhoneの「設定」→自分の名前→「サブスクリプション」→「ナカカラモ」で解約します。解約しても、支払った期間の終わりまで使えます。次からは請求されません。')],
   [/カード.*(変更|変え|替え|更新)|支払い方法.*(変更|変え)/, (IS_APP ? '支払い方法の変更は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で行います。' : 'カードの変更は、1. 下の「アカウント」 2.「プラン・アカウント」 3.「契約内容の確認・解約・カード変更」から行えます。iPhoneアプリで申し込んだ場合は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で変更します。')],
@@ -10006,7 +10016,8 @@ function snsCardHtml() {
     <p class="small muted" style="margin:0 0 10px">お知らせや、肌と生活のちょっとしたコツを発信しています。どれも <b>@nakakaramo</b> です。</p>
     <div class="sns-list">${SNS_LINKS.map(x => `<a class="sns-row" href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" data-sns="${x.k}"><span class="sns-row-l"><span class="sns-ic sns-${x.k}" aria-hidden="true">${SNS_ICON[x.k] || ''}</span>${esc(x.l)}</span><span class="muted">@${esc(x.url.replace(/\/$/, '').split('/').pop().replace('@', ''))}</span></a>`).join('')}</div></div>`;
 }
-function citeLineHtml(keys) { return `<p class="small muted cite-line">出典：${keys.filter(k => HEALTH_CITES[k]).map(k => `<a href="${HEALTH_CITES[k].u}" target="_blank" rel="noopener noreferrer">${esc(HEALTH_CITES[k].t)}</a>`).join('、')}</p>`; }
+// 2026-12-11 出典は全部アカウントの「情報の出典」にまとめてあるので、各ページには長い一覧を出さず、そこへの短いリンクだけ（App Store 1.4.1：出典は見つけやすく）
+function citeLineHtml(keys) { void keys; return `<p class="small muted cite-line"><a href="#/account/s/sources" data-action="cite-go">出典（厚生労働省・文部科学省など）›</a></p>`; }
 
 // 成分マスター
 // k:キー ja:日本語名 en:英語名 inci:INCI名・表示名・別名（商品の成分表示と照らし合わせる） cs:対応する肌悩み
@@ -15146,13 +15157,7 @@ function viewMycare() {
   if (L.burn != null) life.push(`消費カロリー：活動で1日平均${L.burn}kcal（Apple ヘルスケア）${L.burn < 150 ? '。座る時間が長い日は、こまめに立って歩く' : ''}`);
   life.push(L.foodN >= 3 ? `食事：たんぱく質が1日平均${Math.round(L.prot)}g（目安${L.protGoal}g）${L.prot < L.protGoal * 0.8 ? '。卵・納豆・魚を1品足す' : ''}${L.veg != null && L.veg < 250 ? `。野菜は平均${Math.round(L.veg)}g（目安350g）` : ''}` : '食事：記録が足りません');
   if (A.stage !== 'none') h += `<h2 class="pc-sec">生活</h2><div class="card"><ul class="pc-ul">${life.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-  // 生活と肌の関係
-  const ok = A.links.filter(x => x.enough), lack = A.links.filter(x => !x.enough && x.key.indexOf('food:') !== 0);
-  if (A.stage !== 'none') h += `<h2 class="pc-sec">生活と肌の関係</h2><div class="card"><p class="small muted" style="margin:0 0 8px">${esc(A.metric.l)}で比べています（60日）。原因とは限りません。</p>
-    ${ok.length ? ok.map(x => { const better = x.diff > 0; return `<div class="pc-ln ${x.strong ? 'st' : ''}"><b>${esc(x.label)}</b><p>${x.strong ? `${esc(x.aL)}は、${esc(x.bL)}より${esc(A.metric.l)}が${better ? '良い' : '悪い'}傾向です（${x.nA}日と${x.nB}日）。関係があるかもしれません。` : `${esc(x.aL)}と${esc(x.bL)}で、大きな差は見られません（${x.nA}日と${x.nB}日）。`}</p></div>`; }).join('') : ''}
-    ${lack.length ? `<p class="small muted" style="margin-top:8px">${lack.map(x => x.same ? `${esc(x.label)}は、いつも「${esc(x.same)}」なので、比べられません` : `${esc(x.label)}は記録が足りません（あと${x.need}日ほど）`).join('。')}。</p>` : ''}</div>`;
-  const ch = A.changes.filter(c => c.enough);
-  if (A.changes.length) h += `<h2 class="pc-sec">使い始めた物の前後</h2><div class="card">${ch.length ? ch.map(c => `<div class="pc-ln"><b>${pnLink(c.p)}</b><p>使う前と後で、${esc(A.metric.l)}は${Math.abs(c.diff) < A.metric.th / 2 ? '大きく変わっていません' : c.diff > 0 ? '良くなっています' : '悪くなっています'}。${c.others.length ? `同じ時期に「${pnLink(c.others[0])}」も使い始めたので、どちらの影響か分かりません。` : ''}</p></div>`).join('') : ''}${A.changes.some(c => !c.enough) ? `<p class="small muted">${A.changes.filter(c => !c.enough).map(c => `「${pnLink(c.p)}」`).join('')}は記録が足りず、まだ比べられません。</p>` : ''}</div>`;
+  // 2026-12-11 「生活と肌の関係」（記録 → 肌の変化 の「体と生活・天気と肌」と同じ）と「使い始めた物の前後」（Myアイテムの各商品の「肌記録との比較」と同じ）は重なるのでなくした
   h += citeLineHtml(['derm', 'dermqa', 'uv', 'sleep', 'move', 'food', 'dri']);
   h += `<p class="small muted pg-foot" style="margin:14px 4px 0">記録からの目安で、診断ではありません。処方薬は皮膚科の指示を優先し、症状が強い・続くときは皮膚科へ。</p>`;
   return h;
@@ -16556,9 +16561,9 @@ function viewPlan(query) {
       : s && ['past_due','unpaid','incomplete'].includes(s.status) ? '<span style="color:var(--danger)">お支払いを確認できていません</span>' : '未契約';
     html += `<div class="card"><dl class="kv"><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd><dt>メールアドレス</dt><dd>${esc(acctMail())}</dd><dt>状態</dt><dd>${stateTxt}</dd></dl>
       ${s && !ownerFree && (s.source === 'apple' || (s.stripe_customer_id && IS_APP)) ? subManageHtml(s, true) : ''}${s && !ownerFree && s.source !== 'apple' && s.stripe_customer_id && !IS_APP ? `<button class="btn btn-ghost btn-sm" style="margin-top:12px" data-action="acct-portal" ${acct.busy ? 'disabled' : ''}>契約内容の確認・解約・カード変更</button><p class="hint">Stripe（決済サービス）の画面が開きます。</p>` : ''}
-      <div class="page-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
+      <div class="page-actions" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button></div></div>`; /* 2026-12-11 削除ボタンはアカウントのページのいちばん下だけ（同じボタンが2つあった） */
   } else html += `<div class="card"><div class="card-h"><h2>アカウント</h2></div><dl class="kv"><dt>メールアドレス</dt><dd>${esc(acctMail())}</dd><dt>プラン</dt><dd>${!acct.subLoaded ? '<span class="muted">読み込み中…</span>' : isPremium() ? `${PREMIUM_NAME}プラン` : '無料プラン'}</dd></dl>
-    <div class="page-actions" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button><button class="btn btn-danger-ghost btn-sm" data-action="acct-delete">アカウントを削除</button></div></div>`;
+    <div class="page-actions" style="margin-top:14px"><button class="btn btn-ghost btn-sm" data-action="acct-logout" ${acct.busy ? 'disabled' : ''}>${ui.logoutMsg ? esc(ui.logoutMsg) : 'ログアウト'}</button></div></div>`; /* 2026-12-11 削除ボタンはアカウントのページのいちばん下だけ（同じボタンが2つあった） */
   if (isDev()) html += diagCardHtml(); // サーバーの設定の診断は、運営者だけ（?dev=1 で開いた端末）に出す
   if (!acct.subLoaded) return done(html);
   if (!acct.refCode && !acct.refBusy && !acct.refErr) setTimeout(refLoad, 0);
@@ -17601,6 +17606,7 @@ const actions = {
   'photo-compare': () => openPhotoCompare(),
   'wx-setup': () => openWxSetup(),
   'wx-save': () => { const f = document.getElementById('f_wxPref'); state.settings.wxPref = f ? f.value : ''; state.wxFetched = ''; state.wxGeoAt = ''; save(); dismissModal(); hapticSaved(); render(); if (state.settings.wxPref) wxFetch(true, state.settings.wxPref === '現在地'); },
+  'cite-go': () => { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account/s/sources'; }, // 2026-12-11 各ページの「出典」から、アカウントの「情報の出典」へ
   'wx-geo-retry': () => { dismissModal(); setTimeout(() => actions['wx-geo'](), 250); },
   'wx-geo': () => { state.settings.wxPref = '現在地'; state.wxFetched = ''; state.wxGeoAt = ''; save(); wxFetch(true, true); const b = document.getElementById('top-wx'); if (b) b.innerHTML = '<span class="twx-load">現在地を確認中…</span>'; toast('位置情報の確認が出たら「許可」を押してください'); },
   'sync-use-cloud': () => { const r = ui.syncRow; dismissModal(); if (acct.user) SYNC.pulledFor = acct.user.id; if (r) syncApply(r); },

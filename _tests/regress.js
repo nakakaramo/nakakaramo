@@ -1940,6 +1940,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('記事のページ：アプリの保存を壊さない・効能をうたわない・サイトマップにある', !bad.length); }
   // 2026-11-29 安全対策：埋め込み（object/embed）と、ページの基準のURLの書きかえを禁止する（どこかにHTMLが入っても、外のプログラムを読み込ませにくくする）
   check('ページの安全の設定（object を禁止・base を固定）', /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/.test(fs.readFileSync(FILE, 'utf8')) && await ev(() => { const b = document.createElement('base'); b.href = 'https://evil.example/'; document.head.appendChild(b); const ok = !/evil/.test(document.baseURI); b.remove(); return ok; }));
+  // 2026-12-11 アカウント削除のボタンが2つあった（アカウントのページの下と、アカウント情報のプランの欄）→ アカウントのページのいちばん下の1つだけ。今日のポイントは番号を丸い印にして1つずつ区切る
+  check('アカウント削除のボタンは1つだけ・今日のポイントは見やすい形', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], ku = acct.user;
+    try { acct.user = { id: 'u1', email: 't@example.com' }; let n = 0; for (const h of ['#/account', '#/account/me', '#/plan']) { location.hash = h; await w(450); n += document.querySelectorAll('#main [data-action="acct-delete"]').length; } if (n !== 1) bad.push('削除ボタンの数：' + n);
+      const tmp = document.createElement('div'); tmp.innerHTML = '<div class="card pc-mini"><ol class="pc-ol"><li>a</li><li>b</li></ol></div>'; document.getElementById('main').appendChild(tmp); const li = tmp.querySelectorAll('li'), bs = getComputedStyle(li[0], '::before');
+      if (!/50%/.test(bs.borderRadius) || getComputedStyle(li[1]).borderTopStyle !== 'solid' || parseFloat(getComputedStyle(tmp.querySelector('ol')).fontSize) < 15) bad.push('今日のポイントの形'); tmp.remove();
+    } catch (e) { bad.push('エラー ' + e.message); } finally { acct.user = ku; location.hash = '#/'; await w(200); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-11 アプリ版の点検：①アプリなのに「このブラウザ内に保存されます」と出ていた ②iPhoneでは商品の写真からバーコードを読めていなかった（スマホの読み取り機能がないときに、アプリの中の読み取りを使っていなかった） ③「成分で調べる」の2つの入力欄の例が欄からはみ出していた
   { const ctxA = await b.newContext({ viewport: { width: 390, height: 844 } }), pA = await ctxA.newPage(), bad = [];
     await pA.addInitScript(() => { window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios' }; localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true, surveyDone: true } })); });
@@ -2162,11 +2169,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const accOK = !!(acc && acc.querySelectorAll('a').length >= 7);
       const tb2 = [...document.querySelectorAll('.home-tabs .ht')]; void tb2;
       location.hash = '#/home'; await new Promise((x) => setTimeout(x, 300));
-      return { care: official(careHs) && careHs.length >= 7, careN: careHs.length, mycare: official(hosts(mycare)), acc: accOK, accRow: !!accItemDefs().sources };
+      return { care: official(careHs) && careHs.length >= 7, careN: careHs.length, mycare: /href="#\/account\/s\/sources"/.test(mycare) && !/生活と肌の関係|使い始めた物の前後/.test(mycare), /* 2026-12-11 各ページは出典ページへの短いリンクだけ・重なる2つの見出しはなくした */ acc: accOK, accRow: !!accItemDefs().sources };
     });
     // 食事の記録の画面にも出典が出る
-    const meal = await ev(async () => { try { openLifeForm(null, 'meal'); } catch (e) { return 'ERR ' + e.message; } await new Promise((x) => setTimeout(x, 300)); const m = document.querySelector('#modal-root .modal'); const t = m ? [...m.querySelectorAll('.cite-line a')].map((a) => new URL(a.href).hostname).join() : ''; closeModal(true); return t; });
-    check('健康のおすすめ・計算に、公的な資料への出典リンクが出る（自分のケア・食事・アカウントの「情報の出典」。2026-12-06 ホームの出典カードは出さない）', r && !r.careN && r.mycare && r.acc && r.accRow && /mext\.go\.jp/.test(meal) && /mhlw\.go\.jp/.test(meal), JSON.stringify({ r, meal })); }
+    const meal = await ev(async () => { try { openLifeForm(null, 'meal'); } catch (e) { return 'ERR ' + e.message; } await new Promise((x) => setTimeout(x, 300)); const m = document.querySelector('#modal-root .modal'); const t = m ? [...m.querySelectorAll('.cite-line a')].map((a) => a.getAttribute('href')).join() : ''; closeModal(true); return t; });
+    check('健康のおすすめ・計算に、公的な資料への出典リンクが出る（自分のケア・食事・アカウントの「情報の出典」。2026-12-06 ホームの出典カードは出さない）', r && !r.careN && r.mycare && r.acc && r.accRow && /#\/account\/s\/sources/.test(meal), JSON.stringify({ r, meal })); }
   // 2026-12-03 Apple審査 4.0（iPadで窮屈）：アクセス許可の行で、右の状態の文字が長いと左の説明が1文字ずつ縦に並んでいた。せまい幅（300px）でも説明の幅が十分ある
   { const ctxN = await b.newContext({ viewport: { width: 300, height: 700 } }), pN = await ctxN.newPage();
     await pN.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pN.goto(URL0); await pN.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pN.waitForTimeout(600);
