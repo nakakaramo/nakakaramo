@@ -2945,6 +2945,19 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         if (a.classList.contains('active')) { if (!(m[0] === 232 && m[1] === 120 && m[2] === 30)) bad.push('選んでいるアイコンがオレンジでない：' + m); } else if (Math.min(...m) < 140) bad.push('選んでいないアイコンが暗くて読みにくい：' + m); }
     } catch (e) { bad.push('エラー ' + e.message); } finally { if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep); }
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-12 見回り：睡眠の記録の「起床時間」が、午前／午後つきの表示（英語設定の端末）だと幅が足りず「07:00 AM」の右が切れていた
+  check('睡眠の記録の就寝・起床時間の入力欄は、午前／午後つきでも切れない幅（148px以上）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(300); actions['life-part']('sleep'); await w(600);
+      for (const id of ['f_bed', 'f_wake']) { const el = document.getElementById(id); if (!el) bad.push(id + 'がない'); else if (el.getBoundingClientRect().width < 148) bad.push(id + 'の幅が' + Math.round(el.getBoundingClientRect().width) + 'px'); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } }
+    return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-12 見回り：ダーク表示で、ケアの「1日1〜数回（朝と夜）」などの印と「薬の注意」の文字が、暗い黄土色の上の濃い茶色で読めなかった
+  check('ダーク表示でも、ケアの使う回数の印と「薬の注意」の文字が明るく読める', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
+    const box = document.createElement('div'); box.innerHTML = '<span class="cm-per">1日1回</span><p class="cm-today no-ph rx"><i>薬の注意</i>テスト</p>'; document.body.appendChild(box);
+    try { document.documentElement.setAttribute('data-theme', 'dark'); await w(50);
+      for (const [n, el] of [['使う回数の印', box.querySelector('.cm-per')], ['薬の注意', box.querySelector('.cm-today.rx i')]]) { const m = getComputedStyle(el).color.match(/\d+/g).map(Number); if ((m[0] + m[1] + m[2]) / 3 < 150) bad.push(n + 'の文字が暗い：' + m.slice(0, 3)); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { box.remove(); if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep); }
+    return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
