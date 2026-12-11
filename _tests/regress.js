@@ -1944,6 +1944,33 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   { const src = fs.readFileSync(FILE, 'utf8'), vd = require('path').join(__dirname, '..', 'vendor');
     check('ログイン・3Dの部品を外のサイトから読まない（中に写しがある）', !/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/.test(src) && fs.existsSync(require('path').join(vd, 'three-r128.min.js')) && fs.existsSync(require('path').join(vd, 'supabase-2.45.4.js'))); }
   { const dd = require('path').join(__dirname, '..', 'dish'); check('献立の写真がナカカラモの中にある（電波がなくても出る）', fs.existsSync(dd) && fs.readdirSync(dd).filter((f) => /^d\d{3}\.jpg$/.test(f)).length >= 150 && !/upload\.wikimedia\.org\/wikipedia\/commons\/thumb/.test(fs.readFileSync(FILE, 'utf8'))); }
+  // 2026-12-11 睡眠を1タップで記録・写真がない料理の印・機能の使われ方を数える（Keiichiro）
+  check('朝は「昨夜は〜でしたか？」で睡眠を1タップで記録できる・写真がない料理には印・使われ方を数える', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms)), keep = JSON.stringify(state.lifeLogs);
+    try { const t = todayStr(); state.lifeLogs = state.lifeLogs.filter((l) => l.date !== t); localStorage.removeItem(SQ_OFF_KEY);
+      for (let i = 1; i <= 5; i++) state.lifeLogs.push(Object.assign(blankLife(addDays(t, -i)), { bed: '00:30', wake: '07:30' }));
+      window.__sqHour = 8; let h = sleepQuickHtml(); if (!/00:30〜07:30/.test(h)) bad.push('いつもの時間で聞かない：' + h.replace(/<[^>]+>/g, '').slice(0, 40));
+      window.__sqHour = 20; if (sleepQuickHtml()) bad.push('夜にも出る'); window.__sqHour = 8;
+      actions['sleep-quick']('00:30|07:30'); const lf = state.lifeLogs.find((l) => l.date === t); if (!lf || lf.bed !== '00:30' || lf.wake !== '07:30') bad.push('「はい」で記録されない'); if (sleepQuickHtml()) bad.push('記録したあとも出る');
+      state.lifeLogs = state.lifeLogs.filter((l) => l.date !== t); actions['sleep-quick-off'](); if (sleepQuickHtml()) bad.push('×で今日は消えない'); localStorage.removeItem(SQ_OFF_KEY);
+      try { closeModal(true); } catch (e) { /* 何もしない */ }
+      const ip = window.isPremium, mc = window.menuCache; window.isPremium = () => true; const sig = adviceSig(menuInput()); window.menuCache = () => ({ sig, res: { meals: [{ meal: '昼', when: '今日', plans: [{ dishes: [{ role: '主菜', name: 'めずらしい創作料理' }] }] }] } });
+      try { if (!/class="mn-ic"/.test(menuHtml())) bad.push('写真がない料理に印がない'); } finally { window.isPremium = ip; window.menuCache = mc; }
+      localStorage.removeItem(USAGE_KEY); countUse('a:test'); countUse('a:test'); const u = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}'); if (!u[t] || u[t]['a:test'] !== 2) bad.push('回数が数えられない');
+      USAGE.last = ''; location.hash = '#/my'; await w(400); const u2 = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}'); if (!(u2[t] && u2[t]['p:my'] >= 1)) bad.push('開いた画面が数えられない');
+      if (/@|keiichiro/i.test(localStorage.getItem(USAGE_KEY))) bad.push('数えた中に個人の情報'); localStorage.removeItem(USAGE_KEY);
+    } catch (e) { bad.push('エラー ' + e.message); } finally { state.lifeLogs = JSON.parse(keep); delete window.__sqHour; location.hash = '#/'; await w(200); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
+  // 2026-12-11 App Storeの評価のお願い：アプリで、肌の記録が5日分以上になった人に、新しく記録したあと1回だけ（120日はあける）。ウェブ版では出さない
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { window.__rv = 0; const o = { review: async () => { window.__rv++; return {}; }, addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
+    await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+    const rr = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = []; localStorage.removeItem(REVIEW_KEY);
+      state.skinLogs = []; for (let i = 1; i <= 3; i++) state.skinLogs.push({ id: 'r' + i, date: addDays(todayStr(), -i), condition: 3, demo: false }); maybeAskReview(); await w(2200); if (window.__rv) out.push('3日分で出た');
+      for (let i = 4; i <= 6; i++) state.skinLogs.push({ id: 'r' + i, date: addDays(todayStr(), -i), condition: 3, demo: false }); maybeAskReview(); await w(2200); if (window.__rv !== 1) out.push('5日分以上で出ない：' + window.__rv);
+      maybeAskReview(); await w(2200); if (window.__rv !== 1) out.push('120日たたずにまた出た'); return out.join(' / ') || true; });
+    await cx.close(); check('アプリで記録を続けた人に、評価のお願いを1回だけ出す', rr === true, rr); }
   // 2026-12-11 いらない機能をなくした（Keiichiro）：コンビニの献立の部品・設定とプランの古い画面・グラフ・週次レポート・取扱店舗を探す・成分相性マップ
   check('なくした機能が残っていない（古い画面は別の場所へ移る）', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
     for (const [h, to] of [['#/settings', '#/account'], ['#/plan', '#/account/me'], ['#/stores', '#/my'], ['#/charts', '#/log'], ['#/report', '#/log']]) { location.hash = h; await w(450); if (location.hash !== to) bad.push(h + '→' + location.hash); }

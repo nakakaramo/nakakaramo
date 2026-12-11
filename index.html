@@ -3293,6 +3293,14 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 /* 2026-12-11 献立の家で作る料理にも写真（料理名の左に小さく） */
 .mn-list li{display:flex;align-items:center;gap:10px}
 .mn-list li .mn-ph{width:48px;height:48px;border-radius:10px;flex:none}
+
+/* 2026-12-11 睡眠を1タップで記録（ホームの今日の記録の上） */
+.sq-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 40px 14px 16px;margin:0 0 12px}
+.sq-q{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;font-size:14.5px;line-height:1.55}.sq-q svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--green-d)}
+.sq-btns{display:flex;gap:8px;flex-wrap:wrap}.sq-btns .btn{min-width:88px}
+.sq-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
+/* 2026-12-11 写真がない料理には、種類ごとの小さな印 */
+.mn-list li .mn-ic{width:48px;height:48px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--surface2,#F3F1EC)}
 </style>
 </head>
 <body>
@@ -3616,7 +3624,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261211160957'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211170048'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3631,6 +3639,23 @@ function logError(msg, src, stack) {
       body:JSON.stringify({msg, src:where.replace(/^https?:\/\/[^/]+/, '').slice(0, 280), stack:String(stack || '').replace(/https?:\/\/[^/\s)]+/g, '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(mail)').slice(0, 2900), page, ver:APP_VER + (inApp ? '-ios' : ''), ua:String(navigator.userAgent || '').slice(0, 280), logged_in:!!(typeof acct !== 'undefined' && acct && acct.user)})}).catch(() => {});
   } catch (e) { /* 何もしない */ }
 }
+// 2026-12-11 機能の使われ方を数える（Keiichiro）：開いた画面と押したボタンの「種類ごとの回数」だけを1日ごとにまとめて送る。誰が・何を記録したかは送らない（名前・メール・記録の中身・端末の番号は送らない）
+const USAGE_KEY = 'nk_usage_v1';
+const USAGE = {last:''};
+function countUse(k) {
+  try { k = String(k || '').replace(/[^\w:.-]/g, '').slice(0, 40); if (!k) return; const d = todayStr(), o = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}'); o[d] = o[d] || {}; if ((o[d][k] || 0) < 500) o[d][k] = (o[d][k] || 0) + 1; localStorage.setItem(USAGE_KEY, JSON.stringify(o)); } catch (e) { /* 何もしない */ }
+}
+function usageFlush() { // 前の日までの分を、1日1回まとめて送る（今日の分は明日）
+  try {
+    const inApp = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+    if (!CLOUD.url || !CLOUD.key || location.protocol === 'file:' || (!inApp && /^(localhost|127\.|\[::1\])/.test(location.hostname)) || navigator.webdriver) return;
+    const o = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}'), t = todayStr(), days = Object.keys(o).filter(d => d < t).sort().slice(-7); if (!days.length) return;
+    const items = []; days.forEach(d => Object.entries(o[d]).forEach(([f, n]) => items.push({d, f, n}))); if (!items.length) { days.forEach(d => delete o[d]); localStorage.setItem(USAGE_KEY, JSON.stringify(o)); return; }
+    fetch(CLOUD.url + '/rest/v1/rpc/usage_add', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json', apikey:CLOUD.key, Authorization:'Bearer ' + CLOUD.key}, body:JSON.stringify({items:items.slice(0, 400), pf:inApp ? 'app' : 'web'})})
+      .then(r => { if (!r.ok) return; const o2 = JSON.parse(localStorage.getItem(USAGE_KEY) || '{}'); Object.keys(o2).filter(d => d < t).forEach(d => delete o2[d]); localStorage.setItem(USAGE_KEY, JSON.stringify(o2)); }).catch(() => {});
+  } catch (e) { /* 何もしない */ }
+}
+setTimeout(usageFlush, 8000);
 // 2026-11-20 エラーにならない表示のおかしさ（「undefined」「NaN」などの文字・画面の横へのはみ出し）も、使っている人の画面で見つけて知らせる（運営が自動で直すため。記録の中身は送らない）
 let UI_CHK_T = 0, UI_TOUCH = false; const UI_CHK_SEEN = new Set();
 try { addEventListener('touchstart', () => { UI_TOUCH = true; }, {passive:true, capture:true}); addEventListener('touchend', e => { if (!e.touches || !e.touches.length) UI_TOUCH = false; }, {passive:true, capture:true}); addEventListener('touchcancel', () => { UI_TOUCH = false; }, {passive:true, capture:true}); } catch (e) { /* 何もしない */ }
@@ -5802,7 +5827,7 @@ function lifeSumHtml(lf, date) {
   // 記録一覧（date あり）では見出しを出さない
   // 2026-12-10 ホームでは「目安を変更」と外の大きな枠をなくす（目安は、睡眠の記録・推移のページから変えられる）
   return `<div class="life-sum${date ? '' : ' ls-home'}">
-    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : kcalPanelHtml(lf)}</div>`;
+    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : sleepQuickHtml() + kcalPanelHtml(lf)}</div>`;
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
 // 睡眠：眠った時間と必要な睡眠。食事：カロリーと栄養素（たんぱく質・脂質・炭水化物・野菜）。運動：消費カロリー（Apple ヘルスケアの活動カロリー、なければ運動の記録から計算）と目安150kcal
@@ -5819,6 +5844,24 @@ function burnOf(lf, g) {
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
 // 2026-12-06 見やすく：タブは丸い切り替え、いちばん大事な数字を大きく、目標と差は右に小さなラベルで、くわしい内容は下に1行
 // 2026-12-06 今日の記録：睡眠・運動・食事は、切り替えではなく、縦に並んだ3つのカードで見せる（Keiichiro：それぞれ縦にカードを分けて見やすく）
+// 2026-12-11 睡眠を1タップで記録：朝（4〜14時）、今朝までの睡眠がまだないとき、ホームに「昨夜は〜でしたか？」を出す。時刻は最近の記録のまん中の値（記録がなければ23時から睡眠の目安だけ寝た形）
+const SQ_OFF_KEY = 'nk_sq_off';
+function sleepQuickGuess() {
+  const toM = x => { const [h, m] = String(x).split(':').map(Number); return h * 60 + m; }, hm = m => { m = ((Math.round(m / 5) * 5) % 1440 + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  const med = a => { const x = a.slice().sort((p, q) => p - q); return x[Math.floor(x.length / 2)]; };
+  const logs = state.lifeLogs.filter(l => l.bed && l.wake && l.date < todayStr() && sleepMin(l) != null).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14);
+  if (logs.length >= 3) return {bed:hm(med(logs.map(l => { const m = toM(l.bed); return m < 720 ? m + 1440 : m; }))), wake:hm(med(logs.map(l => toM(l.wake))))};
+  const need = sleepNeedNow(); return {bed:'23:00', wake:hm(23 * 60 + need)};
+}
+function sleepQuickHtml() {
+  try {
+    const t = todayStr(), h = typeof window.__sqHour === 'number' ? window.__sqHour : new Date().getHours(); if (h < 4 || h >= 14) return ''; // __sqHour：テストで時刻を決めるため
+    if (localStorage.getItem(SQ_OFF_KEY) === t) return '';
+    const lf = lifeMap()[t]; if (lf && lf.bed && lf.wake) return '';
+    const g = sleepQuickGuess(), m = sleepMin(g, true);
+    return `<div class="sq-card"><p class="sq-q">${icon('moon')}<span>昨夜は <b>${g.bed}〜${g.wake}</b>（${esc(fmtSleep(m))}）でしたか？</span></p><div class="sq-btns"><button type="button" class="btn btn-primary btn-sm" data-action="sleep-quick" data-id="${g.bed}|${g.wake}">はい</button><button type="button" class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">時間を直す</button><button type="button" class="sq-x" data-action="sleep-quick-off" aria-label="今日は出さない">×</button></div></div>`;
+  } catch (e) { return ''; }
+}
 function kcalPanelHtml(lf) { return `<div class="kp kp-stack">${['sleep', 'ex', 'meal'].map(k => kcalOneHtml(lf, k)).join('')}</div>`; }
 function kcalOneHtml(lf, tab) {
   const n = nutNeeds(), g = lifeGoals(), fmt = v => Math.round(Number(v) || 0).toLocaleString();
@@ -12638,7 +12681,7 @@ function openLogForm(id) {
     let backup = null;
     if (ex) { backup = Object.assign({}, ex); Object.assign(ex, data); }
     else state.skinLogs.push(Object.assign({id:uid(), demo:false}, data));
-    if (save()) { hapticSaved(); closeModal(); toast(ex ? '記録を保存しました' : '肌の状態を記録しました'); render(); }
+    if (save()) { hapticSaved(); closeModal(); toast(ex ? '記録を保存しました' : '肌の状態を記録しました'); render(); if (!ex) maybeAskReview(); }
     else { if (ex) Object.assign(ex, backup); else state.skinLogs.pop(); }
   };
 }
@@ -14014,7 +14057,7 @@ function menuHtml() {
   const pb = (pl, i, k, mi) => `<button type="button" class="mn-pb ${i === k ? 'on' : ''}" role="tab" aria-selected="${i === k}" data-mpick="${mi}:${i}">${esc(pl.label)}</button>`;
   const pickRow = (m, mi, k) => `<div class="mn-pick" role="tablist">${m.plans.map((pl, i) => pb(pl, i, k, mi)).join('')}</div>`;
   // 料理名を押すと作り方が出る。よくある料理には写真を出す
-  const plan = pl => `<ul class="mn-list">${pl.dishes.map(x => `<li>${x.role ? `<span class="mn-role ${ROLE_C[x.role] || ''}">${esc(x.role)}</span>` : ''}${(() => { const ph = dishPhotoOf(x.name); return ph ? `<img class="mn-img mn-ph" src="${esc(ph.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''; })()}<button type="button" class="mn-dish" data-recipe="${esc(x.name)}">${esc(x.name)}<span aria-hidden="true">›</span></button></li>`).join('')}</ul>${pl.point ? `<p class="mn-point">${esc(pl.point)}</p>` : ''}`;
+  const plan = pl => `<ul class="mn-list">${pl.dishes.map(x => `<li>${x.role ? `<span class="mn-role ${ROLE_C[x.role] || ''}">${esc(x.role)}</span>` : ''}${(() => { const ph = dishPhotoOf(x.name); return ph ? `<img class="mn-img mn-ph" src="${esc(ph.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="mn-ic" aria-hidden="true">${({主食:'🍚', 主菜:'🍖', 副菜:'🥗', 汁物:'🍲', 果物:'🍎', 飲み物:'🥛'})[x.role] || '🍽️'}</span>`; })()}<button type="button" class="mn-dish" data-recipe="${esc(x.name)}">${esc(x.name)}<span aria-hidden="true">›</span></button></li>`).join('')}</ul>${pl.point ? `<p class="mn-point">${esc(pl.point)}</p>` : ''}`;
   // 和食・洋食の2つだけ（AIの結果にコンビニの組み合わせが入っていても出さない）
   if (res) res = Object.assign({}, res, {meals:res.meals.map(m => Object.assign({}, m, {plans:m.plans.filter(pl => !pl.store).slice(0, 2).map((pl, i) => Object.assign({}, pl, {label:['和食', '洋食'][i]}))}))}); // コンビニの献立はやめた（朝・昼・夕の和食・洋食だけ）
   const body = res ? res.meals.map((m, mi) => { const k = Math.min(ui.menuPick[mi] || 0, m.plans.length - 1);
@@ -16119,7 +16162,7 @@ const LEGAL = {
   lawUpdated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）を追記
   privacyNoticeDate: '2026年11月21日', // 改定のお知らせ・再同意の画面に出す日付（飲み薬・サプリの扱いを追記した日。Appleの支払いの追記では再同意は求めない）
   // 特定商取引法に基づく表記の最終改定日
-  privacyUpdated: '2026年12月11日', // 2026-12-11 ログインと3Dの部品を外のサイト（jsDelivr・cdnjs）から読まなくなったので、送り先の一覧から外した。 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
+  privacyUpdated: '2026年12月11日', // 2026-12-11 機能の使われた回数（匿名の合計）を送ることを追記。 2026-12-11 ログインと3Dの部品を外のサイト（jsDelivr・cdnjs）から読まなくなったので、送り先の一覧から外した。 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
   // プライバシーポリシーの最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記）。改定のお知らせにもこの日付を出す
   updated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）の支払い・解約を追記
    // 最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記、2026-11-27 紹介した人の特典は、紹介された人が支払いを始めたときに付与）
@@ -16245,6 +16288,7 @@ ${row('Apple（App Store）', 'iPhoneアプリで申し込むとき、アカウ�
 ${row('Open Food Facts', '食事の写真に写っていたバーコードの数字（JANコード）だけ', '食品の栄養成分表示を調べるため。バーコードが写っていたときだけ')}
 ${row('Google（Gemini API）', '「写真から読み取る」で選んだ写真（食事・化粧品のパッケージ）／おすすめケアポイントのための直近7日の記録のまとめ（数値・食べた物の名前・化粧品の種類と主な成分名・使っている塗り薬・飲み薬・サプリメントの成分名。薬の商品名は送りません）', '写真読み取り・AI分析（プレミアム）。使ったときだけ。運営者は写真を保存しません。Googleの無料枠を使う場合、送った内容がGoogleのサービス改善に使われることがあります')}
 ${row('Supabase（運営者のデータベース・東京）', '肌質・敏感肌かどうか・年代・性別・肌悩み（答えた場合）、皮膚科の薬の種類（区分だけ）、記録の日数、肌の状態の平均、成分ごとの肌の変化の平均、肌に合わなかったときのアンケート（症状・時期・場所・強さ・成分の種類）、端末ごとのランダムな番号', '研究への協力（任意）。設定で「協力する」を選んだ場合だけ、1日1回まで')}
+${row('Supabase（運営者のデータベース・東京）', '開いた画面と押したボタンの種類ごとの、1日ごとの回数だけ（名前・メールアドレス・記録の内容・端末を見分ける番号は含みません。誰が使ったかはわかりません）', 'よく使われる機能・使われていない機能を知り、アプリを良くするため。1日1回まとめて送ります')}
 ${row('GitHub（GitHub, Inc.）', 'IPアドレス、ブラウザの情報', '本サービスのページの配信')}
 </tbody></table></div>
 <h3>5-2. 広告について（Google AdSense）</h3>
@@ -17013,6 +17057,8 @@ const actions = {
   'wx-setup': () => openWxSetup(),
   'wx-save': () => { const f = document.getElementById('f_wxPref'); state.settings.wxPref = f ? f.value : ''; state.wxFetched = ''; state.wxGeoAt = ''; save(); dismissModal(); hapticSaved(); render(); if (state.settings.wxPref) wxFetch(true, state.settings.wxPref === '現在地'); },
   'cite-go': () => { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account/s/sources'; }, // 2026-12-11 各ページの「出典」から、アカウントの「情報の出典」へ
+  'sleep-quick': v => { const [bed, wake] = String(v || '').split('|'); if (!/^\d\d:\d\d$/.test(bed || '') || !/^\d\d:\d\d$/.test(wake || '')) return; const t = todayStr(); let lf = state.lifeLogs.find(l => l.date === t); if (!lf) { lf = blankLife(t); state.lifeLogs.push(lf); } Object.assign(lf, {bed, wake, sleepSrc:'', sleepM:null, sleepStg:null, sleepApp:''}); if (save()) { hapticSaved(); toast('睡眠を記録しました'); render(); } }, // 2026-12-11 睡眠を1タップで記録
+  'sleep-quick-off': () => { try { localStorage.setItem(SQ_OFF_KEY, todayStr()); } catch (e) { /* 何もしない */ } render(); },
   'wx-geo-retry': () => { dismissModal(); setTimeout(() => actions['wx-geo'](), 250); },
   'wx-geo': () => { state.settings.wxPref = '現在地'; state.wxFetched = ''; state.wxGeoAt = ''; save(); wxFetch(true, true); const b = document.getElementById('top-wx'); if (b) b.innerHTML = '<span class="twx-load">現在地を確認中…</span>'; toast('位置情報の確認が出たら「許可」を押してください'); },
   'sync-use-cloud': () => { const r = ui.syncRow; dismissModal(); if (acct.user) SYNC.pulledFor = acct.user.id; if (r) syncApply(r); },
@@ -17302,6 +17348,7 @@ document.addEventListener('click', e => {
   /* iPhoneで1回押しただけで、重ねたスイッチと下のボタンの両方から押されたことになり、切り替えが2回（行って戻る）になることがあった。同じ物が0.4秒以内にもう一度押されたら1回とみなす */
   { const now = Date.now(), dup = ACT_LAST.el === el && ACT_LAST.a === el.dataset.action && now - ACT_LAST.t < 400 && !/step/.test(el.dataset.action); ACT_LAST.el = el; ACT_LAST.a = el.dataset.action; ACT_LAST.t = now; if (dup) return; }
   if (el.tagName === 'A' || el.tagName === 'BUTTON') e.preventDefault();
+  countUse('a:' + el.dataset.action);
   if (/^delete-/.test(el.dataset.action)) { runWithUndo(() => fn(el.dataset.id, el, e)); return; }
   fn(el.dataset.id, el, e);
 });
@@ -17781,6 +17828,7 @@ function render() {
   setTimeout(pregCheck, 1500);
   applyHelpPref();
   const r = parseRoute();
+  { const pk = r.name + (r.name === 'account' && r.id ? '/' + String(r.id).split('/').slice(0, 2).join('.') : ''); if (USAGE.last !== pk) { USAGE.last = pk; countUse('p:' + pk); } } // 2026-12-11 開いた画面の種類を数える（同じ画面の描き直しは数えない）
   // アカウント（すべて）・ホーム・記録一覧のボタンは、押しても沈まない（2026-11-16）
   try { document.documentElement.toggleAttribute('data-nosink', r.name === 'home' || r.name === 'account' || (r.name === 'log' && ui.logTab !== 'recent')); } catch (e) { /* 何もしない */ }
   if (r.name === 'new') { // ウィジェット・ショートカットから：記録の画面を直接開く
@@ -18107,6 +18155,18 @@ window.addEventListener('resize', () => { const a = document.querySelector('#bot
   window.NK_PTR2 = { reattach: () => { if (busy) setPull(HOLD); } }; // 更新の途中で画面を作り直したときも、下げたままにする
 })();
 // 2026-12-07 アプリでは、iPhone本体で「カチッ」と鳴らす（ページからは鳴らないことがある）。ウェブ版はこれまでのバイブ
+// 2026-12-11 App Storeの評価のお願い（アプリだけ）：肌の記録が5日分以上になった人に、新しく記録したあと1回だけ。次は120日あける（出すかどうか・1年に3回までは、Appleが決める）
+const REVIEW_KEY = 'nk_review_at';
+function maybeAskReview() {
+  try {
+    if (!IS_APP) return;
+    const days = new Set(state.skinLogs.filter(l => !l.demo).map(l => l.date)).size; if (days < 5) return;
+    const at = Number(localStorage.getItem(REVIEW_KEY) || 0); if (at && Date.now() - at < 120 * 86400000) return;
+    const p = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NKDevice; if (!p || !p.review) return;
+    localStorage.setItem(REVIEW_KEY, String(Date.now())); countUse('review_ask');
+    setTimeout(() => { try { p.review().catch(() => {}); } catch (e) { /* 何もしない */ } }, 1800); // 記録の窓が閉じて落ち着いてから
+  } catch (e) { /* 何もしない */ }
+}
 function nativeHaptic(style) { try { const p = IS_APP && window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NKDevice; if (p && p.haptic) { hapticAt = Date.now(); p.haptic({style:style || 'medium'}).catch(() => {}); return; } } catch (e) { /* 次の方法へ */ } hapticTick(); }
 window.nkPullRefresh = () => Promise.race([ptrRefresh(), new Promise(r => setTimeout(r, 12000))]).catch(() => {}).then(() => true);
 (function pullToRefresh() {
