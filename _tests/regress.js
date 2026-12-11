@@ -1971,6 +1971,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       for (let i = 4; i <= 6; i++) state.skinLogs.push({ id: 'r' + i, date: addDays(todayStr(), -i), condition: 3, demo: false }); maybeAskReview(); await w(2200); if (window.__rv !== 1) out.push('5日分以上で出ない：' + window.__rv);
       maybeAskReview(); await w(2200); if (window.__rv !== 1) out.push('120日たたずにまた出た'); return out.join(' / ') || true; });
     await cx.close(); check('アプリで記録を続けた人に、評価のお願いを1回だけ出す', rr === true, rr); }
+  // 2026-12-11 ホームに「使用期限が近い化粧品」と「肌の写真を見比べる」を1行で出す。「写真をすべて見る」は行き先のない画面だった → 記録一覧の写真表示へ
+  check('ホームに使用期限の近い化粧品と写真の見比べ・「写真をすべて見る」が開く', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms)), kp = JSON.stringify(state.myProducts), ks = JSON.stringify(state.skinLogs);
+    try { const t = todayStr(); state.myProducts = [{ id: 'xp1', demo: false, name: 'テスト化粧水', category: '化粧水・トナー', status: '使用中', startDate: addDays(t, -175), pao: 6, timing: '朝・夜', frequency: '毎日', purchases: [], ingredients: '' }];
+      state.skinLogs = [{ id: 'xs1', date: addDays(t, -3), condition: 3, photo: 'data:image/png;base64,iVBORw0KGgo=', demo: false }, { id: 'xs2', date: addDays(t, -1), condition: 3, photo: 'data:image/png;base64,iVBORw0KGgo=', demo: false }];
+      const h = homeExtraHtml(); if (!/使用期限が近い：<b>テスト化粧水/.test(h)) bad.push('使用期限の行がない'); if (!/肌の写真を見比べる（2枚）/.test(h) || !/href="#\/photos"/.test(h)) bad.push('写真の見比べの行がない');
+      ui.ldView = '3d'; location.hash = '#/photos'; await w(500); if (location.hash !== '#/log' || ui.ldView !== 'photo') bad.push('「写真をすべて見る」が開かない：' + location.hash);
+    } catch (e) { bad.push('エラー ' + e.message); } finally { state.myProducts = JSON.parse(kp); state.skinLogs = JSON.parse(ks); ui.ldView = '3d'; location.hash = '#/'; await w(200); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-11 いらない機能をなくした（Keiichiro）：コンビニの献立の部品・設定とプランの古い画面・グラフ・週次レポート・取扱店舗を探す・成分相性マップ
   check('なくした機能が残っていない（古い画面は別の場所へ移る）', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
     for (const [h, to] of [['#/settings', '#/account'], ['#/plan', '#/account/me'], ['#/stores', '#/my'], ['#/charts', '#/log'], ['#/report', '#/log']]) { location.hash = h; await w(450); if (location.hash !== to) bad.push(h + '→' + location.hash); }

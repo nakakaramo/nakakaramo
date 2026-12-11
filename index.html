@@ -3301,6 +3301,10 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .sq-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
 /* 2026-12-11 写真がない料理には、種類ごとの小さな印 */
 .mn-list li .mn-ic{width:48px;height:48px;border-radius:10px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--surface2,#F3F1EC)}
+
+.hx{display:grid;gap:8px;margin:0 0 12px}
+.hx-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px;line-height:1.45}
+.hx-row svg{width:18px;height:18px;flex:none;color:var(--green-d)}.hx-row span{flex:1;min-width:0}.hx-row i{font-style:normal;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3624,7 +3628,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261211170048'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211175003'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5827,7 +5831,7 @@ function lifeSumHtml(lf, date) {
   // 記録一覧（date あり）では見出しを出さない
   // 2026-12-10 ホームでは「目安を変更」と外の大きな枠をなくす（目安は、睡眠の記録・推移のページから変えられる）
   return `<div class="life-sum${date ? '' : ' ls-home'}">
-    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : sleepQuickHtml() + kcalPanelHtml(lf)}</div>`;
+    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : sleepQuickHtml() + homeExtraHtml() + kcalPanelHtml(lf)}</div>`;
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
 // 睡眠：眠った時間と必要な睡眠。食事：カロリーと栄養素（たんぱく質・脂質・炭水化物・野菜）。運動：消費カロリー（Apple ヘルスケアの活動カロリー、なければ運動の記録から計算）と目安150kcal
@@ -5860,6 +5864,17 @@ function sleepQuickHtml() {
     const lf = lifeMap()[t]; if (lf && lf.bed && lf.wake) return '';
     const g = sleepQuickGuess(), m = sleepMin(g, true);
     return `<div class="sq-card"><p class="sq-q">${icon('moon')}<span>昨夜は <b>${g.bed}〜${g.wake}</b>（${esc(fmtSleep(m))}）でしたか？</span></p><div class="sq-btns"><button type="button" class="btn btn-primary btn-sm" data-action="sleep-quick" data-id="${g.bed}|${g.wake}">はい</button><button type="button" class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">時間を直す</button><button type="button" class="sq-x" data-action="sleep-quick-off" aria-label="今日は出さない">×</button></div></div>`;
+  } catch (e) { return ''; }
+}
+// 2026-12-11 ホームに1行で：使用期限が近い化粧品（14日以内・過ぎて30日以内）と、肌の写真の見比べ（写真が2枚以上）
+function homeExtraHtml() {
+  try {
+    const out = [];
+    const soon = state.myProducts.filter(p => !p.demo).map(p => ({p, l:prodLife(p)})).filter(x => x.l && x.l.toExp <= 14 && x.l.toExp >= -30).sort((a, b) => a.l.toExp - b.l.toExp);
+    if (soon.length) { const x = soon[0]; out.push(`<a class="hx-row" href="#/my/${encodeURIComponent(x.p.id)}">${icon('clock')}<span>使用期限が${x.l.toExp < 0 ? '過ぎています' : x.l.toExp === 0 ? '今日まで' : '近い'}：<b>${esc(truncate(x.p.name, 18))}</b>${x.l.toExp > 0 ? `（あと${x.l.toExp}日）` : ''}${soon.length > 1 ? ` ほか${soon.length - 1}件` : ''}</span><i aria-hidden="true">›</i></a>`); }
+    const ph = state.skinLogs.filter(l => !l.demo && l.photo).length;
+    if (ph >= 2) out.push(`<a class="hx-row" href="#/photos">${icon('image')}<span>肌の写真を見比べる（${ph}枚）</span><i aria-hidden="true">›</i></a>`);
+    return out.length ? `<div class="hx">${out.join('')}</div>` : '';
   } catch (e) { return ''; }
 }
 function kcalPanelHtml(lf) { return `<div class="kp kp-stack">${['sleep', 'ex', 'meal'].map(k => kcalOneHtml(lf, k)).join('')}</div>`; }
@@ -17838,6 +17853,7 @@ function render() {
   }
   if (['search', 'favorites', 'stores', 'cart', 'prices', 'compare'].includes(r.name)) { redirectTo('#/my'); return; } // 商品と肌の比較は「あなたの肌の分析」の「使い始めた物の前後」にまとめた
   if (r.name === 'suggest' || r.name === 'settings') { redirectTo('#/account'); return; } // 2026-12-11 「設定・プライバシー」の画面はなくした（アカウントと同じ）
+  if (r.name === 'photos') { ui.logTab = 'list'; ui.ldView = 'photo'; redirectTo('#/log'); return; } // 2026-12-11 「写真をすべて見る」が行き先のない画面（ホームに戻る）だった → 記録一覧の写真表示へ
   if (r.name === 'charts' || r.name === 'report') { ui.logTab = 'recent'; redirectTo('#/log'); return; } // 2026-12-11 グラフ・週次レポートは、記録 →「肌の変化」へ
   if (r.name === 'plan') { const q = r.query || {}; if (q.checkout === 'success') { toast('お申し込みを受け付けました。反映まで少しお待ちください'); setTimeout(pollSub, 0); } else if (q.checkout === 'cancel') toast('お申し込みを中止しました（請求は発生していません）'); redirectTo('#/account/me'); return; } // 2026-12-11 「プラン・アカウント」の画面はなくした（アカウント情報と同じ）。決済のあとの戻り先としてだけ受ける
   if (r.name === 'check' || r.name === 'spending') { redirectTo('#/account'); return; } // 支出・予算の機能はなくした // 買う前チェックはなくした // ケアの提案は「おすすめケア」と重なるのでなくした（肌悩みは設定へ） // 商品検索は試作の段階ではなくした
