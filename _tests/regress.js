@@ -1943,6 +1943,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-11 ログインの部品（supabase-js）と3Dの部品（three.js）を外のサイト（jsDelivr・cdnjs）から読まず、ナカカラモの中の写し（vendor）を使う（電波が弱い・外のサイトが止まると3Dの顔やログインが動かなかった）
   { const src = fs.readFileSync(FILE, 'utf8'), vd = require('path').join(__dirname, '..', 'vendor');
     check('ログイン・3Dの部品を外のサイトから読まない（中に写しがある）', !/cdnjs\.cloudflare\.com|cdn\.jsdelivr\.net/.test(src) && fs.existsSync(require('path').join(vd, 'three-r128.min.js')) && fs.existsSync(require('path').join(vd, 'supabase-2.45.4.js'))); }
+  { const dd = require('path').join(__dirname, '..', 'dish'); check('献立の写真がナカカラモの中にある（電波がなくても出る）', fs.existsSync(dd) && fs.readdirSync(dd).filter((f) => /^d\d{3}\.jpg$/.test(f)).length >= 150 && !/upload\.wikimedia\.org\/wikipedia\/commons\/thumb/.test(fs.readFileSync(FILE, 'utf8'))); }
   // 2026-12-11 いらない機能をなくした（Keiichiro）：コンビニの献立の部品・設定とプランの古い画面・グラフ・週次レポート・取扱店舗を探す・成分相性マップ
   check('なくした機能が残っていない（古い画面は別の場所へ移る）', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
     for (const [h, to] of [['#/settings', '#/account'], ['#/plan', '#/account/me'], ['#/stores', '#/my'], ['#/charts', '#/log'], ['#/report', '#/log']]) { location.hash = h; await w(450); if (location.hash !== to) bad.push(h + '→' + location.hash); }
@@ -1955,7 +1956,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-11 献立の家で作る料理にも写真を出す（Keiichiroが選んだB：よくある家庭料理の写真を用意し、料理名から合うものを出す）。写真の作者・使用条件は「情報の出典」に載せる
   check('献立の料理に写真が出る・写真の出典が「情報の出典」にある', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
     const want = {'玄米ごはん':'玄米ごはん', '豚肉とピーマンの生姜焼き':'豚の生姜焼き', '小松菜とにんじんのおひたし':'おひたし', 'わかめと豆腐のみそ汁':'みそ汁', '鮭の塩焼き':'鮭の塩焼き', 'ひじきと大豆の煮物':'ひじきの煮物', 'ほうれん草とベーコンのソテー':'ほうれん草のソテー', 'キャベツと卵のスープ':'かきたま汁', 'さばの味噌煮':'さばの味噌煮'};
-    Object.entries(want).forEach(([n, l]) => { const d = dishPhotoOf(n); if (!d || d.label !== l || !/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(d.src)) bad.push(n + '→' + (d && d.label)); });
+    Object.entries(want).forEach(([n, l]) => { const d = dishPhotoOf(n); if (!d || d.label !== l || !/^dish\/d\d{3}\.jpg$/.test(d.src)) bad.push(n + '→' + (d && d.label) + ' ' + (d && d.src)); /* 2026-12-11 写真はナカカラモの中（dish/）に置く */ });
     if (DISH_PHOTOS.length < 150) bad.push('写真の数：' + DISH_PHOTOS.length);
     const ip = window.isPremium, mc = window.menuCache; window.isPremium = () => true; const sig = adviceSig(menuInput());
     window.menuCache = () => ({ sig, res: { meals: [{ meal: '昼', when: '今日', plans: [{ dishes: [{ role: '主食', name: '玄米ごはん' }, { role: '主菜', name: '鮭の塩焼き' }] }, { dishes: [{ role: '主食', name: '全粒粉パン' }] }] }] } });
