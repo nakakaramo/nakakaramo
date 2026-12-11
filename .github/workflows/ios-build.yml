@@ -46,6 +46,7 @@ jobs:
           grep -q 'scrollView.bounces = true' $f || ng 'スクロールが弾まない'
           # 2026-12-07 引っぱって更新・スクロールバーをつかんだときの「カチッ」は、アプリ本体で鳴らす
           grep -q 'name: "haptic"' ios/App/App/NKDevicePlugin.swift && grep -q 'UIImpactFeedbackGenerator' ios/App/App/NKDevicePlugin.swift || ng 'アプリ本体のバイブ（haptic）がない'
+          grep -q 'name: "review"' ios/App/App/NKDevicePlugin.swift && grep -q 'SKStoreReviewController.requestReview' ios/App/App/NKDevicePlugin.swift || ng 'アプリの評価のお願い（review）がアプリ本体にない'
           # 2026-12-01 キーボードはWebKit本来（Safari）の出方
           grep -q 'setKeyboardShouldRequireUserInteraction(nil)' $f || ng 'キーボードの出方がSafariと違う'
           # 2026-12-03 起動時の画面：Capacitorのロゴ（ダンベルのような形）が、拡大した表示部品の中で右下にずれて出ていた

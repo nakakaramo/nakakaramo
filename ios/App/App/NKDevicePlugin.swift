@@ -20,6 +20,7 @@ import UserNotifications
 import CoreMotion
 import AuthenticationServices
 import CryptoKit
+import StoreKit
 
 @objc(NKDevicePlugin)
 public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -36,6 +37,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "review", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
@@ -153,6 +155,16 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
             else { let g = UIImpactFeedbackGenerator(style: style == "light" ? .light : (style == "rigid" ? .rigid : .medium)); g.prepare(); g.impactOccurred() }
         }
         call.resolve()
+    }
+
+    // 2026-12-11 App Storeの評価のお願い（iPhone標準の★の窓）。出すかどうか・回数（1年に3回まで）はAppleが決める
+    @objc func review(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                SKStoreReviewController.requestReview(in: scene)
+                call.resolve(["shown": true])
+            } else { call.resolve(["shown": false]) }
+        }
     }
 
     @objc func status(_ call: CAPPluginCall) {
