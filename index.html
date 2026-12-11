@@ -3628,7 +3628,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261211175003'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211205405'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5903,7 +5903,7 @@ function kcalOneHtml(lf, tab) {
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
   return `<div class="kp-card" data-kp="${tab}"><p class="kp-ttl">${icon(ic)}${lbl}</p>
-    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る ›</a>' : ''}</div>`;
+    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);

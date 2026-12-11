@@ -1979,6 +1979,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       ui.ldView = '3d'; location.hash = '#/photos'; await w(500); if (location.hash !== '#/log' || ui.ldView !== 'photo') bad.push('「写真をすべて見る」が開かない：' + location.hash);
     } catch (e) { bad.push('エラー ' + e.message); } finally { state.myProducts = JSON.parse(kp); state.skinLogs = JSON.parse(ks); ui.ldView = '3d'; location.hash = '#/'; await w(200); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
+  // 2026-12-11 ホームの「睡眠の記録・推移を見る › ›」と矢印が2つ出ていた（文字の›と、飾りの›が重なった）
+  check('「睡眠の記録・推移を見る」の矢印が1つ', !/睡眠の記録・推移を見る ›<\/a>/.test(fs.readFileSync(FILE, 'utf8')));
   // 2026-12-11 いらない機能をなくした（Keiichiro）：コンビニの献立の部品・設定とプランの古い画面・グラフ・週次レポート・取扱店舗を探す・成分相性マップ
   check('なくした機能が残っていない（古い画面は別の場所へ移る）', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
     for (const [h, to] of [['#/settings', '#/account'], ['#/plan', '#/account/me'], ['#/stores', '#/my'], ['#/charts', '#/log'], ['#/report', '#/log']]) { location.hash = h; await w(450); if (location.hash !== to) bad.push(h + '→' + location.hash); }
