@@ -1940,6 +1940,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('記事のページ：アプリの保存を壊さない・効能をうたわない・サイトマップにある', !bad.length); }
   // 2026-11-29 安全対策：埋め込み（object/embed）と、ページの基準のURLの書きかえを禁止する（どこかにHTMLが入っても、外のプログラムを読み込ませにくくする）
   check('ページの安全の設定（object を禁止・base を固定）', /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/.test(fs.readFileSync(FILE, 'utf8')) && await ev(() => { const b = document.createElement('base'); b.href = 'https://evil.example/'; document.head.appendChild(b); const ok = !/evil/.test(document.baseURI); b.remove(); return ok; }));
+  // 2026-12-11 献立の家で作る料理にも写真を出す（Keiichiroが選んだB：よくある家庭料理の写真を用意し、料理名から合うものを出す）。写真の作者・使用条件は「情報の出典」に載せる
+  check('献立の料理に写真が出る・写真の出典が「情報の出典」にある', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
+    const want = {'玄米ごはん':'玄米ごはん', '豚肉とピーマンの生姜焼き':'豚の生姜焼き', '小松菜とにんじんのおひたし':'おひたし', 'わかめと豆腐のみそ汁':'みそ汁', '鮭の塩焼き':'鮭の塩焼き', 'ひじきと大豆の煮物':'ひじきの煮物', 'ほうれん草とベーコンのソテー':'ほうれん草のソテー', 'キャベツと卵のスープ':'かきたま汁', 'さばの味噌煮':'さばの味噌煮'};
+    Object.entries(want).forEach(([n, l]) => { const d = dishPhotoOf(n); if (!d || d.label !== l || !/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\/thumb\//.test(d.src)) bad.push(n + '→' + (d && d.label)); });
+    if (DISH_PHOTOS.length < 150) bad.push('写真の数：' + DISH_PHOTOS.length);
+    const ip = window.isPremium, mc = window.menuCache; window.isPremium = () => true; const sig = adviceSig(menuInput());
+    window.menuCache = () => ({ sig, res: { meals: [{ meal: '昼', when: '今日', plans: [{ dishes: [{ role: '主食', name: '玄米ごはん' }, { role: '主菜', name: '鮭の塩焼き' }] }, { dishes: [{ role: '主食', name: '全粒粉パン' }] }] }] } });
+    try { const h = menuHtml(); if ((h.match(/class="mn-img mn-ph"/g) || []).length < 3) bad.push('献立に写真が出ない'); } catch (e) { bad.push('エラー ' + e.message); } finally { window.isPremium = ip; window.menuCache = mc; }
+    location.hash = '#/account/s/sources'; await w(500); if (!/献立の料理の写真/.test(document.getElementById('main').innerText)) bad.push('出典に写真の作者がない'); location.hash = '#/'; await w(200);
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-11 アカウント削除のボタンが2つあった（アカウントのページの下と、アカウント情報のプランの欄）→ アカウントのページのいちばん下の1つだけ。今日のポイントは番号を丸い印にして1つずつ区切る
   check('アカウント削除のボタンは1つだけ・今日のポイントは見やすい形', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], ku = acct.user;
     try { acct.user = { id: 'u1', email: 't@example.com' }; let n = 0; for (const h of ['#/account', '#/account/me', '#/plan']) { location.hash = h; await w(450); n += document.querySelectorAll('#main [data-action="acct-delete"]').length; } if (n !== 1) bad.push('削除ボタンの数：' + n);
