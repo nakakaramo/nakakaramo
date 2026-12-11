@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const SRC = path.resolve(process.env.WEB_SRC || path.join(__dirname, '..', '..', 'nakakaramo'));
 const OUT = path.join(__dirname, '..', 'www');
 const FILES = ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'icon-512-maskable.png', 'fooddb.json', 'popular.json', 'partners.json', 'face3d.json'];
-const DIRS = ['pharmacy'];
+const DIRS = ['pharmacy', 'vendor']; // 2026-12-11 vendor：ログイン・3Dの部品（外のサイトから読まない）
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 for (const f of FILES) { const p = path.join(SRC, f); if (fs.existsSync(p)) fs.copyFileSync(p, path.join(OUT, f)); else console.warn('見つからない：' + f); }
 for (const d of DIRS) { const p = path.join(SRC, d); if (fs.existsSync(p)) fs.cpSync(p, path.join(OUT, d), { recursive: true }); }

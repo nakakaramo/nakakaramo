@@ -72,6 +72,7 @@ jobs:
           grep -q 'name="viewport" content="width=device-width' ios/App/App/public/index.html || { echo 'NG: アプリのページの表示幅の設定がウェブ版と違う'; exit 1; }
           grep -q 'if (IS_APP) return; // アプリはiPhone標準のくるくる' ios/App/App/public/index.html || { echo 'NG: アプリでページのくるくるも出していて、2つ出る'; exit 1; }
           # 2026-12-07 ページの中身を確かめるものは、ページを入れたあと（ここ）で確かめる（前は入れる前に確かめていて、ビルドまで進まなかった）
+          test -s ios/App/App/public/vendor/three-r128.min.js && test -s ios/App/App/public/vendor/supabase-2.45.4.js || { echo 'NG: ログイン・3Dの部品（vendor）がアプリに入っていない（外のサイトに頼ると電波が弱いと動かない）'; exit 1; }
           grep -q 'appPullRefresh' ios/App/App/public/index.html || { echo 'NG: 引っぱって更新が、タブと中身の間のくるくるになっていない'; exit 1; }
           grep -q '.topbar{position:fixed!important' ios/App/App/public/index.html || { echo 'NG: 上の帯が画面に固定されていない（弾むとガタつく）'; exit 1; }
       - name: build (simulator, no signing)
