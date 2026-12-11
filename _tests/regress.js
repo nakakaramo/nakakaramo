@@ -1940,6 +1940,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('記事のページ：アプリの保存を壊さない・効能をうたわない・サイトマップにある', !bad.length); }
   // 2026-11-29 安全対策：埋め込み（object/embed）と、ページの基準のURLの書きかえを禁止する（どこかにHTMLが入っても、外のプログラムを読み込ませにくくする）
   check('ページの安全の設定（object を禁止・base を固定）', /<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'">/.test(fs.readFileSync(FILE, 'utf8')) && await ev(() => { const b = document.createElement('base'); b.href = 'https://evil.example/'; document.head.appendChild(b); const ok = !/evil/.test(document.baseURI); b.remove(); return ok; }));
+  // 2026-12-11 いらない機能をなくした（Keiichiro）：コンビニの献立の部品・設定とプランの古い画面・グラフ・週次レポート・取扱店舗を探す・成分相性マップ
+  check('なくした機能が残っていない（古い画面は別の場所へ移る）', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
+    for (const [h, to] of [['#/settings', '#/account'], ['#/plan', '#/account/me'], ['#/stores', '#/my'], ['#/charts', '#/log'], ['#/report', '#/log']]) { location.hash = h; await w(450); if (location.hash !== to) bad.push(h + '→' + location.hash); }
+    ['viewCharts', 'viewReport', 'storeLoad', 'storeFillLoop', 'comboMap', 'drawStoreMap', 'storeSearchAt'].forEach((f) => { if (typeof window[f] === 'function') bad.push(f + 'が残っている'); });
+    if (typeof STORE !== 'undefined') bad.push('コンビニの部品が残っている');
+    if (NAV.some((n) => ['charts', 'report', 'stores', 'search', 'suggest', 'settings', 'plan'].includes(n.r))) bad.push('横のメニューに古い画面');
+    if (SHORTCUTS.some((n) => ['charts', 'report', 'settings', 'plan'].includes(n.k))) bad.push('ショートカットに古い画面');
+    if (/成分相性マップ/.test(document.documentElement.innerHTML.replace(/<script[\s\S]*?<\/script>/g, '')) || PLAN_ROWS.some((r) => /相性マップ|週次レポート/.test(r[0]))) bad.push('相性マップ・週次レポートの名前が残っている');
+    location.hash = '#/'; await w(200); if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-11 献立の家で作る料理にも写真を出す（Keiichiroが選んだB：よくある家庭料理の写真を用意し、料理名から合うものを出す）。写真の作者・使用条件は「情報の出典」に載せる
   check('献立の料理に写真が出る・写真の出典が「情報の出典」にある', await ev(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms));
     const want = {'玄米ごはん':'玄米ごはん', '豚肉とピーマンの生姜焼き':'豚の生姜焼き', '小松菜とにんじんのおひたし':'おひたし', 'わかめと豆腐のみそ汁':'みそ汁', '鮭の塩焼き':'鮭の塩焼き', 'ひじきと大豆の煮物':'ひじきの煮物', 'ほうれん草とベーコンのソテー':'ほうれん草のソテー', 'キャベツと卵のスープ':'かきたま汁', 'さばの味噌煮':'さばの味噌煮'};
@@ -2364,10 +2373,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       localStorage.setItem('skinwise_data_v1', JSON.stringify({ version: 2, skinLogs: skin, lifeLogs: life, myProducts: [{ id: 'p1', name: 'ラロッシュポゼ トレリアン ダブルリペアフェイスモイスチャライザー', brand: 'ラロッシュポゼ', category: '乳液・クリーム', startDate: day(12), ingredients: '水、グリセリン' }], settings: { permAsked2: true, onboarded: true } })); });
     await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(2500);
     const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = []; document.querySelectorAll('.pm-ov,.tw-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } window.isPremium = () => true;
-      location.hash = '#/charts'; render(); await w(800); drawCharts();
-      document.querySelectorAll('#main .chart svg text.rowlbl').forEach((t) => { const sv = t.ownerSVGElement.getBoundingClientRect(), tb = t.getBoundingClientRect(); if (tb.right > sv.right + 1) out.push('グラフの商品名がはみ出す：' + t.textContent); });
-      location.hash = '#/report'; render(); await w(600);
-      const kv = document.querySelector('#main .kv.kv-row'); if (!kv) out.push('週次レポートの「項目：値」がない'); else { const dt = kv.querySelector('dt'), dd = dt.nextElementSibling; if (Math.abs(dt.getBoundingClientRect().top - dd.getBoundingClientRect().top) > 2) out.push('週次レポートの項目と値が1行にならない'); }
+      // 2026-12-11 グラフ・週次レポートの画面はなくした（記録 →「肌の変化」へ移る）
+      location.hash = '#/charts'; await w(500); if (location.hash !== '#/log') out.push('グラフの画面が記録へ移らない：' + location.hash);
+      location.hash = '#/report'; await w(500); if (location.hash !== '#/log') out.push('週次レポートが記録へ移らない：' + location.hash);
       location.hash = '#/my/p1'; render(); await w(600);
       document.querySelectorAll('#main .my-acts .btn, #main .page-actions .btn').forEach((bt) => { if (bt.scrollWidth > bt.clientWidth + 1 || bt.getBoundingClientRect().height > 44) out.push('ボタンの文字が入りきらない：' + bt.textContent.trim()); });
       location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(2500);
@@ -2706,7 +2714,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const o = { addListener: () => ({ remove() {} }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), status: async () => ({}), request: async () => ({ status: 'granted' }), health: async () => ({ days: [] }), motion: async () => ({ days: [] }), schedule: async () => ({ count: 0 }) };
       window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKStore: o, NKDevice: o } }; });
     await pg.goto(URL0 + '#/account'); await pg.waitForTimeout(2500);
-    await pg.evaluate(() => { location.hash = '#/settings'; }); await pg.waitForTimeout(1200);
+    await pg.evaluate(() => { location.hash = '#/account/s/display'; }); await pg.waitForTimeout(1200); // 2026-12-11 設定の画面はなくしたので、アカウントの中の画面で確かめる
     const cdp = await cx.newCDPSession(pg), T = (type, x) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y: 400 }] });
     await pg.evaluate(() => { window.__blank = 0; window.__seen = 0; const f = () => { const pgEl = document.getElementById('page'), u = document.querySelector('.bk-under'); if (u) window.__seen++; const off = pgEl && /translate3d\((\d+)/.test(pgEl.style.transform) && +RegExp.$1 > 200; const empty = !u || !u.querySelector('.bk-main') || !u.querySelector('.bk-main').children.length; if (off && empty) window.__blank++; if (performance.now() < window.__until) requestAnimationFrame(f); }; window.__until = performance.now() + 3000; requestAnimationFrame(f); });
     await T('touchStart', 5); for (let i = 1; i <= 12; i++) { await T('touchMove', 5 + i * 25); await pg.waitForTimeout(16); } await T('touchEnd'); await pg.waitForTimeout(1600);

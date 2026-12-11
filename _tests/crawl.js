@@ -6,8 +6,8 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const FILE = path.resolve(process.argv[2] || '/home/claude/skinwise.html');
 const srv = http.createServer((q, r) => { if (/^\/fooddb\.json/.test(q.url)) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(fs.readFileSync(require('path').join(__dirname, '..', 'fooddb.json'))); return; } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(FILE)); }).listen(0);
 const URL0 = `http://localhost:${srv.address().port}/`;
-const ROUTES = ['#/home', '#/log', '#/my', '#/my/mx1', '#/combo', '#/combo/ok', '#/combo/ng', '#/combo/search', '#/ingredients', '#/routine', '#/mycare', '#/charts', '#/report',
-  '#/account', '#/account/me', '#/settings', '#/plan', '#/scan', '#/care/diag', '#/care/guide', '#/terms', '#/privacy', '#/law', '#/visit'];
+const ROUTES = ['#/home', '#/log', '#/my', '#/my/mx1', '#/combo', '#/combo/ok', '#/combo/ng', '#/combo/search', '#/ingredients', '#/routine', '#/mycare',
+  '#/account', '#/account/me', '#/scan', '#/care/diag', '#/care/guide', '#/terms', '#/privacy', '#/law', '#/visit'];
 // 押さないボタン（取り消せない・外に送る・別の画面に飛ぶもの）
 const SKIP_TEXT = /削除|消す|消去|ログアウト|リセット|初期化|解約|申し込|支払|購入|退会|共有|ダウンロード|書き出|読み込む|復元|送信|問い合わせ|ログイン|新規登録|カメラ|撮る|撮影|写真を選|通知を(オン|許可)|印刷/;
 const SKIP_ACT = /delete|del-|remove|logout|reset|wipe|clear|checkout|portal|share|export|import|backup|restore|login|signup|auth|print|camera|photo|scan-|notify|push|support|contact|copy|download|open-url|ext/i;

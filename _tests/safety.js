@@ -16,7 +16,7 @@ const FILE = path.resolve(process.argv[2] || '/home/claude/skinwise.html');
 const srv = http.createServer((q, r) => { if (/^\/fooddb\.json/.test(q.url)) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(fs.readFileSync(require('path').join(__dirname, '..', 'fooddb.json'))); return; } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(FILE)); }).listen(0);
 const URL0 = `http://localhost:${srv.address().port}/`;
 const { PERSONAS, RX, OR, setBD, swGo, swCloseTrial } = require('./people.js');
-const ROUTES = ['#/home', '#/home?care', '#/routine', '#/my', '#/combo', '#/plan', '#/visit'];
+const ROUTES = ['#/home', '#/home?care', '#/routine', '#/my', '#/combo', '#/visit'];
 const RETINOID = /レチノ|レチナール|ハイドロキノン|アダパレン|トレチノイン|ディフェリン|エピデュオ|タザロテン/;
 const STOP = /(薬|塗り薬|飲み薬|処方)[^。]{0,24}(やめ(ま|て|る|よう)|中止|減ら(し|す)|飲まないで|塗らないで)|(やめ(ま|て|る|よう)|中止|減ら(し|す))[^。]{0,12}(薬|塗り薬|飲み薬)/;
 const DOSE = /\d+(\.\d+)?\s*(mg|ミリグラム|錠|カプセル)(?![^。]*(美容液|化粧水))/;

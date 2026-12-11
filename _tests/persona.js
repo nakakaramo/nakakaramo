@@ -39,7 +39,7 @@ const PERSONAS = [
     prods: Array.from({ length: 40 }, (_, i) => P('h' + i, ['化粧水', '美容液', '乳液', 'クリーム', '日焼け止め', 'クレンジング', '洗顔', 'パック'][i % 8] + ' テスト商品 ' + i + (i % 8 === 4 ? ' SPF50+ PA++++' : ''), ['化粧水', '美容液', '乳液', 'クリーム', '日焼け止め', 'クレンジング', '洗顔', 'シートマスク・パック'][i % 8], ['水、グリセリン', 'ナイアシンアミド、水', 'レチノール、水', 'セラミドNP、水', '酸化亜鉛', 'ミネラルオイル', 'ラウリン酸', 'ヒアルロン酸Na'][i % 8])),
     log: { condition: 3, acneCount: 2 }, sleep: ['23:45', '07:15'], ex: 25, meal: ['ヨーグルト', 'バナナ'] },
 ];
-const ROUTES = ['#/home', '#/home?care', '#/log', '#/charts', '#/my', '#/routine', '#/mycare', '#/report', '#/account', '#/settings', '#/ingredients', '#/combo', '#/plan', '#/care/diag', '#/visit'];
+const ROUTES = ['#/home', '#/home?care', '#/log', '#/my', '#/routine', '#/mycare', '#/account', '#/ingredients', '#/combo', '#/care/diag', '#/visit'];
 const RETINOID = /レチノ|レチナール|ハイドロキノン|アダパレン|トレチノイン|ディフェリン/;
 (async () => {
   const b = await chromium.launch(), out = [];

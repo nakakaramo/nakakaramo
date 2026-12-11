@@ -3616,7 +3616,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261211135232'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261211143826'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3717,11 +3717,11 @@ const AD_PLACES = ['home', 'search', 'ingredients', 'stores'];
 function adSlot(place) {
   if (IS_APP || isPremium() || !AD_PLACES.includes(place)) return '';
   if (ADS.enabled && ADS.client && ADS.slot) {
-    return `<div class="ad-box"><div class="ad-label"><span>広告</span><a href="#/plan">${PREMIUM_NAME}で広告なし</a></div>
+    return `<div class="ad-box"><div class="ad-label"><span>広告</span><a href="#/account/me">${PREMIUM_NAME}で広告なし</a></div>
       <ins class="adsbygoogle" style="display:block" data-ad-client="${esc(ADS.client)}" data-ad-slot="${esc(ADS.slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>`;
   }
   if (!ADS.preview) return '';
-  return `<div class="ad-box"><div class="ad-label"><span>広告</span><a href="#/plan">${PREMIUM_NAME}で広告なし</a></div><div class="ad-ph">広告枠（準備中・テスト表示）<br>広告はナカカラモのおすすめとは関係ありません</div></div>`;
+  return `<div class="ad-box"><div class="ad-label"><span>広告</span><a href="#/account/me">${PREMIUM_NAME}で広告なし</a></div><div class="ad-ph">広告枠（準備中・テスト表示）<br>広告はナカカラモのおすすめとは関係ありません</div></div>`;
 }
 let adsScriptLoaded = !!document.querySelector('script[src*="adsbygoogle.js"]'); // <head> で読み込み済みなら、もう一度読み込まない
 function fillAds() {
@@ -3749,8 +3749,7 @@ const NG_WHERE = ['おでこ', '目のまわり', 'ほほ', '鼻', '口まわり
 const PLAN_ROWS = [ // 実際の機能と合わせる（機能を変えたら、ここも直す）。1列だけの行は見出し
   ['どちらのプランでも使える'],
   ['肌の記録（3Dの顔・ニキビの場所・肌の写真）', '○', '○'],
-  ['記録一覧・肌の調子カレンダー・週次レポート', '○', '○'],
-  ['肌の変化のグラフ（30日まで）', '○', '○'],
+  ['記録一覧・肌の調子カレンダー・肌の変化（1週間）', '○', '○'],
   ['Myアイテム（化粧品・塗り薬・飲み薬）の管理、バーコードで登録', '○', '○'],
   ['成分の組み合わせチェック・成分辞典', '○', '○'],
   ['食事・運動・睡眠の記録', '○', '○'],
@@ -3765,8 +3764,7 @@ const PLAN_ROWS = [ // 実際の機能と合わせる（機能を変えたら、
   ['食事の写真・栄養成分表示から読み取り', '—', '○'],
   ['AIによるケアの分析と、くわしい説明', '—', '○'],
   ['今日の食事と肌に合わせた献立の提案', '—', '○'],
-  ['詳しいグラフ（90日・睡眠や食事と肌の比較・部位ごとの比較）', '—', '○'],
-  ['成分相性マップ（使っている物どうしの重なりを表で）', '—', '○'],
+  ['肌の変化の月間・年間のまとめ', '—', '○'],
 ].concat(ADS_LIVE() ? [['広告', '表示あり', 'なし']] : []); // 2026-12-06 広告を実際に出しているときだけ「広告なし」を違いとして書く（アプリ版・今のウェブ版は広告がない）
 /* 有料機能の制限（true＝無料プランでは使えない）。利用者テストで全機能を試してもらう間は false にできます */
 const PREMIUM_LOCK = true;
@@ -3774,7 +3772,7 @@ const locked = () => PREMIUM_LOCK && !isPremium();
 function lockCard(title, desc) {
   return `<div class="card lock-card"><div class="card-h"><h2>${esc(title)}</h2>${premLock()}</div><p class="small" style="color:var(--ink2)">${esc(desc)}</p>
     <p class="small muted" style="margin-top:6px">肌の記録や成分の注意点など、基本の機能と安全に関わる情報は、無料プランでも使えます。</p>
-    <a class="btn btn-primary btn-sm" style="margin-top:12px" href="#/plan" data-psheet="${esc(title)}">${PREMIUM_NAME}にする</a></div>`;
+    <a class="btn btn-primary btn-sm" style="margin-top:12px" href="#/account/me" data-psheet="${esc(title)}">${PREMIUM_NAME}にする</a></div>`;
 }
 /* 肌悩みと、それに関係する「効果」（商品の登録時に選ぶ目的） */
 const CONCERNS = ['ニキビ','乾燥','赤み','皮脂・テカリ','毛穴','くすみ','肌あれ','ハリ・エイジング'];
@@ -3789,7 +3787,6 @@ const STORE_TYPES = [
 // 店舗・場所の検索サービス Geoapify（無料プラン：1日3,000回まで。キーは hadatomo.github.io からだけ使えるよう制限）
 const GEOAPIFY_KEY = '62196491f4be442c8e3a051e294c620f';
 // 公開の無料サーバー。混み合っているときは、順番にほかのサーバーで試します
-const OVERPASS_URLS = ['https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
 // 地名・住所の検索：国土地理院の地名検索（無料・登録不要）
 // 2026-12-06 毎日更新するデータ（人気ランキング・提携先）は、アプリではWeb版から最新を取る（アプリに入っている分は作った日のまま古くなるため）。取れないときはアプリの中の分を使う
 async function dataFetch(path) {
@@ -4226,17 +4223,11 @@ const NAV = [
   {r:'routine', label:'ケア管理', icon:'sprout', g:'記録'},
   {r:'my', label:'Myアイテム', icon:'shoppingBag', g:'記録'},
   {r:'mycare', label:'あなたの肌の分析', icon:'spark', g:'振り返り'},
-  {r:'charts', label:'肌の変化', icon:'chart', g:'振り返り'},
-  {r:'report', label:'週次レポート', icon:'calendar', g:'振り返り'},
   {r:'combo', label:'成分の組み合わせ', icon:'flask', g:'振り返り'},
   {r:'visit', label:'受診用まとめ', icon:'note', g:'振り返り'},
-  {r:'suggest', label:'ケアの提案', icon:'leaf', g:'提案・商品'},
-  {r:'search', label:'商品検索', icon:'search', g:'提案・商品'},
   {r:'scan', label:'カメラで登録', icon:'camera', g:'提案・商品'},
   {r:'ingredients', label:'成分辞典', icon:'book', g:'提案・商品'},
-  {r:'stores', label:'取扱店舗を探す', icon:'pin', g:'提案・商品'},
-  {r:'plan', label:'プラン・アカウント', icon:'user', g:'アカウント'},
-  {r:'settings', label:'設定・プライバシー', icon:'gear', g:'アカウント'}
+  {r:'account', label:'アカウント', icon:'user', g:'アカウント'} // 2026-12-11 グラフ・週次レポート・取扱店舗・プラン・設定の古い画面はなくした
 ];
 const BOTTOM_NAV = ['home','log','routine','my','account']; // 商品検索は試作の段階ではなくした
 const ACCOUNT_PAGES = ['plan', 'settings']; // 下のバーの「アカウント」にまとめる画面
@@ -5872,14 +5863,12 @@ function openLifeGoal() {
 // ---------- ショートカット（ホーム）：好きな6つを選べる ----------
 const SHORTCUTS = [
   {k:'log', h:'#/log', ic:'note', l:'肌の記録一覧'}, {k:'scan', h:'#/scan', ic:'camera', l:'カメラで化粧品を登録'},
-  {k:'charts', h:'#/charts', ic:'chart', l:'肌の変化'}, {k:'report', h:'#/report', ic:'calendar', l:'週次レポート'},
   {k:'combo', h:'#/combo', ic:'flask', l:'成分の組み合わせ'}, {k:'visit', h:'#/visit', ic:'note', l:'受診用まとめ'},
 
   {k:'ingredients', h:'#/ingredients', ic:'book', l:'成分辞典'}, {k:'my', h:'#/my', ic:'shoppingBag', l:'Myアイテム'},
-  {k:'plan', h:'#/plan', ic:'user', l:'プラン・アカウント'},
-  {k:'settings', h:'#/settings', ic:'gear', l:'設定'}
+  {k:'account', h:'#/account', ic:'user', l:'アカウント'}
 ];
-const SC_DEFAULT = ['log', 'scan', 'charts', 'report', 'visit', 'combo'];
+const SC_DEFAULT = ['log', 'scan', 'visit', 'combo', 'ingredients', 'my'];
 function myShortcuts() {
   const ks = Array.isArray(state.settings.shortcuts) && state.settings.shortcuts.length ? state.settings.shortcuts : SC_DEFAULT;
   return ks.map(k => SHORTCUTS.find(x => x.k === k)).filter(Boolean).slice(0, 6);
@@ -5955,7 +5944,7 @@ function viewHome() {
     <div class="big-stat">${yen(mTotal)}</div>
     <p class="small muted" style="margin-top:4px">先月 ${yen(lTotal)}</p>
     ${budget > 0 ? `<div class="progress ${over ? 'over' : ''}"><i style="width:${Math.min(100, mTotal / budget * 100).toFixed(1)}%"></i></div><p class="small" style="margin-top:6px;${over ? 'color:var(--danger)' : 'color:var(--muted)'}">月の予算 ${yen(budget)}${over ? `／${yen(mTotal - budget)} 超過` : `／残り ${yen(budget - mTotal)}`}</p>`
-      : `<p class="small muted" style="margin-top:10px">${allPurchases().length ? '' : '化粧品を登録するときに購入価格を入れると、ここに集計されます。'}<a href="#/settings">月の予算を設定する</a></p>`}
+      : `<p class="small muted" style="margin-top:10px">${allPurchases().length ? '' : '化粧品を登録するときに購入価格を入れると、ここに集計されます。'}<a href="#/account">月の予算を設定する</a></p>`}
     ${hints.length ? `<ul class="hint-list">${hints.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
     </div>`;
 
@@ -6741,25 +6730,25 @@ const SUPPORT_FAQ = [
   [/返金|お金.*(戻|返)|日割/, '月の途中で解約しても、日割りの返金はありません。法令で必要な場合や、こちらの不具合で使えなかった場合は、個別に対応します。iPhoneアプリ（Apple）で支払った場合の返金は、Appleの「問題を報告する」（reportaproblem.apple.com）から申請してください。' + MAIL_GO, true],
   [/二重|請求.*(おかし|違|多|間違)|引き落とし.*(おかし|違|2回)|身に覚え/, 'ご迷惑をおかけしています。お支払いの記録を確認しますので、' + MAIL_GO, true],
   [/(アカウント|データ|記録).*(削除|消し|消す|消去)|退会/, 'アカウントの削除は、下の「アカウント」を開いて、いちばん下の「アカウントを削除」です。削除すると、クラウドに保存した記録も消えます。プレミアムプランの人は、先に解約をしてください（iPhoneアプリで申し込んだ人は、iPhoneの「設定」→自分の名前→「サブスクリプション」で解約します）。'],
-  [/解約.*(でき(た|て)|出来(た|て)|され|済|確認|確か|なって|反映)|解約した(?!い)/, '解約できたかは、1. 下の「アカウント」 2.「プラン・アカウント」 3.「状態」を見てください。「解約手続き済み：（日付）で終了します」と出ていれば解約できています。その日までは使えて、そのあとは請求されません。出ていないときは、解約の手順をもう一度行ってください。'],
-  [/解約|やめたい|止めたい|キャンセル|サブスク|自動更新.*(止|やめ)/, (IS_APP ? '解約は、iPhoneの「設定」→自分の名前→「サブスクリプション」→「ナカカラモ」で行います。解約しても、支払った期間の終わりまで使えます。次からは請求されません。' : '解約は、1. 下の「アカウント」 2.「プラン・アカウント」 3.「契約内容の確認・解約・カード変更」 4. 開いた画面（Stripe）で解約、の順です。iPhoneアプリで申し込んだ場合は、iPhoneの「設定」→自分の名前→「サブスクリプション」→「ナカカラモ」で解約します。解約しても、支払った期間の終わりまで使えます。次からは請求されません。')],
-  [/カード.*(変更|変え|替え|更新)|支払い方法.*(変更|変え)/, (IS_APP ? '支払い方法の変更は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で行います。' : 'カードの変更は、1. 下の「アカウント」 2.「プラン・アカウント」 3.「契約内容の確認・解約・カード変更」から行えます。iPhoneアプリで申し込んだ場合は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で変更します。')],
+  [/解約.*(でき(た|て)|出来(た|て)|され|済|確認|確か|なって|反映)|解約した(?!い)/, '解約できたかは、1. 下の「アカウント」 2. いちばん上の欄（ログイン・メールアドレス） 3.「状態」を見てください。「解約手続き済み：（日付）で終了します」と出ていれば解約できています。その日までは使えて、そのあとは請求されません。出ていないときは、解約の手順をもう一度行ってください。'],
+  [/解約|やめたい|止めたい|キャンセル|サブスク|自動更新.*(止|やめ)/, (IS_APP ? '解約は、iPhoneの「設定」→自分の名前→「サブスクリプション」→「ナカカラモ」で行います。解約しても、支払った期間の終わりまで使えます。次からは請求されません。' : '解約は、1. 下の「アカウント」 2. いちばん上の欄（ログイン・メールアドレス） 3.「契約内容の確認・解約・カード変更」 4. 開いた画面（Stripe）で解約、の順です。iPhoneアプリで申し込んだ場合は、iPhoneの「設定」→自分の名前→「サブスクリプション」→「ナカカラモ」で解約します。解約しても、支払った期間の終わりまで使えます。次からは請求されません。')],
+  [/カード.*(変更|変え|替え|更新)|支払い方法.*(変更|変え)/, (IS_APP ? '支払い方法の変更は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で行います。' : 'カードの変更は、1. 下の「アカウント」 2. いちばん上の欄（ログイン・メールアドレス） 3.「契約内容の確認・解約・カード変更」から行えます。iPhoneアプリで申し込んだ場合は、iPhoneの「設定」→自分の名前→「お支払いと配送先」で変更します。')],
   [/領収|レシート|請求書|明細/, (IS_APP ? '請求の履歴は、Appleから届くメールか、reportaproblem.apple.com で見られます。見つからないときは、' : '請求の履歴は、「アカウント」→「プラン・アカウント」→「契約内容の確認・解約・カード変更」で開く画面（Stripe）で見られます。iPhoneアプリで申し込んだ場合は、Appleから届くメールか、reportaproblem.apple.com で見られます。見つからないときは、') + MAIL_GO],
   [/料金|値段|いくら|月額|年額|価格|支払|払い方|PayPay|ペイペイ|コンビニ|デビット|Apple ?Pay|Google ?Pay/i, (IS_APP ? 'プレミアムプランは月額600円（税込）か、年額6,000円（税込）です。iPhoneアプリでは、Apple IDに登録している支払い方法で支払います。' : 'プレミアムプランは月額600円（税込）か、年額6,000円（税込）です。支払いは、クレジットカード・デビットカード・Apple Pay・Google Payが使えます（PayPay・コンビニ払いは今は使えません）。カード番号はナカカラモには保存されません。iPhoneアプリでは、Apple IDで支払います。')],
   [/お試し|無料期間|トライアル|無料で(試|使)/, IS_APP ? 'はじめての方は、プレミアムプランを3日間無料で試せます（Appleの無料お試し）。プランを選んで「¥0で試す」または申し込むと始まり、3日たつと選んだプランで自動で更新されます。続けないときは、3日目が終わる24時間前までに、iPhoneの「設定」→自分の名前→「サブスクリプション」から解約してください。' : '新しく登録すると、3日間プレミアムプランを無料で試せます（カードの登録はいりません）。3日たつと、自動で無料のプランに戻ります。'],
   [/(確認|認証|登録).*(メール|コード)|(メール|コード).*(届|来|こない|来ない)/, '1. 迷惑メールのフォルダを見てください。 2. ログイン画面の「コードをもう一度送る」で送り直せます。 3. 届いたら「迷惑メールではない」にすると、次から届きやすくなります。それでも届かないときは、' + MAIL_GO],
   [/パスワード/, 'パスワードを忘れたときは、1. ログイン画面でメールアドレスを入れて「続行」 2.「パスワードを忘れた場合」 3. 届いたメールのボタンから、新しいパスワードを決めてください。'],
-  [/ログイン.*(でき|出来|無理|入れ|エラー)|入れない|サインインでき/, '1. 下の「アカウント」 2.「プラン・アカウント」 3.「ログイン」から、メールアドレスとパスワード、または「Googleで続行」でログインできます。パスワードを忘れたときは「パスワードを忘れた場合」から決め直せます。それでもできないときは、' + MAIL_GO],
-  [/新規登録|会員登録|アカウント.*(作|登録)|ログイン(方法|の仕方|したい|って)/, '1. 下の「アカウント」 2.「プラン・アカウント」 3.「新規登録」 4. メールに届く6桁のコードを入力、で登録できます。登録は無料です。'],
-  [/ログアウト/, 'ログアウトは、「アカウント」→「プラン・アカウント」のいちばん下のボタンです。記録はこのスマホに残ります。'],
+  [/ログイン.*(でき|出来|無理|入れ|エラー)|入れない|サインインでき/, '1. 下の「アカウント」 2. いちばん上の欄（ログイン・メールアドレス） 3.「ログイン」から、メールアドレスとパスワード、または「Googleで続行」でログインできます。パスワードを忘れたときは「パスワードを忘れた場合」から決め直せます。それでもできないときは、' + MAIL_GO],
+  [/新規登録|会員登録|アカウント.*(作|登録)|ログイン(方法|の仕方|したい|って)/, '1. 下の「アカウント」 2. いちばん上の欄（ログイン・メールアドレス） 3.「新規登録」 4. メールに届く6桁のコードを入力、で登録できます。登録は無料です。'],
+  [/ログアウト/, 'ログアウトは、「アカウント」→ いちばん上の欄（メールアドレス）の中の「ログアウト」ボタンです。記録はこのスマホに残ります。'],
   [/機種変更|引き継|新しい(スマホ|iPhone|端末)|別の(端末|スマホ|iPhone)|移行/, '1. 古いスマホでログインして「クラウドに保存する」をオン 2. 新しいスマホで同じアカウントにログイン、で続きから使えます（写真はクラウドに送らないので、移りません）。'],
   [/バックアップ|保存.*(場所|どこ|され)|クラウド|データ.*(消え|なくな)/, '記録はこのスマホ（ブラウザ）の中に保存されています。ログインして「クラウドに保存する」をオンにすると、スマホを変えても続きから使えます。'],
   [/回数|上限|何回/, 'AIの回数は1日あたり、顔・食事の写真の読み取り15回・AI相談20回・おすすめケアと肌の分析5回・献立とレシピ10回、全部で30回までです。化粧品の登録は別に1日30回までです。日本時間の0時にもとに戻ります（うまくいかなかったときは数えません）。'],
-  [/プレミアム.*(何|でき|違)|無料.*(何|でき|違|範囲)|有料/, 'プレミアムプランでは、カメラで化粧品を登録・食事の写真から栄養を計算・肌ケアと献立の提案（ケア管理）・詳しい分析・成分相性マップ・AI相談が使えて、広告が出ません。肌の記録・Myアイテム・成分辞典・食事・運動・睡眠の記録・このサポートは無料で使えます。'],
+  [/プレミアム.*(何|でき|違)|無料.*(何|でき|違|範囲)|有料/, 'プレミアムプランでは、カメラで化粧品を登録・食事の写真から栄養を計算・肌ケアと献立の提案（ケア管理）・詳しい分析・AI相談が使えて、広告が出ません。肌の記録・Myアイテム・成分辞典・食事・運動・睡眠の記録・このサポートは無料で使えます。'],
   [/ホーム画面|アプリ(化|として|版|に|の(ダウンロード|インストール))|インストール|App ?Store|ダウンロード/i, 'iPhoneは、1. Safariでナカカラモを開く 2. 下の「共有」ボタン 3.「ホーム画面に追加」で、アプリのように使えます。App Storeのアプリは、今はありません。'],
   [/表示.*(おかし|変|崩)|古い|更新され|反映され|バグ|動かな|固ま|真っ白|開かな|エラー/, '1. 画面のいちばん上で、下に引っぱって更新してください（新しい版があれば読み込み直します）。 2. 直らないときは、アプリを完全に閉じて開き直してください。それでも直らないときは、どの画面で何をしたかを書いて、' + MAIL_GO],
-  [/ダーク|暗い表示|黒い画面|夜モード/, 'ダークモードは、「アカウント」→「設定・プライバシー」の表示の設定で切り替えられます。'],
-  [/通知|お知らせ|リマインド/, '「アカウント」→「設定・プライバシー」の「お知らせ」で、記録のお知らせと、使用期限が近い化粧品のお知らせを受け取れます（ログインが必要です。iPhoneはホーム画面に追加したアプリで使えます）。'],
+  [/ダーク|暗い表示|黒い画面|夜モード/, 'ダークモードは、「アカウント」→「画面の表示」で切り替えられます。'],
+  [/通知|お知らせ|リマインド/, '「アカウント」→「お知らせ」で、記録のお知らせと、使用期限が近い化粧品のお知らせを受け取れます（ログインが必要です。iPhoneはホーム画面に追加したアプリで使えます）。'],
   [/(塗り)?薬.*(登録|追加|入れ)/, '塗り薬は、「Myアイテム」→「塗り薬」のタブ →「塗り薬を追加」から登録できます。'],
   [/(化粧品|商品|コスメ).*(登録|追加|入れ)|バーコード/, '化粧品は、「Myアイテム」→「化粧品を追加」から登録できます。商品名で探すか、プレミアムプランならカメラでパッケージ・バーコードから登録できます。'],
   [/合わなかった|肌荒れ|かぶれ|かゆ|赤く/, '合わなかった化粧品は、Myアイテムの商品の画面の「肌に合わなかった」から記録できます。記録した商品と、入っていた成分は、ケア管理の提案で使わないようにします。かゆみや腫れが強いとき・続くときは、使うのをやめて皮膚科に相談してください。'],
@@ -8413,322 +8402,8 @@ function searchLinks(p) {
 }
 function mapLink(query) { return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`; }
 
-/* =========================================================
-   画面：取扱店舗を探す
-   ========================================================= */
-function storeLinks() {
-  const prod = ui.storeProduct.trim(), area = ui.storeArea.trim();
-  if (ui.geo) {
-    const {lat, lng} = ui.geo;
-    return [
-      {label:'Googleマップ（現在地の近く）', url:`https://www.google.com/maps/search/${encodeURIComponent('ドラッグストア')}/@${lat},${lng},15z`},
-      {label:'Appleマップ（現在地の近く）', url:`https://maps.apple.com/?q=${encodeURIComponent('ドラッグストア')}&sll=${lat},${lng}`}
-    ];
-  }
-  if (!area) return [];
-  const q = `${area} ドラッグストア`;
-  return [{label:'Googleマップで探す', url:mapLink(q)}, {label:'Appleマップで探す', url:`https://maps.apple.com/?q=${encodeURIComponent(q)}`}];
-}
-function prodStoreLinks() {
-  const prod = ui.storeProduct.trim();
-  if (!prod) return '<p class="hint">探している商品名を入れると、ブランド公式サイトの「取扱店舗」ページなどを調べるリンクを表示します。</p>';
-  return `<div class="ext-links">${extLink(`https://www.google.com/search?q=${encodeURIComponent(prod + ' 取扱店舗')}`, '「' + truncate(prod, 16) + '」の取扱店舗を調べる')}</div>
-    <p class="hint">ブランドによっては、公式サイトに取扱店舗の一覧があります。実際の在庫は、店舗の公式サイトや電話で確認してください。</p>`;
-}
-async function overpassOnce(url, q, ms) {
-  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms);
-  try {
-    const r = await fetch(url, {method:'POST', body:'data=' + encodeURIComponent(q), headers:{'Content-Type':'application/x-www-form-urlencoded'}, signal:ctrl.signal});
-    if (r.status === 429 || r.status === 504 || r.status === 503) throw new Error('busy');
-    if (!r.ok) throw new Error('http');
-    return await r.json();
-  } catch (e) {
-    if (e && e.name === 'TypeError') throw new Error('busy'); // 混雑時は応答に許可の情報が付かず、通信エラーに見えることがある
-    throw e;
-  } finally { clearTimeout(timer); }
-}
-async function overpass(q, onRetry) {
-  let lastErr;
-  for (let i = 0; i < OVERPASS_URLS.length; i++) {
-    if (i > 0 && onRetry) onRetry(i);
-    try { return await overpassOnce(OVERPASS_URLS[i], q, 45000); } catch (e) { lastErr = e; }
-  }
-  throw lastErr;
-}
-async function geoapifyGet(url, ms) {
-  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), ms || 15000);
-  try {
-    const r = await fetch(url + (url.includes('?') ? '&' : '?') + 'apiKey=' + GEOAPIFY_KEY, {signal:ctrl.signal});
-    if (r.status === 429) throw new Error('busy');
-    if (!r.ok) throw new Error('http');
-    return await r.json();
-  } finally { clearTimeout(timer); }
-}
-async function geoapifyGeocode(q) {
-  const j = await geoapifyGet(`https://api.geoapify.com/v1/geocode/search?text=${encodeURIComponent(q)}&filter=countrycode:jp&lang=ja&limit=8`);
-  const out = [];
-  (j.features || []).forEach(f => {
-    const p = f.properties || {}; if (p.lat == null) return;
-    const name = p.name || p.address_line1 || q;
-    const area = [p.state, p.city].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('');
-    if (out.some(c => c.name === name && kmBetween(c.lat, c.lng, p.lat, p.lon) < 1.5)) return;
-    out.push({kind:/駅/.test(name) ? 'station' : 'place', name, label:`${name}${area ? '（' + area + '）' : ''}`, lat:p.lat, lng:p.lon});
-  });
-  return out;
-}
-async function geoapifyPlaces(center, radius, types) {
-  const cats = types.map(k => (STORE_TYPES.find(x => x.k === k) || {}).g).filter(Boolean).join(',');
-  const la = center.lat.toFixed(5), ln = center.lng.toFixed(5);
-  const j = await geoapifyGet(`https://api.geoapify.com/v2/places?categories=${cats}&filter=circle:${ln},${la},${radius}&bias=proximity:${ln},${la}&limit=100&lang=ja`, 20000);
-  const items = [];
-  (j.features || []).forEach(f => {
-    const p = f.properties || {}, raw = (p.datasource && p.datasource.raw) || {}, cs = p.categories || [];
-    const name = raw['name:ja'] || p.name || p.brand || '';
-    if (!name || p.lat == null) return;
-    if (items.some(x => x.name === name && kmBetween(x.lat, x.lng, p.lat, p.lon) < 0.05)) return;
-    let type = shopType(raw);
-    if (type === '店舗') type = cs.includes('commercial.chemist') ? 'ドラッグストア' : cs.includes('commercial.health_and_beauty.cosmetics') ? '化粧品店' : cs.includes('healthcare.pharmacy') ? '薬局' : cs.includes('commercial.department_store') ? '百貨店' : cs.includes('commercial.discount_store') ? 'バラエティショップ・量販店' : '店舗';
-    const addr = shopAddress(raw) || [p.city, p.suburb, p.street].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join('');
-    items.push({name, brand:p.brand && p.brand !== name ? p.brand : '', type, lat:p.lat, lng:p.lon, km:kmBetween(center.lat, center.lng, p.lat, p.lon),
-      address:addr, hours:raw.opening_hours || p.opening_hours || '', phone:String(raw.phone || raw['contact:phone'] || (p.contact && p.contact.phone) || '').split(';')[0].trim(),
-      url:safeUrl(raw.website || raw['contact:website'] || p.website || '')});
-  });
-  return items;
-}
-async function gsiSearch(q) {
-  const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 10000);
-  try {
-    const r = await fetch(GSI_SEARCH + encodeURIComponent(q), {signal:ctrl.signal});
-    if (!r.ok) throw new Error('http');
-    const arr = await r.json();
-    return (Array.isArray(arr) ? arr : []).filter(x => x && x.geometry && x.properties && x.properties.title)
-      .map(x => ({kind:'place', name:x.properties.title, label:x.properties.title, lat:x.geometry.coordinates[1], lng:x.geometry.coordinates[0]}));
-  } finally { clearTimeout(timer); }
-}
-function kmBetween(a, b, c, d) {
-  const rad = x => x * Math.PI / 180, dLat = rad(c - a), dLng = rad(d - b);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a)) * Math.cos(rad(c)) * Math.sin(dLng / 2) ** 2;
-  return 2 * 6371 * Math.asin(Math.sqrt(h));
-}
-const fmtDist = km => km < 1 ? `${Math.round(km * 100) * 10}m` : `${km.toFixed(1)}km`;
-function shopType(t) {
-  if (t.shop === 'chemist') return t.amenity === 'pharmacy' || t.dispensing === 'yes' ? 'ドラッグストア（調剤あり）' : 'ドラッグストア';
-  if (t.shop === 'cosmetics') return '化粧品店';
-  if (t.shop === 'variety_store') return 'バラエティショップ';
-  if (t.shop === 'department_store') return '百貨店';
-  if (t.amenity === 'pharmacy') return '薬局';
-  return '店舗';
-}
-function shopAddress(t) {
-  if (t['addr:full']) return t['addr:full'];
-  const hn = t['addr:block_number'] ? t['addr:block_number'] + (t['addr:housenumber'] ? '-' + t['addr:housenumber'] : '') : (t['addr:housenumber'] || '');
-  return ['addr:province','addr:city','addr:suburb','addr:quarter','addr:neighbourhood'].map(k => t[k] || '').join('') + hn;
-}
-function storeErrMsg(e) {
-  if (navigator.onLine === false) return 'インターネットに接続されていません。接続を確認してから、もう一度お試しください。';
-  if (e && e.name === 'AbortError') return '時間内に応答がありませんでした。範囲を狭めるか、少し時間をおいてお試しください。';
-  if (e && e.message === 'busy') return '無料の地図データのサーバーが、どれも混み合っています。数分おいてから、もう一度お試しください。急ぎの場合は、下の「地図アプリで探す」をお使いください。';
-  return '店舗の情報を取得できませんでした。通信状況を確認するか、下の「地図アプリで探す」をお使いください。';
-}
-function setStoreRes(r) { ui.storeRes = r; ui.storeBusy = r.status === 'loading'; if (parseRoute().name === 'stores') render(); }
-function storeThrottle() {
-  if (ui.storeBusy) return false;
-  if (Date.now() - ui.storeLast < 3000) { toast('少し時間をおいてから検索してください'); return false; }
-  ui.storeLast = Date.now(); return true;
-}
-async function ensureOsmConsent() {
-  if (ui.osmConsent) return true;
-  const ok = await confirmDialog('店舗を探すために、入力した駅名・地名・住所を、店舗検索サービス（Geoapify）と地名検索（国土地理院）に送信します。\n・肌の記録・写真など、ほかのデータは送りません\n・送信は「検索」ボタンを押したときだけです', {ok:'検索する', danger:false, title:'店舗検索について'});
-  if (ok) ui.osmConsent = true;
-  return ok;
-}
-async function storeSearchByName() {
-  const raw = ui.storeArea.trim();
-  if (!raw.replace(/\s/g, '')) { toast('駅名・地名・住所を入力してください', 'error'); return; }
-  if (raw.length > 80) { toast('80文字以内で入力してください', 'error'); return; }
-  if (!ui.storeTypes.length) { toast('店舗の種類を1つ以上選んでください', 'error'); return; }
-  if (!(await ensureOsmConsent()) || !storeThrottle()) return;
-  ui.geo = null; ui.storeCands = []; ui.stationPending = false;
-  ui.storeSeq = (ui.storeSeq || 0) + 1;
-  setStoreRes({status:'loading', note:'場所を探しています…'});
-  const looksAddress = /\d|丁目|番地|[都道府県].+[市区町村]/.test(raw);
-  const [geo, gsi] = await Promise.all([geoapifyGeocode(raw).catch(() => []), gsiSearch(raw).catch(() => [])]);
-  const word = raw.replace(/\s/g, '').replace(/駅$/, '');
-  const gsiSorted = gsi.map((c, i) => Object.assign(c, {_s:new RegExp(word + '(区|市)$').test(c.name) ? 0 : c.name.endsWith(word) ? 1 : 2, _i:i})).sort((a, b) => a._s - b._s || a._i - b._i);
-  let cands = looksAddress ? gsiSorted.concat(geo) : geo.concat(gsiSorted);
-  cands = cands.filter((c, i) => !cands.slice(0, i).some(d => kmBetween(c.lat, c.lng, d.lat, d.lng) < 0.3)).slice(0, 8);
-  ui.storeCands = cands;
-  if (!cands.length) { setStoreRes({status:'error', msg:`「${raw}」が見つかりませんでした。「渋谷駅」「大阪市北区梅田」のような駅名・地名や、住所で入力してみてください。`}); return; }
-  // 候補が1つ、または住所で検索した・駅名がはっきり1つに決まる場合は、そのまま店舗を探す
-  const stations = cands.filter(c => c.kind === 'station');
-  if (cands.length === 1 || (looksAddress && gsi.length === 1) || (/駅$/.test(raw.trim()) && stations.length === 1)) { await storeSearchAt(looksAddress && gsi.length === 1 ? gsi[0] : (stations[0] || cands[0]), true); return; }
-  setStoreRes({status:'pick'});
-}
-/* ---------- 薬局：厚生労働省「医療情報ネット」オープンデータ（GitHubの pharmacy フォルダに置いたもの） ---------- */
-const PHARMACY_BASE = 'pharmacy/';
-const pharmacyCache = {index:null, tiles:{}};
-async function pharmacyIndex() {
-  if (pharmacyCache.index) return pharmacyCache.index;
-  const r = await fetch(PHARMACY_BASE + 'index.json');
-  if (!r.ok) throw new Error('no-data');
-  return (pharmacyCache.index = await r.json());
-}
-async function pharmacyNear(center, radius) {
-  const idx = await pharmacyIndex();
-  const dLat = radius / 111000, dLng = radius / (111000 * Math.cos(center.lat * Math.PI / 180));
-  const keys = [];
-  for (let a = Math.floor(center.lat - dLat); a <= Math.floor(center.lat + dLat); a++)
-    for (let b = Math.floor(center.lng - dLng); b <= Math.floor(center.lng + dLng); b++)
-      if (idx.tiles[`${a}_${b}`]) keys.push(`${a}_${b}`);
-  const rows = (await Promise.all(keys.map(async k => {
-    if (!pharmacyCache.tiles[k]) { const r = await fetch(PHARMACY_BASE + k + '.json'); if (!r.ok) throw new Error('no-data'); pharmacyCache.tiles[k] = await r.json(); }
-    return pharmacyCache.tiles[k];
-  }))).flat();
-  const out = [];
-  rows.forEach(([name, address, lat, lng, url, hours, approx]) => {
-    const km = kmBetween(center.lat, center.lng, lat, lng);
-    if (km * 1000 <= radius) out.push({name, brand:'', type:'薬局', lat, lng, km, address, hours, phone:'', url:safeUrl(url), src:'mhlw', approx:!!approx});
-  });
-  return out;
-}
+// 2026-12-11 「取扱店舗を探す」はなくした（Keiichiro）。ほかでも使う小さな部品だけ残す
 const normName = n => String(n || '').replace(/[\s　・\-－（）()]/g, '').replace(/薬局|調剤|店$/g, '');
-async function storeSearchAt(center, chained) {
-  if (!chained) {
-    if (!ui.storeTypes.length) { toast('店舗の種類を1つ以上選んでください', 'error'); return; }
-    if (!storeThrottle()) return;
-  }
-  ui.storeSeq = (ui.storeSeq || 0) + 1; ui.stationPending = false;
-  setStoreRes({status:'loading', note:`「${center.label}」の近くの店舗を探しています…`});
-  const R = ui.storeRadius, la = center.lat.toFixed(5), ln = center.lng.toFixed(5);
-  const wantPharm = ui.storeTypes.includes('pharmacy');
-  // 薬局は国のデータで探す（読み込めないときだけ、ほかの検索に含める）
-  let pharm = [], pharmOk = false, pharmIdx = null;
-  if (wantPharm) {
-    try { pharm = await pharmacyNear(center, R); pharmIdx = pharmacyCache.index; pharmOk = true; } catch (e) { pharmOk = false; }
-  }
-  const otherTypes = ui.storeTypes.filter(k => !(k === 'pharmacy' && pharmOk));
-  let others = [], source = 'geoapify';
-  if (otherTypes.length) {
-    try { others = await geoapifyPlaces(center, R, otherTypes); }
-    catch (e) {
-      source = 'osm';
-      try {
-        setStoreRes({status:'loading', note:'予備のサーバーで探しています…'});
-        const parts = otherTypes.map(k => (STORE_TYPES.find(x => x.k === k) || {}).q).filter(Boolean).map(q => `${q}(around:${R},${la},${ln});`).join('');
-        const js = await overpass(`[out:json][timeout:25];(${parts});out center tags 150;`, i => setStoreRes({status:'loading', note:`地図データのサーバーが混み合っているため、別のサーバーで試しています（${i + 1}/${OVERPASS_URLS.length}）…`}));
-        const seen = new Set();
-        (js.elements || []).forEach(el => {
-          const key = el.type + el.id; if (seen.has(key)) return; seen.add(key);
-          const lat = el.lat != null ? el.lat : (el.center && el.center.lat), lng = el.lon != null ? el.lon : (el.center && el.center.lon);
-          if (lat == null || lng == null) return;
-          const t = el.tags || {}, name = t['name:ja'] || t.name || t.brand || '';
-          if (!name || others.some(x => x.name === name && kmBetween(x.lat, x.lng, lat, lng) < 0.05)) return;
-          others.push({name, brand:t.brand && t.brand !== name ? t.brand : '', type:shopType(t), lat, lng, km:kmBetween(center.lat, center.lng, lat, lng),
-            address:shopAddress(t), hours:t.opening_hours || '', phone:String(t.phone || t['contact:phone'] || '').split(';')[0].trim(), url:safeUrl(t.website || t['contact:website'] || '')});
-        });
-      } catch (e2) { if (!pharm.length) { setStoreRes({status:'error', msg:storeErrMsg(e2)}); return; } }
-    }
-  }
-  // 薬局を国のデータで探したときは、ほかの検索に出てきた同じ店（調剤のあるドラッグストアなど）の重なりを除く
-  if (pharmOk) {
-    const otherOnly = others.filter(x => !(x.type === '薬局' && pharm.some(p => kmBetween(p.lat, p.lng, x.lat, x.lng) < 0.06)));
-    pharm = pharm.filter(p => !otherOnly.some(x => kmBetween(p.lat, p.lng, x.lat, x.lng) < 0.06 && (normName(p.name).includes(normName(x.name)) || normName(x.name).includes(normName(p.name)))));
-    others = otherOnly;
-  }
-  const items = others.concat(pharm).sort((a, b) => a.km - b.km);
-  ui.storeShow = 40; ui.storeSel = null;
-  setStoreRes({status:'done', center, items, radius:R, source, pharm:pharmOk ? {n:pharm.length, date:pharmIdx && pharmIdx.date} : null, pharmFailed:wantPharm && !pharmOk});
-}
-// 地図データの営業時間の書き方（例：Mo-Su 10:00-22:00）を日本語に直す
-// ---------- 店舗の地図（国土地理院のベクトル地図・航空写真を MapLibre で表示。拡大しても文字や線がくっきり） ----------
-const PIN_COLORS = {'薬局':'#2F855A', 'ドラッグストア':'#C05621', '化粧品店':'#B83280', 'バラエティショップ':'#6B46C1', '百貨店':'#6B46C1', 'その他':'#4A5568'};
-const MAP_LIBS = {
-  css:'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css',
-  js:'https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js',
-  pmtiles:'https://unpkg.com/pmtiles@3.2.1/dist/pmtiles.js'
-};
-const GSI_ATTR = '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>';
-const MAP_STYLES = {
-  std:'https://gsi-cyberjapan.github.io/optimal_bvmap/style/std.json', // 地理院地図Vector（標準地図）
-  photo:{version:8, sources:{p:{type:'raster', tiles:['https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto/{z}/{x}/{y}.jpg'], tileSize:256, maxzoom:18, attribution:GSI_ATTR}}, layers:[{id:'p', type:'raster', source:'p'}]}
-};
-let mapLibLoading = null, storeMap = null, storeMarkers = [];
-function loadScript(src) { return new Promise((res, rej) => { const e = document.createElement('script'); e.src = src; e.onload = res; e.onerror = () => rej(new Error('地図の部品を読み込めませんでした')); document.head.appendChild(e); }); }
-function loadMapLib() {
-  if (window.maplibregl && window.__pmtilesReady) return Promise.resolve();
-  if (mapLibLoading) return mapLibLoading;
-  const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = MAP_LIBS.css; document.head.appendChild(css);
-  mapLibLoading = Promise.all([loadScript(MAP_LIBS.js), loadScript(MAP_LIBS.pmtiles)]).then(() => {
-    const p = new window.pmtiles.Protocol(); window.maplibregl.addProtocol('pmtiles', p.tile); window.__pmtilesReady = true;
-  }).catch(e => { mapLibLoading = null; throw e; });
-  return mapLibLoading;
-}
-function pinEl(s, i, sel) {
-  const d = document.createElement('div');
-  d.className = 'store-pin' + (sel ? ' sel' : ''); d.style.background = PIN_COLORS[s.type] || PIN_COLORS['その他']; d.style.zIndex = sel ? 10 : 1;
-  d.innerHTML = `<b>${i + 1}</b>`; d.setAttribute('role', 'button'); d.setAttribute('aria-label', `${i + 1}. ${s.name}`);
-  return d;
-}
-function circlePolygon(lat, lng, m) {
-  const pts = [], dLat = m / 111320, dLng = m / (111320 * Math.cos(lat * Math.PI / 180));
-  for (let k = 0; k <= 64; k++) { const a = k / 64 * 2 * Math.PI; pts.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]); }
-  return {type:'Feature', geometry:{type:'Polygon', coordinates:[pts]}};
-}
-// 店舗を選ぶ：一覧の欄を明るくし、地図の印を大きくしてその場所を表示する
-function selectShop(i, fromList) {
-  const R = ui.storeRes; if (!R || !R.items[i]) return;
-  const prev = ui.storeSel; ui.storeSel = i;
-  $$('.shop-card.selected').forEach(x => x.classList.remove('selected'));
-  const card = document.getElementById('shop-' + i); if (card) card.classList.add('selected');
-  if (storeMap) {
-    const s = R.items[i];
-    storeMarkers.forEach((m, k) => { if (!m) return; const el = m.getElement().firstElementChild || m.getElement(); el.classList.toggle('sel', k === i); m.getElement().style.zIndex = k === i ? 10 : 1; if (k !== i && m.getPopup() && m.getPopup().isOpen()) m.togglePopup(); });
-    if (fromList) {
-      storeMap.easeTo({center:[s.lng, s.lat], zoom:Math.max(storeMap.getZoom(), 16.5), duration:500});
-      setTimeout(() => { const m = storeMarkers[i]; if (m && !m.getPopup().isOpen()) m.togglePopup(); }, 520);
-    }
-  }
-  if (fromList) { const mp = document.getElementById('store-map'); if (mp) mp.scrollIntoView({behavior:'smooth', block:'center'}); }
-  else if (card) card.scrollIntoView({behavior:'smooth', block:'nearest'});
-}
-async function drawStoreMap() {
-  const el = document.getElementById('store-map'), R = ui.storeRes;
-  if (storeMap) { try { storeMap.remove(); } catch (e) { /* 何もしない */ } storeMap = null; }
-  storeMarkers = [];
-  if (!el || !R || R.status !== 'done') return;
-  const fail = () => { el.innerHTML = '<p class="small muted" style="padding:12px">地図を表示できませんでした。各店舗の「地図」ボタンから場所を確認できます。</p>'; };
-  try { await loadMapLib(); } catch (e) { fail(); return; }
-  if (!document.body.contains(el)) return;
-  const gl = window.maplibregl, c = R.center;
-  const dLat = R.radius * 1.05 / 111320, dLng = R.radius * 1.05 / (111320 * Math.cos(c.lat * Math.PI / 180));
-  let map;
-  try {
-    map = new gl.Map({container:el, style:MAP_STYLES[ui.mapLayer] || MAP_STYLES.std, bounds:[[c.lng - dLng, c.lat - dLat], [c.lng + dLng, c.lat + dLat]], fitBoundsOptions:{padding:10},
-      maxZoom:18, attributionControl:{compact:true}, cooperativeGestures:true, dragRotate:false, pitchWithRotate:false, touchPitch:false,
-      locale:{'CooperativeGesturesHandler.WindowsHelpText':'Ctrlキーを押しながらスクロールで拡大・縮小', 'CooperativeGesturesHandler.MacHelpText':'⌘キーを押しながらスクロールで拡大・縮小', 'CooperativeGesturesHandler.MobileHelpText':'2本の指で地図を動かせます'}});
-  } catch (e) { fail(); return; }
-  storeMap = map;
-  map.touchZoomRotate.disableRotation();
-  map.addControl(new gl.NavigationControl({showCompass:false}), 'top-right');
-  map.on('load', () => {
-    if (storeMap !== map) return;
-    map.addSource('radius', {type:'geojson', data:circlePolygon(c.lat, c.lng, R.radius)});
-    map.addLayer({id:'radius-fill', type:'fill', source:'radius', paint:{'fill-color':'#2B6CB0', 'fill-opacity':0.05}});
-    map.addLayer({id:'radius-line', type:'line', source:'radius', paint:{'line-color':'#2B6CB0', 'line-width':1.5, 'line-dasharray':[2, 2]}});
-  });
-  const ce = document.createElement('div'); ce.className = 'center-dot';
-  new gl.Marker({element:ce}).setLngLat([c.lng, c.lat]).setPopup(new gl.Popup({offset:10}).setText(`${c.label}（検索の中心）`)).addTo(map);
-  R.items.slice(0, ui.storeShow).forEach((s, i) => {
-    const wrap = document.createElement('div'); wrap.className = 'pin-wrap'; wrap.appendChild(pinEl(s, i, ui.storeSel === i)); wrap.style.zIndex = ui.storeSel === i ? 10 : 1;
-    const pop = new gl.Popup({offset:[0, -30], maxWidth:'240px'}).setHTML(`<b>${i + 1}. ${esc(s.name)}</b><br>${esc(s.type)}・${esc(fmtDist(s.km))}<br><a href="https://www.google.com/maps/search/?api=1&query=${s.lat},${s.lng}" target="_blank" rel="noopener">Googleマップで開く</a>　<a href="#shop-${i}" data-jump="shop-${i}">一覧で見る</a>`);
-    const m = new gl.Marker({element:wrap, anchor:'bottom'}).setLngLat([s.lng, s.lat]).setPopup(pop).addTo(map);
-    wrap.addEventListener('click', () => selectShop(i, false));
-    storeMarkers[i] = m;
-  });
-  if (ui.storeSel != null && R.items[ui.storeSel]) { const s = R.items[ui.storeSel]; map.jumpTo({center:[s.lng, s.lat], zoom:16.5}); setTimeout(() => { const m = storeMarkers[ui.storeSel]; if (m && !m.getPopup().isOpen()) m.togglePopup(); }, 300); }
-  el.addEventListener('click', e => { const a = e.target.closest('[data-jump]'); if (a) { e.preventDefault(); const t = document.getElementById(a.dataset.jump); if (t) t.scrollIntoView({behavior:'smooth', block:'center'}); } });
-}
-// 使っている端末に合わせて、説明の言葉を変える（スマホ＝タップ・指、パソコン＝クリック・マウス）
 const DEV = (() => {
   const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   const touch = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ios || /Android/.test(ua);
@@ -8740,7 +8415,6 @@ function geoDevice() {
   const android = /Android/.test(ua), chrome = /Chrome|CriOS|Edg/.test(ua), mac = /Macintosh/.test(ua) && !ios, win = /Windows/.test(ua);
   return {ios, android, chrome, mac, win, safari: /Safari/.test(ua) && !chrome};
 }
-
 /* =========================================================
    画面：カメラで登録（バーコード・パッケージの文字で照合）
    ========================================================= */
@@ -9462,9 +9136,9 @@ document.addEventListener('click', e => {
   hapticTick(); render();
 });
 function viewCompare() {
-  if (locked()) return `<a class="back" href="#/charts">← 肌の変化・比較</a>` + pageHead('商品と肌状態の比較', '過去の商品と今の商品、商品を変えた前後の肌記録を並べて確認します。') + lockCard('商品と肌状態の比較は' + PREMIUM_NAME + 'の機能です', '使っていた商品ごとの肌記録の比較や、商品を変えた時期の前後の振り返りができます。');
+  if (locked()) return `<a class="back" href="#/log">← 記録</a>` + pageHead('商品と肌状態の比較', '過去の商品と今の商品、商品を変えた前後の肌記録を並べて確認します。') + lockCard('商品と肌状態の比較は' + PREMIUM_NAME + 'の機能です', '使っていた商品ごとの肌記録の比較や、商品を変えた時期の前後の振り返りができます。');
   const used = state.myProducts.filter(isUsedType).sort((a,b) => b.startDate.localeCompare(a.startDate));
-  let html = `<a class="back" href="#/charts">← 肌の変化・比較</a>` + pageHead('商品と肌状態の比較', '過去の商品と今の商品、商品を変えた前後の肌記録を並べて確認します。');
+  let html = `<a class="back" href="#/log">← 記録</a>` + pageHead('商品と肌状態の比較', '過去の商品と今の商品、商品を変えた前後の肌記録を並べて確認します。');
   if (used.length < 1) return html + `<div class="card">${emptyBox('compare', '比較できる化粧品がありません', 'Myアイテムを登録すると、使用期間ごとの肌記録を比べられます。', '<button class="btn btn-primary btn-sm" data-action="new-my">化粧品を登録</button>')}</div>`;
   if (!getMy(ui.cmpA) || !isUsedType(getMy(ui.cmpA))) ui.cmpA = (used.find(p => p.status === '使用終了') || used[0]).id;
   if (!getMy(ui.cmpB) || !isUsedType(getMy(ui.cmpB)) || ui.cmpB === ui.cmpA) { const a = getMy(ui.cmpA); ui.cmpB = ((used.find(p => p.id !== ui.cmpA && p.category === a.category && p.status !== '使用終了')) || used.find(p => p.id !== ui.cmpA) || {id:''}).id; }
@@ -9537,7 +9211,7 @@ function viewCombo() {
   if (sub === 'search') { // 成分・塗り薬で調べる
     if (typeof ui.ccLv !== 'number') ui.ccLv = 0;
     let h = `<a class="back" href="#/combo">← 成分の組み合わせ</a>` + pageHead('成分・塗り薬で調べる', '2つを選ぶと、一緒に使うときの注意がわかります。') + comboPickerHtml();
-    if (active.length) h += locked() ? lockCard('成分相性マップ', '使用中の化粧品ごとに、注意が必要な成分の重なりと使う時間帯を一覧の表で確認できます。') : comboMap(comboReport(active));
+    // 2026-12-11 「成分相性マップ」はなくした（Keiichiro）
     return h + `<details class="card fold"><summary><b>信頼できる情報源</b></summary>${sourcesHtml()}</details>`;
   }
   let html = ''; // 上のバーに「成分組み合わせ」と出ているので、同じ見出しは出さない
@@ -9575,23 +9249,6 @@ function comboLevelPage(k) {
   return `<a class="back" href="#/combo">← 成分の組み合わせ</a>` + pageHead(k === 'ng' ? '併用注意' : '併用OK', k === 'ng' ? '一緒に使うときに注意が必要な組み合わせです（注意の強い順）。' : '一緒に使っても、ふつうは問題ないとされている組み合わせです。') +
     `<div class="card"><input type="search" class="input" id="cc-q2" data-lv="${k}" placeholder="成分名（例：レチノール）" value="${esc(ui.ccQ2 || '')}" aria-label="成分名で探す">
     <div id="cc-list2" style="margin-top:6px">${comboDbListHtml(q, k)}</div></div>`;
-}
-function comboMap(r) {
-  const cols = [['retinoid','レチノール類'],['acid','角質ケア'],['vitc','ビタミンC'],['niacinamide','ナイアシンアミド'],['fragrance','香料'],['alcohol','エタノール'],['uvfilter','紫外線吸収剤']];
-  const items = r.items.filter(x => x.ings);
-  if (!items.length) return '<div class="card"><div class="card-h"><h2>成分相性マップ</h2></div><p class="small muted">全成分が登録された使用中の商品がないため、表示できません。</p></div>';
-  const pairNote = (a, b) => {
-    const hits = COMBO_RULES.filter(rule => !rule.self && ((a.groups.has(rule.a) && b.groups.has(rule.b)) || (a.groups.has(rule.b) && b.groups.has(rule.a))));
-    if (!hits.length) return '<span class="muted">—</span>';
-    const sh = sharedTiming(a.p, b.p);
-    return sh.length ? `<span class="chip warn">注意・${esc(sh.join('/'))}に重なる</span>` : '<span class="chip beige">注意・時間帯は別</span>';
-  };
-  let pairs = '';
-  items.forEach((a, i) => items.slice(i + 1).forEach(b => { const n = pairNote(a, b); if (!n.includes('muted')) pairs += `<tr><td>${esc(truncate(a.p.name, 18))} × ${esc(truncate(b.p.name, 18))}</td><td>${n}</td></tr>`; }));
-  return `<div class="card"><div class="card-h"><h2>成分相性マップ</h2>${premLock()}</div>
-    <p class="small muted" style="margin-bottom:8px">商品ごとに、注意が必要になりやすい成分の種類が入っているかを並べています（濃度や配合の目的はわかりません）。</p>
-    ${items.map(x => { const has = cols.filter(c => x.groups.has(c[0])); return `<div class="map-row"><b>${esc(truncate(x.p.name, 26))}</b><small>${esc(x.p.timing)}</small><div class="chips">${has.length ? has.map(c => `<span class="chip ${['retinoid', 'acid'].includes(c[0]) ? 'warn' : ''}">${esc(c[1])}</span>`).join('') : '<span class="chip gray">該当なし</span>'}</div></div>`; }).join('')}
-    <p class="small muted" style="margin-top:8px">商品どうしの注意は、「成分の組み合わせ」の最初の画面で見られます。成分名だけで判定しています。</p></div>`;
 }
 
 /* =========================================================
@@ -12951,7 +12608,7 @@ function openLogForm(id) {
   $$('[data-faceai-cam]', form).forEach(b => { b.onclick = camShot; });
   ['f_faceai', 'f_faceai2'].forEach(id => { const inp = $('#' + id, form); if (inp) inp.onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     try { form._setPhoto(await readImage(f, 800, 0.8)); toast('写真を付けました。顔を押して今日の肌を記録してください'); } catch (err) { toast(err.message, 'error'); } }; });
-  $$('[data-faceai-lock]', form).forEach(lk => { lk.onclick = () => openPremiumSheet('顔の写真'); lk.onclickOld = () => { $('#faceai-info', form).innerHTML = `<div class="notice" style="margin:8px 0 0">顔の写真を撮るだけで今日の肌を記録できる機能は、<b>${PREMIUM_NAME}プラン</b>の機能です。写真からニキビの数や、部位ごとの赤み・乾燥・テカリなどの目安を読み取って入れます。<br>無料プランでは、下の顔を押して記録してください。<br><a href="#/plan">プランの詳細を見る</a></div>`; }; });
+  $$('[data-faceai-lock]', form).forEach(lk => { lk.onclick = () => openPremiumSheet('顔の写真'); lk.onclickOld = () => { $('#faceai-info', form).innerHTML = `<div class="notice" style="margin:8px 0 0">顔の写真を撮るだけで今日の肌を記録できる機能は、<b>${PREMIUM_NAME}プラン</b>の機能です。写真からニキビの数や、部位ごとの赤み・乾燥・テカリなどの目安を読み取って入れます。<br>無料プランでは、下の顔を押して記録してください。<br><a href="#/account/me">プランの詳細を見る</a></div>`; }; });
   form.onsubmit = e => {
     e.preventDefault();
     const fe = form.elements, date = fe.date.value;
@@ -13279,13 +12936,13 @@ function openLifeForm(id, part, forDate) {
     }
     if (b.dataset.health) { await applyHealth(b.dataset.health, true); return; }
     if (b.dataset.mcam) {
-      (b.dataset.mcam === '1' ? $('#mpt-info', form) : $(`[data-pinfo="${b.dataset.mcam}"]`, form)).innerHTML = `<div class="notice" style="margin:8px 0 0">写真で食事を記録する機能は、<b>${PREMIUM_NAME}プラン</b>の機能です。写真から料理と栄養の目安を読み取り、撮った時刻で朝食・昼食・夕食も自動で決めます。<br>無料プランでは、下のリストから食べたものを選んでください。<br><a href="#/plan">プランの詳細を見る</a></div>`;
+      (b.dataset.mcam === '1' ? $('#mpt-info', form) : $(`[data-pinfo="${b.dataset.mcam}"]`, form)).innerHTML = `<div class="notice" style="margin:8px 0 0">写真で食事を記録する機能は、<b>${PREMIUM_NAME}プラン</b>の機能です。写真から料理と栄養の目安を読み取り、撮った時刻で朝食・昼食・夕食も自動で決めます。<br>無料プランでは、下のリストから食べたものを選んでください。<br><a href="#/account/me">プランの詳細を見る</a></div>`;
       return;
     }
     if (b.dataset.premium) {
       const k = b.dataset.premium, box = $(`[data-pinfo="${k}"]`, form);
       if (!isPremium()) {
-        box.innerHTML = `<div class="notice" style="margin:8px 0 0">写真から商品名と栄養成分表示を読み取る機能は、有料の<b>${PREMIUM_NAME}プラン</b>の機能です。読み取った結果は、追加する前に確認・選択できます。<br>無料プランでは、写真を見ながら下のリストから食べたものを選んでください。<br><a href="#/plan">プランの詳細を見る</a></div>`;
+        box.innerHTML = `<div class="notice" style="margin:8px 0 0">写真から商品名と栄養成分表示を読み取る機能は、有料の<b>${PREMIUM_NAME}プラン</b>の機能です。読み取った結果は、追加する前に確認・選択できます。<br>無料プランでは、写真を見ながら下のリストから食べたものを選んでください。<br><a href="#/account/me">プランの詳細を見る</a></div>`;
         return;
       }
       const img = pending[k] || saved[k]; if (!img) return;
@@ -14285,7 +13942,7 @@ function adviceRecSig() {
 function adviceSig(d) { const str = todayStr() + JSON.stringify(d); let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return String(h); }
 let adviceBusy = false, adviceErr = '';
 // 使う人に見せるエラーの文：サーバーの設定の話などは出さず、どうすればいいかだけを書く
-function userErr(m, what) { m = String(m || ''); if (/ログイン/.test(m)) return 'ログインし直すと使えます（アカウント → プラン・アカウント）。'; if (/上限|回数|quota|429/i.test(m)) return `今日は${what}の回数の上限に達しました。明日また使えます。`; if (/network|fetch|Failed|通信|timeout|abort/i.test(m)) return `通信できませんでした。電波のよい場所で、もう一度お試しください。`; return `今は${what}ができませんでした。時間をおいて、もう一度お試しください。`; }
+function userErr(m, what) { m = String(m || ''); if (/ログイン/.test(m)) return 'ログインし直すと使えます（アカウント → いちばん上の欄）。'; if (/上限|回数|quota|429/i.test(m)) return `今日は${what}の回数の上限に達しました。明日また使えます。`; if (/network|fetch|Failed|通信|timeout|abort/i.test(m)) return `通信できませんでした。電波のよい場所で、もう一度お試しください。`; return `今は${what}ができませんでした。時間をおいて、もう一度お試しください。`; }
 function advicePts() {
   const d = adviceInput(), c = adviceCache(), rsig = adviceRecSig();
   const ai = c && c.rsig === rsig && c.res && c.res.points && c.res.points.length && c.res.points.every(x => x.area) ? c.res : null; // 4つの角度で出した結果だけ使う
@@ -14299,7 +13956,7 @@ function adviceFoot(ai) {
   if (adviceBusy) return '<span class="small muted">記録を分析しています…</span>';
   if (ai) return `<span class="small muted">直近7日の記録から分析しました。目安としてご覧ください。</span><button class="btn btn-ghost btn-sm" data-action="advice-ai" data-id="again">もう一度分析</button>`;
   if (prem) return `<span class="small muted">${adviceErr ? esc(adviceErr) : '直近7日の記録から表示しています。'}</span><button class="btn btn-ghost btn-sm" data-action="advice-ai">くわしく分析する</button>`;
-  return `<span class="small muted">直近7日の記録から表示しています。プレミアムでは、記録をもっと詳しく分析します。</span><a class="link small" href="#/plan">プランを見る →</a>`;
+  return `<span class="small muted">直近7日の記録から表示しています。プレミアムでは、記録をもっと詳しく分析します。</span><a class="link small" href="#/account/me">プランを見る →</a>`;
 }
 function adviceHtml() {
   const {ai, pts} = advicePts();
@@ -14321,12 +13978,8 @@ function menuInput() {
   return {targets, eatenToday:eaten, todaySoFar:foods.length ? {proteinG:Math.round(tot.p), vegG:Math.round(tot.veg)} : null, goalsPerDay:{proteinG:g.protein, vegG:350},
     skin:{skinType:a.profile.skinType, sensitive:a.profile.sensitive, concerns:a.profile.concerns, acneWeek:a.skin.acneTotal, redness:a.skin.redness, dryness:a.skin.dryness, oil:a.skin.oil}, recentFoods:(a.meal.foods || []).slice(0, 12)};
 }
-// ---------- コンビニ3社の体にいい商品の一覧（サーバーのデータベースから読む。1週間に1回サーバーが作り直す）----------
-const STORE_LIST = [{k:'seven', name:'セブン-イレブン', short:'セブン'}, {k:'lawson', name:'ローソン', short:'ローソン'}, {k:'famima', name:'ファミリーマート', short:'ファミマ'}];
-const CVS_KEY = 'skinwise_store_items';
-const STORE = {items:[], at:0, checked:'', state:'', err:''};
-try { const c = JSON.parse(localStorage.getItem(CVS_KEY) || 'null'); if (c && Array.isArray(c.items)) Object.assign(STORE, {items:c.items, at:c.at || 0, checked:c.checked || ''}); } catch (e) { /* 何もしない */ }
-// コンビニの商品の写真は、全部そろってから一緒に出す（バラバラに出ないように。最大2.5秒待つ）
+// 2026-12-11 コンビニの献立（セブン・ローソン・ファミマの商品の組み合わせ）は、画面に出さなくなっていたので、部品ごとなくした
+// 献立の写真は、全部そろってから一緒に出す（バラバラに出ないように。最大2.5秒待つ）
 const MN_SEEN = new Set();
 (() => {
   let q = false;
@@ -14343,41 +13996,6 @@ const MN_SEEN = new Set();
   };
   new MutationObserver(() => { if (!q && document.querySelector('.mn-img:not(.shown)')) { q = true; requestAnimationFrame(run); } }).observe(document.documentElement, {childList:true, subtree:true});
 })();
-async function storeLoad(force) {
-  if (STORE.state === 'loading' || (!force && Date.now() - STORE.at < 6 * 3600000 && STORE.items.length)) return; // 6時間以内に読んだものは、そのまま使う
-  STORE.state = 'loading';
-  try {
-    if (!acct.client) await initCloud();
-    if (!acct.client) throw new Error('サーバーにつながりません');
-    const {data, error} = await acct.client.from('store_items').select('store,role,name,url,image,checked_at').limit(2000);
-    if (error) throw new Error(/relation|does not exist|schema cache/i.test(error.message) ? 'コンビニ商品の表がまだありません（7_コンビニ商品_SQL.txt を実行してください）。' : /permission denied/i.test(error.message) ? 'コンビニ商品の表を読む権限がありません（8_コンビニ商品_権限_SQL.txt を実行してください）。' : error.message);
-    STORE.items = (data || []).map(x => ({store:x.store, role:x.role, name:x.name, url:x.url || '', image:x.image || ''}));
-    STORE.checked = (data || []).reduce((a, x) => x.checked_at > a ? x.checked_at : a, '').slice(0, 10);
-    STORE.at = Date.now(); STORE.state = 'ok'; STORE.err = '';
-    try { localStorage.setItem(CVS_KEY, JSON.stringify({items:STORE.items, at:STORE.at, checked:STORE.checked})); } catch (e) { /* 何もしない */ }
-    // 一覧が無い・古いときは、サーバーに作り直してもらう（裏で数分かかる）
-    const old = !STORE.checked || Date.now() - new Date(STORE.checked).getTime() > 7 * 86400000;
-    if ((old || STORE_LIST.some(s => STORE.items.filter(x => x.store === s.k).length < 5)) && acct.user && !storeLoad.asked) { storeLoad.asked = true; storeFillLoop(); }
-  } catch (e) { STORE.state = 'err'; STORE.err = String(e.message || e); }
-  const b = document.getElementById('menu-box'); if (b) b.innerHTML = menuHtml();
-}
-// サーバーに一覧を作ってもらう（1回で3種類ずつ。残りがあれば続けて頼む。最大8回。2回続けて進まなければやめる）
-async function storeFillLoop() {
-  let stuck = 0, lastRemain = 99;
-  for (let round = 0; round < 8; round++) {
-    STORE.filling = true; STORE.note = ''; const b0 = document.getElementById('menu-box'); if (b0) b0.innerHTML = menuHtml();
-    try {
-      const {data, error} = await acct.client.functions.invoke('vision', {body:{mode:'storefill'}});
-      if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch (e) { /* 何もしない */ } throw new Error(m); }
-      STORE.remaining = data.remaining || 0; STORE.note = (data.notes || []).join('／');
-      STORE.at = 0; await storeLoad(true);
-      if (!data.remaining) break;
-      stuck = data.remaining < lastRemain ? 0 : stuck + 1; lastRemain = data.remaining;
-      if (stuck >= 2) break; // うまくいかないときは、くり返さない
-    } catch (e) { STORE.state = 'err'; STORE.err = 'コンビニの商品の一覧を作れませんでした（' + String(e.message || e).slice(0, 100) + '）'; break; }
-  }
-  STORE.filling = false; const b = document.getElementById('menu-box'); if (b) b.innerHTML = menuHtml();
-}
 function menuCache() { try { return JSON.parse(localStorage.getItem(MENU_KEY) || 'null'); } catch (e) { return null; } }
 // 2026-12-11 献立の料理の写真（Keiichiroが選んだB：よくある家庭料理の写真を用意して、料理名から合うものを出す）。写真はウィキメディア・コモンズの、自由に使ってよいと決められたもの（作者と使用条件は「情報の出典」に載せる）。上から順に、料理名に合う最初のものを使う
 const DISH_PHOTOS = [["玄米","玄米ごはん","9/9c/Par_cooked_brown_rice_-_stonesoup_cropped.jpg","b2","jules / stonesoup"],["もち麦|麦ごはん|麦飯","もち麦ごはん","6/61/Mugimeshi.jpg","0","Lombroso"],["雑穀|五穀|十六穀","雑穀ごはん","b/b6/Bowl_of_Cooked_Brown_Rice.jpg","s4","Ceeseven"],["^ごはん$|白ごはん|白米|ご飯$","白ごはん","f/fe/HK_%E4%B8%AD%E7%92%B0_Central_L-Place_%E5%A4%A7%E6%88%B6%E5%B1%8B%E6%97%A5%E6%9C%AC%E9%A4%90%E5%BB%B3_Ootoya_Japanese_style_Restaurant_food_dinner_%E7%99%BD%E9%A3%AF_white_rice_bowl_May_2019_SSG_01.jpg","s4","LP3567 886023"],["おにぎり|おむすび","おにぎり","2/22/Japanese_rice_balls_%28onigiri%29.jpg","s3","tednmiki"],["茶漬け","お茶漬け","1/10/Instant_chazuke_by_shibainu.jpg","b2","shibainu"],["雑炊|おじや","雑炊","c/c5/Kinoko_Zosui%2C_at_Restaurant_Gusto_%282012.02.26%29.jpg","s3","Lombroso"],["おかゆ|お粥|粥","おかゆ","5/58/Chinese_rice_congee.jpg","s25","Daiju Azuma"],["親子丼","親子丼","2/29/Oyakodon_003.jpg","0","Ocdp"],["牛丼|しぐれ煮","牛丼","4/45/Gyuu-don_001.jpg","0","Ocdp"],["カツ丼","カツ丼","a/ad/Katsudon_001.jpg","0","Ocdp"],["天丼","天丼","8/8b/Tendon.jpg","s3","ja:user:Hykw-a4"],["海鮮丼|ちらし|刺身丼|まぐろ丼|鉄火丼","海鮮丼","4/47/Kaisendon_001.jpg","s4","pxfuel"],["そぼろ","三色そぼろ丼","a/a3/Tori-soboro-don%2Cseasoned-chicken-powder%2Cjapan.JPG","b25","katorisi"],["カレー","カレーライス","3/3b/Beef_curry_rice_003.jpg","0","Ocdp"],["ハヤシ","ハヤシライス","d/d8/Hayashi_rice.jpg","s3","Hiratake at Japanese Wikipedia"],["オムライス","オムライス","0/0d/Omurice_by_Taimeiken.jpg","b2","Kanesue"],["チャーハン|炒飯|焼き飯|焼飯","チャーハン","3/3f/Ramen_and_Chahan_002.jpg","0","Ocdp"],["ピラフ","ピラフ","8/81/%E0%A6%AA%E0%A7%8B%E0%A6%B2%E0%A6%BE%E0%A6%93.jpg","s4","Dolon Prova"],["リゾット","リゾット","a/ae/Risotto_de_gambas%2C_restaurant_Danieli_%28Vienne%2C_Autriche%29.jpg","0","Benoît Prieur"],["パエリア","パエリア","6/6d/Paella_de_fruit_de_mer.jpg","0","Wilfredo Rodríguez (Wilfredor)"],["ドリア","ドリア","3/36/Shrimp_doria_%284228393884%29.jpg","s2","pelican from Tokyo, Japan"],["うどん","うどん","e/ea/Kake_Udon_and_Spam_omusubi_from_Marugame_Udon_%282024-06-11%29.jpg","b4","Wide Awake!"],["そば|蕎麦","そば","5/52/Kakesoba_of_Fuji-soba.jpg","0","毒島みるく"],["そうめん|素麺|にゅうめん","そうめん","1/1b/Anba_S%C5%8Dmen_or_Abura_S%C5%8Dmen_2024-5-6.jpg","P","ウィキ太郎"],["ラーメン","ラーメン","9/97/A_bowl_of_ramen_in_Osaka%2C_Japan.jpg","s4","Joli Rumi"],["焼きそば","焼きそば","a/af/Pork_yakisoba_and_tofu_yakisoba%2C_Korpan%2C_Brighton.jpg","0","Andy Li"],["トマト.*(パスタ|スパゲッティ)|ナポリタン|ミートソース|ボロネーゼ|アラビアータ","トマトパスタ","9/9b/Spaghetti_with_Meat_Sauce_in_Plastic_Container.jpg","s4","Kyu3"],["クリーム.*(パスタ|スパゲッティ)|カルボナーラ","クリームパスタ","3/33/Espaguetis_carbonara.jpg","s4","Javier Somoza"],["ペペロンチーノ|オイル.*(パスタ|スパゲッティ)|和風.*(パスタ|スパゲッティ)|きのこ.*(パスタ|スパゲッティ)","ペペロンチーノ","3/3e/Spaghetti_aglio_e_olio_KB.jpg","s4","Bairuilong"],["ジェノベーゼ|バジル.*パスタ","ジェノベーゼ","d/d0/Pasta_al_pesto_fatto_in_casa.jpg","s4","Marco Del Torchio 95"],["パスタ|スパゲッティ|ペンネ|マカロニ","パスタ","6/65/Pork_tagliatelle_pasta_dish_at_restaurant_in_Rome%2C_Italy.jpg","s2","Philip Mallis"],["全粒粉|ライ麦|胚芽","全粒粉パン","7/79/Vegan_no-knead_whole_wheat_bread_loaf%2C_sliced%2C_September_2010.jpg","s2","Veganbaking.net"],["トースト|食パン","トースト","6/6c/Toast-2.jpg","s3","Rainer Zenz"],["サンド","サンドイッチ","4/43/Sandwich_1.jpg","s4","Gaurav Dhwaj Khadka"],["バゲット|フランスパン|カンパーニュ|ロールパン|パン$","バゲット","1/12/Baguette_mie.jpg","s4","Popo le Chien"],["オートミール|オーツ","オートミール","1/1f/Banana_Oatmeal_Breakfast_Bowl_%2844302857265%29.jpg","b2","Ella Olsson"],["グラノーラ|シリアル|ミューズリー","グラノーラ","9/94/Granola%2C_yogurt%2C_fruit._%2816696981528%29.jpg","b2","Arnold Gatilao"],["生姜焼き|しょうが焼き","豚の生姜焼き","f/f7/Shogayaki_004.jpg","0","Ocdp"],["とんかつ|豚カツ|ヒレカツ","とんかつ","d/d5/Tonkatsu_of_Kimukatsu.jpg","s4","Minseong Kim"],["から揚げ|唐揚げ|からあげ|竜田揚げ","鶏のから揚げ","e/e6/Chicken_karaage_003.jpg","0","Ocdp"],["鶏.*照り焼き|照り焼きチキン|チキン.*照り焼き","鶏の照り焼き","3/33/Bowl_of_Teriyaki_chicken_and_beef_YakinikuCNE.jpg","s4","CNEcija12345"],["チキンソテー|鶏.*ソテー|鶏.*グリル|グリルチキン|ハーブチキン|タンドリー","チキンソテー","9/9d/Grilled_Chicken_Breasts_%2828905381261%29.jpg","b2","Sharon Chen"],["蒸し鶏|よだれ鶏|バンバンジー|棒棒鶏|鶏.*ハム|サラダチキン","蒸し鶏","c/ca/Steamed_chicken_platter.jpg","s3","ProjectManhattan"],["チキン南蛮|南蛮","チキン南蛮","8/8b/Chicken_Nanban_Kiyotake_Tonchan.JPG","s3","ja:User:Sanjo"],["焼き鳥|焼鳥|つくね","焼き鳥","e/e0/Yakitori_-_Tora.jpg","s4","Francesc Fort"],["ハンバーグ","ハンバーグ","9/9a/Hanb%C4%81gu_set_meal_in_Singapore.jpg","s4","Eugene Alvin Villar (seav)"],["ステーキ|牛.*ソテー","ステーキ","d/d9/Ossiacher_Tauern_Rindfleischfest_Beef-Steak_13082006_04.jpg","s3","Johann Jaritz"],["肉じゃが","肉じゃが","a/ac/Braised_pork_and_potatoes_%283089327692%29.jpg","s2","Yumi Kimura"],["すき焼き","すき焼き","4/49/Sukiyaki_before_cooking_at_Ebisu_An%2C_The_Gate_City_Mall%2C_Beijing_%2820201208192338%29.jpg","s4","N509FZ"],["しゃぶしゃぶ|冷しゃぶ","しゃぶしゃぶ","c/c3/Shabu_shabu_udon_in_Tokyo.jpg","0","Syced"],["豚キムチ|キムチ炒め","豚キムチ","4/4d/Pork_kimchi_stir-fry_%289116083172%29.jpg","s2","pelican from Tokyo, Japan"],["回鍋肉|ホイコーロー","回鍋肉","6/61/Twice-cooked_Pork_%E5%9B%9E%E9%94%85%E8%82%89_%281648213963%29.jpg","s2","Alpha from Melbourne, Australia"],["青椒肉絲|チンジャオ","青椒肉絲","1/17/Q%C4%ABngji%C4%81o_r%C3%B2us%C4%AB_%282352323028%29.jpg","s2","pelican from Tokyo, Japan"],["酢豚","酢豚","b/b7/%E8%8F%A0%E8%90%9D%E5%92%95%E5%99%9C%E8%82%89.jpg","s3","Walter Grassroot"],["麻婆豆腐|マーボー豆腐","麻婆豆腐","7/73/Authentic_Mapo_Tofu.jpg","s4","Sichuanfoodlover"],["餃子|ギョーザ","餃子","f/f3/Gyoza_no_Antei_-_3.jpg","s4","Enming Yan"],["シュウマイ|焼売","シュウマイ","0/07/Lamb_shumai_from_Cantonese_restaurant_in_Shenzhen.jpg","s4","Peachyeung316"],["春巻","春巻き","1/13/Spring_rolls_in_restaurant_in_Siem_Reap.jpg","s4","Krzysztof Golik"],["肉団子|ミートボール","肉団子","d/dc/Swedish_Meatballs_IKEA_Kota_Baru_Parahyangan.jpg","s4","Vincenty846"],["ロールキャベツ","ロールキャベツ","1/11/02022_Hungarian_stuffed_cabbage_rolls_in_pickled_cabbage_leaves_with_veal_and_deer_meat.jpg","s4","Silar"],["ポークソテー|豚.*ソテー|豚.*グリル","ポークソテー","0/0a/White_asparagus_and_pork_chop%2C_Oberauroff.jpg","0","Gerda Arendt"],["角煮","豚の角煮","7/70/Kakuni_by_jetalone_at_home.jpg","b2","jetalone"],["肉野菜炒め|野菜炒め|豚.*炒め","肉野菜炒め","5/5a/Stir-fried_ginger_pork_%288486598866%29.jpg","b2","Ruth Hartnup"],["筑前煮|がめ煮|鶏.*煮物|煮しめ","鶏と野菜の煮物","e/e4/%E3%81%8C%E3%82%81%E7%85%AE%EF%BC%88%E7%AD%91%E5%89%8D%E7%85%AE%EF%BC%89P1010424.jpg","s4","南無観自在"],["ビーフシチュー|牛.*煮込み|デミグラス","ビーフシチュー","8/84/Beef_stew_Kurofunetei.jpg","s4","さえぼー"],["クリームシチュー|シチュー","クリームシチュー","4/41/Cream_Stew_001.jpg","0","Ocdp"],["ポトフ","ポトフ","5/5f/Pot-au-feu_soup.jpg","s4","MaedaAkihiko"],["グラタン","グラタン","2/2a/Gratin_dauphinois.jpg","s3","Ludovic Péron"],["鍋|寄せ鍋|水炊き|豆乳鍋","鍋","9/9c/Nabe_Kansai_style.jpg","s3","Toki-ho, Ananda"],["おでん","おでん","5/52/Oden_by_Mori_Chan.jpg","b2","Mori Chan"],["鮭.*塩焼き|塩鮭|焼き鮭|鮭の焼","鮭の塩焼き","d/de/DFC_1189_Pan-seared_salmon_fillet_served_with_creamy_mashed_potatoes_a_lime_wedge_and_a_side_of_sauce.jpg","s4","PattayaPatrol"],["ムニエル","鮭のムニエル","0/0c/Salmon_Meuniere_Shuto_flavour.jpg","s4","BanzJapan"],["ホイル焼き|ちゃんちゃん焼き","鮭のホイル焼き","7/74/Time_for_another_food_picture_-%29_%284200042228%29.jpg","b2","Andy / Andrew Fogg"],["サーモン.*(ソテー|グリル|ステーキ)|鮭.*ソテー","サーモンのソテー","7/79/Pan-Seared_Salmon.jpg","b2","HarshLight"],["さば.*塩焼き|鯖.*塩焼き|焼きさば|焼き鯖","さばの塩焼き","8/80/Salty_grilled_mackerel_lunch_of_Yoshinoya.jpg","0","毒島みるく"],["さば.*味噌煮|鯖.*味噌煮|さば.*みそ煮|鯖.*みそ煮","さばの味噌煮","6/60/Simmered-miso-mackerel.jpg","s4","些細な日常"],["ぶり|鰤","ぶりの照り焼き","0/03/Teriyaki_saute_fish_%282859536912%29.jpg","s2","pelican from Tokyo, Japan"],["さんま|秋刀魚","さんまの塩焼き","0/00/Sanma_shioyaki_by_miminari.jpg","b2","miminari"],["フライ|あじフライ|魚フライ","あじフライ","0/0d/Deep-fried_horse_mackerel_lunch_002.jpg","0","Ocdp"],["煮付け|煮魚|かれい|カレイ|金目","かれいの煮付け","0/08/Maruyoshi_Murotsu_Tatsuno_Hyogo08s3200.jpg","b25","663highland"],["刺身|お造り|カルパッチョ","刺身","8/83/Sashimi_combo_%2830122297838%29.jpg","s2","pelican from Tokyo, Japan"],["たたき|かつお|鰹","かつおのたたき","a/a8/Katsuo_no_tataki_served_with_garlic%2C_green_onions%2C_and_myoga.jpg","s4","Aos.1905"],["まぐろ|マグロ|ツナステーキ","まぐろステーキ","f/f3/Ahi_tuna_steak%2C_corn%2C_peas_-_Massachusetts.jpg","0","Daderot"],["たら|鱈|白身魚","たらのホイル蒸し","b/bd/Traditional_Romanian_cod-fish_dish.jpg","s4","Lauren Stephan"],["南蛮漬け|エスカベッシュ|マリネ","南蛮漬け","4/4a/Koiwashi_Nanbanzuke.jpg","0","かるちる"],["エビチリ|海老チリ","エビチリ","d/d6/Ebi_chili.jpg","b2","Thai Pham"],["エビフライ|海老フライ","エビフライ","2/29/Ebi_Fry_003.jpg","0","Ocdp"],["イカ|いか|海鮮.*炒め|八宝菜","海鮮炒め","2/27/Happosai%2C_at_Gyoza-no-Ohsho_%282012.08.18%29.jpg","s3","Lombroso"],["アクアパッツァ","アクアパッツァ","a/a5/Acqua_Pazza_in_Ebisu.jpg","0","Syced"],["天ぷら|かき揚げ","天ぷら","2/2e/Tempura_01.jpg","b2","Yaco*"],["寿司|手巻き|いなり","寿司","9/9c/2007feb-sushi-odaiba-manytypes.jpg","b25","Nesnad"],["おひたし|お浸し|煮びたし|煮浸し","おひたし","7/77/Spinach_Ohitashi.jpg","0","Lombroso"],["卵焼き|だし巻き|厚焼き","卵焼き","0/06/%E9%B3%A5%E7%84%BC%E3%81%8D%E5%B1%85%E9%85%92%E5%B1%8B_%2839394233682%29.jpg","b2","極地狐"],["目玉焼き|ベーコンエッグ|ハムエッグ","目玉焼き","1/1b/Fried_egg_sunny_side_up_5.jpg","0","Kurt Kaiser"],["スクランブル|炒り卵","スクランブルエッグ","4/47/Scrambled_eggs_with_basil.jpg","b4","OmegaFallon"],["オムレツ|スパニッシュ|フリッタータ|キッシュ","オムレツ","b/b1/FoodOmelete.jpg","P","Renee Comet"],["ゆで卵|温泉卵|半熟卵|味玉","ゆで卵","a/a4/Boiled_Egg_-_Crossection.jpg","s2","Ramesh NG"],["茶碗蒸し","茶碗蒸し","6/6e/Chawanmushi_001.jpg","b2","Toukou Sousui"],["冷奴|冷ややっこ|やっこ|湯豆腐","冷奴","2/23/Hiyayakko_with_bonito_flakes_and_welsh_onion_2.jpg","s4","Dllu"],["揚げ出し","揚げ出し豆腐","f/f3/Agedashi_tofu%2C_fried_tofu_with_broth.jpg","b2","HungryHuy"],["豆腐ステーキ|厚揚げ|豆腐.*ハンバーグ","豆腐ステーキ","e/ea/%E3%81%93%E3%81%AE%E8%B1%86%E8%85%90%E3%82%B9%E3%83%86%E3%83%BC%E3%82%AD%E3%80%81%E3%81%BB%E3%82%93%E3%81%A8%E7%BE%8E%E5%91%B3%E3%81%97%E3%81%84%E3%82%8F_%285295821569%29.jpg","s2","Osamu Iwasaki"],["炒り豆腐|いり豆腐|豆腐チャンプルー|チャンプルー","炒り豆腐","4/45/Goya_champuru_%289496285781%29.jpg","s2","pelican from Tokyo, Japan"],["納豆","納豆","4/4f/Natto-kake_gohan4.jpg","s4","ノボホショコロトソ"],["がんも|高野豆腐|凍り豆腐","がんもどきの煮物","6/6c/Ganmodoki.jpg","P","Pieria"],["ごま和え|胡麻和え|白和え","ごま和え","7/77/Hourensougomaae001.jpg","P","Babi Hijau"],["ナムル","ナムル","1/13/Korean_food-Bibim_ssambap_ingredient-01.jpg","s3","Jinho Jung"],["きんぴら","きんぴらごぼう","7/78/Burdockgobo.jpg","s2","ayustety from Tokyo, Japan"],["ひじき","ひじきの煮物","0/01/Hijiki%2C_at_The_Meshiya_%282014-10-18%29.JPG","s4","Lombroso"],["切り干し|切干","切り干し大根の煮物","b/bc/Kiriboshi_daikon_%282015-05-08%29.jpg","s4","Lombroso"],["かぼちゃ.*煮|南瓜.*煮","かぼちゃの煮物","c/cc/Nimono_of_japanese_pumpkin_2014.jpg","s4","Kentin"],["里芋|さといも","里芋の煮っころがし","e/e4/%E3%81%8C%E3%82%81%E7%85%AE%EF%BC%88%E7%AD%91%E5%89%8D%E7%85%AE%EF%BC%89P1010424.jpg","s4","南無観自在"],["大根.*煮|ふろふき|ぶり大根","ふろふき大根","7/7a/Furofuki-daikon_002.jpg","0","Ocdp"],["煮物|含め煮|炊き合わせ","野菜の煮物","1/12/Obanzai_yasai.JPG","s3","Takoradee"],["酢の物|きゅうり.*酢|わかめ.*酢|もずく","酢の物","7/7b/Tako_Sunomono_%283169329349%29.jpg","b2","Geoff Peters"],["漬物|浅漬け|ぬか漬け|ピクルス|キムチ","漬物","e/e9/Tsukemono_dish.jpg","0","Douglas Perkins"],["グリーンサラダ|サラダ$|野菜サラダ|ベビーリーフ|リーフサラダ","グリーンサラダ","4/44/Tatte_Green_%26_Nutty_salad.jpg","s4","Sdkb"],["トマト.*サラダ|カプレーゼ|トマト.*マリネ","トマトサラダ","d/d8/Caprese-1.jpg","s3","Rainer Zenz"],["ポテトサラダ|ポテサラ","ポテトサラダ","d/d1/Potato_salad_001.jpg","0","Ocdp"],["コールスロー|キャベツ.*サラダ","コールスロー","d/de/Bowl%27o%27Coleslaw_modified.jpg","s2","Wikimedia Commons"],["豆腐.*サラダ","豆腐サラダ","e/ee/Beancurd_salad_%2836406658502%29.jpg","s2","pelican from Tokyo, Japan"],["海藻|わかめ.*サラダ","海藻サラダ","4/4c/Seaweed_salad_%287770045880%29.jpg","s2","pelican from Tokyo, Japan"],["チキン.*サラダ|鶏.*サラダ|シーザー|コブ","チキンサラダ","2/23/Caesar_salad_%282%29.jpg","b2","Geoff Peters"],["豆.*サラダ|ひよこ豆|大豆.*サラダ|ミックスビーンズ","豆のサラダ","3/30/Bean_salad.jpg","0","PPD"],["かぼちゃ.*サラダ","かぼちゃサラダ","d/dd/Pumpkin_Salad_%283101667579%29.jpg","b2","David Pursehouse"],["ブロッコリー","ブロッコリー","2/2f/Steamed_broccoli_with_dried_tomatoes_and_crushed_almonds_%287494317812%29.jpg","b2","Lablascovegmenu"],["ラタトゥイユ","ラタトゥイユ","2/27/Ratatouille.jpg","b2","Marcus Guimarães"],["きのこ|しめじ|エリンギ|まいたけ|しいたけ","きのこのソテー","5/59/Baby_bella_mushrooms_being_saut%C3%A9ed.jpg","s2","Cheryl from River City"],["なす|茄子","焼きなす","6/6b/Japanese_Style_Grilled_Eggplants.jpg","s4","Ceeseven"],["ほうれん草","ほうれん草のソテー","f/f8/Willi%27s_Seafood_%26_Raw_Bar_-_March_2025_-_Sarah_Stierch_01.jpg","0","Missvain"],["小松菜","小松菜の炒め物","7/77/Spinach_Ohitashi.jpg","0","Lombroso"],["オクラ|山芋|長芋|とろろ","オクラ","b/bd/JP_%E6%97%A5%E6%9C%AC_Japan_%E4%BA%AC%E9%83%BD_Kyoto_%E5%9B%9B%E6%A2%9D_Shijo_side_Sukiya_Restaurant_food_%E7%A7%8B%E8%91%B5_n_%E6%B8%A9%E6%B3%89%E8%9B%8B_Okra_with_Soft-boiled_Onsen_Egg_June_2026_N13P_04.jpg","0","TKdows 2026"],["枝豆","枝豆","d/da/Edamame_by_jark.jpg","s2","jark"],["アボカド","アボカド","6/66/Avocado_salad.jpg","s4","Nowforever"],["にんじん|人参|しりしり|キャロットラペ","にんじんしりしり","c/cb/Korean-style_carrot.jpg","s4","Off-shell"],["コーン","コーン","a/a3/Zea_mays_%27tohono_O%27odham%27_MHNT.BOT.2015.34.9.jpg","s3","Roger Culos"],["じゃがいも|ポテト|粉ふき|ジャーマン","じゃがいも","c/cd/Bratkartoffeln_1024_768.jpg","P","Eckhard Polesny"],["さつまいも|大学いも","さつまいも","3/39/Daigaku-imo_002.jpg","0","Ocdp"],["れんこん|蓮根","れんこん","7/71/2016-08-14_vegetable_dish_in_Beijing_anagoria.jpg","b3","Anagoria"],["きゅうり","たたききゅうり","3/38/Pine_and_Crane_DTLA_-_smashed_cucumber_salad.jpg","0","Benoît Prieur"],["トマト","トマト","b/b1/A_sliced_tomato_on_a_saucer.jpg","s4","Olgatladi2020"],["温野菜|蒸し野菜|グリル野菜|焼き野菜|ロースト.*野菜","温野菜","1/11/Roasted_Vegetables_%282897937502%29.jpg","s2","Mack Male"],["炒め|ソテー","野菜炒め","d/da/Stir_Fried_Watercress.jpg","0","Leugen9001"],["みそ汁|味噌汁|みそしる","みそ汁","e/e8/Miso_Soup_001.jpg","0","Ocdp"],["豚汁|とん汁|けんちん","豚汁","5/52/Japanese_tonjiru_2014.jpg","s4","Kentin"],["すまし汁|お吸い物|吸い物|潮汁","すまし汁","2/21/JapaneseClearSoup_Suimono.jpg","s4","サフィル"],["かきたま|卵スープ|たまごスープ|卵.*スープ|たまご.*スープ|中華スープ","かきたま汁","6/6c/Egg_drop_soup.jpg","s2","Wikimedia Commons"],["わかめスープ|ワカメスープ","わかめスープ","0/09/Korea.food-Miyeok.guk-01.jpg","s2","Feth"],["ミネストローネ|トマトスープ","ミネストローネ","3/32/Minestrone_soup.jpg","s2","Katrin Morenz"],["コンソメ|野菜スープ|オニオンスープ","コンソメスープ","2/2a/Simple_vegetable_soup_2009.jpg","s2","Scott Teresi"],["ポタージュ|コーンスープ|クリームスープ|ビシソワーズ","ポタージュ","f/ff/Asparagus_soup_%28spargelsuppe%29.jpg","s4","Petar Milošević"],["チャウダー","クラムチャウダー","6/69/Quail_07_bg_041506.jpg","P","Jon Sullivan"],["チゲ|スンドゥブ|キムチスープ|サムゲタン","スープ（チゲ）","b/b3/Sundubu-jjigae_with_beef_in_Annandale%2C_Virginia.jpg","s3","Ser Amantio di Nicolao"],["スープ","スープ","e/ee/Bowl_of_lentil_soup_with_green_and_red_lentils.jpg","s4","Whoisjohngalt"],["ヨーグルト","ヨーグルト","6/6c/Yogurt%2C_fruit%2C_granola_bowl_%2834999358091%29.jpg","b2","T.Tseng"],["フルーツ|果物|キウイ|みかん|オレンジ|りんご|いちご|バナナ|ベリー|グレープフルーツ","フルーツ","9/94/20241117_Fruit_Platter_anagoria.jpg","s4","Anagoria"],["スムージー","スムージー","0/0c/Kiwi_Smoothie.jpg","0","rawpixel.com"],["チーズ","チーズ","a/a8/Cheese_platter.jpg","s3","Wikimedia Commons"],["ナッツ|アーモンド|くるみ","ナッツ","7/77/Mixed_Nuts_%28Alabama_Extension%29.jpg","0","Alabama Extension"]].map(r => ({re:new RegExp(r[0]), label:r[1], path:r[2], lic:r[3], by:r[4]}));
@@ -14386,27 +14004,24 @@ function dishPhotoOf(name) { const n = String(name || '').replace(/\s/g, ''); if
 function dishCreditsHtml() { const seen = new Set(); return `<details class="fold" style="margin-top:12px"><summary>献立の料理の写真（ウィキメディア・コモンズ）</summary><ul class="cite-list" style="margin-top:8px">${DISH_PHOTOS.filter(d => !seen.has(d.path) && seen.add(d.path)).map(d => { const f = d.path.split('/')[2]; return `<li><a href="https://commons.wikimedia.org/wiki/File:${f}" target="_blank" rel="noopener noreferrer">${esc(d.label)} ↗</a><small>撮影：${esc(d.by)}・${esc(DISH_LIC[d.lic] || d.lic)}</small></li>`; }).join('')}</ul></details>`; }
 function menuHtml() {
   const head = `<div class="card-h"><h3 style="margin:0">献立の提案</h3>${isPremium() ? `<button class="btn btn-ghost btn-sm" data-action="menu-ai" ${menuBusy ? 'disabled' : ''}>別の献立にする</button>` : premLock()}</div>`;
-  if (!isPremium()) return head + `<p class="small muted" style="margin:0">今日食べたものと肌の状態から、昼・夜（夜まで食べたら明日の朝）の献立を自動で作ります。</p><a class="link small" style="display:inline-block;margin-top:8px" href="#/plan">プランを見る →</a>`;
+  if (!isPremium()) return head + `<p class="small muted" style="margin:0">今日食べたものと肌の状態から、昼・夜（夜まで食べたら明日の朝）の献立を自動で作ります。</p><a class="link small" style="display:inline-block;margin-top:8px" href="#/account/me">プランを見る →</a>`;
   const d = menuInput(), sig = adviceSig(d), c = menuCache(); let res = c && c.sig === sig && c.res && (c.res.meals || []).every(m => Array.isArray(m.plans)) ? c.res : null; // 前の形（1パターン）の結果は使わない
   if (menuBusy) return head + skelHtml(3, {dots:true, label:'献立を作成中', note:'和食・洋食の献立を考えています（30秒ほど）'});
   const eaten = Object.entries(d.eatenToday).map(([k, v]) => `${k}：${v.join('、')}`).join(' ／ ');
   const ROLE_C = {主食:'r1', 主菜:'r2', 副菜:'r3', 汁物:'r4', 果物:'r5', 飲み物:'r5'};
   // 1食ごとに2〜3パターン。上のボタンで切り替える
-  // パターンの切り替え：「家で作る」と「コンビニ（セブン・ローソン・ファミマ）」に分けて並べる
-  const pb = (pl, i, k, mi) => `<button type="button" class="mn-pb ${i === k ? 'on' : ''}" role="tab" aria-selected="${i === k}" data-mpick="${mi}:${i}">${esc(pl.store ? (pl.short || pl.label) : pl.label)}</button>`;
-  const pickRow = (m, mi, k) => { const home = m.plans.map((pl, i) => [pl, i]).filter(([pl]) => !pl.store), cv = m.plans.map((pl, i) => [pl, i]).filter(([pl]) => pl.store);
-    return `<div class="mn-pick" role="tablist">${home.map(([pl, i]) => pb(pl, i, k, mi)).join('')}${cv.length ? `<i class="mn-sep" aria-hidden="true"></i>${cv.map(([pl, i]) => pb(pl, i, k, mi)).join('')}` : ''}</div>`; };
-  // 家で作る献立は、料理名を押すと作り方が出る。コンビニの組み合わせは、調べた公式サイトを出す
-  const plan = pl => pl.store && !pl.dishes.length ? `<p class="mn-src" style="margin:4px 0 0">${STORE.state === 'err' ? esc(STORE.err) : STORE.filling ? `${esc(pl.store)}の公式サイトで、体にいい商品を調べています（1〜3分ほど）${STORE.remaining ? `。残り${STORE.remaining}種類` : ''}…` : !acct.user ? 'ログインすると、コンビニの商品が出ます。' : `${esc(pl.store)}の商品が見つかりませんでした。${STORE.note ? `（${esc(STORE.note)}）` : ''}「別の献立にする」でもう一度調べます。`}</p>` : `<ul class="mn-list">${pl.dishes.map(x => `<li>${x.role ? `<span class="mn-role ${ROLE_C[x.role] || ''}">${esc(x.role)}</span>` : ''}${pl.store ? `<span class="mn-item">${x.image ? `<img class="mn-img" src="${esc(x.image)}" alt="" referrerpolicy="no-referrer" onerror="this.classList.add('bad')">` : ''}${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.name)}</a>` : `<span>${esc(x.name)}</span>`}</span>` : `${(() => { const ph = dishPhotoOf(x.name); return ph ? `<img class="mn-img mn-ph" src="${esc(ph.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''; })()}<button type="button" class="mn-dish" data-recipe="${esc(x.name)}">${esc(x.name)}<span aria-hidden="true">›</span></button>`}</li>`).join('')}</ul>${pl.point ? `<p class="mn-point">${esc(pl.point)}</p>` : ''}
-    ${pl.store ? `<p class="mn-src">${esc(pl.store)}の公式サイトで確かめた商品です${STORE.checked ? `（${esc(fmtShort(STORE.checked))}確認）` : ''}。商品名を押すと公式の商品ページが開きます。地域・時期によって売っていないことがあります。</p>` : ''}`;
-  // 家で作る（和食・洋食）はAIの献立、コンビニ（セブン・ローソン・ファミマ）は保存してある商品の一覧から、すぐに組み合わせる
+  // 和食・洋食のパターンを上のボタンで切り替える
+  const pb = (pl, i, k, mi) => `<button type="button" class="mn-pb ${i === k ? 'on' : ''}" role="tab" aria-selected="${i === k}" data-mpick="${mi}:${i}">${esc(pl.label)}</button>`;
+  const pickRow = (m, mi, k) => `<div class="mn-pick" role="tablist">${m.plans.map((pl, i) => pb(pl, i, k, mi)).join('')}</div>`;
+  // 料理名を押すと作り方が出る。よくある料理には写真を出す
+  const plan = pl => `<ul class="mn-list">${pl.dishes.map(x => `<li>${x.role ? `<span class="mn-role ${ROLE_C[x.role] || ''}">${esc(x.role)}</span>` : ''}${(() => { const ph = dishPhotoOf(x.name); return ph ? `<img class="mn-img mn-ph" src="${esc(ph.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''; })()}<button type="button" class="mn-dish" data-recipe="${esc(x.name)}">${esc(x.name)}<span aria-hidden="true">›</span></button></li>`).join('')}</ul>${pl.point ? `<p class="mn-point">${esc(pl.point)}</p>` : ''}`;
+  // 和食・洋食の2つだけ（AIの結果にコンビニの組み合わせが入っていても出さない）
   if (res) res = Object.assign({}, res, {meals:res.meals.map(m => Object.assign({}, m, {plans:m.plans.filter(pl => !pl.store).slice(0, 2).map((pl, i) => Object.assign({}, pl, {label:['和食', '洋食'][i]}))}))}); // コンビニの献立はやめた（朝・昼・夕の和食・洋食だけ）
   const body = res ? res.meals.map((m, mi) => { const k = Math.min(ui.menuPick[mi] || 0, m.plans.length - 1);
     return `<div class="mn-meal" data-mi="${mi}"><b class="mn-h">${m.when === '明日' ? '明日の' : ''}${esc(({朝:'朝食', 昼:'昼食', 夜:'夕食'})[m.meal] || m.meal)}</b>${pickRow(m, mi, k)}<div class="mn-plans">${m.plans.map((pl, i) => `<div class="mn-plan ${i === k ? 'on' : ''}" ${i === k ? '' : 'aria-hidden="true"'}>${plan(pl)}</div>`).join('')}</div></div>`; }).join('') // パターンは全部重ねて置き、見えるものだけ切り替える（写真を作り直さないので、チカチカ・高さのずれが出ない）
     : `<p class="small muted" style="margin:0">${menuErr ? esc(menuErr) : 'まだ献立がありません。'}</p>`;
-  const cvNote = false ? `<p class="mn-src">コンビニ（セブン・ローソン・ファミマ）の商品は、今回は調べられませんでした（${esc(res.storeNote)}）。「別の献立にする」でもう一度調べます。</p>` : '';
   // 下の説明は1つにまとめる
-  return head + body + cvNote + `<ul class="mn-foot">${res ? '<li>料理名を押すと、作り方が出ます。</li>' : ''}<li>${eaten ? `今日食べたもの（${esc(Object.keys(d.eatenToday).join('・'))}）と肌の状態から作りました。` : '今日の食事の記録がまだないので、肌の状態から作りました。'}</li><li>カロリーなどの数字は出しません。</li></ul>`;
+  return head + body + `<ul class="mn-foot">${res ? '<li>料理名を押すと、作り方が出ます。</li>' : ''}<li>${eaten ? `今日食べたもの（${esc(Object.keys(d.eatenToday).join('・'))}）と肌の状態から作りました。` : '今日の食事の記録がまだないので、肌の状態から作りました。'}</li><li>カロリーなどの数字は出しません。</li></ul>`;
 }
 // 記録が変わったとき・食事の時間帯が変わったときだけ、自動で作り直す（同じなら前の献立を使う）
 const AI_AUTO_GAP = 6 * 3600 * 1000, ADVICE_GAP = 3 * 60 * 1000;
@@ -15306,223 +14921,7 @@ function mycareMiniHtml() {
   return `<div class="card pc-mini"><a class="pc-mini-h" href="#/mycare">${icon('spark')}<b>今日のポイント</b><span class="pc-mini-chev" aria-hidden="true"></span></a>${top.length ? `<ol class="pc-ol">${top.map(c => `<li>${c.html}</li>`).join('')}</ol>` : `<p class="small">${esc(A.ask[0].t)}</p>`}</div>`;
 }
 
-function viewCharts() {
-  if (ui.chartRange === 90 && locked()) ui.chartRange = 30;
-  const end = todayStr(), start = addDays(end, -(ui.chartRange - 1));
-  const dates = datesRange(start, end);
-  const map = logMap(), lm = lifeMap();
-  const inRange = dates.filter(d => map[d]);
-  let html = pageHead('肌の変化', '過去の記録をグラフで確認します。') +
-    `<div class="tabs">${[7,14,30,90].map(r => `<button class="tab ${ui.chartRange === r ? 'active' : ''}${r === 90 && locked() ? ' is-locked' : ''}" data-action="chart-range" data-id="${r}">${r}日間${r === 90 && locked() ? `${premLock()}` : ''}</button>`).join('')}</div>`;
-  if (!state.skinLogs.length) return html + `<div class="card">${emptyBox('chart', '記録が増えると変化を確認できます', '肌の記録をつけると、ここに推移がグラフで表示されます。', '<button class="btn btn-primary btn-sm" data-action="new-log">記録する</button>')}</div>`;
-  if (inRange.length < 5) html += `<div class="notice">記録が増えると変化を確認できます（この期間の記録：${inRange.length}日）。5日以上の記録があると、傾向を見比べやすくなります。</div>`;
-  const vals = k => dates.map(d => map[d] ? map[d][k] : null);
-  const aTop = Math.ceil(Math.max(5, ...inRange.map(d => map[d].acneCount)) / 5) * 5;
-  const usedDays = {};
-  logsInRange(start, end).forEach(l => l.usedProducts.forEach(id => (usedDays[id] = usedDays[id] || []).push(l.date)));
-  html += `<div class="card"><div class="card-h"><h2>日ごとの肌の調子</h2></div><p class="small muted" style="margin-bottom:6px">1=とても悪い 〜 5=とても良い（自己評価）</p>
-      ${chartSlot('cond', w => lineChart(w, {dates, yMin:1, yMax:5, yTicks:[1,2,3,4,5], label:'肌の調子の推移', series:[{name:'肌の調子', color:'#5A8A69', values:vals('condition')}]}))}</div>
-    <div class="card"><div class="card-h"><h2>ニキビの記録数の推移</h2></div>
-      ${chartSlot('acne', w => lineChart(w, {dates, yMin:0, yMax:aTop, yTicks:[0, aTop/2, aTop].map(Math.round), label:'ニキビ数の推移', series:[{name:'ニキビ', color:'#C9785F', values:vals('acneCount')}]}))}</div>
-    <div class="card"><div class="card-h"><h2>赤み・乾燥・皮脂の自己評価</h2></div>
-      <div class="legend"><span><i style="background:#D3876F"></i>赤み</span><span><i style="background:#C7A876"></i>乾燥</span><span><i style="background:#7FA3B8"></i>皮脂</span></div>
-      ${chartSlot('rdo', w => lineChart(w, {dates, yMin:0, yMax:5, yTicks:[0,1,2,3,4,5], label:'赤み・乾燥・皮脂の推移', series:[{name:'赤み', color:'#D3876F', values:vals('redness')},{name:'乾燥', color:'#C7A876', values:vals('dryness')},{name:'皮脂', color:'#7FA3B8', values:vals('oil')}]}))}</div>
-    <div class="card"><div class="card-h"><h2>使用商品と肌記録の時系列</h2></div>
-      <p class="small muted" style="margin-bottom:8px">上：肌の調子（1〜5）／下：各商品の使用期間（濃い点＝「使った」と記録した日）</p>
-      ${chartSlot('timeline', w => timelineChart(w, {dates, values:vals('condition'), used:usedDays, products:productsDuring(start, end).sort((a,b) => a.startDate.localeCompare(b.startDate))}))}
-      <div class="notice green" style="margin:12px 0 0">同じ時期に肌の変化があっても、その商品が原因とは限りません。季節・睡眠・体調・ほかの商品なども影響します。</div></div>`;
-  html += face3dCardHtml(); // 顔で見る肌の変化（無料プランでも見られる）
-  if (locked()) return html + lockCard('詳細な分析', '睡眠・運動・食事の内容と肌の調子の比較、部位ごとの過去と現在の比較、前の期間との比較、90日間のグラフが使えます。');
-  // 睡眠
-  const sleepVals = dates.map(d => { const m = sleepMin(lm[d]); return m == null ? null : Math.round(m / 6) / 10; });
-  const sleepN = sleepVals.filter(v => v != null).length;
-  html += `<div class="card"><div class="card-h"><h2>睡眠時間と肌の調子</h2></div>`;
-  if (sleepN < 2) html += `<p class="small muted">睡眠の記録が増えると表示されます（この期間：${sleepN}日）。</p><button class="btn btn-soft btn-sm" style="margin-top:8px" data-action="life-part" data-id="sleep">睡眠を記録</button>`;
-  else {
-    html += chartSlot('sleep', w => lineChart(w, {dates, height:170, yMin:0, yMax:12, yTicks:[0,6,12], yFmt:v => v + 'h', label:'睡眠時間の推移', series:[{name:'睡眠', color:'#7F8FB8', values:sleepVals, fmt:v => v + '時間'}]}));
-    const both = dates.filter(d => map[d] && sleepMin(lm[d]) != null);
-    const short = both.filter(d => sleepMin(lm[d]) < 360), long = both.filter(d => sleepMin(lm[d]) >= 360);
-    html += short.length >= 3 && long.length >= 3
-      ? `<table class="table" style="margin-top:12px"><thead><tr><th>睡眠</th><th class="r">日数</th><th class="r">肌の調子 平均</th><th class="r">ニキビ平均</th></tr></thead><tbody>
-        <tr><td>6時間未満</td><td class="r">${short.length}</td><td class="r">${f1(avg(short.map(d => map[d].condition)))}</td><td class="r">${f1(avg(short.map(d => map[d].acneCount)))}</td></tr>
-        <tr><td>6時間以上</td><td class="r">${long.length}</td><td class="r">${f1(avg(long.map(d => map[d].condition)))}</td><td class="r">${f1(avg(long.map(d => map[d].acneCount)))}</td></tr></tbody></table>
-        <p class="small muted" style="margin-top:8px">差があっても、睡眠が原因とは断定できません（相関と因果は別です）。</p>`
-      : '<p class="small muted" style="margin-top:8px">「6時間未満」「6時間以上」の日がそれぞれ3日以上になると、肌の調子の平均を並べて表示します。</p>';
-  }
-  html += '</div>';
-  // 運動と肌の調子
-  const exVals = dates.map(d => lm[d] && lm[d].exRecorded ? exTotal(lm[d]) : null);
-  const exN = exVals.filter(v => v != null).length;
-  html += `<div class="card"><div class="card-h"><h2>運動と肌の調子</h2></div>`;
-  if (exN < 2) html += `<p class="small muted">運動の記録が増えると表示されます（この期間：${exN}日）。</p><button class="btn btn-soft btn-sm" style="margin-top:8px" data-action="life-part" data-id="exercise">運動を記録</button>`;
-  else {
-    const exTop = Math.max(60, Math.ceil(Math.max(...exVals.filter(v => v != null)) / 30) * 30);
-    html += chartSlot('exercise', w => lineChart(w, {dates, height:170, yMin:0, yMax:exTop, yTicks:[0, exTop / 2, exTop], yFmt:v => v + '分', label:'運動時間の推移', series:[{name:'運動', color:'#6FA38A', values:exVals, fmt:v => v + '分'}]}));
-    const both = dates.filter(d => map[d] && lm[d] && lm[d].exRecorded);
-    const act = both.filter(d => exTotal(lm[d]) >= 20), rest = both.filter(d => exTotal(lm[d]) < 20);
-    html += act.length >= 3 && rest.length >= 3
-      ? `<table class="table" style="margin-top:12px"><thead><tr><th>運動</th><th class="r">日数</th><th class="r">肌の調子 平均</th><th class="r">ニキビ平均</th></tr></thead><tbody>
-        <tr><td>20分以上</td><td class="r">${act.length}</td><td class="r">${f1(avg(act.map(d => map[d].condition)))}</td><td class="r">${f1(avg(act.map(d => map[d].acneCount)))}</td></tr>
-        <tr><td>20分未満・なし</td><td class="r">${rest.length}</td><td class="r">${f1(avg(rest.map(d => map[d].condition)))}</td><td class="r">${f1(avg(rest.map(d => map[d].acneCount)))}</td></tr></tbody></table>
-        <p class="small muted" style="margin-top:8px">差があっても、運動が原因とは断定できません（相関と因果は別です）。</p>`
-      : '<p class="small muted" style="margin-top:8px">「20分以上運動した日」「それ以外の日」がそれぞれ3日以上になると、肌の調子の平均を並べて表示します。</p>';
-  }
-  html += '</div>';
-  // 食事の内容と肌の調子
-  const lifeR = lifeInRange(start, end).filter(l => map[l.date]);
-  const rowsF = FOOD_TAGS.map(tag => ({tag, w:lifeR.filter(l => l.tags.includes(tag)), wo:lifeR.filter(l => !l.tags.includes(tag))})).filter(x => x.w.length);
-  const cAvg = arr => f1(avg(arr.map(l => map[l.date].condition)));
-  html += `<div class="card"><div class="card-h"><h2>食事の内容と肌の調子</h2></div>${!rowsF.length
-    ? '<p class="small muted">「食事・睡眠」で食事の内容にチェックすると、その日の肌の調子と並べて表示します。</p>'
-    : `<div class="table-wrap"><table class="table"><thead><tr><th>食事の内容</th><th class="r">あった日</th><th class="r">なかった日</th></tr></thead><tbody>${rowsF.map(x => { const ok = x.w.length >= 3 && x.wo.length >= 3;
-        return `<tr><td>${esc(x.tag)}</td><td class="r">${ok ? '調子 ' + cAvg(x.w) : '記録不足'}<div class="small muted">${x.w.length}日</div></td><td class="r">${ok ? '調子 ' + cAvg(x.wo) : '—'}<div class="small muted">${x.wo.length}日</div></td></tr>`; }).join('')}</tbody></table></div>
-      <p class="small muted" style="margin-top:8px">その日の肌の調子（1〜5）の平均です。「あった日」「なかった日」がそれぞれ3日以上ある項目だけ数値を出します。差があっても、食事が原因とは断定できません。</p>`}</div>`;
-  // 部位：過去と現在
-  const prevS = addDays(start, -ui.chartRange), prevE = addDays(start, -1);
-  const curLogs = logsInRange(start, end), prevLogs = logsInRange(prevS, prevE);
-  const mode = curLogs.concat(prevLogs).some(l => l.acneSpots.length) ? 'spots' : 'areas';
-  const cA = areaCounts(prevLogs, mode), cB = areaCounts(curLogs, mode);
-  const mx = Math.max(1, ...Object.values(cA), ...Object.values(cB));
-  html += `<div class="card"><div class="card-h"><h2>部位ごとの記録：過去と現在</h2></div>
-    <p class="small muted" style="margin-bottom:10px">${mode === 'spots' ? '数字は「ニキビの詳細」で記録した個数の合計です。' : '数字は「気になる部位」に選んだ日数です。'}</p>
-    <div class="face-pair"><div><h4>前の${ui.chartRange}日間（${prevLogs.length}件）</h4>${faceHeat(cA, mx)}</div><div><h4>直近${ui.chartRange}日間（${curLogs.length}件）</h4>${faceHeat(cB, mx)}</div></div>
-    ${prevLogs.length < 3 || curLogs.length < 3 ? '<p class="small muted" style="margin-top:8px">どちらかの期間の記録が3件未満のため、比較の参考にしにくい状態です。</p>' : ''}</div>`;
-  // 期間比較
-  const a = stats(prevLogs), b = stats(curLogs);
-  html += `<div class="card"><div class="card-h"><h2>前の期間との比較</h2><span class="chip">ルールに基づく集計</span></div>
-    ${a.n >= 3 && b.n >= 3 ? `<table class="table"><thead><tr><th>項目</th><th class="r">前の${ui.chartRange}日（${a.n}件）</th><th class="r">直近${ui.chartRange}日（${b.n}件）</th></tr></thead><tbody>
-      <tr><td>肌の調子</td><td class="r">${f1(a.cond)}</td><td class="r">${f1(b.cond)}</td></tr>
-      <tr><td>ニキビ（1日平均）</td><td class="r">${f1(a.acneAvg)}</td><td class="r">${f1(b.acneAvg)}</td></tr>
-      <tr><td>赤み</td><td class="r">${f1(a.red)}</td><td class="r">${f1(b.red)}</td></tr>
-      <tr><td>乾燥</td><td class="r">${f1(a.dry)}</td><td class="r">${f1(b.dry)}</td></tr>
-      <tr><td>皮脂</td><td class="r">${f1(a.oil)}</td><td class="r">${f1(b.oil)}</td></tr></tbody></table>
-      <p class="small muted" style="margin-top:10px">記録の平均値を並べたものです。</p>`
-    : '<p class="small muted">両方の期間に3件以上の記録があると、平均値を並べて表示します。</p>'}</div>`;
-  return html;
-}
-
-/* =========================================================
-   画面：週次レポート
-   ========================================================= */
-function tagSummary(lifeLogs) {
-  const c = {};
-  lifeLogs.forEach(l => l.tags.forEach(x => c[x] = (c[x] || 0) + 1));
-  const e = Object.entries(c).sort((a,b) => b[1] - a[1]);
-  return e.length ? e.map(([k, n]) => `${k} ${n}日`).join('、') : '記録なし';
-}
-
-// 週次レポート：iPhoneのスクリーンタイムのように、1週間ごとのカードを横にスワイプして前の週を見る
-const RP_MAXW = 26;
-function rpWeekCount() { const t = todayStr(), real = state.skinLogs.filter(l => !l.demo); if (!real.length) return 1; const first = real.reduce((a, l) => l.date < a ? l.date : a, t); return Math.max(1, Math.min(RP_MAXW, Math.floor(diffDays(weekStart(first), weekStart(t)) / 7) + 1)); }
-function rpPaneHtml(off) {
-  const t = todayStr(), ws = addDays(weekStart(t), off * 7), we = addDays(ws, 6), map = logMap();
-  const logs = logsInRange(ws, we), s = stats(logs), p = stats(logsInRange(addDays(ws, -7), addDays(ws, -1)));
-  const md = d => { const x = parseYmd(d); return `${x.getMonth() + 1}月${x.getDate()}日`; };
-  const r1 = v => v == null ? '－' : (Math.round(v * 10) / 10).toFixed(1);
-  const avgPct = s.cond == null ? null : s.cond / 5 * 100;
-  const bars = datesRange(ws, we).map(d => { const L = map[d], dd = parseYmd(d), fut = d > t;
-    return `<div class="rpc-col"><div class="rpc-bar-w">${L ? `${L.acneCount ? `<small class="rpc-a">${L.acneCount}</small>` : ''}<i class="rpc-bar" style="height:${L.condition / 5 * 100}%;background:${COND_COLORS[L.condition]}" title="${esc(COND_LABELS[L.condition])}"></i>` : fut ? '' : '<i class="rpc-none"></i>'}</div><span class="rpc-wd ${d === t ? 'today' : ''}">${WD[dd.getDay()]}</span></div>`; }).join('');
-  const dl = (v, q, good) => v == null || q == null ? '' : Math.abs(v - q) < 0.05 ? '<small class="rpc-eq">先週と同じ</small>' : `<small class="${(v > q) === (good === 'up') ? 'rpc-up' : 'rpc-down'}">先週より${v > q ? '＋' : '−'}${r1(Math.abs(v - q))}</small>`;
-  return `<div class="card rpc" data-off="${off}">
-    <p class="rpc-range">${md(ws)}〜${md(we)}の平均</p>
-    <div class="rpc-big">${s.cond == null ? '<span class="rpc-nodata">記録なし</span>' : `${r1(s.cond)}<small>/5</small>`}<span class="rpc-big-l">肌の調子</span></div>
-    <div class="rpc-chart"><div class="rpc-grid"><i style="bottom:100%"></i><i style="bottom:60%"></i><i style="bottom:20%"></i><i style="bottom:0"></i></div>
-      ${avgPct != null ? `<div class="rpc-avg" style="bottom:${avgPct}%"></div>` : ''}<div class="rpc-cols">${bars}</div>
-      <div class="rpc-ax"><span style="bottom:100%">5</span>${avgPct != null ? `<span class="avg" style="bottom:${avgPct}%">平均</span>` : ''}<span style="bottom:20%">1</span></div></div>
-    <div class="rpc-stats"><div><b class="c1">ニキビ/日</b><span>${s.n ? `${r1(s.acneAvg)}個` : '－'}</span>${dl(s.acneAvg, p.acneAvg, 'down')}</div><div><b class="c2">赤み</b><span>${r1(s.red)}</span>${dl(s.red, p.red, 'down')}</div><div><b class="c3">乾燥</b><span>${r1(s.dry)}</span>${dl(s.dry, p.dry, 'down')}</div></div>
-    <div class="rpc-foot"><span>記録した日</span><b>${s.n}日${s.cond != null && p.cond != null ? `<small>・調子は${dl(s.cond, p.cond, 'up').replace(/<[^>]+>/g, '')}</small>` : ''}</b></div></div>`;
-}
-function viewReport() {
-  const n = rpWeekCount(); if (ui.reportOffset < -(n - 1)) ui.reportOffset = -(n - 1); if (ui.reportOffset > 0) ui.reportOffset = 0;
-  const offs = []; for (let o = -(n - 1); o <= 0; o++) offs.push(o);
-  setTimeout(bindReportCar, 0);
-  return pageHead('週次レポート', '') + `<div class="rpc-head"><h2>肌の調子</h2><button type="button" class="link rpc-now" data-action="report-now" ${ui.reportOffset === 0 ? 'hidden' : ''}>今週を表示</button></div>
-    <div class="rpc-car" id="rpc-car">${offs.map(rpPaneHtml).join('')}</div>
-    <p class="rpc-hint small muted">${n > 1 ? '横にスワイプすると、前の週を見られます。' : '記録が1週間以上たまると、横にスワイプして前の週を見られます。'}</p>
-    <div id="rp-body">${reportBodyHtml()}</div>
-    <p class="small muted pg-foot" style="margin-top:16px">記録した内容を決まったルールで集計しています。記録がない項目は「記録なし」と表示します。</p>`;
-}
-function bindReportCar() {
-  const car = document.getElementById('rpc-car'); if (!car || car._b) return; car._b = 1;
-  const panes = [...car.children], idxOf = off => panes.findIndex(x => Number(x.dataset.off) === off);
-  const go = (i, smooth) => { const el = panes[i]; if (el) car.scrollTo({left:el.offsetLeft - car.offsetLeft - (car.clientWidth - el.clientWidth) / 2, behavior:smooth ? 'smooth' : 'auto'}); };
-  go(Math.max(0, idxOf(ui.reportOffset)), false);
-  let tm = null;
-  car.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => {
-    const c = car.scrollLeft + car.clientWidth / 2; let best = 0, bd = 1e9; panes.forEach((el, i) => { const m = el.offsetLeft - car.offsetLeft + el.clientWidth / 2, dd = Math.abs(m - c); if (dd < bd) { bd = dd; best = i; } });
-    const off = Number(panes[best].dataset.off); if (off === ui.reportOffset) return; ui.reportOffset = off; hapticTick();
-    const b = document.getElementById('rp-body'); if (b) b.innerHTML = reportBodyHtml();
-    const nb = document.querySelector('.rpc-now'); if (nb) nb.hidden = off === 0; }, 90); }, {passive:true});
-  car._go = go;
-}
-function reportBodyHtml() {
-  const t = todayStr();
-  const ws = addDays(weekStart(t), ui.reportOffset * 7), we = addDays(ws, 6);
-  const effEnd = we < t ? we : t;
-  const logs = logsInRange(ws, we), prev = logsInRange(addDays(ws, -7), addDays(ws, -1));
-  const s = stats(logs), p = stats(prev);
-  const map = logMap();
-  const used = productsDuring(ws, effEnd);
-  const started = state.myProducts.filter(x => isUsedType(x) && x.startDate >= ws && x.startDate <= we);
-  const ended = state.myProducts.filter(x => x.status === '使用終了' && x.endDate >= ws && x.endDate <= we);
-  const buys = purchasesIn(ws, we), spent = buys.reduce((a,b) => a + b.price, 0);
-  const daysElapsed = ws > t ? 0 : Math.min(7, diffDays(ws, t) + 1);
-  const lifeW = lifeInRange(ws, we);
-  const sleepW = lifeW.map(sleepMin).filter(v => v != null);
-  const sleepP = lifeInRange(addDays(ws, -7), addDays(ws, -1)).map(sleepMin).filter(v => v != null);
-
-  let html = '';
-  // 記録がない項目のカードは出さない（短く見やすくする）
-  if (used.length) html += `<div class="card"><div class="card-h"><h2>使用した商品と使用頻度の振り返り</h2></div>
-    ${used.length ? used.map(x => { const fc = freqCheck(x, ws, effEnd); return `<div style="padding:8px 0;border-bottom:1px solid var(--line)">
-      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><a href="#/my/${encodeURIComponent(x.id)}" style="color:inherit;font-weight:600">${esc(x.name)}</a><span class="small muted">${esc(x.timing)}・予定 ${esc(x.frequency)}</span></div>
-      <div class="chips" style="margin-top:4px">${started.includes(x) ? '<span class="chip green">この週に開始</span>' : ''}${ended.includes(x) ? '<span class="chip gray">この週に終了</span>' : ''}${x.status === '一時停止' ? '<span class="chip warn">一時停止中</span>' : ''}</div>
-      <div class="small ${fc.status === 'over' ? '' : 'muted'}" style="margin-top:4px;${fc.status === 'over' ? 'color:var(--warn)' : ''}">実際の使用：${esc(fc.status === 'none' ? '記録なし' : fc.text.replace(/^.*?→ /, `${fc.used}日 → `))}</div></div>`; }).join('')
-      : '<p class="small muted">この週に使用期間が重なる商品は登録されていません。</p>'}</div>`;
-
-  const cr = comboReport(used);
-  if (used.length) html += `<div class="card"><div class="card-h"><h2>成分の特徴と注意点</h2><a class="link" href="#/combo">詳しく見る →</a></div>
-    ${!used.length ? '<p class="small muted">記録なし</p>'
-      : `<p class="small" style="margin-bottom:8px">解説のある成分：${cr.byIng.length ? cr.byIng.map(x => `<a href="#/ingredients/${x.entry.key}">${esc(x.entry.name)}</a>`).join('、') : 'なし'}</p>
-      ${cr.missing.length ? `<p class="small" style="color:var(--warn)">全成分が未登録の商品：${cr.missing.length}件（情報不足のため判断していません）</p>` : ''}
-      ${cr.alerts.length ? cr.alerts.map(a => `<div class="alert-card" style="margin-top:8px"><b>${esc(a.rule.title)}</b>${esc(a.rule.note)}</div>`).join('') : '<p class="small muted">この辞典で注意を表示している組み合わせは見つかりませんでした（安全を意味するものではありません）。</p>'}`}</div>`;
-
-  if (lifeW.length) html += `<div class="card"><div class="card-h"><h2>食事・睡眠</h2></div>
-    ${lifeW.length ? `<dl class="kv kv-row"><dt>記録した日</dt><dd>${lifeW.length}日</dd><dt>平均睡眠</dt><dd>${sleepW.length ? esc(fmtHM(avg(sleepW))) : '記録なし'}${sleepW.length && sleepP.length ? `<small class="kv-sub">前週 ${esc(fmtHM(avg(sleepP)))}</small>` : ''}</dd>
-      <dt>6時間未満の日</dt><dd>${sleepW.length ? sleepW.filter(m => m < 360).length + '日' : '記録なし'}</dd>
-      <dt>朝食を食べた日</dt><dd>${lifeW.filter(l => l.meals.breakfast.ate).length}日</dd>
-      <dt>野菜「しっかり」</dt><dd>${lifeW.some(l => l.veg) ? lifeW.filter(l => l.veg === 'しっかり').length + '日' : '記録なし'}</dd>
-      <dt>甘いもの「多め」</dt><dd>${lifeW.some(l => l.sweets) ? lifeW.filter(l => l.sweets === '多め').length + '日' : '記録なし'}</dd><dt>食事の内容</dt><dd>${esc(tagSummary(lifeW))}</dd>
-      <dt>運動</dt><dd>${(() => { const e = lifeW.filter(l => l.exRecorded); return e.length ? `${e.filter(l => exTotal(l) > 0).length}日・合計 ${esc(fmtMin(e.reduce((a, l) => a + exTotal(l), 0)))}` : '記録なし'; })()}</dd>
-      ${lifeW.some(l => l.burnA != null) ? `<dt>消費カロリー（活動）</dt><dd>1日平均 ${Math.round(avg(lifeW.filter(l => l.burnA != null).map(l => l.burnA))).toLocaleString()}kcal</dd>` : ''}
-      <dt>平均歩数</dt><dd>${(() => { const st = lifeW.filter(l => l.steps != null).map(l => l.steps); return st.length ? Math.round(avg(st)).toLocaleString() + '歩' : '記録なし'; })()}</dd>
-      <dt>栄養（目安・1日平均）</dt><dd>${(() => { const n = lifeW.filter(l => l.foods.length); if (!n.length) return '記録なし'; const tt = n.map(l => nutTotals(l.foods)); const a = k => avg(tt.map(x => x[k])); return esc(nutLine({kcal:a('kcal'), p:a('p'), f:a('f'), c:a('c'), veg:a('veg')})) + `<div class="small muted">${n.length}日分の記録から計算した概算です</div>`; })()}</dd></dl>`
-      : '<p class="small muted">記録なし</p>'}</div>`;
-
-  if (false && buys.length) html += `<div class="card"><div class="card-h"><h2>化粧品への支出</h2></div><div class="big-stat">${yen(spent)}</div>
-    ${buys.length ? `<table class="table" style="margin-top:10px"><tbody>${buys.map(b => `<tr><td>${esc(b.name)}<div class="small muted">${fmtShort(b.date)}</div></td><td class="r">${yen(b.price)}</td></tr>`).join('')}</tbody></table>` : '<p class="small muted" style="margin-top:6px">この週の購入記録はありません。</p>'}</div>`;
-
-  // 翌週に確認するとよいポイント（ルールに基づく）
-  const pts = [];
-  if (s.n < 4 && daysElapsed >= 4) pts.push(`この週の肌の記録は${s.n}日でした。週4日以上記録すると、変化を比べやすくなります。`);
-  if (started.length) pts.push(`「${started.map(x => x.name).join('」「')}」の使用を開始しました。新しい商品を同時にいくつも増やさず、1つずつ試すと記録を見比べやすくなります。`);
-  if (started.length >= 2) pts.push('この週に2つ以上の商品を使い始めています。肌に変化があっても、どの商品によるものかを区別しにくくなります。');
-  used.forEach(x => { if (freqCheck(x, ws, effEnd).status === 'over') pts.push(`「${x.name}」の使用回数が、登録した頻度より多くなっています。製品の使用方法を確認してください。`); });
-  if (used.length && !logs.some(l => l.usageRecorded)) pts.push('ケア管理の「朝・夜のケア」で使ったものにチェックすると、予定と実際の使用頻度を比べられます。');
-  if (s.acneAvg != null && p.acneAvg != null && s.acneAvg - p.acneAvg >= 0.5) pts.push('ニキビの記録数が前週より増えています。「ニキビの詳細」で部位・大きさ・経過を記録しておくと、振り返りやすくなります。');
-  if (s.dry != null && s.dry >= 3) pts.push('乾燥の自己評価が高めでした。室内の湿度や洗顔の回数など、商品以外の状況もメモしておきましょう。');
-  if (s.red != null && s.red >= 3) pts.push('赤みの自己評価が高めでした。赤みが続く・悪化する場合は、自己判断せず皮膚科医に相談してください。');
-  if (sleepW.length && sleepW.filter(m => m < 360).length >= 3) pts.push('睡眠が6時間未満の日が3日以上ありました。睡眠と肌の記録を引き続き並べて見てみましょう。');
-  if (!lifeW.length) pts.push('食事・睡眠の記録がありません。就寝・起床時刻だけでも記録すると、肌記録と並べて振り返れます。');
-  const areaCount = {};
-  logs.forEach(l => l.areas.forEach(a => areaCount[a] = (areaCount[a] || 0) + 1));
-  const topArea = Object.entries(areaCount).sort((a,b) => b[1] - a[1])[0];
-  if (topArea && topArea[1] >= 2) pts.push(`「${areaName(topArea[0])}」が気になる部位として最も多く（${topArea[1]}日）記録されました。来週も同じ部位の様子を記録しておきましょう。`);
-  if (!pts.length) pts.push('記録を続けましょう。同じ時間帯（例：夜の洗顔後）に記録すると、日ごとの比較がしやすくなります。');
-  html += `<div class="card"><div class="card-h"><h2>翌週に確認するとよいポイント</h2><span class="chip">ルールに基づく表示</span></div><div class="rp-pts">${pts.map(x => { const i = x.indexOf('。'), h = i > 0 ? x.slice(0, i + 1) : x, d = i > 0 ? x.slice(i + 1) : ''; return `<div class="rp-pt"><b>${esc(h)}</b>${d ? `<p>${esc(d)}</p>` : ''}</div>`; }).join('')}</div></div>`;
-  return html;
-}
-
+// 2026-12-11 「グラフ」（肌の変化）と「週次レポート」の画面はなくした（記録 →「肌の変化」と同じ内容。Keiichiro）
 /* =========================================================
    画面：支出管理
    ========================================================= */
@@ -16260,8 +15659,8 @@ function trialBannerHtml() {
   const left = g.end - new Date(), key = 'nk_trial_seen_' + g.end.getTime();
   let seen = false; try { seen = localStorage.getItem(key) === '1'; } catch (e) { /* 何もしない */ }
   const name = g.kind === 'trial' ? 'プレミアムのお試し' : 'お友だち紹介の無料期間';
-  if (left > 0 && left <= 2 * 86400000) return `<div class="notice warn trial-bn"><b class="nt-h">${name}は、${fmtEnd(g.end)}に終わります</b>終わると無料プランに戻ります（自動で料金がかかることはありません）。続けて使うときは、プランの画面から申し込めます。<div class="page-actions" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="#/plan">プランを見る</a></div></div>`;
-  if (left <= 0 && left > -3 * 86400000 && !seen) return `<div class="notice trial-bn"><b class="nt-h">${name}が終わりました</b>無料プランに戻りました。記録はそのまま残っています。${PREMIUM_NAME}の機能を続けて使うときは、プランの画面から申し込めます。<div class="page-actions" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="#/plan">プランを見る</a><button type="button" class="btn btn-ghost btn-sm" data-action="trial-seen" data-id="${g.end.getTime()}">閉じる</button></div></div>`;
+  if (left > 0 && left <= 2 * 86400000) return `<div class="notice warn trial-bn"><b class="nt-h">${name}は、${fmtEnd(g.end)}に終わります</b>終わると無料プランに戻ります（自動で料金がかかることはありません）。続けて使うときは、プランの画面から申し込めます。<div class="page-actions" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="#/account/me">プランを見る</a></div></div>`;
+  if (left <= 0 && left > -3 * 86400000 && !seen) return `<div class="notice trial-bn"><b class="nt-h">${name}が終わりました</b>無料プランに戻りました。記録はそのまま残っています。${PREMIUM_NAME}の機能を続けて使うときは、プランの画面から申し込めます。<div class="page-actions" style="margin-top:10px"><a class="btn btn-primary btn-sm" href="#/account/me">プランを見る</a><button type="button" class="btn btn-ghost btn-sm" data-action="trial-seen" data-id="${g.end.getTime()}">閉じる</button></div></div>`;
   return '';
 }
 // 写真読み取り（プレミアム）：写真をサーバーの関数「vision」に送り、AIの推定結果を受け取る
@@ -16279,7 +15678,7 @@ async function callVision(mode, image, payload) {
       lim = !!(j && j.limit); // 1日の回数を使い切ったとき（診断の案内はつけない）
       if (/JWT/i.test(msg)) msg = 'サーバーの設定で、ログインの確認方法が合っていません（Verify JWT）。' + (st ? `［${st}］` : '');
     } catch (e) { /* 何もしない */ }
-    if (mode !== 'diag' && !lim) msg += '（うまくいかないときは「アカウント」→「プラン・アカウント」の「診断する」で原因を調べられます）';
+    if (mode !== 'diag' && !lim) msg += '（うまくいかないときは「アカウント」→ いちばん上の欄の「診断する」で原因を調べられます）';
     throw new Error(msg);
   }
   if (data && data.error) throw new Error(data.error);
@@ -16325,7 +15724,7 @@ const VISION_VERSION = '2026-11-27-guard1'; // サーバーの関数 vision の�
 const AI_NOTE = '自動で読み取った推定です。必ず内容を確認・修正してから使ってください。';
 const AI_CAT = {'化粧水':'化粧水・トナー','乳液':'乳液','美容液':'美容液・アンプル','クリーム':'クリーム','日焼け止め':'日焼け止め','洗顔料':'洗顔','クレンジング':'クレンジング','パック':'シートマスク・パック'};
 // ===== 月額・年額の選び方と、プレミアムの機能（少しだけ見せて、下はぼかす） =====
-const PREM_FEATS = ['カメラで化粧品を簡単登録', '食事写真から栄養を自動計算', '記録をもとに、肌ケアと献立を提案', '詳細分析・成分相性マップ'].concat(ADS_LIVE() ? ['広告なし'] : []); // 2026-12-06 広告のないアプリで「広告なし」を特典に書かない
+const PREM_FEATS = ['カメラで化粧品を簡単登録', '食事写真から栄養を自動計算', '記録をもとに、肌ケアと献立を提案', '詳細分析'].concat(ADS_LIVE() ? ['広告なし'] : []); // 2026-12-06 広告のないアプリで「広告なし」を特典に書かない
 function premFeatsHtml() {
   return `<div class="pf open" data-pf><ul class="pf-l">${PREM_FEATS.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`;
 }
@@ -16730,7 +16129,7 @@ const LEGAL = {
 };
 function legalWrap(title, body, updated) { // 2026-11-27 文書ごとの最終改定日（利用規約だけ変えたのに、プライバシーポリシーの日付まで変わっていた）
   const contact = LEGAL.email ? `<a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a>` : '（準備中）';
-  return `<a class="back" href="#/settings">← 設定</a>` + pageHead(title, `${SERVICE}　最終改定日：${updated || LEGAL.updated}`) +
+  return `<a class="back" href="#/account">← 設定</a>` + pageHead(title, `${SERVICE}　最終改定日：${updated || LEGAL.updated}`) +
     (LEGAL.draft ? '<div class="notice warn">この文書は<b>下書き</b>です。正式な公開前に内容を確定します。</div>' : '') +
     `<div class="card legal">${body.replace(/\{CONTACT\}/g, contact)}</div>
     <div class="ext-links" style="margin:6px 0 20px"><a class="btn btn-ghost btn-sm" href="#/terms">利用規約</a><a class="btn btn-ghost btn-sm" href="#/privacy">プライバシーポリシー</a><a class="btn btn-ghost btn-sm" href="#/law">特定商取引法に基づく表記</a></div>`;
@@ -16843,7 +16242,7 @@ ${row('気象庁（アメダス）', 'なし（全国の最新の観測値を読
 ${row('Google（Google AdSense）', 'Cookie等の識別子、IPアドレス、閲覧したページ、ブラウザの情報', '広告の配信と、広告の効果の測定。無料プランで広告が表示される画面を開いたとき（下の「5-2」）')}
 ${row('Stripe（Stripe, Inc.）', '支払いに必要な情報（カード情報はStripeに直接入力）', 'ウェブ版の有料プランの決済・解約。申し込み・管理画面を開いたときだけ')}
 ${row('Apple（App Store）', 'iPhoneアプリで申し込むとき、アカウントを結びつけるための番号（ランダムな番号。メールアドレスは送りません）。支払いはAppleの画面で行います', 'iPhoneアプリの有料プランの決済・更新・解約・返金。運営者のサーバーは、Appleから購入の記録（取引番号・プラン・有効期限）を受け取ります')}
-${row('jsDelivr（Prospect One）', 'IPアドレス、ブラウザの情報', 'ログイン機能の部品の読み込み。プラン・アカウント画面を開いたとき')}
+${row('jsDelivr（Prospect One）', 'IPアドレス、ブラウザの情報', 'ログイン機能の部品の読み込み。アカウント情報を開いたとき')}
 ${row('cdnjs（Cloudflare）', 'IPアドレス、ブラウザの情報', '3D表示の部品（three.js）の読み込み。3Dの顔を表示したとき')}
 ${row('Open Food Facts', '食事の写真に写っていたバーコードの数字（JANコード）だけ', '食品の栄養成分表示を調べるため。バーコードが写っていたときだけ')}
 ${row('Google（Gemini API）', '「写真から読み取る」で選んだ写真（食事・化粧品のパッケージ）／おすすめケアポイントのための直近7日の記録のまとめ（数値・食べた物の名前・化粧品の種類と主な成分名・使っている塗り薬・飲み薬・サプリメントの成分名。薬の商品名は送りません）', '写真読み取り・AI分析（プレミアム）。使ったときだけ。運営者は写真を保存しません。Googleの無料枠を使う場合、送った内容がGoogleのサービス改善に使われることがあります')}
@@ -16922,7 +16321,7 @@ if (!IS_APP && 'serviceWorker' in navigator && location.protocol === 'https:') w
 function installBannerHtml() {
   if (IS_APP || isStandalone() || state.settings.a2hsBannerOff || state.settings.a2hsDone) return '';
   const d = geoDevice(); if (!d.android) return '';
-  const btn = installEvt ? '<button type="button" class="btn btn-primary btn-sm" data-action="install-app">ホーム画面に追加</button>' : '<a class="btn btn-soft btn-sm" href="#/settings">追加のしかた</a>';
+  const btn = installEvt ? '<button type="button" class="btn btn-primary btn-sm" data-action="install-app">ホーム画面に追加</button>' : '<a class="btn btn-soft btn-sm" href="#/account">追加のしかた</a>';
   return `<div class="notice a2hs-bn" role="note"><div style="flex:1;min-width:0"><b>アプリのように使えます</b><small style="display:block;margin-top:2px">ホーム画面に追加すると、1回のタップで開けて、お知らせも届きます。</small><div style="margin-top:8px">${btn}</div></div><button type="button" class="icon-btn" data-action="a2hs-banner-off" aria-label="この案内を閉じる"><span class="xi" aria-hidden="true"></span></button></div>`;
 }
 function installCardHtml() {
@@ -17370,7 +16769,7 @@ function viewSettings() {
     `${EMBED ? '' : `<div class="card"><div class="card-h"><h2>プラン・アカウント</h2><span class="chip ${isPremium() ? 'beige' : 'green'}">現在：${isPremium() ? PREMIUM_NAME : '無料プラン'}</span></div>
       ${planTable()}
       <p class="small muted" style="margin-top:10px">${acct.user ? `ログイン中：${esc(acctMail())}` : 'ログインしていません（無料プランはログインなしで使えます）'}</p>
-      <a class="btn btn-soft btn-sm" style="margin-top:10px" href="#/plan">プラン・アカウントの画面へ</a></div>`}
+      <a class="btn btn-soft btn-sm" style="margin-top:10px" href="#/account/me">プラン・アカウントの画面へ</a></div>`}
     ${installCardHtml()}
     <div class="card"><div class="card-h"><h2>身長・体重</h2></div>
       ${(() => { const st = state.settings, bmi = st.height && st.weight ? st.weight / Math.pow(st.height / 100, 2) : null;
@@ -17691,30 +17090,6 @@ const actions = {
     setTimeout(tick, 900);
   },
   'theme': v => { applyTheme(v); const y = scrollY; render(); scrollTo(0, y); },
-  'use-geo': async () => {
-    ui.geoHelp = '';
-    if (!window.isSecureContext) { ui.geoHelp = 'insecure'; render(); return; }
-    if (!navigator.geolocation) { ui.geoHelp = 'none'; render(); return; }
-    if (!ui.storeTypes.length) { toast('店舗の種類を1つ以上選んでください', 'error'); return; }
-    if (ui.storeBusy) return;
-    if (!ui.geoConsent && !await confirmDialog('現在地の近くの店舗を探しますか？\n・現在地は、店舗を探すためだけに店舗検索サービス（Geoapify）に送られます\n・現在地はアプリに保存しません（この画面を離れると破棄します）\n・このあと、ブラウザから位置情報の利用の許可を求められます', {ok:'現在地を使う', danger:false, title:'位置情報の利用'})) return;
-    ui.geoConsent = true; ui.osmConsent = true;
-    // ブラウザの許可の状態を確かめる（「許可しない」になっていると、ブラウザはもうたずねてくれない）
-    let perm = null;
-    try { perm = navigator.permissions ? await navigator.permissions.query({name:'geolocation'}) : null; } catch (e) { perm = null; }
-    if (perm && !ui.geoWatch) { ui.geoWatch = true; perm.onchange = () => { if (perm.state !== 'denied' && ui.geoHelp && parseRoute().name === 'stores') { ui.geoHelp = ''; actions['use-geo'](); } }; }
-    // ※ ブラウザによっては状態を正しく返さないことがあるため、ここでは止めずに必ず現在地を取りに行く
-    setStoreRes({status:'loading', note:perm && perm.state === 'prompt' ? 'ブラウザに「位置情報の利用を許可しますか？」と表示されたら、「許可」を押してください…' : '現在地を確認しています…'});
-    navigator.geolocation.getCurrentPosition(pos => {
-      ui.geo = {lat:pos.coords.latitude.toFixed(4), lng:pos.coords.longitude.toFixed(4)};
-      ui.storeCands = []; ui.storeLast = 0;
-      storeSearchAt({lat:pos.coords.latitude, lng:pos.coords.longitude, label:'現在地'}, true);
-    }, err => {
-      ui.storeRes = null; ui.storeBusy = false;
-      ui.geoHelp = err && err.code === 1 ? (perm && perm.state === 'denied' ? 'blocked-site' : (perm && perm.state === 'granted' ? 'blocked-os' : 'blocked-either')) : err && err.code === 3 ? 'timeout' : 'blocked-os-maybe';
-      render();
-    }, {enableHighAccuracy:false, timeout:15000, maximumAge:60000});
-  },
   'acct-retry': () => { acct.status = 'idle'; initCloud(); },
   'support-open': () => openSupport(),
   'acc-login': () => { acct.msg = ''; openAuth('login').then(ok => { if (ok) render(); }); },
@@ -17921,8 +17296,6 @@ const actions = {
 };
 const ACT_LAST = {el:null, a:'', t:0};
 document.addEventListener('click', e => {
-  const card = e.target.closest('[data-shop]');
-  if (card && !e.target.closest('a,button,input,select,label')) { selectShop(Number(card.dataset.shop), true); return; }
   const el = e.target.closest('[data-action]');
   if (!el) return;
   { const inner = e.target.closest('a,button'); if (inner && inner !== el && el.contains(inner)) return; } // 押せる行の中のリンク・ボタンは、そのものの動きを優先する
@@ -17954,7 +17327,6 @@ async function runWithUndo(work) {
   };
 }
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target && e.target.id === 'st-area' && !e.isComposing) { e.preventDefault(); storeSearchByName(); return; }
   if (e.key === 'Escape' && $('#f3-full')) { closeFace3dFull(); return; }
   if (e.key === 'Escape' && $('#modal-root').innerHTML && !$('#confirm-root').innerHTML) dismissModal();
 });
@@ -18099,11 +17471,7 @@ document.addEventListener('input', e => {
     ui.visitNote = e.target.value;
   } else if (id === 'ing-q') {
     ui.ingQ = e.target.value; const box = $('#ing-results'); if (box) box.innerHTML = ingResults();
-  } else if (id === 'st-area' || id === 'st-prod') {
-    ui[id === 'st-area' ? 'storeArea' : 'storeProduct'] = e.target.value;
-    if (id === 'st-area' && ui.geo && e.target.value) ui.geo = null;
-    const pbox = $('#st-prod-links'); if (pbox && id === 'st-prod') pbox.innerHTML = prodStoreLinks();
-    const box = $('#st-links'); if (box) { const links = storeLinks(); box.innerHTML = links.length ? links.map(l => extLink(l.url, l.label, 'btn btn-primary btn-sm')).join('') : '<span class="small muted">地域名・駅名を入力すると、地図のリンクが表示されます。</span>'; }
+
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'f3-range') { ui.f3Play = false; face3dShowWeek(Number(e.target.value)); } });
@@ -18112,7 +17480,6 @@ document.addEventListener('change', e => {
   if (e.target.dataset && e.target.dataset.change === 'price-set') { ui.priceSet = e.target.checked; const y = scrollY; render(); scrollTo(0, y); return; }
   if (e.target.dataset && e.target.dataset.change === 'price-vol') { ui.priceVol = e.target.checked; const y = scrollY; render(); scrollTo(0, y); return; }
   if (e.target.id === 'st-radius') { ui.storeRadius = Number(e.target.value) || 1000; return; }
-  if (e.target.name === 'st-type') { ui.storeTypes = $$('input[name="st-type"]:checked').map(i => i.value); return; }
   if (/^flt-/.test(e.target.id)) { if (acPicking || renderingNow || !e.target.isConnected) return; e.target.dispatchEvent(new Event('input', {bubbles:true})); return; } // 候補を選んで画面を作り直したときの古い入力欄は無視
   const k = e.target.dataset && e.target.dataset.ui;
   if (k) { ui[k] = e.target.value; render(); }
@@ -18402,7 +17769,7 @@ function setTopTitle(t) {
   setTbh(); requestAnimationFrame(wxFit);
 }
 document.addEventListener('click', e => {
-  const a = e.target.closest && e.target.closest('a[href="#/plan"], [data-premium], .mpt-locked[data-mcam], [data-psheet]');
+  const a = e.target.closest && e.target.closest('a[href="#/account/me"], [data-premium], .mpt-locked[data-mcam], [data-psheet]');
   if (!a || isPremium() || a.closest('.sidebar, .sn, nav, .ps-wrap')) return;
   e.preventDefault(); e.stopPropagation();
   openPremiumSheet(a.dataset.psheet || (a.dataset.premium || a.dataset.mcam ? '食事の写真の読み取り' : ''));
@@ -18424,16 +17791,17 @@ function render() {
     return;
   }
   if (['search', 'favorites', 'stores', 'cart', 'prices', 'compare'].includes(r.name)) { redirectTo('#/my'); return; } // 商品と肌の比較は「あなたの肌の分析」の「使い始めた物の前後」にまとめた
-  if (r.name === 'suggest') { redirectTo('#/settings'); return; }
+  if (r.name === 'suggest' || r.name === 'settings') { redirectTo('#/account'); return; } // 2026-12-11 「設定・プライバシー」の画面はなくした（アカウントと同じ）
+  if (r.name === 'charts' || r.name === 'report') { ui.logTab = 'recent'; redirectTo('#/log'); return; } // 2026-12-11 グラフ・週次レポートは、記録 →「肌の変化」へ
+  if (r.name === 'plan') { const q = r.query || {}; if (q.checkout === 'success') { toast('お申し込みを受け付けました。反映まで少しお待ちください'); setTimeout(pollSub, 0); } else if (q.checkout === 'cancel') toast('お申し込みを中止しました（請求は発生していません）'); redirectTo('#/account/me'); return; } // 2026-12-11 「プラン・アカウント」の画面はなくした（アカウント情報と同じ）。決済のあとの戻り先としてだけ受ける
   if (r.name === 'check' || r.name === 'spending') { redirectTo('#/account'); return; } // 支出・予算の機能はなくした // 買う前チェックはなくした // ケアの提案は「おすすめケア」と重なるのでなくした（肌悩みは設定へ） // 商品検索は試作の段階ではなくした
   const views = {home:viewHome, shop:viewShop, product:() => viewProduct(r.id),
     ingredients:() => viewIngredients(r.id), care:() => viewCare(r.id), scan:viewScan, my:() => r.id ? viewMyDetail(r.id) : viewMy(), compare:viewCompare, combo:viewCombo, trouble:viewTrouble,
-    log:viewLog, sleep:viewSleep, routine:viewRoutine, mycare:viewMycare, charts:viewCharts, report:viewReport, settings:viewSettings, account:viewAccount, terms:viewTerms, privacy:viewPrivacy, law:viewLaw, plan:() => viewPlan(r.query), visit:viewVisit};
+    log:viewLog, sleep:viewSleep, routine:viewRoutine, mycare:viewMycare, account:viewAccount, terms:viewTerms, privacy:viewPrivacy, law:viewLaw, plan:() => viewPlan(r.query), visit:viewVisit};
   const alias = {sleep:'home', trouble:'my', care:'home', account:'account', product:'search', prices:'search', cart:'search', stores:'search', favorites:'search', spending:'account', plan:'account', settings:'account', compare:'log', charts:'log', mycare:'home', report:'log', visit:'log', check:'account', terms:'account', privacy:'account', law:'account'};
   const navName = alias[r.name] || (views[r.name] ? r.name : 'home');
   if (r.name !== 'check') ui._checkFrom = '';
   if (r.name === 'plan' && acct.status === 'idle') setTimeout(initCloud, 0);
-  if (r.name !== 'stores') { ui.geo = null; ui.storeRes = null; ui.storeCands = []; ui.geoHelp = ''; }
   if (r.name !== 'scan') ui.scan = scanInit(); // 登録しなかった写真は、画面を離れたら破棄
   chartDefs = [];
   let html;
@@ -18443,7 +17811,7 @@ function render() {
   else CARE_LOCK_SHOWN = '';
   if (careGate === 'ケア管理' && PREMIUM_LOCK && (careLocked() || careLockLoading())) html = careLocked() ? careLockHtml('ケア管理') : careLoadingHtml();
   else try { html = (views[r.name] || viewHome)(); }
-  catch (err) { console.error(err); html = `<div class="card">${emptyBox('note', '画面の表示中にエラーが発生しました', 'ページを再読み込みしてください。解決しない場合は、設定からバックアップを書き出したうえで「すべて削除」をお試しください。', '<a class="btn btn-primary btn-sm" href="#/settings">設定を開く</a>')}</div>`; }
+  catch (err) { console.error(err); html = `<div class="card">${emptyBox('note', '画面の表示中にエラーが発生しました', 'ページを再読み込みしてください。解決しない場合は、設定からバックアップを書き出したうえで「すべて削除」をお試しください。', '<a class="btn btn-primary btn-sm" href="#/account">設定を開く</a>')}</div>`; }
   // ホーム以外の画面には、上に「戻る」を付ける（その画面に専用の戻るリンクがある場合は付けない）
   if (r.name !== 'home' && !(['log', 'routine', 'my', 'search', 'stores', 'favorites', 'account'].includes(r.name) && !r.id) && !/^\s*(<div class="notice[^>]*>.*?<\/div>\s*)?<a class="back"/s.test(html) && !html.includes('data-incard-back')) html = `<button type="button" class="back back-btn" data-action="go-back">← 戻る</button>` + html;
   // 「← ○○」リンク：来た画面がリンク先と違うときは「← 戻る」と表示して、来た画面に戻る
@@ -18451,7 +17819,7 @@ function render() {
   html = html.replace(/<a class="back( in-card)?" href="([^"]*)"(?: data-incard-back="1")?>([^<]*)<\/a>/g, (m, ic, href, label) => `<a class="back${ic || ''}" href="${href}" data-back="1">${prevNav && prevNav !== href ? '← 戻る' : label}</a>`);
   bkSnap(); // 2026-12-05 アプリ：離れる画面の見た目を取っておく（左はしからなぞって戻るとき、下に前の画面を見せる）
   html = sepLinks(html); renderingNow = true; try { $('#main').innerHTML = html; } finally { renderingNow = false; } // 作り直しの最中に古い入力欄から来る変更は無視する
-  renderNav(navName, ({product:'search', prices:'search', compare:'charts', check:'spending', terms:'settings', privacy:'settings', law:'settings'})[r.name] || r.name);
+  renderNav(navName, ({product:'search', prices:'search', compare:'log', check:'account', terms:'account', privacy:'account', law:'account'})[r.name] || r.name);
   { const mb = document.getElementById('my-menu'); if (mb) mb.hidden = !(r.name === 'my' && !r.id); } // Myアイテムだけ、右上にメニュー
   setTopTitle(r.name === 'home' ? '' : r.name === 'care' && r.id !== 'diag' && r.id !== 'guide' ? 'ケア管理' : r.name === 'care' && r.id === 'guide' ? '洗い方ガイド' : r.name === 'account' && ACC_SECTIONS[r.id] ? ACC_SECTIONS[r.id].t : r.name === 'account' && /^s\/\w+$/.test(r.id) ? ((accItemDefs()[r.id.slice(2)] || {}).t || '') : r.name === 'account' && /^(body|settings|privacy)\/\d+$/.test(r.id) ? ((accItems(r.id.split('/')[0])[Number(r.id.split('/')[1])] || {}).t || '') : r.name === 'combo' && r.id ? ({ng:'併用注意', ok:'併用OK', search:'成分で調べる'})[r.id] || '成分の組み合わせ' : ({log:'記録', sleep:'睡眠の記録', mycare:'あなたの肌の分析', routine:'ケア管理', my:'Myアイテム', search:'商品検索', favorites:'商品検索', stores:'商品検索', account:'アカウント', report:'週次レポート', charts:'グラフ', compare:'比べる', combo:'成分の組み合わせ', trouble:'注意アイテム', care:'肌質診断', ingredients:'成分辞典', shop:'商品', spending:'支出', plan:'プラン', settings:'設定', visit:'受診メモ', check:'確認', terms:'利用規約', privacy:'プライバシー', law:'特商法の表示', suggest:'おすすめ', scan:'読み取り', product:'商品', prices:'価格', cart:'カート'})[r.name] || 'ナカカラモ'); // 湿度・気温はホームの上だけに出す
   topBack(); // 画面の中の戻るボタンは出さずに、上の見出しの前に「＜」を付けて、見出しごと押すと戻る
@@ -18498,11 +17866,9 @@ function render() {
     if (m) { m.classList.remove('pg-push', 'pg-pop', 'pg-in'); if (dir) { void m.offsetWidth; m.classList.add(dir); setTimeout(() => m.classList.remove(dir), 600); } }
   }
   fillAds();
-  if (r.name === 'charts') drawFace3d();
-  else if (r.name === 'log' && document.getElementById('face3d-log')) { ldAlignBtns(); const list = logDayList(), d = logFaceData(list[logDayIdx(list)]); bindLogDaySwipe(); drawFace3d({canvas:'face3d-log', load:'ld-load', tip:'', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, ready:st => { st.canvasId = 'face3d-log'; face3dShowLog(st, d); if (logDayIdx(list) < list.length - 1) { st.auto = false; st.yaw = 0; st.pitch = 0.05; st.dirty = true; } }}); }
+  if (r.name === 'log' && document.getElementById('face3d-log')) { ldAlignBtns(); const list = logDayList(), d = logFaceData(list[logDayIdx(list)]); bindLogDaySwipe(); drawFace3d({canvas:'face3d-log', load:'ld-load', tip:'', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, ready:st => { st.canvasId = 'face3d-log'; face3dShowLog(st, d); if (logDayIdx(list) < list.length - 1) { st.auto = false; st.yaw = 0; st.pitch = 0.05; st.dirty = true; } }}); }
   else if (r.name === 'home' && document.getElementById('face3d-home')) { const hd = homeFaceData(); drawFace3d({canvas:'face3d-home', load:'t3-load', tip:'t3-tip', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, unit:hd.mode === 'spots' ? '個' : 'flag', ready:st => face3dShowLog(st, hd)}); if (isPremium()) runAdvice(false); }
   else if (FACE3D.st) { face3dSaveView(); FACE3D.st.stop = true; FACE3D.st = null; }
-  if (r.name === 'stores') drawStoreMap(); else if (storeMap) { try { storeMap.remove(); } catch (e) {} storeMap = null; }
 }
 // ほかのタブ・ウィンドウで記録を変えたとき、この画面にも反映する（古い内容で上書きしないため）
 window.addEventListener('storage', e => {

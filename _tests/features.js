@@ -18,7 +18,7 @@ const PERSONAS = [
   { k: 'G_診断しない_何もしない_無料', vw: 390, prem: false, skip: true },
   { k: 'H_記録が多い_プレミアム', vw: 390, prem: true, heavy: true, a: base({ concerns: ['acne', 'dry', 'dull'] }), q: 'ビタミンC 美容液', rx: 'エピデュオゲル', oral: 'ビタミンCのサプリメント', log: { condition: 3, acneCount: 2 } },
 ];
-const ROUTES = ['#/home', '#/home?care', '#/log', '#/charts', '#/my', '#/combo', '#/combo/ok', '#/combo/ng', '#/combo/search', '#/ingredients', '#/routine', '#/mycare', '#/report', '#/account', '#/account/me', '#/settings', '#/plan', '#/scan', '#/care/diag', '#/care/guide', '#/terms', '#/privacy', '#/law', '#/visit', '#/trouble'];
+const ROUTES = ['#/home', '#/home?care', '#/log', '#/my', '#/combo', '#/combo/ok', '#/combo/ng', '#/combo/search', '#/ingredients', '#/routine', '#/mycare', '#/account', '#/account/me', '#/scan', '#/care/diag', '#/care/guide', '#/terms', '#/privacy', '#/law', '#/visit', '#/trouble'];
 (async () => {
   const b = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }), out = [];
   // 2026-11-27 PEOPLE=100 で、その日（SEED）ごとにちがう架空の人を100人作って試す（PAR=同時に何人）
@@ -136,7 +136,7 @@ const ROUTES = ['#/home', '#/home?care', '#/log', '#/charts', '#/my', '#/combo',
       // ⑪ AIの機能（相談・アドバイス）
       if (pz.prem) { where = 'AIの機能'; for (const a of ['advice-ai', 'care-ai', 'support-open']) { await go(a === 'support-open' ? '#/account' : '#/home?care'); const ok = await ev((a) => { const e = document.querySelector(`[data-action="${a}"]`); if (!e) return false; e.click(); return true; }, a); await W(1200); if (ok) await look('AI ' + a); await close(); } }
       // ⑫ 設定：テーマ・肌質診断のやり直し（妊娠の答えを変える）
-      where = '設定'; await go('#/settings'); await ev(() => { const t = document.querySelector('[data-action="theme"]'); if (t) t.click(); }); await W(400); await look('テーマを変えたあと');
+      where = '設定'; await go('#/account/s/display'); await ev(() => { const t = document.querySelector('[data-action="theme"]'); if (t) t.click(); }); await W(400); await look('テーマを変えたあと');
       await ev(() => { const t = document.querySelector('[data-action="theme"]'); if (t) t.click(); }); await W(300);
       await ev(() => actions['setup']()); await W(700); await look('肌質診断のやり直し'); await close();
       // ⑬ データの書き出し
