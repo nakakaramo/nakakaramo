@@ -3629,7 +3629,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212100342'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212111710'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -17823,7 +17823,7 @@ window.addEventListener('resize', setTbh); window.addEventListener('orientationc
 // 上の見出しの前に「＜」を付ける（画面の中に戻るボタンがあるときだけ）。押すと、その戻るボタンを押したことにする
 function topBack() {
   const h = document.querySelector('.topbar .top-title'), bk = document.querySelector('#main .back');
-  if (!h) return;
+  if (!h) { document.querySelectorAll('#page > .topbar > .tt-bk, header.topbar > .tt-bk').forEach(c => c.remove()); return; } // 2026-12-12 ホームは見出しの形が違うので、ここで止まって前の画面の「＜」が残っていた（録画）
   const on = !!bk, tb = h.parentElement; h.classList.toggle('tt-back', on);
   let c = tb.querySelector(':scope > .tt-bk');
   if (on) { h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-label', `戻る（${h.dataset.t || ''}）`); if (!c) tb.insertAdjacentHTML('beforeend', '<button type="button" class="tt-bk" aria-label="戻る"><span class="tt-chev" aria-hidden="true"></span></button>'); }

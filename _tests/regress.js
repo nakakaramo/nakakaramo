@@ -2977,6 +2977,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, JSON.parse(keep)); render(); }
     return bad.length ? bad.join(' / ') : true; });
     check('1日のカロリーの目安は身長・体重・年齢・性別から、運動の目安は体重・年齢から出す（足りないときは体重×30kcal）', rK === true, rK); }
+  // 2026-12-12 録画：睡眠のページなどからホーム（下のバーのページ）に戻ると、左上に前の画面の「＜」が残っていた
+  { const rB = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ }
+      for (const [from, to] of [['#/sleep', '#/home'], ['#/account/s/height', '#/home'], ['#/care/guide', '#/log'], ['#/sleep', '#/account'], ['#/terms', '#/my']]) {
+        location.hash = from; await w(450); if (!document.querySelector('.topbar .tt-bk')) bad.push(from + 'で「＜」が出ない');
+        location.hash = to; await w(450); if (document.querySelector('.topbar .tt-bk')) bad.push(from + '→' + to + 'で「＜」が残る'); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
+    return bad.length ? bad.join(' / ') : true; });
+    check('ほかの画面からホームなど下のバーのページに戻ったとき、左上に「＜」が残らない', rB === true, rB); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
