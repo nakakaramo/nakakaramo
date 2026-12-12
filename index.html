@@ -3066,6 +3066,7 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .swa-agree{display:flex;gap:10px;align-items:flex-start;text-align:left;margin:22px 4px 18px;font-size:13px;line-height:1.6;color:var(--ink2)}.swa-agree input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--green-d)}.swa-agree a{color:var(--green-d)}
 .swa-agree.need{color:#B5473A;animation:psNeed .4s ease}
 .swa-btns{display:grid;gap:12px;transition:opacity .2s}.swa-btns.off{opacity:.45}
+.swa-skip{background:none;border:0;padding:10px 12px;font:inherit;font-size:14px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.swa-skip-n{text-align:center;margin:0 0 8px}
 .swa-btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:12px;font:inherit;font-size:15.5px;font-weight:700;cursor:pointer;border:1px solid var(--line2);background:var(--surface);color:var(--ink);position:relative}
 .swa-btn svg{position:absolute;left:16px;width:22px;height:22px}.swa-mail{background:var(--green-d);border-color:var(--green-d);color:#fff}
 .swa-or{margin:22px 0 10px;font-size:12px;color:var(--muted)}
@@ -3632,7 +3633,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212153546'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212162945'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6726,11 +6727,14 @@ function swShell() {
   MODAL_REOPEN = () => swShell(); // 上に別の画面を重ねて開いたら、閉じたときにアンケートへ戻る
   swState.anim = 0; swPaint();
 }
-const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'account', 'done']; // 2026-12-05 最後はあすけんのように、アカウントの作成（同意→メールアドレスで登録→メールの認証コード）。登録が済むと診断へ進む（Keiichiroの希望：Web版もアプリも必須・「あとで」なし） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
+const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'account', 'done']; // 2026-12-05 最後はあすけんのように、アカウントの作成（同意→メールアドレスで登録→メールの認証コード）。登録が済むと診断へ進む（2026-12-12 「登録せずに始める」も出す：Appleの決まり5.1.1(v)、Keiichiroの了承） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
 const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情報」の「妊娠・授乳」でいつでも変えられる // 質問は少なく：性別・年代・肌の5問・肌悩みだけ（身長・睡眠・予算・研究への協力などは設定から） // 肌質診断の質問を先に // アカウント作成は質問のあと（最初にやめてしまわないように）
 // 2026-12-05 はじめの質問の最後の「アカウントの作成」（あすけんと同じ流れ）：同意 → メールアドレス・パスワード → メールの6桁の認証コード → 診断へ
 async function swAcct(cmd, el) {
   const s = swState; if (!s) return; const bad = m => { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; }; // 描き直したあとの欄に出す
+  // 2026-12-12 登録せずに始める（Appleの決まり5.1.1(v)：アカウントが必要な機能でなければ、登録なしで使えるようにする。Keiichiroの了承）。規約への同意はほかの登録と同じく必要
+  if (cmd === 'skip') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
+    swGrab(); if (!swRead()) return; policyAgree(); swSave(true); hapticSaved(); return; }
   if (cmd === 'eye') { const pw = $('#sw-pw'); if (pw) { pw.type = pw.type === 'password' ? 'text' : 'password'; el.classList.toggle('on', pw.type === 'text'); } return; }
   if (cmd === 'email' || cmd === 'google' || cmd === 'apple' || cmd === 'line') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
     if ((cmd === 'google' || cmd === 'line') && IS_APP) { if (s.busy) return; s.busy = true; swBusyUi(); try { const ok = await (cmd === 'google' ? googleLoginApp() : lineLogin()); s.busy = false; swBusyUi(); if (ok) { policyAgree(); return swAcctDone(); } } catch (e) { s.busy = false; swBusyUi(); bad(ssoErrMsg(e, cmd === 'google' ? 'Google' : 'LINE')); } return; } // 2026-12-06 アプリ：ログイン用シートで開いて、戻ってきたら診断へ
@@ -7310,7 +7314,8 @@ function swPageHtml(pg) {
     return `<h2 class="swp-q swp-q-s">アカウントを作成して、<br>あなたの肌の診断へ進みましょう</h2>
       <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank" class="nw">利用規約</a>、<a href="#/privacy" target="_blank" class="nw">プライバシーポリシー</a><span class="nw">に同意する</span></span></label>
       <div class="swa-btns ${ag ? '' : 'off'}">${appleOK() ? `<button type="button" class="swa-btn swa-apple" data-swac="apple">${AICON}<span>Appleでサインアップ</span></button>` : ''}${lineOK() ? '<button type="button" class="swa-btn swa-line" data-swac="line"><span>LINEで登録</span></button>' : ''}${googleOK() ? `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>` : ''}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
-      <p class="swa-or"><span>または</span></p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>`; }
+      <p class="swa-or"><span>または</span></p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>
+      <p class="swp-c"><button type="button" class="swa-skip" data-swac="skip">登録せずに始める</button></p><p class="small muted swa-skip-n">登録しなくても、記録やケアの確認は${IS_APP ? 'この端末' : 'このブラウザ'}で使えます。あとからいつでも登録できます。</p>`; }
   return '';
 }
 // 2026-12-06 答えなくても進める質問（右上が「スキップ」になる）。性別・肌の質問は答えないと進めない
@@ -7340,7 +7345,7 @@ function swUpd() {
   const ok = swFilled(pg), skip = !ok && !!SW_OPT[pg], nx = document.querySelector('#sw-foot .swp-next'), act = document.getElementById('swp-act');
   if (nx) { nx.classList.toggle('off', !ok); nx.setAttribute('aria-disabled', String(!ok)); }
   if (act && act.dataset.kind === 'ac') { act.classList.toggle('off', !ok); act.setAttribute('aria-disabled', String(!ok)); }
-  if (act && act.dataset.kind === 'go') { act.textContent = skip ? 'スキップ' : '次へ'; act.classList.toggle('off', !ok && !skip); act.setAttribute('aria-disabled', String(!ok && !skip)); act.dataset.skip = skip ? '1' : ''; }
+  if (act && act.dataset.kind === 'go') { act.textContent = 'スキップ'; act.style.visibility = skip ? '' : 'hidden'; act.classList.remove('off'); act.removeAttribute('aria-disabled'); act.dataset.skip = skip ? '1' : ''; } // 2026-12-12 右上は「答えずに進む」ときだけ。答えたら消す（下の「次へ」と2つにならないように）
 }
 let swUpdRaf = 0; function swUpdQ() { if (!swUpdRaf) swUpdRaf = requestAnimationFrame(() => { swUpdRaf = 0; swUpd(); }); }
 // 質問の部分だけを横にすべらせて入れ替える（上の部分・下のボタンは動かさない）。前の画面は反対へ出ていく
@@ -7380,7 +7385,7 @@ function swPaint() {
   top.classList.toggle('hide', pg === 'hello');
   const bk = top.querySelector('.swp-back'); bk.disabled = !(s.i > firstQ || sub); // 最初の質問では戻れない
   top.querySelector('.swp-bar > i').style.width = (swProg(pages, pg) * 100).toFixed(1) + '%';
-  const act = document.getElementById('swp-act'); act.className = 'swp-act'; ['data-swgo', 'data-swac', 'data-action', 'data-kind', 'data-skip'].forEach(k => act.removeAttribute(k)); act.hidden = false; act.removeAttribute('aria-disabled');
+  const act = document.getElementById('swp-act'); act.className = 'swp-act'; ['data-swgo', 'data-swac', 'data-action', 'data-kind', 'data-skip'].forEach(k => act.removeAttribute(k)); act.hidden = false; act.style.visibility = ''; act.removeAttribute('aria-disabled');
   if (s.mode === 'redo') { act.textContent = '閉じる'; act.dataset.action = 'setup-later'; act.classList.add('swp-later'); }
   else if (pg === 'hello' || (pg === 'account' && !sub)) { act.textContent = ''; act.hidden = true; }
   else if (sub) { act.textContent = '次へ'; act.dataset.swac = 'next'; act.dataset.kind = 'ac'; }

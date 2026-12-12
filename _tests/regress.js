@@ -2545,9 +2545,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!/rgb\(242, 163, 58\)/.test(getComputedStyle(document.querySelector('.swp-bar>i')).backgroundColor)) bad.push('進み具合のバーがオレンジでない');
       if (!/width/.test(getComputedStyle(document.querySelector('.swp-bar>i')).transitionProperty)) bad.push('バーがなめらかに伸びない');
       if (!document.querySelector('.swp-back').disabled) bad.push('最初の質問で戻れる');
-      if (!nx().classList.contains('off') || !act().classList.contains('off') || act().textContent !== '次へ') bad.push('性別を選ぶ前から「次へ」を押せる');
+      if (!nx().classList.contains('off') || act().style.visibility !== 'hidden') bad.push('性別を選ぶ前から「次へ」を押せる'); /* 2026-12-12 答えが必要な質問は右上にボタンを出さない */
       nx().click(); await w(80); if (P() !== 'gender' || document.getElementById('sw-err').hidden) bad.push('選ばずに進めてしまう／知らせが出ない');
-      document.querySelector('[data-sw="gender"][data-v="女性"]').click(); await w(50); if (nx().classList.contains('off') || act().classList.contains('off')) bad.push('選んでも「次へ」が押せるようにならない');
+      document.querySelector('[data-sw="gender"][data-v="女性"]').click(); await w(50); if (nx().classList.contains('off')) bad.push('選んでも「次へ」が押せるようにならない');
       { await w(250); /* 2026-12-06 見回り：色は0.15秒かけて変わるので、変わり終わるのを待ってから比べる（重いときにたまたま落ちていた） */ const on = document.querySelector('[data-sw="gender"].on'), cs = getComputedStyle(on); if (cs.borderTopColor === getComputedStyle(document.querySelector('[data-sw="gender"]:not(.on)')).borderTopColor) bad.push('選んだものが緑で目立たない'); }
       const b1 = parseFloat(document.querySelector('.swp-bar>i').style.width); nx().click(); nx().click(); await w(80); nx().click(); await w(450); if (P() !== 'age') bad.push('連続タップで2つ以上進む：' + P());
       if (!(parseFloat(document.querySelector('.swp-bar>i').style.width) > b1)) bad.push('進んでもバーが伸びない');
@@ -2555,7 +2555,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       act().click(); await w(450); if (P() !== 'height') bad.push('スキップで進まない：' + P());
       { const ul = document.querySelector('.swp-big .swp-ul'), inp = document.getElementById('sw-h'); if (!ul || !document.querySelector('.swp-big .swp-lab')) bad.push('入力欄の上に小さなラベルがない'); else { const c = getComputedStyle(ul), ci = getComputedStyle(inp); if (parseFloat(c.borderBottomWidth) < 1 || parseFloat(ci.borderTopWidth) > 0 || parseFloat(c.borderTopWidth) > 0) bad.push('入力欄が下線だけの形でない'); }
         if (inp.getAttribute('inputmode') !== 'decimal') bad.push('数字のキーボードにならない'); if (document.activeElement !== inp) bad.push('身長の欄にすぐ入力できない');
-        inp.value = '158'; inp.dispatchEvent(new Event('input', { bubbles: true })); await w(60); if (act().textContent !== '次へ' || nx().classList.contains('off')) bad.push('入力しても「次へ」にならない'); }
+        inp.value = '158'; inp.dispatchEvent(new Event('input', { bubbles: true })); await w(60); if (act().style.visibility !== 'hidden' || nx().classList.contains('off')) bad.push('入力しても下の「次へ」が押せない・右上の「スキップ」が残る'); } /* 2026-12-12 答えたら右上は消す */
       nx().click(); await w(450); document.querySelector('.swp-back').click(); await w(450); if (P() !== 'height' || document.getElementById('sw-h').value !== '158') bad.push('戻ると入れた値が消える：' + P() + ' ' + (document.getElementById('sw-h') || {}).value);
       // 最後の登録：選ぶ画面 → メール（下線の欄・小さなラベル）→ 認証コード
       ['tight', 'oilDay', 'acne', 'red', 'sens'].forEach((k) => { swState.v[k] = DIAG_Q.find((q) => q.k === k).o[0][0]; }); swState.i = swPages().indexOf('account'); swPaint(); await w(100);
@@ -3048,6 +3048,23 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const d = document.createElement('div'); d.innerHTML = extImgHtml('https://thumbnail.image.rakuten.co.jp/@0_mall/none/none.jpg', 'thumb-x', true); if (!d.querySelector('img')) bad.push('画像の部品ができない'); document.body.appendChild(d); await w(1500);
     if (!d.querySelector('.xim-ng .ph .bottle')) bad.push('画像が読めないときに白い四角のまま'); d.remove();
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
+  // 2026-12-12 登録せずに始められる（Appleの決まり5.1.1(v)）・はじめの質問の右上は「答えずに進む」ときだけ「スキップ」を出し、答えたら消す
+  { const rS = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = JSON.stringify(state.settings);
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } state.settings.onboarded = false; openSetupWizard('first'); await w(400); swState.acct = true; const keepU = acct.user; acct.user = null; window.__keepU = keepU;
+      const P = swPages(); swState.v.gender = '女性'; P.filter((x) => x.startsWith('q:')).forEach((x) => { const k = x.slice(2), q = DIAG_Q.find((d) => d.k === k); if (q && !swState.v[k]) swState.v[k] = q.o[1][0]; });
+      swState.i = P.indexOf('age'); swPaint(); await w(450); const act = document.getElementById('swp-act');
+      if (!act || act.style.visibility === 'hidden' || act.textContent !== 'スキップ') bad.push('答える前の右上が「スキップ」でない');
+      swState.v.birthDate = '2000-01-01'; const wh = document.getElementById('bd-wheel'); if (wh) wh.dataset.touched = '1'; swUpd();
+      if (act.style.visibility !== 'hidden') bad.push('答えたあとも右上にボタンが残る');
+      swState.i = P.indexOf('gender'); swPaint(); await w(450); swUpd(); if (document.getElementById('swp-act').style.visibility !== 'hidden') bad.push('答えが必要な質問の右上に「次へ」が出る');
+      swState.i = P.indexOf('account'); swState.ac = 'entry'; swPaint(); await w(450);
+      const sk = document.querySelector('#sw-body [data-swac="skip"]'); if (!sk) bad.push('「登録せずに始める」がない');
+      else { swState.agree = false; sk.click(); await w(300); if (!/同意/.test((document.getElementById('sw-err') || {}).textContent || '')) bad.push('同意なしで始められる');
+        swState.agree = true; const ag = document.getElementById('sw-agree'); if (ag) ag.checked = true; swState.v.q = swState.v.q || {}; document.querySelector('#sw-body [data-swac="skip"]').click(); await w(600);
+        if (document.querySelector('#modal-root .sw2')) bad.push('「登録せずに始める」で、はじめの質問が閉じない'); if (!state.settings.onboarded) bad.push('登録せずに始めても、使い始めた状態にならない'); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); if (window.__keepU !== undefined) acct.user = window.__keepU; Object.keys(state.settings).forEach((k) => delete state.settings[k]); Object.assign(state.settings, JSON.parse(keep)); save(); }
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
+    check('登録せずに始められる（同意は必要）・はじめの質問の右上は答える前だけ「スキップ」', rS === true, rS); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
