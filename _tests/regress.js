@@ -3118,6 +3118,23 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!fb) bad.push('右下の追加ボタンがない'); else { const r = fb.getBoundingClientRect(), c = getComputedStyle(fb); if (getComputedStyle(fb.closest('.my-adds')).position !== 'fixed') bad.push('追加ボタンが右下に固定されていない'); if (Math.abs(r.width - r.height) > 2 || r.width < 50) bad.push('追加ボタンが丸くない'); if (innerWidth - r.right > 40) bad.push('追加ボタンが右に寄っていない'); if (innerHeight - r.bottom > 160) bad.push('追加ボタンが下にない'); if (fb.getAttribute('aria-label') !== '化粧品を追加') bad.push('追加ボタンの名前がない'); }
     } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('iPhoneの設定と同じページの出入り・なぞって戻ったあとにずれない・追加ボタンは右下の丸いボタン', rr === true, rr); }
+  // 2026-12-12 違和感さがしで見つけた：①ページが横から入るとき、中身も下からふわっと出たりカードが1枚ずつ出たりして、文字がうすく見えた（iPhoneの設定はでき上がった姿のまま入る）
+  //   ②下へスクロールしたところから開く・戻ると、動いている間、上の帯が消えたりずれたりした ③なぞって戻ったあと、中身がもう一度ふわっと出た
+  { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/account'; await w(700); window.scrollTo(0, 250); await w(200);
+      LAST_TAP = Date.now(); location.hash = '#/account/s/sources'; await w(60);
+      const m = document.getElementById('main'); if (m.classList.contains('pg-in')) bad.push('横から入るページの中身がふわっと出る');
+      if ([...m.querySelectorAll('.rv')].some((el) => !el.classList.contains('in'))) bad.push('横から入るページのカードが1枚ずつ出る');
+      const tb = document.querySelector('#page > .topbar'); if (tb) { const r = tb.getBoundingClientRect(), pg = new DOMMatrix(getComputedStyle(document.getElementById('page')).transform).e; if (Math.abs(r.top) > 2) bad.push('開いている間、上の帯が上にない：' + Math.round(r.top)); }
+      await w(700); window.scrollTo(0, 400); await w(200);
+      LAST_TAP = Date.now(); NAV_SRC.back = Date.now(); history.back(); await w(80);
+      const o = document.querySelector('.bk-under.nav-over .topbar'); if (!o) bad.push('戻るときの写しに上の帯がない'); else { const r = o.getBoundingClientRect(); if (Math.abs(r.top) > 2) bad.push('戻るときの写しの上の帯がずれる：' + Math.round(r.top)); }
+      const t2 = document.querySelector('#page > .topbar'); if (t2 && Math.abs(t2.getBoundingClientRect().top) > 2) bad.push('戻っている間、上の帯が上にない：' + Math.round(t2.getBoundingClientRect().top));
+      await w(700);
+      LAST_TAP = Date.now(); location.hash = '#/account/s/sources'; await w(700); NAV_SRC.back = Date.now(); NAV_SRC.swipe = Date.now(); LAST_TAP = Date.now(); history.back(); await w(60);
+      if (document.getElementById('main').classList.contains('pg-in')) bad.push('なぞって戻ったあと、中身がもう一度ふわっと出る');
+    } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('ページの出入りで中身はでき上がった姿のまま・上の帯は動いている間も上に・なぞって戻ったあとにふわっと出ない', rr === true, rr); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

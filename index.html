@@ -3045,6 +3045,7 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 .bk-under{position:fixed;inset:0;z-index:19;overflow:hidden;background:var(--bg);pointer-events:none}
 .bk-under.nav-over{z-index:24;box-shadow:-8px 0 24px rgba(0,0,0,.10)}body.nav-pop #page{box-shadow:none}
 .nav-shade{position:fixed;inset:0;z-index:40;background:#000;opacity:0;pointer-events:none}
+.rv-now{transition:none!important}.rv-now.in .ls-row,.rv-now.in .advice li,.rv-now.in .acc-row,.rv-now.in .life-btns>*,.rv-now.in .ld-nums>span,.rv-now .mrows>*,.rv-now.mrows>*{animation:none!important}
 /* 押した行は、iPhoneの設定のように一瞬うすい灰色になる */
 .acc-row:active,.mrow:active,.lf-row:active,.nt-row:active{background:var(--press-bg,rgba(0,0,0,.06))!important}.bk-in{will-change:transform}.bk-shade{position:absolute;inset:0;background:#000;opacity:.12}
 body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8px 0 24px rgba(0,0,0,.10);min-height:100vh}
@@ -3241,8 +3242,8 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
   body.bk-on .topbar{position:absolute!important;top:var(--bk-sy,0px)!important}
   body.bk-on #main > .home-tabs{position:absolute!important;top:calc(var(--bk-sy,0px) + var(--tb-h) + var(--sat))!important}
   .bk-in{padding-top:calc(var(--tb-h) + var(--sat))}
-  .bk-in .topbar{position:absolute!important;top:var(--bk-y,0px)!important;left:0;right:0}
-  .bk-in .home-tabs{position:absolute!important;top:calc(var(--bk-y,0px) + var(--tb-h) + var(--sat))!important;left:0;right:0;margin:0!important}
+  .bk-in .topbar,body.bk-on .bk-in .topbar{position:absolute!important;top:var(--bk-y,0px)!important;left:0;right:0}
+  .bk-in .home-tabs,body.bk-on .bk-in #main > .home-tabs{position:absolute!important;top:calc(var(--bk-y,0px) + var(--tb-h) + var(--sat))!important;left:0;right:0;margin:0!important} /* 2026-12-12 動く画面の写しの帯は、写しの位置に（今の画面用の決まりが写しにも効いて、帯がずれていた） */
   .bk-in .bk-main.has-tabs{padding-top:calc(var(--tabs-h,39px) + 14px)!important}
   /* 下のバー：画面の下いっぱいの白い帯。アイコンと文字は小さく細く、選んでいるものだけオレンジ（2026-12-07） */
   .bottom-nav{left:0!important;right:0!important;bottom:0!important;max-width:none!important;margin:0!important;border:0!important;border-top:.5px solid rgba(0,0,0,.13)!important;border-radius:0!important;padding:4px 0 max(6px,calc(env(safe-area-inset-bottom) - 8px))!important;background:#fff!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none!important}
@@ -3646,7 +3647,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212221825'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212230234'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5626,6 +5627,13 @@ function revealEl(el) {
   el.classList.add('in');
   el.querySelectorAll(COUNT_SEL).forEach(countUp);
   el.querySelectorAll('.chart').forEach(c => { c.classList.add('play'); setTimeout(() => c.classList.remove('play'), 2200); });
+}
+// 2026-12-12 iPhoneの設定と同じく、ページが横から入るときは、中身はでき上がった姿のまま（中が下からふわっと出たり、カードが1枚ずつ出たりしない。録画で文字がうすく見えた）
+function motionNow(main) {
+  if (motionIO) motionIO.disconnect(); main.classList.remove('pg-in');
+  main.querySelectorAll('.fade-once').forEach(h => h.classList.remove('fade-once'));
+  main.querySelectorAll('.rv').forEach(el => el.classList.add('in', 'rv-now'));
+  main.querySelectorAll('.chart.play').forEach(c => c.classList.remove('play'));
 }
 function motionIn(route) {
   const main = document.getElementById('main'); if (!main) return;
@@ -17975,7 +17983,7 @@ function render() {
   requestAnimationFrame(swAnimAll); // 切り替えの印をすべらせる
   drawCharts();
   const histQuiet = Date.now() - HIST_NAV < 1200; HIST_NAV = 0; // iPhoneの「なぞって戻る」などで戻ったときは、iPhoneが動かしてくれるので、こちらでは動かさない（二重に動いてブレないように）
-  if (routeChanged && !histQuiet) motionIn(r.name + (r.id ? '/' + r.id : '')); // 画面を移ったときだけ、動きのある表示にする
+  if (routeChanged && !histQuiet && !(Date.now() - NAV_SRC.swipe < 1500)) motionIn(r.name + (r.id ? '/' + r.id : '')); // 画面を移ったときだけ、動きのある表示にする（なぞって戻ったときは、写しと同じ姿のまま出す：2026-12-12）
   // 画面が変わったときの動き：
   //  ・下のバーで移ったとき … 動かさない
   //  ・ボタンなどで別の画面を開いたとき … 右から横にすべって出る（戻るときは左から）
@@ -17991,7 +17999,7 @@ function render() {
     const swiped = Date.now() - NAV_SRC.swipe < 1500; // 2026-12-12 なぞって戻ったときは、もう動かし終わっている。ここでまた動かすと、戻ったあとに少しずれて見えた（録画）
     const dir = fromBar || sameScreen || histQuiet || swiped ? '' : back ? 'pg-pop' : 'pg-push';
     NAV_SRC.bar = 0; NAV_SRC.back = 0; NAV_SRC.swipe = 0;
-    if (m) { m.classList.remove('pg-push', 'pg-pop', 'pg-in'); if (dir && !navAnim(dir === 'pg-pop' ? 'pop' : 'push', navOut)) { void m.offsetWidth; m.classList.add(dir); setTimeout(() => m.classList.remove(dir), 600); } }
+    if (m) { m.classList.remove('pg-push', 'pg-pop', 'pg-in'); if (dir && navAnim(dir === 'pg-pop' ? 'pop' : 'push', navOut)) motionNow(m); else if (dir) { void m.offsetWidth; m.classList.add(dir); setTimeout(() => m.classList.remove(dir), 600); } }
   }
   fillAds();
   if (r.name === 'log' && document.getElementById('face3d-log')) { ldAlignBtns(); const list = logDayList(), d = logFaceData(list[logDayIdx(list)]); bindLogDaySwipe(); drawFace3d({canvas:'face3d-log', load:'ld-load', tip:'', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, ready:st => { st.canvasId = 'face3d-log'; face3dShowLog(st, d); if (logDayIdx(list) < list.length - 1) { st.auto = false; st.yaw = 0; st.pitch = 0.05; st.dirty = true; } }}); }
@@ -18058,6 +18066,8 @@ function navAnim(kind, outKey) {
     ? [pg.animate([{transform:`translate3d(${w}px,0,0)`}, {transform:'translate3d(0,0,0)'}], o), L.u.animate([{transform:'translate3d(0,0,0)'}, {transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`}], o), sh.animate([{opacity:0}, {opacity:.12}], o)]
     : [pg.animate([{transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`}, {transform:'translate3d(0,0,0)'}], o), L.u.animate([{transform:'translate3d(0,0,0)'}, {transform:`translate3d(${w}px,0,0)`}], o), sh.animate([{opacity:.12}, {opacity:0}], o)];
   let done = false;
+  // 動いている間、上の帯（固定）を、いま見えている位置に合わせ続ける（開いた先でいちばん上に戻る・戻った先で位置を戻す、の両方に合わせる。前は帯が消えたりずれたりした）
+  const sync = () => { if (done) return; document.documentElement.style.setProperty('--bk-sy', Math.max(0, window.scrollY) + 'px'); requestAnimationFrame(sync); }; sync();
   const fin = () => { if (done) return; done = true; NAV_RUN = null; clearTimeout(t);
     an.forEach(a => { try { a.cancel(); } catch (e) { /* 何もしない */ } }); sh.remove();
     const fr = document.createDocumentFragment(); while (L.mm.firstChild) fr.appendChild(L.mm.firstChild); snap.frag = fr; L.u.remove(); // 取っておいた中身は、なぞって戻るときにまた使う
