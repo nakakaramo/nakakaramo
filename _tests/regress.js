@@ -3062,7 +3062,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       else { swState.agree = false; sk.click(); await w(300); if (!/同意/.test((document.getElementById('sw-err') || {}).textContent || '')) bad.push('同意なしで始められる');
         swState.agree = true; const ag = document.getElementById('sw-agree'); if (ag) ag.checked = true; swState.v.q = swState.v.q || {}; document.querySelector('#sw-body [data-swac="skip"]').click(); await w(600);
         if (document.querySelector('#modal-root .sw2')) bad.push('「登録せずに始める」で、はじめの質問が閉じない'); if (!state.settings.onboarded) bad.push('登録せずに始めても、使い始めた状態にならない'); }
-    } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); if (window.__keepU !== undefined) acct.user = window.__keepU; Object.keys(state.settings).forEach((k) => delete state.settings[k]); Object.assign(state.settings, JSON.parse(keep)); save(); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } const ow = window.openTrialWall; window.openTrialWall = () => {}; setTimeout(() => { window.openTrialWall = ow; }, 25000); /* 登録せずに始めたあとに少し遅れて出る無料お試しの案内が、次の確かめの邪魔をしないように */ document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); if (window.__keepU !== undefined) acct.user = window.__keepU; Object.keys(state.settings).forEach((k) => delete state.settings[k]); Object.assign(state.settings, JSON.parse(keep)); save(); }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
     check('登録せずに始められる（同意は必要）・はじめの質問の右上は答える前だけ「スキップ」', rS === true, rS); }
   // 2026-12-12 ふだんの活動量（低い・ふつう・高い）を選べて、1日のカロリーの目安が変わる（選ばなければ「ふつう」）
@@ -3077,13 +3077,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, JSON.parse(keep)); save(); location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
   // 2026-12-12 実機：身長・体重に進むとき、カーソルを置いた入力欄を見せようとして枠ごと横にずれ、画面が左へ流れてから戻っていた／同意しないで押したときの知らせが画面の下で見えなかった／活動量の行が詰まっていた
-  check('はじめの質問の枠は横にずれない（ずれてもすぐ戻す）・知らせは見える位置へ・説明つきの選ぶ行はゆとりがある', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
-    try { try { closeModal(true); } catch (e) { /* 何もしない */ } openSetupWizard('first'); await w(400); swState.i = swPages().indexOf('age'); swPaint(); await w(450);
-      const st = document.getElementById('swp-stage'); if (!st) bad.push('枠がない'); else { if (!/clip|hidden/.test(getComputedStyle(st).overflowX)) bad.push('枠が横に動ける'); if (!st.dataset.noScroll) bad.push('ずれたときに戻す仕組みがない'); }
+  { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); await w(600); /* 前の確かめの画面の移動が終わってから開く（移動で閉じてしまうため） */ openSetupWizard('first'); await w(400); swState.i = swPages().indexOf('age'); swPaint(); await w(450);
+      const st = document.getElementById('swp-stage'); if (!st) bad.push('枠がない：' + (document.querySelector('#modal-root .modal') ? 'ほかの窓' : '窓なし') + ' ' + location.hash); else { if (!/clip|hidden/.test(getComputedStyle(st).overflowX)) bad.push('枠が横に動ける'); if (!st.dataset.noScroll) bad.push('ずれたときに戻す仕組みがない'); }
       if (!/scrollIntoView/.test(String(swAcct))) bad.push('知らせを見える位置へ動かさない');
       closeModal(true); await w(200); location.hash = '#/account/s/activity'; await w(600); const r = document.querySelector('#main .pick-row'); if (!r) bad.push('活動量の行がない'); else if (r.getBoundingClientRect().height < 60) bad.push('活動量の行が詰まっている：' + Math.round(r.getBoundingClientRect().height));
     } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; }
-    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('はじめの質問の枠は横にずれない（ずれてもすぐ戻す）・知らせは見える位置へ・説明つきの選ぶ行はゆとりがある', rr === true, rr); }
+  // 2026-12-12 シミュレーター：身長・体重でキーボードが出ると「次へ」が入力欄の下線に重なっていた → キーボードが出ている間は絵を消して詰める
+  { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); await w(600); openSetupWizard('first'); await w(400); swState.i = swPages().indexOf('height'); swPaint(); await w(500);
+      const m = document.querySelector('#modal-root .modal.sw2'), ico = document.querySelector('#swp-stage .swp-page:not(.swp-out) .swp-ico'); if (!m || !ico) bad.push('画面がない');
+      else { m.classList.add('sw-kb'); if (getComputedStyle(ico).display !== 'none') bad.push('キーボードが出ても絵が残る'); m.classList.remove('sw-kb'); if (getComputedStyle(ico).display === 'none') bad.push('キーボードがないのに絵が消える'); }
+      if (typeof swKbWatch !== 'function') bad.push('キーボードを見張る仕組みがない');
+    } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } }
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('はじめの質問で、キーボードが出ている間は上の絵を消して、入力欄と「次へ」が重ならない', rr === true, rr); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

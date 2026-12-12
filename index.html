@@ -3121,6 +3121,7 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 #sw-body .swp-page .sw-opts.tiles .sw-opt[data-v=""]{min-height:44px;border:0;box-shadow:none;background:none}
 #modal-root .sw2 #sw-body .swp-page .sw-opts.tiles .sw-opt[data-v=""].on{background:none;box-shadow:none}
 #modal-root .sw2 .swp-big{display:block;width:220px;max-width:100%;margin:10px auto 0;text-align:left}
+#modal-root .sw2.sw-kb .swp-ico{display:none}#modal-root .sw2.sw-kb .swp-page{padding-top:6px} /* 2026-12-12 シミュレーター：キーボードが出ると「次へ」が身長の入力欄の下線に重なっていた。キーボードが出ている間は絵を消して上に詰める */
 #modal-root .sw2 .swp-lab{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 2px;transition:color .2s}
 #modal-root .sw2 .swp-big:focus-within .swp-lab{color:var(--green-d)}
 #modal-root .sw2 .swp-ul{display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid var(--line2);transition:border-color .2s;transform:translateZ(0)}
@@ -3635,7 +3636,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212181015'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212192310'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -7358,8 +7359,13 @@ let swUpdRaf = 0; function swUpdQ() { if (!swUpdRaf) swUpdRaf = requestAnimation
 const SW_ANIM = 350;
 // 2026-12-06 あすけんと同じ動き：次へ＝新しい画面が右から重なって入り、前の画面は少し左へずれて暗くなる（iPhone標準の動き）。戻る＝その逆。
 // 認証コードの画面だけは、下からシートのように出る（戻るときは下へ消える）
+function swKbWatch() { // キーボードが出ている（見えている高さがぐっと小さい）間は、はじめの質問に sw-kb を付ける
+  const vv = window.visualViewport; if (!vv || window.__swKb) return; window.__swKb = 1;
+  const f = () => { const m = document.querySelector('#modal-root .modal.sw2'); if (m) m.classList.toggle('sw-kb', vv.height < window.innerHeight * 0.75); };
+  vv.addEventListener('resize', f); f();
+}
 function swSwap(pg, html, dir, sheet) {
-  const st = document.getElementById('swp-stage'); if (!st) return;
+  const st = document.getElementById('swp-stage'); if (!st) return; swKbWatch();
   if (!st.dataset.noScroll) { st.dataset.noScroll = '1'; st.addEventListener('scroll', () => { if (st.scrollLeft || st.scrollTop) { st.scrollLeft = 0; st.scrollTop = 0; } }); } // 古いiPhone（clipが効かない）でも、枠が横にずれたらすぐ戻す
   const sec = document.createElement('section'); sec.className = 'swp-page'; sec.id = 'sw-s-' + pg.replace(':', '-'); sec.dataset.page = pg; sec.innerHTML = html;
   const olds = [...st.querySelectorAll('.swp-page')];
