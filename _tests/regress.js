@@ -2459,8 +2459,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); } catch (e) { /* 何もしない */ } });
     await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(1500);
     const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; document.querySelectorAll('.pm-ov,.tw-ov,.boot-cover').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
-      // ② 最初の許可：カメラ・写真・モーションとフィットネスも続けて聞く
-      window.__req.length = 0; await permSheet(true, null, true); await w(200); ['notifications', 'health', 'photos', 'motion'].forEach((k) => { if (!window.__req.includes(k)) bad.push('最初に「' + k + '」の許可を聞かない'); }); if (window.__req.includes('camera')) bad.push('カメラの許可を最初に聞いている（はじめてカメラを使うときに聞く）'); /* 2026-12-06 */
+      // ② 最初の許可：2026-12-12 すぐ使うApple ヘルスケアだけ（通知・写真・モーション・カメラは、初めてその機能を使うときに聞く）
+      window.__req.length = 0; await permSheet(true, null, true); await w(200); if (!window.__req.includes('health')) bad.push('最初に「health」の許可を聞かない'); ['notifications', 'photos', 'motion', 'camera'].forEach((k) => { if (window.__req.includes(k)) bad.push('「' + k + '」の許可を最初に聞いている（初めて使うときに聞く）'); });
       // ③ ホームのカロリー：摂取カロリー・消費カロリー・PFCバランスのタブ、目標と不足
       ui.homeTab = 'today'; location.hash = '#/home'; render(); await w(400); const kp = document.querySelector('#main .kp'); if (!kp) bad.push('ホームにカロリーの欄がない');
       else { const tabs = [...kp.querySelectorAll('.kp-card .kp-ttl')].map((x) => x.textContent.trim()).join(','); if (tabs !== '睡眠,運動,食事') bad.push('カード：' + tabs); /* 2026-12-05 睡眠・食事（栄養素ごと）・運動（消費カロリー）に分ける / 2026-12-06 切り替えをやめて、睡眠・運動・食事の3つのカードを縦に */
@@ -2826,7 +2826,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await pW.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pW.goto(URL0); await pW.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {});
     const web = await pW.evaluate(async () => { for (let i = 0; i < 30 && !document.querySelector('.pm-ov, #sw-body'); i++) await new Promise((x) => setTimeout(x, 100)); return document.querySelector('.pm-ov') ? 'perm' : document.querySelector('#sw-body') ? 'wizard' : 'none'; }).catch((e) => 'err ' + e.message);
     await ctxW.close();
-    check('アプリを最初に開いたときは、説明の画面なしでiPhoneの許可（位置情報→通知→Apple ヘルスケア）をそのまま順に聞き、聞き終わってから「ようこそ」。ウェブ版は「はじめの質問」から', r && r.overlay === false && r.wizardAfter && r.coverFirst === true && (() => { const c = [...new Set(r.calls)]; return JSON.stringify(c.slice(0, 3)) === JSON.stringify(['NKDevice.location', 'NKDevice.request:notifications', 'NKDevice.request:health']) && c.slice(3).every((x) => /request:(camera|photos|motion)$/.test(x)); })() /* 2026-12-05 そのあとカメラ・写真・モーションも続けて聞く */ && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
+    check('アプリを最初に開いたときは、説明の画面なしでiPhoneの許可（位置情報→Apple ヘルスケアだけ）をそのまま順に聞き、聞き終わってから「ようこそ」。ウェブ版は「はじめの質問」から', r && r.overlay === false && r.wizardAfter && r.coverFirst === true && (() => { const c = [...new Set(r.calls)].filter((x) => /location|request:/.test(x)); return JSON.stringify(c) === JSON.stringify(['NKDevice.location', 'NKDevice.request:health']); })() /* 2026-12-12 通知・写真・モーション・カメラは最初に聞かない（Keiichiroの希望） */ && web === 'wizard' && !eF.length, JSON.stringify(r) + ' web=' + web + ' ' + eF.join(' / ')); }
   // 2026-12-03 プレミアムの「AIにいつでも相談」の文字は出さない
   check('プレミアムの機能の一覧に「AIにいつでも相談」が出ない', await ev(() => { const html = careLockHtml('おすすめケア') + premFeatsHtml(); return !/いつでも相談/.test(html) && !PREM_FEATS.some((f) => /いつでも相談/.test(f)); }) === true);
   // 2026-12-03 料金の画面：ログインする前から、自動更新・解約のしかた・利用規約・プライバシーポリシー・特定商取引法の表記が見える（ウェブ版・アプリ版）
@@ -3023,6 +3023,25 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const rW = await ev(() => { const a = (supportFaq('App Storeでダウンロードできますか') || {}).answer || ''; return /ホーム画面に追加/.test(a) && !/今はありません/.test(a) && accItemDefs().install && !accItemDefs().install.hide ? true : 'ウェブ版の答えか「アプリとして使う」がおかしい'; });
     const sq = await ev(() => /class="sq-nw"/.test(String(sleepQuickHtml.toString()) + (typeof sleepQuickHtml === 'function' ? '' : '')) && getComputedStyle(Object.assign(document.body.appendChild(document.createElement('span')), {className: 'sq-nw'})).whiteSpace === 'nowrap');
     check('iPhoneアプリでは「アプリとして使う」とウェブ版向けの案内を出さない・睡眠の1タップの「（7時間）」を行の途中で切らない', rA === true && rW === true && sq === true, [rA, rW, sq ? '' : '（7時間）が切れる'].filter((x) => x && x !== true).join(' / ')); }
+  // 2026-12-12 歩数計（モーションとフィットネス）は、最初ではなく、運動のカードの「歩数計から歩数を入れる」を押したときに聞く
+  { const cM = await b.newContext({ viewport: { width: 390, height: 844 } }), pM = await cM.newPage();
+    await pM.addInitScript(() => { window.__calls = []; const st = { health: 'asked', motion: 'notDetermined', photos: 'notDetermined', camera: 'notDetermined', notifications: 'notDetermined', location: 'granted' };
+      const mk = (name, ms) => { const o = { addListener: () => ({ remove() {} }) }; ms.forEach((m) => { o[m] = async (opt) => { window.__calls.push(name + '.' + m + (opt && opt.kind ? ':' + opt.kind : '')); if (m === 'status') return Object.assign({}, st); if (m === 'request') { st[opt.kind] = 'granted'; return { status: 'granted' }; } if (m === 'motion' || m === 'health') return { days: [] }; return {}; }; }); return o; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins, Plugins: { NKDevice: mk('NKDevice', ['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'openHealth', 'location', 'review']), NKStore: mk('NKStore', ['products', 'purchase', 'entitlements', 'restore', 'manage']) } };
+      try { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); } catch (e) { /* 何もしない */ } });
+    await pM.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pM.goto(URL0); await pM.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pM.waitForTimeout(1200);
+    const rM = await pM.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      try { document.querySelectorAll('.pm-ov,.au-ov,.boot-cover').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } await devPermRefresh(); location.hash = '#/home'; render(); await w(400);
+        const bt = document.querySelector('#main .kp-card[data-kp="ex"] [data-action="perm-ask"][data-k="motion"]'); if (!bt) bad.push('運動のカードに「歩数計から歩数を入れる」がない'); else { bt.click(); await w(400); const go = document.getElementById('pmx-go'); if (!go) bad.push('説明の画面が出ない'); else { go.click(); await w(800); } if (!window.__calls.includes('NKDevice.request:motion')) bad.push('歩数計の許可を聞かない'); if (document.querySelector('#main .kp-card[data-kp="ex"] [data-k="motion"]')) bad.push('許可したあともボタンが残る'); }
+      } catch (e) { bad.push('エラー ' + e.message); }
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
+    await cM.close(); check('歩数計の許可は、運動のカードの「歩数計から歩数を入れる」で初めて聞く', rM === true, rM); }
+  // 2026-12-12 実機のはじめの質問：身長の説明が「たんぱく質などの目安」のまま（カロリーの目安に使うようになった）・入力欄の「0.0」・最後の登録の画面で「LINEで登録」があとから出てボタンがずれた
+  check('はじめの質問の身長・生年月日の説明がカロリーの目安に合っていて、LINEの登録の有無は最初に調べておく', await ev(() => { const bad = [];
+    const src = String(swPageHtml || ''); if (!/1日のカロリーの目安に使います/.test(src) || /たんぱく質などの目安に使います/.test(src)) bad.push('身長の説明が古い');
+    if (!/1日のカロリーの目安、17歳以下/.test(src)) bad.push('生年月日の説明が古い'); if (/placeholder="0\.0"/.test(src)) bad.push('入力欄が「0.0」');
+    if (!/lineReady\(\)/.test(String(openSetupWizard).slice(0, 300))) bad.push('LINEの有無を最初に調べていない');
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

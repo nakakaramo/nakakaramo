@@ -3632,7 +3632,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212135054'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212145705'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5930,7 +5930,7 @@ function kcalOneHtml(lf, tab) {
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
   return `<div class="kp-card" data-kp="${tab}"><p class="kp-ttl">${icon(ic)}${lbl}</p>
-    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'sleep' ? (auto && !hkSleepEver() && !(lf && sleepMin(lf) != null) ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="hk-sleep-guide">睡眠を自動で記録する設定</button>' : '') + '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
+    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'ex' && auto && !(lf && lf.steps) && DEV_PERM && DEV_PERM.motion === 'notDetermined' ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="perm-ask" data-k="motion">歩数計から歩数を入れる</button>' : ''}${tab === 'sleep' ? (auto && !hkSleepEver() && !(lf && sleepMin(lf) != null) ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="hk-sleep-guide">睡眠を自動で記録する設定</button>' : '') + '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
@@ -6708,6 +6708,7 @@ function findPick(i) {
 // ---------- はじめの質問（身長・体重・肌質・肌悩みなど） ----------
 let swState = null;
 function openSetupWizard(mode) {
+  if (LINE_ON === null) lineReady().catch(() => {}); if (NKDEV && !DEV_PERM) devPermRefresh().catch(() => {}); // 2026-12-12 実機：最後の登録の画面で「LINEで登録」があとから出て、ボタンの位置がずれていた。はじめの質問のあいだに調べておく
   const st = state.settings;
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
   Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
@@ -7224,7 +7225,7 @@ function swStepHtml(step) {
     <div class="auth-entry sw-entry"><button type="button" class="btn btn-primary" data-swauth="signup">新規登録</button><button type="button" class="btn btn-ghost" data-swauth="login">ログイン</button></div>
     ${swState.authMsg ? `<p class="small sw-auth-msg">${esc(swState.authMsg)}</p>` : ''}`; }
   if (step === 'gender') h = `<p class="sw-q">性別</p>` + swOpts('gender', [['男性', '男性'], ['女性', '女性'], ['', '回答しない', 1]], v.gender);
-  if (step === 'age') h = `<p class="sw-q">生年月日</p><p class="sw-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。答えないときは、そのままで大丈夫です</p>${bdPickHtml(v.birthDate)}`;
+  if (step === 'age') h = `<p class="sw-q">生年月日</p><p class="sw-sub">年代に合わせたケアの提案と、1日のカロリーの目安、17歳以下かどうかの確認に使います。答えないときは、そのままで大丈夫です</p>${bdPickHtml(v.birthDate)}`;
   if (step === 'body') h = `<p class="sw-q">身長と体重を教えてください</p><p class="sw-sub">1日のたんぱく質の目安（体重×1g）などに使います。空欄でも大丈夫です</p>
     <div class="sw-nums"><label>身長<span class="unit"><input class="input" id="sw-h" inputmode="decimal" placeholder="例：160" value="${esc(v.height)}">cm</span></label><label>体重<span class="unit"><input class="input" id="sw-w" inputmode="decimal" placeholder="例：52" value="${esc(v.weight)}">kg</span></label></div>`;
   const dq = (k, first) => { const q = DIAG_Q.find(x => x.k === k); return `<p class="sw-sec${first ? ' sw-sec1' : ''}">${esc(q.q)}${q.multi ? '<small>（いくつでも）</small>' : ''}</p>` + swOpts(k, q.o, q.multi ? (Array.isArray(v[k]) ? v[k] : []) : (v[k] || ''), q.multi); };
@@ -7285,12 +7286,12 @@ function swPageHtml(pg) {
   if (pg === 'hello') return `<div class="swp-hello">${SW_HELLO_ART}<h2 class="swp-q swp-c">ようこそ、ナカカラモへ</h2><p class="swp-sub swp-c"><span class="nw">記録するだけで、</span><span class="nw">自分に合うケアが見つかる。</span></p></div>`;
   if (pg === 'gender') return `<h2 class="swp-q">まずはあなたのことを、<br>少しだけ教えてください。</h2><p class="swp-sub">性別は、年代や体に合わせたケア・栄養の目安に使います。</p>` + swOpts('gender', [['女性', '女性'], ['男性', '男性'], ['', '回答しない', 1]], v.gender).replace('class="sw-opts single"', 'class="sw-opts single tiles"')
 ; // 2026-12-06 「すでにアカウントをお持ちの方」は、ようこその「ログイン」と最後の登録の画面にあるので、ここでは出さない（同じ内容）
-  if (pg === 'age') return `<h2 class="swp-q">あなたの生年月日は？</h2><p class="swp-sub">年代に合わせたケアの提案と、17歳以下かどうかの確認に使います。</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted swp-note">回して選んでください。答えないときは、右上の「スキップ」で進めます。</p>`;
+  if (pg === 'age') return `<h2 class="swp-q">あなたの生年月日は？</h2><p class="swp-sub">年代に合わせたケアの提案と、1日のカロリーの目安、17歳以下かどうかの確認に使います。</p>${wheelHtml(v.birthDate, !!v.birthDate)}<p class="small muted swp-note">回して選んでください。答えないときは、右上の「スキップ」で進めます。</p>`;
   if (pg === 'body') return `<h2 class="swp-q">身長と体重を教えてください。</h2><p class="swp-sub">1日のたんぱく質の目安（体重×1g）などに使います。空欄でも大丈夫です。</p>
     <div class="swp-nums"><label class="swp-num"><span>身長</span><span class="swp-in"><input class="input" id="sw-h" inputmode="decimal" enterkeyhint="next" placeholder="例 160" value="${esc(v.height)}"><i>cm</i></span></label><label class="swp-num"><span>体重</span><span class="swp-in"><input class="input" id="sw-w" inputmode="decimal" enterkeyhint="done" placeholder="例 52" value="${esc(v.weight)}"><i>kg</i></span></label></div>`;
   if (pg === 'height' || pg === 'weight') { const H = pg === 'height'; // 2026-12-06 下線だけの入力欄（ふだんは薄いグレー、入力中は緑）・上に小さなラベル・大きな数字
-    return `<h2 class="swp-q">${H ? 'あなたの身長は？' : 'あなたの体重は？'}</h2><p class="swp-sub">${H ? 'たんぱく質などの目安に使います。' : '大体でOKです。あとでいつでも変えられます。'}</p>
-    <label class="swp-big"><span class="swp-lab">${H ? '身長' : '体重'}</span><span class="swp-ul"><input class="input" id="${H ? 'sw-h' : 'sw-w'}" type="text" inputmode="decimal" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" placeholder="0.0" value="${esc(H ? v.height : v.weight)}" aria-label="${H ? '身長（cm）' : '体重（kg）'}"><i>${H ? 'cm' : 'kg'}</i></span></label>`; }
+    return `<h2 class="swp-q">${H ? 'あなたの身長は？' : 'あなたの体重は？'}</h2><p class="swp-sub">${H ? '1日のカロリーの目安に使います。' : '大体でOKです。あとでいつでも変えられます。'}</p>
+    <label class="swp-big"><span class="swp-lab">${H ? '身長' : '体重'}</span><span class="swp-ul"><input class="input" id="${H ? 'sw-h' : 'sw-w'}" type="text" inputmode="decimal" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" placeholder="${H ? '170' : '60'}" value="${esc(H ? v.height : v.weight)}" aria-label="${H ? '身長（cm）' : '体重（kg）'}"><i>${H ? 'cm' : 'kg'}</i></span></label>`; }
   if (pg.startsWith('q:')) { const q = DIAG_Q.find(x => x.k === pg.slice(2)); return `<h2 class="swp-q">${esc(q.q)}</h2><p class="swp-sub">いちばん近いものを選んでください。</p>` + swOpts(q.k, q.o, v[q.k] || ''); }
   if (pg === 'concerns') return `<h2 class="swp-q">気になる肌の悩みは？</h2><p class="swp-sub">いくつでも選べます。なければ右上の「スキップ」で進めます。</p>` + swOpts('concerns', CONCERN_MASTER.map(c => [c.k, c.l]), v.concerns, true);
   if (pg === 'preg') { const q = DIAG_Q.find(x => x.k === 'preg'); return `<h2 class="swp-q">今、妊娠中・授乳中ですか？</h2><p class="swp-sub">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p>` + swOpts('preg', q.o, v.preg || ''); }
@@ -15479,7 +15480,7 @@ function permAskSheet(k) {
       ov.classList.remove('in'); setTimeout(() => { ov.remove(); unlockScroll(); }, 300); res(st); };
   });
 }
-async function permAsk(k) { const st = await permAskSheet(k); if (st == null) { permPaint(); return; } await permAfter(k, st); }
+async function permAsk(k) { const st = await permAskSheet(k); if (st == null) { permPaint(); return; } await permAfter(k, st); if (parseRoute().name === 'home') render(); } // ホームの運動のカードから聞いたときは、ボタンを消して歩数を出す
 // 許可されたあと：ヘルスケア・歩数計は記録に入れ始め、通知はリマインダーを入れる
 async function permAfter(k, st) {
   if (k === 'health' && st !== 'unavailable') { state.settings.hkSync = true; save(); const n = await appHealthSync(); toast(n ? 'Apple ヘルスケアの歩数・睡眠・運動を記録に入れました' : 'Apple ヘルスケアとつなぎました。データがあれば自動で記録に入ります'); }
@@ -15568,8 +15569,9 @@ async function permSheet(force, onDone, direct) {
   const steps = [];
   if (navigator.geolocation && !(await geoGranted())) steps.push('geo');
   if (acct.user && pushSupported() && !(DEV.ios && !isStandalone()) && !notifyCfg().on && !(window.Notification && Notification.permission === 'denied')) steps.push('notify');
-  if (NKDEV) { const P = await devPermRefresh(); if (P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health');
-    if (direct) ['photos', 'motion'].forEach(k => { if (P[k] === 'notDetermined') steps.push(k); }); } // iPhoneアプリ：通知（リマインダー）とApple ヘルスケア。2026-12-05 最初に開いたときは、写真・モーションとフィットネスも続けて聞く。2026-12-06 カメラは、はじめてカメラを使うときに聞く（Keiichiroの希望）
+  if (NKDEV) { const P = await devPermRefresh(); if (!direct && P.notifications === 'notDetermined') steps.push('anotify'); if (P.health === 'notDetermined') steps.push('health'); }
+  // 2026-12-12 最初に開いたときは、すぐ使うもの（位置情報＝ホームの天気、Apple ヘルスケア＝睡眠・歩数）だけを聞く（Keiichiroの希望）。
+  // 通知は「お知らせ」の「通知を使う」、カメラは初めてカメラを開くとき、歩数計は運動のカードの「歩数計から歩数を入れる」で聞く。写真は選ぶ画面だけで使うので許可はいらない // iPhoneアプリ：通知（リマインダー）とApple ヘルスケア。2026-12-05 最初に開いたときは、写真・モーションとフィットネスも続けて聞く。2026-12-06 カメラは、はじめてカメラを使うときに聞く（Keiichiroの希望）
   if (!steps.length) return fin();
   // それぞれの許可を聞く（説明の画面の「次へ」と、2026-12-03 アプリを最初に開いたときの「説明なしですぐ聞く」で同じことをする）
   const run = async step => {
