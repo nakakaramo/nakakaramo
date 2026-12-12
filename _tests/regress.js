@@ -2305,7 +2305,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       { const t = document.querySelectorAll('#sw-body .sw-opts.tiles'); if (t.length) bad.push('性別以外にも大きなカードが出ている'); }
       const mb = document.querySelector('.swp-page:not(.swp-out)'); if (mb.scrollHeight > mb.clientHeight + 1) bad.push('生年月日の画面がスクロールする（回す指とぶつかる）');
       const wh = document.getElementById('bd-wheel'), nb = next().getBoundingClientRect(); if (!wh) bad.push('生年月日を回すところがない'); else if (wh.getBoundingClientRect().bottom > nb.top || nb.bottom > innerHeight) bad.push('回すところか「次へ」が画面からはみ出る');
-      document.getElementById('swp-act').click(); await w(400); if (page() !== 'height' || document.activeElement !== document.getElementById('sw-h')) bad.push('生年月日のあとが身長で、すぐ数字を入れられる形でない：' + page());
+      document.getElementById('swp-act').click(); await w(750); /* 2026-12-12 キーボードは、すべり込み終わってから出す（あすけんと同じ） */ if (page() !== 'height' || document.activeElement !== document.getElementById('sw-h')) bad.push('生年月日のあとが身長で、すぐ数字を入れられる形でない：' + page());
       document.getElementById('swp-act').click(); await w(400); if (page() !== 'weight') bad.push('身長のあとが体重でない：' + page());
       document.getElementById('swp-act').click(); await w(400); if (!/^q:/.test(page())) bad.push('肌の質問にならない：' + page());
       { const q = document.querySelector('.swp-q'); if (parseFloat(getComputedStyle(q).fontSize) > 19) bad.push('質問の文字が大きい（あすけんのように小さめに）'); }
@@ -2552,7 +2552,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const b1 = parseFloat(document.querySelector('.swp-bar>i').style.width); nx().click(); nx().click(); await w(80); nx().click(); await w(450); if (P() !== 'age') bad.push('連続タップで2つ以上進む：' + P());
       if (!(parseFloat(document.querySelector('.swp-bar>i').style.width) > b1)) bad.push('進んでもバーが伸びない');
       if (act().textContent !== 'スキップ' || act().classList.contains('off') || !nx().classList.contains('off')) bad.push('答えなくてよい質問で、右上が「スキップ」にならない');
-      act().click(); await w(450); if (P() !== 'height') bad.push('スキップで進まない：' + P());
+      act().click(); await w(750); if (P() !== 'height') bad.push('スキップで進まない：' + P()); /* キーボードは、すべり込み終わってから */
       { const ul = document.querySelector('.swp-big .swp-ul'), inp = document.getElementById('sw-h'); if (!ul || !document.querySelector('.swp-big .swp-lab')) bad.push('入力欄の上に小さなラベルがない'); else { const c = getComputedStyle(ul), ci = getComputedStyle(inp); if (parseFloat(c.borderBottomWidth) < 1 || parseFloat(ci.borderTopWidth) > 0 || parseFloat(c.borderTopWidth) > 0) bad.push('入力欄が下線だけの形でない'); }
         if (inp.getAttribute('inputmode') !== 'decimal') bad.push('数字のキーボードにならない'); if (document.activeElement !== inp) bad.push('身長の欄にすぐ入力できない');
         inp.value = '158'; inp.dispatchEvent(new Event('input', { bubbles: true })); await w(60); if (act().style.visibility !== 'hidden' || nx().classList.contains('off')) bad.push('入力しても下の「次へ」が押せない・右上の「スキップ」が残る'); } /* 2026-12-12 答えたら右上は消す */
@@ -2708,7 +2708,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const cur = () => pg.evaluate(() => ({ pg: (document.querySelector('.swp-page:not(.swp-out)') || {}).dataset?.page, g: swState && swState.v.gender, h: swState && swState.v.height }));
     await pg.tap('#sw-foot .swp-next', { force: true }); await pg.waitForTimeout(450);
     await pg.tap('[data-sw="gender"][data-v="女性"]', { force: true }); await pg.waitForTimeout(100); await pg.tap('#sw-foot .swp-next', { force: true }); await pg.waitForTimeout(450);
-    await pg.tap('#swp-act', { force: true }); await pg.waitForTimeout(450); await pg.keyboard.type('158'); await pg.tap('#sw-foot .swp-next', { force: true }); await pg.waitForTimeout(450);
+    await pg.tap('#swp-act', { force: true }); await pg.waitForTimeout(750); await pg.keyboard.type('158'); await pg.tap('#sw-foot .swp-next', { force: true }); await pg.waitForTimeout(450);
     const before = await cur();
     await pg.reload(); await pg.waitForSelector('#sw-body .swp-page', { timeout: 15000 }); await pg.waitForTimeout(800);
     const after = await cur();
@@ -3084,14 +3084,40 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       closeModal(true); await w(200); location.hash = '#/account/s/activity'; await w(600); const r = document.querySelector('#main .pick-row'); if (!r) bad.push('活動量の行がない'); else if (r.getBoundingClientRect().height < 60) bad.push('活動量の行が詰まっている：' + Math.round(r.getBoundingClientRect().height));
     } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('はじめの質問の枠は横にずれない（ずれてもすぐ戻す）・知らせは見える位置へ・説明つきの選ぶ行はゆとりがある', rr === true, rr); }
-  // 2026-12-12 シミュレーター：身長・体重でキーボードが出ると「次へ」が入力欄の下線に重なっていた → キーボードが出ている間は絵を消して詰める
+  // 2026-12-12 実機の録画：キーボードが画面の入ってくる途中で出て、上の絵が消えたり出たりしてガタついた。あすけんと同じく、すべり込み終わってから少しあとにキーボード。絵は消さない。
+  //   身長→体重のように、キーボードが出たまま次の入力欄へ進むときは、キーボードを閉じない（すぐ次の欄へ）。入力欄のないページへ進むときは、すべり始めと同時にキーボードを閉じる
   { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
-    try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); await w(600); openSetupWizard('first'); await w(400); swState.i = swPages().indexOf('height'); swPaint(); await w(500);
-      const m = document.querySelector('#modal-root .modal.sw2'), ico = document.querySelector('#swp-stage .swp-page:not(.swp-out) .swp-ico'); if (!m || !ico) bad.push('画面がない');
-      else { m.classList.add('sw-kb'); if (getComputedStyle(ico).display !== 'none') bad.push('キーボードが出ても絵が残る'); m.classList.remove('sw-kb'); if (getComputedStyle(ico).display === 'none') bad.push('キーボードがないのに絵が消える'); }
-      if (typeof swKbWatch !== 'function') bad.push('キーボードを見張る仕組みがない');
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); await w(600); openSetupWizard('first'); await w(400);
+      const P = swPages(); swState.i = P.indexOf('age'); swPaint(); await w(500); document.activeElement && document.activeElement.blur && document.activeElement.blur();
+      document.getElementById('swp-act').click(); await w(150); if (document.activeElement && document.activeElement.id === 'sw-h') bad.push('画面が入ってくる途中でキーボードが出る');
+      await w(500); if (!document.activeElement || document.activeElement.id !== 'sw-h') bad.push('すべり込み終わってもキーボードが出ない');
+      const ico = document.querySelector('#swp-stage .swp-page:not(.swp-out) .swp-ico'); if (!ico) bad.push('絵がない'); else { const m = document.querySelector('#modal-root .modal.sw2'); m.classList.add('sw-kb'); if (getComputedStyle(ico).display === 'none') bad.push('キーボードが出ると絵が消える'); m.classList.remove('sw-kb'); }
+      document.getElementById('swp-act').click(); await w(100); if (!document.activeElement || document.activeElement.id !== 'sw-w') bad.push('キーボードが出たまま次の欄へ進めない（いったん閉じる）');
+      await w(500); document.querySelector('#swp-stage .swp-page:not(.swp-out) .swp-back, .swp-top .swp-back, [data-swgo="-1"]')?.click(); await w(60);
+      if (swPages()[swState.i] !== 'height') { swState.i = P.indexOf('height'); swPaint(); await w(500); }
+      document.getElementById('sw-h') && document.getElementById('sw-h').focus(); await w(50); swState.i = P.indexOf('weight') + 1; swPaint(); swSwap && 0; await w(60);
+      const pgNow = swPages()[swState.i]; if (!/^(q:|concern|preg|account)/.test(pgNow) || (document.activeElement && document.activeElement.tagName === 'INPUT')) bad.push('入力欄のないページへ進んでもキーボードが閉じない：' + pgNow);
     } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } }
-    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('はじめの質問で、キーボードが出ている間は上の絵を消して、入力欄と「次へ」が重ならない', rr === true, rr); }
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('はじめの質問：キーボードは画面が入り終わってから。絵は消さない。入力欄から入力欄へはキーボードを閉じない', rr === true, rr); }
+  // 2026-12-12 Keiichiroの録画：①なぞって戻ったあと、下の画面がもう一度動いて少しずれた ②iPhoneの設定と同じページの出入りにする（開く：新しいページが右から全部・前のページは左へ下がって暗く／戻る：今のページが右へ出ていく）③追加ボタンは右下の丸いボタン
+  { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); location.hash = '#/account'; await w(700);
+      LAST_TAP = Date.now(); location.hash = '#/account/s/height'; await w(80);
+      const u = document.querySelector('.bk-under:not(.nav-over)'), pg = document.getElementById('page');
+      if (!u) bad.push('開くとき、前のページが下に残らない'); else { const tu = new DOMMatrix(getComputedStyle(u).transform).e, tp = new DOMMatrix(getComputedStyle(pg).transform).e; if (!(tu < 0)) bad.push('前のページが左へ下がらない'); if (!(tp > 0)) bad.push('新しいページが右から入らない'); if (!u.querySelector('.nav-shade')) bad.push('前のページが暗くならない'); }
+      await w(600); if (document.querySelector('.bk-under')) bad.push('開き終わっても重ねた画面が残る'); if (pg.getAnimations().length) bad.push('開き終わっても動きが残る');
+      LAST_TAP = Date.now(); NAV_SRC.back = Date.now(); history.back(); await w(80);
+      const o = document.querySelector('.bk-under.nav-over'); if (!o) bad.push('戻るとき、今のページが上に残らない'); else { if (!(new DOMMatrix(getComputedStyle(o).transform).e > 0)) bad.push('今のページが右へ出ていかない'); if (!(new DOMMatrix(getComputedStyle(pg).transform).e < 0)) bad.push('前のページが左から戻らない'); }
+      await w(600); if (document.querySelector('.bk-under')) bad.push('戻り終わっても重ねた画面が残る');
+      // ① なぞって戻った直後は動かさない
+      LAST_TAP = Date.now(); location.hash = '#/account/s/height'; await w(700); NAV_SRC.back = Date.now(); NAV_SRC.swipe = Date.now(); LAST_TAP = Date.now(); history.back(); await w(80);
+      if (document.querySelector('.bk-under') || pg.getAnimations().length || document.getElementById('main').classList.contains('pg-pop')) bad.push('なぞって戻ったあとに、もう一度動いてずれる');
+      await w(600);
+      // ③ 右下の丸い追加ボタン
+      ui.myKind = 'cos'; location.hash = '#/my'; await w(600); const fb = document.querySelector('#main .my-adds.my-fab .btn');
+      if (!fb) bad.push('右下の追加ボタンがない'); else { const r = fb.getBoundingClientRect(), c = getComputedStyle(fb); if (getComputedStyle(fb.closest('.my-adds')).position !== 'fixed') bad.push('追加ボタンが右下に固定されていない'); if (Math.abs(r.width - r.height) > 2 || r.width < 50) bad.push('追加ボタンが丸くない'); if (innerWidth - r.right > 40) bad.push('追加ボタンが右に寄っていない'); if (innerHeight - r.bottom > 160) bad.push('追加ボタンが下にない'); if (fb.getAttribute('aria-label') !== '化粧品を追加') bad.push('追加ボタンの名前がない'); }
+    } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('iPhoneの設定と同じページの出入り・なぞって戻ったあとにずれない・追加ボタンは右下の丸いボタン', rr === true, rr); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

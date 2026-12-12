@@ -783,6 +783,11 @@ details.acc-cmp{margin-top:14px}
 /* 化粧品を追加・塗り薬を追加：緑の点線で囲む（塗りつぶさない） */
 .my-adds .btn.btn-primary,.my-adds .hap-keep>.btn.btn-primary{background:var(--green-p,#F2F7F2)!important;color:var(--green-d)!important;border:2px dashed var(--green)!important;box-shadow:none!important;min-height:48px;font-weight:700}
 .my-adds .btn.btn-primary:active,.my-adds .btn:active,.my-adds .hap-wrap:active .btn,.my-adds .hap-keep:active > .btn,.my-adds :active > .btn{background:var(--green-p,#F2F7F2)!important;transform:none!important;opacity:1!important} /* 2026-11-20 「化粧品を追加」「塗り薬を追加」は、押しても沈まない（小さくならない・色も変わらない） */
+/* 2026-12-12 追加ボタンは、あすけんのように右下の丸いボタン（Keiichiroの希望） */
+#main .my-adds.my-fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 78px);z-index:25;margin:0;width:auto}
+#main .my-adds.my-fab .btn,#main .my-adds.my-fab .btn.btn-primary,#main .my-adds.my-fab .btn:active,#main .my-adds.my-fab :active > .btn{width:60px!important;height:60px!important;min-width:60px!important;min-height:60px!important;max-width:none!important;border-radius:50%!important;padding:0!important;display:grid!important;place-items:center;background:var(--green)!important;color:#fff!important;border:0!important;box-shadow:0 6px 18px rgba(46,105,70,.32)!important;transform:none!important;opacity:1!important}
+#main .my-adds.my-fab .btn svg{width:30px;height:30px;stroke-width:2.4;margin:0}
+#main:has(.my-fab){padding-bottom:96px}
 .mk-pane.mk-in-r{animation:mkInR .54s cubic-bezier(.22,.7,.2,1) both}.mk-pane.mk-in-l{animation:mkInL .54s cubic-bezier(.22,.7,.2,1) both}
 @keyframes mkInR{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}@keyframes mkInL{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 .my-kind{transition:color .2s}
@@ -3037,7 +3042,11 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 .ps-agree.need{color:var(--danger,#B5473A);animation:psNeed .4s ease}.ps-agree.need input{outline:2px solid var(--danger,#B5473A);outline-offset:2px}@keyframes psNeed{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .ps-msg{margin:0 0 10px;padding:9px 12px;border-radius:12px;font-size:13px;line-height:1.55;font-weight:600}.ps-msg.err{background:#FBEDE8;color:#A33F2E}.ps-msg.info{background:#EEF3EF;color:var(--green-d)}
 /* 2026-12-05 アプリ：なぞって戻るときに下に見せる前の画面 */
-.bk-under{position:fixed;inset:0;z-index:19;overflow:hidden;background:var(--bg);pointer-events:none}.bk-in{will-change:transform}.bk-shade{position:absolute;inset:0;background:#000;opacity:.12}
+.bk-under{position:fixed;inset:0;z-index:19;overflow:hidden;background:var(--bg);pointer-events:none}
+.bk-under.nav-over{z-index:24;box-shadow:-8px 0 24px rgba(0,0,0,.10)}body.nav-pop #page{box-shadow:none}
+.nav-shade{position:fixed;inset:0;z-index:40;background:#000;opacity:0;pointer-events:none}
+/* 押した行は、iPhoneの設定のように一瞬うすい灰色になる */
+.acc-row:active,.mrow:active,.lf-row:active,.nt-row:active{background:var(--press-bg,rgba(0,0,0,.06))!important}.bk-in{will-change:transform}.bk-shade{position:absolute;inset:0;background:#000;opacity:.12}
 body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8px 0 24px rgba(0,0,0,.10);min-height:100vh}
 /* 2026-12-05 ホームのカロリー（あすけんのような形） */
 .kp{border-top:1px solid var(--line)}
@@ -3121,7 +3130,8 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 #sw-body .swp-page .sw-opts.tiles .sw-opt[data-v=""]{min-height:44px;border:0;box-shadow:none;background:none}
 #modal-root .sw2 #sw-body .swp-page .sw-opts.tiles .sw-opt[data-v=""].on{background:none;box-shadow:none}
 #modal-root .sw2 .swp-big{display:block;width:220px;max-width:100%;margin:10px auto 0;text-align:left}
-#modal-root .sw2.sw-kb .swp-ico{display:none}#modal-root .sw2.sw-kb .swp-page{padding-top:6px} /* 2026-12-12 シミュレーター：キーボードが出ると「次へ」が身長の入力欄の下線に重なっていた。キーボードが出ている間は絵を消して上に詰める */
+/* 2026-12-12 キーボードが出ても、上の絵は消さない（消すと画面がガタっと動いた：録画。あすけんも消さない） */
+@media (max-height:600px){#modal-root .sw2 .swp-ico{display:grid}}
 #modal-root .sw2 .swp-lab{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:0 0 2px;transition:color .2s}
 #modal-root .sw2 .swp-big:focus-within .swp-lab{color:var(--green-d)}
 #modal-root .sw2 .swp-ul{display:flex;align-items:baseline;gap:8px;border-bottom:1.5px solid var(--line2);transition:border-color .2s;transform:translateZ(0)}
@@ -3636,7 +3646,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212192310'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212221825'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6914,8 +6924,7 @@ function openSupport() {
   const dropHist = () => { if (!histOn) return; histOn = false; window.removeEventListener('popstate', onPop); history.back(); }; // ボタン・アプリ内のスワイプで閉じたとき：足した履歴を戻しておく（同じアドレスなので画面は変わらない）
   try { history.pushState({spOv:1}, '', location.href); histOn = true; window.addEventListener('popstate', onPop); } catch (e) { /* 何もしない */ }
   // 戻るボタンで閉じるとき：ほかのページ（プライバシーなど）から戻るときと同じ動き・速さにする（前の画面が左から出てくる）
-  const close = () => { if (ov._closing) return; ov._closing = true; ov.remove(); dropHist();
-    const m = document.getElementById('main'); if (m) { m.classList.remove('pg-push', 'pg-pop', 'pg-in'); void m.offsetWidth; m.classList.add('pg-pop'); setTimeout(() => m.classList.remove('pg-pop'), 600); } };
+  const close = () => { if (ov._closing) return; ov._closing = true; dropHist(); navPopOverlay(ov); }; // 2026-12-12 iPhoneの設定と同じ戻り方
   const head = `<div class="au-head"><button type="button" class="au-back sp-backbtn" data-sp="close" aria-label="戻る"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h2>お問い合わせ</h2><span></span></div>`;
   {
     ov.innerHTML = `<div class="au-page sp-page">${head}
@@ -7359,13 +7368,16 @@ let swUpdRaf = 0; function swUpdQ() { if (!swUpdRaf) swUpdRaf = requestAnimation
 const SW_ANIM = 350;
 // 2026-12-06 あすけんと同じ動き：次へ＝新しい画面が右から重なって入り、前の画面は少し左へずれて暗くなる（iPhone標準の動き）。戻る＝その逆。
 // 認証コードの画面だけは、下からシートのように出る（戻るときは下へ消える）
-function swKbWatch() { // キーボードが出ている（見えている高さがぐっと小さい）間は、はじめの質問に sw-kb を付ける
-  const vv = window.visualViewport; if (!vv || window.__swKb) return; window.__swKb = 1;
-  const f = () => { const m = document.querySelector('#modal-root .modal.sw2'); if (m) m.classList.toggle('sw-kb', vv.height < window.innerHeight * 0.75); };
-  vv.addEventListener('resize', f); f();
+// 2026-12-12 あすけんと同じく：ページがすべり込み終わってから、少しあとにキーボードを出す（前は入ってくる途中で出て、画面がガタついた：録画）。
+// ただし、すでにキーボードが出ている（身長→体重など）ときは、キーボードを閉じずにそのまま次の欄へ移る
+function swFocusLater(inp, dir) {
+  const kbOpen = swState && swState.kbWas; // 前のページでキーボードが出ていたか（前のページは押せなくするので、ここでは調べられない）
+  if (kbOpen || !dir) { try { inp.focus({preventScroll:true}); } catch (e) { /* 何もしない */ } return; }
+  setTimeout(() => { if (inp.isConnected && !inp.closest('.swp-out')) { try { inp.focus({preventScroll:true}); } catch (e) { /* 何もしない */ } } }, SW_ANIM + 120); // iPhoneは、押してから1秒以内ならキーボードを出してくれる
 }
 function swSwap(pg, html, dir, sheet) {
-  const st = document.getElementById('swp-stage'); if (!st) return; swKbWatch();
+  const st = document.getElementById('swp-stage'); if (!st) return;
+  { const ae = document.activeElement, kb = !!(ae && ae.tagName === 'INPUT' && ae.closest && ae.closest('#swp-stage')); if (swState) swState.kbWas = kb; if (kb && !/<input[^>]+(sw-h|sw-w|sw-email|sw-code)/.test(html)) ae.blur(); } // 次のページに入力欄がなければ、すべり始めと同時にキーボードを閉じる
   if (!st.dataset.noScroll) { st.dataset.noScroll = '1'; st.addEventListener('scroll', () => { if (st.scrollLeft || st.scrollTop) { st.scrollLeft = 0; st.scrollTop = 0; } }); } // 古いiPhone（clipが効かない）でも、枠が横にずれたらすぐ戻す
   const sec = document.createElement('section'); sec.className = 'swp-page'; sec.id = 'sw-s-' + pg.replace(':', '-'); sec.dataset.page = pg; sec.innerHTML = html;
   const olds = [...st.querySelectorAll('.swp-page')];
@@ -7414,10 +7426,10 @@ function swPaint() {
     : last ? `<button type="button" class="btn btn-primary swp-next" data-action="setup-finish">診断する</button>`
     : `<button type="button" class="btn btn-primary swp-next" data-swgo="1">${pg === 'hello' ? 'さっそく始める' : '次へ'}</button>${pg === 'hello' && !acct.user ? '<button type="button" class="swp-login swp-login-foot" data-swauth="login">ログイン</button>' : ''}`;
   whInit(); // 生年月日を回して選ぶところ
-  if (pg === 'account' && sub) { const inp = $(s.ac === 'code' ? '#sw-code' : '#sw-email'); if (inp) { inp.focus({preventScroll:true});
+  if (pg === 'account' && sub) { const inp = $(s.ac === 'code' ? '#sw-code' : '#sw-email'); if (inp) { swFocusLater(inp, dir);
     if (s.ac === 'code') inp.addEventListener('input', () => { const d = inp.value.replace(/\D/g, '').slice(0, 6); if (d !== inp.value) inp.value = d; if (d.length === 6) swAcct('next'); });
     else { inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const pw = $('#sw-pw'); if (pw) pw.focus(); } }); const pw = $('#sw-pw'); if (pw) pw.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); swAcct('next'); } }); } } }
-  if (pg === 'height' || pg === 'weight') { const inp = $(pg === 'height' ? '#sw-h' : '#sw-w'); if (inp) { inp.focus({preventScroll:true}); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const n = $('#sw-foot .swp-next'); if (n) n.click(); } }); } } // 数字のキーボードをすぐ出す
+  if (pg === 'height' || pg === 'weight') { const inp = $(pg === 'height' ? '#sw-h' : '#sw-w'); if (inp) { swFocusLater(inp, dir); inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const n = $('#sw-foot .swp-next'); if (n) n.click(); } }); } } // 数字のキーボードをすぐ出す
   swUpd();
 }
 // 入力欄の値を読み取る（数字のまちがいがあれば止める）
@@ -8662,7 +8674,7 @@ function viewMy() {
   const kind = ui.myKind;
   const list = state.myProducts.filter(p => kOf(p) === kind)
     .sort((a,b) => myStRank(a) - myStRank(b) || (a.order == null ? 1e9 : a.order) - (b.order == null ? 1e9 : b.order) || (useN[b.id] || 0) - (useN[a.id] || 0) || FREQS.indexOf(a.frequency) - FREQS.indexOf(b.frequency) || b.startDate.localeCompare(a.startDate));
-  let html = ui.myKind === 'oral' ? `<div class="my-adds"><button class="btn btn-primary btn-sm" style="width:100%" data-action="oral-sheet">${icon('plus')}飲み薬・サプリを追加</button></div>` : ui.myKind === 'rx' ? `<div class="my-adds"><button class="btn btn-primary btn-sm" style="width:100%" data-action="rx-sheet">${icon('plus')}塗り薬を追加</button></div>${rxOverlapNoticeHtml()}` : `<div class="my-adds"><button class="btn btn-primary btn-sm" style="width:100%" data-action="add-sheet" data-id="my">${icon('plus')}化粧品を追加</button></div>`;
+  let html = ui.myKind === 'oral' ? `<div class="my-adds my-fab"><button class="btn btn-primary btn-sm" data-action="oral-sheet" aria-label="飲み薬・サプリを追加">${icon('plus')}<span class="vh">飲み薬・サプリを追加</span></button></div>` : ui.myKind === 'rx' ? `<div class="my-adds my-fab"><button class="btn btn-primary btn-sm" data-action="rx-sheet" aria-label="塗り薬を追加">${icon('plus')}<span class="vh">塗り薬を追加</span></button></div>${rxOverlapNoticeHtml()}` : `<div class="my-adds my-fab"><button class="btn btn-primary btn-sm" data-action="add-sheet" data-id="my" aria-label="化粧品を追加">${icon('plus')}<span class="vh">化粧品を追加</span></button></div>`;
   const tools = !state.myProducts.length ? '' : `<div class="mtools"><a class="mt-wide" href="#/combo">${icon('flask')}<span>成分の組み合わせ</span><i>›</i></a><a class="mt-wide" href="#/trouble">${icon('alert')}<span>肌に合わなかった化粧品</span>${(() => { const n = state.myProducts.filter(p => p.ng).length; return n ? `<em class="mt-n">${n}</em>` : ''; })()}<i>›</i></a></div>`;
   const kFrom = ui.myKindFrom || kind, kDir = ui.myKindDir || 0; ui.myKindFrom = ''; ui.myKindDir = 0;
   html = `<nav class="home-tabs my-tabs" role="tablist" aria-label="アイテムの種類">${[['cos', '化粧品'], ['rx', '塗り薬'], ['oral', '飲み薬']].map(([k, l]) => { const n = nK[k]; return `<button type="button" class="ht ${kind === k ? 'active' : ''}" role="tab" aria-selected="${kind === k}" data-action="my-kind" data-id="${k}"><span>${l}</span><b class="ht-n">${n}</b></button>`; }).join('')}<i class="ht-ind" aria-hidden="true"></i></nav><div class="mk-pane home-pane ${kDir > 0 ? 'mk-in-r' : kDir < 0 ? 'mk-in-l' : ''}">` + html;
@@ -14266,7 +14278,7 @@ window.addEventListener('hashchange', e => {
   }
   NAV_D += 1; DEPTH_H.length = NAV_D + 1; DEPTH_H[NAV_D] = navHashKey(location.hash); try { history.replaceState({d:NAV_D}, '', location.href); } catch (err) { /* 何もしない */ }
 });
-const NAV_SRC = {bar:0, back:0};
+const NAV_SRC = {bar:0, back:0, swipe:0};
 // 画面の中を押さずに履歴が戻った（iPhoneの左の端からなぞる・ブラウザの戻る）ときを見分ける
 let LAST_TAP = 0, HIST_NAV = 0;
 document.addEventListener('click', () => { LAST_TAP = Date.now(); }, true);
@@ -17931,6 +17943,7 @@ function render() {
   // 「← ○○」リンク：来た画面がリンク先と違うときは「← 戻る」と表示して、来た画面に戻る
   const prevNav = navStack.length > 1 ? navStack[navStack.length - 2] : '';
   html = html.replace(/<a class="back( in-card)?" href="([^"]*)"(?: data-incard-back="1")?>([^<]*)<\/a>/g, (m, ic, href, label) => `<a class="back${ic || ''}" href="${href}" data-back="1">${prevNav && prevNav !== href ? '← 戻る' : label}</a>`);
+  const navOut = BK.shown; // 離れる画面（出入りの動きで、下や上に見せる）
   bkSnap(); // 2026-12-05 アプリ：離れる画面の見た目を取っておく（左はしからなぞって戻るとき、下に前の画面を見せる）
   html = sepLinks(html); renderingNow = true; try { $('#main').innerHTML = html; } finally { renderingNow = false; } // 作り直しの最中に古い入力欄から来る変更は無視する
   renderNav(navName, ({product:'search', prices:'search', compare:'log', check:'account', terms:'account', privacy:'account', law:'account'})[r.name] || r.name);
@@ -17975,9 +17988,10 @@ function render() {
     const m = document.getElementById('main');
     const pid = prevRoute.split('/').slice(1).join('/'), deeper = !!(r.id && pid) && (r.id.startsWith(pid + '/') || pid.startsWith(r.id + '/')); // 設定→お知らせのように、もう1段深いページへ移るときは横にすべる
     const sameScreen = prevRoute.split('/')[0] === r.name && (!!r.id) === !!pid && !deeper; // 一覧⇄詳しい画面は横にすべる。タブ（care/routine⇄care/ing など）は動かさない
-    const dir = fromBar || sameScreen || histQuiet ? '' : back ? 'pg-pop' : 'pg-push';
-    NAV_SRC.bar = 0; NAV_SRC.back = 0;
-    if (m) { m.classList.remove('pg-push', 'pg-pop', 'pg-in'); if (dir) { void m.offsetWidth; m.classList.add(dir); setTimeout(() => m.classList.remove(dir), 600); } }
+    const swiped = Date.now() - NAV_SRC.swipe < 1500; // 2026-12-12 なぞって戻ったときは、もう動かし終わっている。ここでまた動かすと、戻ったあとに少しずれて見えた（録画）
+    const dir = fromBar || sameScreen || histQuiet || swiped ? '' : back ? 'pg-pop' : 'pg-push';
+    NAV_SRC.bar = 0; NAV_SRC.back = 0; NAV_SRC.swipe = 0;
+    if (m) { m.classList.remove('pg-push', 'pg-pop', 'pg-in'); if (dir && !navAnim(dir === 'pg-pop' ? 'pop' : 'push', navOut)) { void m.offsetWidth; m.classList.add(dir); setTimeout(() => m.classList.remove(dir), 600); } }
   }
   fillAds();
   if (r.name === 'log' && document.getElementById('face3d-log')) { ldAlignBtns(); const list = logDayList(), d = logFaceData(list[logDayIdx(list)]); bindLogDaySwipe(); drawFace3d({canvas:'face3d-log', load:'ld-load', tip:'', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, ready:st => { st.canvasId = 'face3d-log'; face3dShowLog(st, d); if (logDayIdx(list) < list.length - 1) { st.auto = false; st.yaw = 0; st.pitch = 0.05; st.dirty = true; } }}); }
@@ -18011,7 +18025,7 @@ window.addEventListener('hashchange', () => {
 // アプリでは自分で動かす：画面を移るときに前の画面の中身（DOMそのもの）を取っておき、なぞっている間は下に置いて見せる
 const BK = {shown:'', snaps:{}, order:[]};
 function bkSnap() {
-  if (!IS_APP) return; const k = navKey(), m = document.getElementById('main'), tb = document.querySelector('#page > .topbar');
+  const k = navKey(), m = document.getElementById('main'), tb = document.querySelector('#page > .topbar'); // 2026-12-12 ウェブ版も（ページの出入りで、前の画面を下に見せるため）
   if (BK.shown && BK.shown !== k && m && m.firstChild) {
     const frag = document.createDocumentFragment(); while (m.firstChild) frag.appendChild(m.firstChild); // 消さずに取っておく（3Dの顔・グラフの絵もそのまま）
     BK.snaps[BK.shown] = {frag, top:tb ? tb.cloneNode(true) : null, y:navScroll[BK.shown] != null ? navScroll[BK.shown] : 0};
@@ -18019,12 +18033,54 @@ function bkSnap() {
   }
   BK.shown = k;
 }
+// 2026-12-12 iPhoneの「設定」と同じページの出入り（Keiichiroの録画）：
+//  開く … 新しいページが右から全部すべり込み、前のページは左へ少し下がって暗くなる
+//  戻る … 今のページが右へ出ていき、前のページが左から戻ってきて明るくなる
+const NAV_EASE = 'cubic-bezier(.32,.72,0,1)', NAV_DUR = 440;
+let NAV_RUN = null;
+function navLayer(snap, over) {
+  const u = document.createElement('div'); u.className = 'bk-under' + (over ? ' nav-over' : ''); u.setAttribute('aria-hidden', 'true');
+  const inner = document.createElement('div'); inner.className = 'bk-in'; inner.style.transform = `translateY(${-snap.y}px)`; inner.style.setProperty('--bk-y', snap.y + 'px');
+  if (snap.top) inner.appendChild(snap.top.cloneNode(true));
+  const mm = document.createElement('main'); mm.id = 'main'; mm.className = 'bk-main' + (snap.frag.querySelector && snap.frag.querySelector('.home-tabs') ? ' has-tabs' : ''); mm.appendChild(snap.frag); inner.appendChild(mm); u.appendChild(inner); // id は見た目（#main の決まり）のため。本物の #main のほうが先にあるので、取り違えない
+  (document.getElementById('app') || document.body).appendChild(u); return {u, mm};
+}
+function navAnimStop() { if (NAV_RUN) NAV_RUN(); }
+function navAnim(kind, outKey) {
+  const snap = BK.snaps[outKey], pg = document.getElementById('page');
+  if (!snap || !snap.frag || !pg || !pg.animate || window.innerWidth >= 960 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return false;
+  navAnimStop();
+  const w = window.innerWidth || 390, push = kind === 'push', L = navLayer(snap, !push), o = {duration:NAV_DUR, easing:NAV_EASE, fill:'both'};
+  document.documentElement.style.setProperty('--bk-sy', Math.max(0, window.scrollY) + 'px');
+  const sh = document.createElement('i'); sh.className = 'nav-shade'; sh.setAttribute('aria-hidden', 'true'); (push ? L.u : pg).appendChild(sh);
+  document.body.classList.add('bk-on', push ? 'nav-push' : 'nav-pop');
+  const an = push
+    ? [pg.animate([{transform:`translate3d(${w}px,0,0)`}, {transform:'translate3d(0,0,0)'}], o), L.u.animate([{transform:'translate3d(0,0,0)'}, {transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`}], o), sh.animate([{opacity:0}, {opacity:.12}], o)]
+    : [pg.animate([{transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`}, {transform:'translate3d(0,0,0)'}], o), L.u.animate([{transform:'translate3d(0,0,0)'}, {transform:`translate3d(${w}px,0,0)`}], o), sh.animate([{opacity:.12}, {opacity:0}], o)];
+  let done = false;
+  const fin = () => { if (done) return; done = true; NAV_RUN = null; clearTimeout(t);
+    an.forEach(a => { try { a.cancel(); } catch (e) { /* 何もしない */ } }); sh.remove();
+    const fr = document.createDocumentFragment(); while (L.mm.firstChild) fr.appendChild(L.mm.firstChild); snap.frag = fr; L.u.remove(); // 取っておいた中身は、なぞって戻るときにまた使う
+    document.body.classList.remove('nav-push', 'nav-pop'); if (!document.querySelector('.bk-under')) document.body.classList.remove('bk-on'); };
+  const t = setTimeout(fin, NAV_DUR + 60); an[0].onfinish = fin; NAV_RUN = fin;
+  return true;
+}
+// 画面の上に重ねたページ（出典など）を閉じるとき：重ねたページが右へ出ていき、下のページが左から戻る
+function navPopOverlay(ov) {
+  const pg = document.getElementById('page'), w = window.innerWidth || 390;
+  if (!ov || !ov.animate || !pg || window.innerWidth >= 960) { if (ov) ov.remove(); return; }
+  ov.style.pointerEvents = 'none'; const o = {duration:NAV_DUR, easing:NAV_EASE, fill:'both'};
+  const sh = document.createElement('i'); sh.className = 'nav-shade'; sh.setAttribute('aria-hidden', 'true'); pg.appendChild(sh); document.body.classList.add('nav-pop');
+  const a = [ov.animate([{transform:'translate3d(0,0,0)'}, {transform:`translate3d(${w}px,0,0)`}], o), pg.animate([{transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`}, {transform:'translate3d(0,0,0)'}], o), sh.animate([{opacity:.12}, {opacity:0}], o)];
+  let done = false; const fin = () => { if (done) return; done = true; a.forEach(x => { try { x.cancel(); } catch (e) { /* 何もしない */ } }); sh.remove(); ov.remove(); document.body.classList.remove('nav-pop'); };
+  a[0].onfinish = fin; setTimeout(fin, NAV_DUR + 60);
+}
 if (IS_APP) {
   let st = null; const W = () => window.innerWidth || 390;
   const blocked = () => !!document.querySelector('#modal-root .modal-backdrop, #confirm-root > *, .ps-wrap, .tw-ov, .au-ov, .pm-ov, .lg-gate, #f3-full, .fp-big, .otp-ov') || document.body.classList.contains('no-scroll');
   const clean = () => { const pg = document.getElementById('page'); if (pg) { pg.style.transition = ''; pg.style.transform = ''; } document.querySelector('.bk-under')?.remove(); document.body.classList.remove('bk-on'); st = null; };
   addEventListener('touchstart', e => {
-    st = null; if (e.touches.length !== 1 || e.touches[0].clientX > 22 || isRootHash(location.hash) || navStack.length < 2 || blocked()) return;
+    st = null; if (e.touches.length !== 1 || e.touches[0].clientX > 22 || isRootHash(location.hash) || navStack.length < 2 || blocked()) return; navAnimStop();
     const prev = navStack[navStack.length - 2], snap = BK.snaps[prev]; if (!snap) return;
     st = {x0:e.touches[0].clientX, y0:e.touches[0].clientY, t0:performance.now(), prev, snap, on:false, dx:0};
   }, {passive:true, capture:true});
@@ -18048,7 +18104,7 @@ if (IS_APP) {
     if (go) { pg.style.transform = `translate3d(${w}px,0,0)`; s0.u.style.transform = 'translate3d(0,0,0)'; s0.u.lastChild.style.opacity = '0';
       // 2026-12-06 戻ったときに一瞬まっ白になっていた（録画）：前は、本物の画面ができる前に下の画面の中身を片づけていた。
       // 本物の画面ができて表示されてから、下の画面を片づける
-      setTimeout(() => { NAV_SRC.back = Date.now(); let fin = false; const done = () => { if (fin) return; fin = true; removeEventListener('hashchange', done); requestAnimationFrame(() => requestAnimationFrame(() => { clean(); giveBack(); })); }; addEventListener('hashchange', done); setTimeout(done, 900); history.back(); }, 260); }
+      setTimeout(() => { NAV_SRC.back = Date.now(); NAV_SRC.swipe = Date.now(); let fin = false; const done = () => { if (fin) return; fin = true; removeEventListener('hashchange', done); requestAnimationFrame(() => requestAnimationFrame(() => { clean(); giveBack(); })); }; addEventListener('hashchange', done); setTimeout(done, 900); history.back(); }, 260); }
     else { pg.style.transform = 'translate3d(0,0,0)'; s0.u.style.transform = `translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`; setTimeout(() => { giveBack(); clean(); }, 270); }
     st = null;
   };
