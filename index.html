@@ -3095,6 +3095,9 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .modal.sw-full{transition:height .26s cubic-bezier(.2,.8,.2,1)} /* 2026-12-12 位置（transform）はなめらかに動かさず、すぐ合わせる：iPhoneがキーボードで画面ごとずらした分を、同じ瞬間に戻す（前は遅れて追いかけ、画面が縦に動いて見えた：録画） */
 #modal-root .modal.sw-full.swk{height:var(--swh)!important;bottom:auto!important}
 #modal-root .modal.sw-full{transform:translate3d(0,var(--swy,0px),0)}
+/* 2026-12-12 アプリ：背景（質問の部分）は動かさず、下の「次へ」だけがキーボードと同じ時間・同じ速さの変わり方で上下する（あすけんと同じ）。キーボードの上に10pxあける */
+#modal-root .modal.sw-full>.modal-foot{transform:translate3d(0,min(0px,calc(env(safe-area-inset-bottom) + 4px - var(--kbh,0px))),0);transition:transform var(--kb-dur,.4s) var(--kb-ease,cubic-bezier(.38,.7,.125,1))}
+html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.4s) var(--kb-ease,cubic-bezier(.38,.7,.125,1))}
 #modal-root .modal.sw-full.swk>.modal-foot{padding-bottom:12px}
 /* 2026-12-06 はじめの質問を、あすけんの形と操作感に合わせて作り直し：上（戻る・オレンジの進み具合・次へ／スキップ）と下の緑のボタンは固定、質問の部分だけ横にすべる。白い背景・線画のアイコン・下線だけの入力欄 */
 #modal-root .modal.sw2{--sw-org:#F2A33A;--sw-on:var(--green-l,#E5F2EA);overflow:hidden;background:var(--bg)}
@@ -3648,7 +3651,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212233902'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261213002149'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18227,8 +18230,8 @@ function ptrRepaint() {
     const kb = !!(bd && a && bd.contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !/^(checkbox|radio|button|file|range)$/.test(a.type || '') && window.innerWidth < 640 && matchMedia('(pointer:coarse)').matches);
     if (cur && cur !== bd) { cur.classList.remove('kb'); cur.style.top = cur.style.height = ''; cur = null; }
     const root = document.documentElement.style;
-    if (!kb) { if (cur) { cur.classList.remove('kb'); cur.style.top = cur.style.height = ''; cur = null; root.removeProperty('--kb-top'); } return; }
-    const top = Math.round(vv.offsetTop), hh = Math.round(vv.height), full = !!bd.querySelector('.modal.sw-full');
+    if (!kb || (NKKB.on && !NKKB.h)) { if (cur) { cur.classList.remove('kb'); cur.style.top = cur.style.height = ''; cur = null; root.removeProperty('--kb-top'); } return; }
+    const top = NKKB.on ? 0 : Math.round(vv.offsetTop), hh = NKKB.on ? window.innerHeight - NKKB.h : Math.round(vv.height), full = !!bd.querySelector('.modal.sw-full');
     if (full) return; // 2026-12-05 はじめの質問（全画面）は下の swFit で合わせる（ここで位置を変えると、キーボードを閉じたとき・次の画面へ移るときにガクガクした）
     // 2026-12-05 はじめの質問（全画面）で身長・体重を入れるとき、キーボードが出る間に何度も位置を変えてガクガク・入力欄の線がふらついていた（アプリの録画）。
     //   全画面のときは、キーボードの動きが止まって値が落ち着いてから1回だけ合わせる。どの画面でも、2px未満の違いでは動かさない
@@ -18239,10 +18242,27 @@ function ptrRepaint() {
     root.setProperty('--kb-top', top + 'px'); root.setProperty('--kb-h', hh + 'px');
   };
   const q = () => { if (!raf) raf = requestAnimationFrame(fix); };
-  vv.addEventListener('scroll', q); vv.addEventListener('resize', q); window.addEventListener('scroll', q, {passive:true});
+  vv.addEventListener('scroll', q); vv.addEventListener('resize', q); window.addEventListener('scroll', q, {passive:true}); window.addEventListener('nkkb', q);
   document.addEventListener('focusin', () => { q(); [120, 300, 500, 800, 1200].forEach(t => setTimeout(q, t)); }); // キーボードが出きるまで何回か合わせ直す
   document.addEventListener('focusout', () => setTimeout(q, 80));
 })();
+// 2026-12-12 アプリ（ビルド70から）：キーボードの出入りで画面全体が縦に動いていた（録画）。アプリ本体がWebKitの「画面ごとずらす」動きを止め、
+//   キーボードの高さ（h）と動きをここへ伝える。あすけんと同じく、背景はそのまま、はじめの質問の「次へ」だけがキーボードと同じ動きで上下する。
+//   ほかの画面：下から出るシートはキーボードの上まで縮め、ページの入力欄がキーボードに隠れるときだけ、その分スクロールして見せる
+const NKKB = { h: 0, on: false, ms: 0, ease: '' };
+function nkKbH() { return NKKB.on ? NKKB.h : 0; }
+window.__nkKbCurve = (ms, ease) => { try { if (ms > 0 && CSS.supports('transition-timing-function', ease)) { NKKB.ms = ms; NKKB.ease = ease; } } catch (e) { /* 測った動きが使えないときは、近い動きのまま */ } };
+window.__nkKb = (h, ms) => {
+  NKKB.on = true; const was = NKKB.h; NKKB.h = Math.max(0, Math.round(+h || 0));
+  const r = document.documentElement, st = r.style;
+  st.setProperty('--kb-dur', (NKKB.ms || Math.max(380, (+ms || 250) * 2)) + 'ms'); st.setProperty('--kb-ease', NKKB.ease || 'cubic-bezier(.38,.7,.125,1)');
+  r.classList.add('nkkb-native'); st.setProperty('--kbh', NKKB.h + 'px');
+  st.paddingBottom = NKKB.h ? NKKB.h + 'px' : ''; // ページの一番下の入力欄も、キーボードの上までスクロールできるように
+  window.dispatchEvent(new Event('nkkb'));
+  if (NKKB.h > was) { const a = document.activeElement; // ページの入力欄が隠れるときだけ、見えるところまでスクロール（はじめの質問・シートの中は動かさない）
+    if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.closest('#modal-root')) { const b = a.getBoundingClientRect().bottom, lim = window.innerHeight - NKKB.h - 16;
+      if (b > lim) window.scrollBy({ top: b - lim, behavior: 'smooth' }); } }
+};
 // 2026-12-05 はじめの質問（全画面）とキーボード：画面の位置は動かさず、高さだけをキーボードの上までなめらかに縮める・戻す。
 // キーボードが出ているかは「見えている範囲の高さ」で決める（次の画面へ移るとき、入力欄が一瞬なくなってもガクッと戻らない）。値が落ち着いてから1回だけ合わせる
 (function swFit() {

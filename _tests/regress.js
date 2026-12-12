@@ -3152,6 +3152,26 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       } catch (e) { bad.push('エラー ' + e.message); }
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
     await cT.close(); check('はじめの質問：画面は縦に動かない・「次へ」は細め・生年月日は1目盛りごとにカチッ', rT === true, rT); }
+  // 2026-12-12 録画（2本目）：アプリでキーボードの出入りのたびに、はじめの質問の画面全体が下がって戻った。あすけんと同じく、背景は止めたまま「次へ」だけがキーボードと一緒に上下する
+  { const cK = await b.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true }), pK = await cK.newPage();
+    await pK.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pK.goto(URL0); await pK.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pK.waitForTimeout(1200);
+    const rK = await pK.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      try { if (typeof window.__nkKb !== 'function') return 'アプリからキーボードの高さを受け取る仕組み（__nkKb）がない';
+        document.querySelectorAll('.pm-ov,.au-ov,.boot-cover,.tw-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } openSetupWizard('first'); await w(400);
+        const P = swPages(); swState.i = P.indexOf('height'); swPaint(); await w(900);
+        const inp = document.querySelector('#swp-stage input'), nx = document.querySelector('#sw-foot .swp-next'), i0 = inp.getBoundingClientRect().top, b0 = nx.getBoundingClientRect().bottom; inp.focus();
+        window.__nkKb(300, 250); let moved = 0, mid = false;
+        for (let k = 0; k < 8; k++) { await w(60); const ii = inp.getBoundingClientRect().top, bb = nx.getBoundingClientRect().bottom; moved = Math.max(moved, Math.abs(ii - i0)); if (bb < b0 - 5 && bb > innerHeight - 300 - 5) mid = true; }
+        await w(500); const bUp = nx.getBoundingClientRect().bottom;
+        if (moved > 0.5) bad.push('背景（入力欄）が' + Math.round(moved) + 'px動いた');
+        if (Math.abs(bUp - (innerHeight - 300 - 10)) > 3) bad.push('「次へ」がキーボードの上にない：' + Math.round(bUp));
+        if (!mid) bad.push('「次へ」がキーボードと一緒になめらかに上がらない（一度に飛ぶ）');
+        if (window.scrollY !== 0) bad.push('ページがスクロールした');
+        window.__nkKb(0, 250); await w(900); if (Math.abs(nx.getBoundingClientRect().bottom - b0) > 1) bad.push('キーボードを閉じても「次へ」が元に戻らない');
+        if (Math.abs(inp.getBoundingClientRect().top - i0) > 0.5) bad.push('閉じたとき背景が動いた');
+      } catch (e) { bad.push('エラー ' + e.message); }
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
+    await cK.close(); check('アプリのキーボード：はじめの質問の背景は動かず、「次へ」だけがキーボードと一緒に上下する（あすけんと同じ）', rK === true, rK); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
