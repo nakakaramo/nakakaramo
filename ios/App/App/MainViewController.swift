@@ -123,6 +123,13 @@ class MainViewController: CAPBridgeViewController {
     private var nkCurveStart: CFTimeInterval = 0
     private var nkCurvePts: [Double] = []
     private var nkCurveDur: Double = 0.25
+    private var nkCurveJS = ""
+
+    // アプリが開いたら、すぐにキーボードの動き（ふつうは0.25秒・種類7）を測っておく（1回目のキーボードから、ぴったり同じ動きにする）
+    override open func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in self?.nkMeasureCurve(0.25, 7) }
+    }
 
     @objc private func nkKeyboard(_ n: Notification) {
         guard let web = webView, let info = n.userInfo else { return }
@@ -139,7 +146,9 @@ class MainViewController: CAPBridgeViewController {
         nkMeasureCurve(dur, curve)
         if css == nkKbLast { return }
         nkKbLast = css
-        web.evaluateJavaScript("window.__nkKb&&window.__nkKb(\(Int(css)),\(Int(dur * 1000)))", completionHandler: nil)
+        // 2026-12-13 ページに届くまでの遅れの分を、ページ側で取りもどす（送った時刻を一緒に伝える）。キーボードの動きも毎回いっしょに伝える
+        let sent = Int64(Date().timeIntervalSince1970 * 1000)
+        web.evaluateJavaScript("\(nkCurveJS)window.__nkKb&&window.__nkKb(\(Int(css)),\(Int(dur * 1000)),\(sent))", completionHandler: nil)
     }
 
     // キーボードと同じ動き（時間・速さの変わり方）を、見えない部品で1回だけ動かして測り、ページへ伝える（ボタンがキーボードとぴったり一緒に動くように）
@@ -178,7 +187,8 @@ class MainViewController: CAPBridgeViewController {
             i += 2
         }
         parts.append("1 100%")
-        let js = "window.__nkKbCurve&&window.__nkKbCurve(\(Int(total * 1000)),'linear(\(parts.joined(separator: ",")))')"
+        let js = "window.__nkKbCurve&&window.__nkKbCurve(\(Int(total * 1000)),'linear(\(parts.joined(separator: ",")))');"
+        nkCurveJS = js
         webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
