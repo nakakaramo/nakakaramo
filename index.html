@@ -3632,7 +3632,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212145705'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212153546'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5457,7 +5457,7 @@ function hiResImg(u) {
 // 一度読み込んだ商品の写真は、読み込んだ状態のまま手元に持っておく（画面を切り替えるたびに読み込み直して点滅しないように）
 const IMG_KEEP = new Map();
 function imgKeep(src) { if (!src || IMG_KEEP.has(src)) return; try { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.src = src; IMG_KEEP.set(src, im); if (IMG_KEEP.size > 400) IMG_KEEP.delete(IMG_KEEP.keys().next().value); } catch (e) { /* 何もしない */ } }
-function extImgHtml(u, cls, eager) { const src = hiResImg(u); if (src && eager) imgKeep(src); return src ? `<span class="xim ${cls || ''}"><img src="${esc(src)}" alt="" ${eager ? 'decoding="sync"' : 'loading="lazy"'} referrerpolicy="no-referrer" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=${esc(JSON.stringify(u))}}"></span>` : ''; }
+function extImgHtml(u, cls, eager) { const src = hiResImg(u); if (src && eager) imgKeep(src); return src ? `<span class="xim ${cls || ''}"><img src="${esc(src)}" alt="" ${eager ? 'decoding="sync"' : 'loading="lazy"'} referrerpolicy="no-referrer" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=${esc(JSON.stringify(u))}}else{this.parentNode.classList.add('xim-ng');this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;&lt;div class=&quot;bottle&quot;&gt;&lt;/div&gt;&lt;/div&gt;'}"></span>` : ''; } // 2026-12-12 実機：商品の画像が読めないと白い四角だけだった → ボトルの絵を出す
 // 写真（data:のURL）は、一度だけ画像のファイルに変えて同じURLを使い回す。
 // 画面を描き直すたびに写真を読み込み直して点滅しないようにする（化粧品・塗り薬のタブを切り替えたときなど）
 const IMG_URL_CACHE = new Map();
@@ -5914,7 +5914,7 @@ function kcalOneHtml(lf, tab) {
   let body, part;
   if (tab === 'sleep') { part = 'sleep';
     const sm = lf ? sleepMin(lf) : null, need = g.sleep;
-    body = sm == null ? hero('<span class="kp-none">未記録</span>', '', '', '') + bar(0, need, 'sl') + meta(auto ? '昨夜の睡眠はまだありません' : '寝た時刻と起きた時刻を入れると出ます', `目標 ${esc(fmtSleep(need))}`) + (auto && !hkSleepEver() ? '<p class="kp-src">ヘルスケアで設定すると、毎朝自動で入ります</p>' : '')
+    body = sm == null ? hero('<span class="kp-none">未記録</span>', '', '', '') + bar(0, need, 'sl') + meta(auto ? '昨夜の記録はまだ' : '寝た時刻と起きた時刻を入れると出ます', `目標 ${esc(fmtSleep(need))}`) + (auto && !hkSleepEver() ? '<p class="kp-src">ヘルスケアで設定すると、毎朝自動で入ります</p>' : '')
       : hero(esc(fmtSleep(sm)), '', need - sm > 10 ? `あと${esc(fmtSleep(need - sm))}` : '', 'lack') + bar(sm, need, 'sl')
         + meta(`${esc(lf.bed)} → ${esc(lf.wake)}`, `目標 ${esc(fmtSleep(need))}`) + (lf.sleepSrc === 'hk' ? '<p class="kp-src">Apple ヘルスケアから自動で記録</p>' : '');
   } else if (tab === 'meal') { part = 'meal';
@@ -15890,6 +15890,8 @@ function openPremiumSheet(feature) {
 let TW_PLAN = 'year';
 function openTrialWall(tries) {
   if (isPremium() || document.querySelector('.tw-ov')) return;
+  if (careLockLoading() && (tries || 0) < 40) { setTimeout(() => openTrialWall((tries || 0) + 1), 500); return; } // 2026-12-12 実機：ログインした直後、プランを読み込む前に出て、プレミアムの人にも「お試しください」が出ていた。プランがわかるまで待つ（20秒まで）
+  if (careLockLoading()) return;
   if (document.querySelector('.pm-ov, .au-ov') && (tries || 0) < 240) { setTimeout(() => openTrialWall((tries || 0) + 1), 500); return; } // 許可の画面・登録の画面が出ている間は待つ
   const app = IS_APP; if (app && !window.NK_IAP) return; if (!app && acct.user) return;
   const mo = (acct.price && acct.price.amount) || 600, yr = (acct.price && acct.price.year && acct.price.year.amount) || 6000;

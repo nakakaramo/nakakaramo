@@ -2444,7 +2444,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
           // キャンセルしたときの知らせが、料金の画面の上に見える
           document.getElementById('prem-sheet')?.remove(); window.__buyMode = 'cancel'; openPremiumSheet(); await w(400); document.querySelector('.ps-go').click(); await w(600); const tt = toastOnTop(); if (tt !== 'ok') bad.push('キャンセルの知らせ：' + tt); if (!document.querySelector('.ps-go') || document.querySelector('.ps-go').disabled) bad.push('キャンセルのあとボタンが押せない');
           // 無料お試しの画面から：年額を選んで ¥0で試す
-          document.getElementById('prem-sheet')?.remove(); window.__buyMode = 'ok'; window.__buy.length = 0; openTrialWall(); await w(500); const yr = document.querySelector('.tw-ov input[value="year"]'); if (yr) { yr.checked = true; yr.dispatchEvent(new Event('change', { bubbles: true })); }
+          document.getElementById('prem-sheet')?.remove(); window.__buyMode = 'ok'; window.__buy.length = 0; acct.subLoaded = true; openTrialWall(); await w(500); const yr = document.querySelector('.tw-ov input[value="year"]'); if (yr) { yr.checked = true; yr.dispatchEvent(new Event('change', { bubbles: true })); }
           const go = document.querySelector('.tw-ov [data-tw="go"]'); if (!go) bad.push('無料お試しの画面に「¥0で試す」がない'); else { go.click(); await w(900); if (!window.__buy.length || window.__buy[0].id !== 'com.nakakaramo.app.premium.yearly') bad.push('無料お試しの画面から年額の購入に進まない：' + JSON.stringify(window.__buy)); } }
         else if (!sent.includes('checkout') || !sent.some((x) => /^go:/.test(String(x)))) bad.push('ウェブ版でお支払いの画面に進まない：' + JSON.stringify(sent));
         return bad; }, app).catch((e) => ['エラー ' + e.message]);
@@ -3041,6 +3041,12 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const src = String(swPageHtml || ''); if (!/1日のカロリーの目安に使います/.test(src) || /たんぱく質などの目安に使います/.test(src)) bad.push('身長の説明が古い');
     if (!/1日のカロリーの目安、17歳以下/.test(src)) bad.push('生年月日の説明が古い'); if (/placeholder="0\.0"/.test(src)) bad.push('入力欄が「0.0」');
     if (!/lineReady\(\)/.test(String(openSetupWizard).slice(0, 300))) bad.push('LINEの有無を最初に調べていない');
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
+  // 2026-12-12 実機：ログインした直後、プランを読み込む前に「まずは無料でお試しください」がプレミアムの人にも出た／商品の画像が読めないと白い四角だけ
+  check('プランを読み込むまでは無料お試しの案内を出さない・商品の画像が読めないときはボトルの絵', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    if (!/careLockLoading\(\)/.test(String(openTrialWall).slice(0, 400))) bad.push('プランを読み込む前でも案内を出す');
+    const d = document.createElement('div'); d.innerHTML = extImgHtml('https://thumbnail.image.rakuten.co.jp/@0_mall/none/none.jpg', 'thumb-x', true); if (!d.querySelector('img')) bad.push('画像の部品ができない'); document.body.appendChild(d); await w(1500);
+    if (!d.querySelector('.xim-ng .ph .bottle')) bad.push('画像が読めないときに白い四角のまま'); d.remove();
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
