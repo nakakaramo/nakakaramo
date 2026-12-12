@@ -99,9 +99,87 @@ class MainViewController: CAPBridgeViewController {
         //    2026-12-06 iPhone標準のくるくるはやめた：上の帯とタブを止めたまま、タブと中身の間にくるくるを出す（あすけんと同じ）ので、
         //    ページ側（appPullRefresh）で出す。標準のくるくるは上の帯に隠れて見えなくなるため
         web.scrollView.refreshControl = nil
+        // 6. キーボード（2026-12-12 Keiichiroの録画：キーボードの出入りで、画面全体が下がって戻るように縦に動いた）
+        //    WebKitは、キーボードが出ると画面ごとずらして入力欄を見せる。あすけんのように「背景は動かさず、ボタンだけがキーボードと一緒に上がる」ようにするため、
+        //    WebKit自身のキーボードの受け取り（4つの知らせ）を外し、代わりにこのアプリが、キーボードの高さと動き（時間・速さの変わり方）をページへ伝える
+        //    （Capacitor公式のキーボード部品の「resize: none」と同じやり方）。ページ側（__nkKb）で、ボタン・シート・入力欄の位置を合わせる
+        let nc = NotificationCenter.default
+        for n in [UIResponder.keyboardWillHideNotification, UIResponder.keyboardWillShowNotification,
+                  UIResponder.keyboardWillChangeFrameNotification, UIResponder.keyboardDidChangeFrameNotification] {
+            nc.removeObserver(web, name: n, object: nil)
+        }
+        nc.addObserver(self, selector: #selector(nkKeyboard(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        nc.addObserver(self, selector: #selector(nkKeyboard(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
         #if DEBUG
         debugRouteForScreenshots(web)
         #endif
+    }
+
+    // キーボードの高さ（ページの大きさの単位）と、キーボードが動く時間・速さの変わり方をページへ伝える
+    private var nkKbLast: CGFloat = -1
+    private var nkCurveKey = ""
+    private var nkCurveView: UIView?
+    private var nkCurveLink: CADisplayLink?
+    private var nkCurveStart: CFTimeInterval = 0
+    private var nkCurvePts: [Double] = []
+    private var nkCurveDur: Double = 0.25
+
+    @objc private func nkKeyboard(_ n: Notification) {
+        guard let web = webView, let info = n.userInfo else { return }
+        let end = (info[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue ?? .zero
+        let dur = (info[UIResponder.keyboardAnimationDurationUserInfoKey] as? NSNumber)?.doubleValue ?? 0.25
+        let curve = (info[UIResponder.keyboardAnimationCurveUserInfoKey] as? NSNumber)?.intValue ?? 7
+        var h: CGFloat = 0
+        if n.name != UIResponder.keyboardWillHideNotification, let scr = view.window?.screen {
+            let r = view.convert(end, from: scr.coordinateSpace)
+            h = max(0, view.bounds.maxY - r.minY)
+        }
+        let z = web.transform.a > 0 ? web.transform.a : 1
+        let css = (h / z).rounded()
+        nkMeasureCurve(dur, curve)
+        if css == nkKbLast { return }
+        nkKbLast = css
+        web.evaluateJavaScript("window.__nkKb&&window.__nkKb(\(Int(css)),\(Int(dur * 1000)))", completionHandler: nil)
+    }
+
+    // キーボードと同じ動き（時間・速さの変わり方）を、見えない部品で1回だけ動かして測り、ページへ伝える（ボタンがキーボードとぴったり一緒に動くように）
+    private func nkMeasureCurve(_ dur: Double, _ curve: Int) {
+        let key = "\(dur)|\(curve)"
+        if key == nkCurveKey || nkCurveLink != nil { return }
+        nkCurveKey = key
+        let v = UIView(frame: CGRect(x: -10, y: 0, width: 1, height: 1))
+        v.isUserInteractionEnabled = false
+        v.backgroundColor = .clear
+        view.addSubview(v)
+        nkCurveView = v; nkCurvePts = []; nkCurveDur = dur
+        nkCurveStart = CACurrentMediaTime()
+        UIView.animate(withDuration: dur > 0 ? dur : 0.25, delay: 0,
+                       options: [UIView.AnimationOptions(rawValue: UInt(curve) << 16)],
+                       animations: { v.frame.origin.y = 1000 }, completion: nil)
+        let link = CADisplayLink(target: self, selector: #selector(nkCurveTick(_:)))
+        link.add(to: .main, forMode: .common)
+        nkCurveLink = link
+    }
+
+    @objc private func nkCurveTick(_ link: CADisplayLink) {
+        guard let v = nkCurveView else { link.invalidate(); nkCurveLink = nil; return }
+        let t = CACurrentMediaTime() - nkCurveStart
+        let y = Double(v.layer.presentation()?.frame.origin.y ?? v.frame.origin.y) / 1000.0
+        nkCurvePts.append(t); nkCurvePts.append(y)
+        let done = (y >= 0.9995 && t >= nkCurveDur) || t > 2.0
+        if !done { return }
+        link.invalidate(); nkCurveLink = nil; v.removeFromSuperview(); nkCurveView = nil
+        let total = max(0.05, t)
+        var parts: [String] = ["0 0%"]
+        var i = 0
+        while i + 1 < nkCurvePts.count {
+            let pt = nkCurvePts[i] / total * 100, py = min(1.0, max(0.0, nkCurvePts[i + 1]))
+            if pt > 0 && pt < 100 { parts.append(String(format: "%.4f %.2f%%", py, pt)) }
+            i += 2
+        }
+        parts.append("1 100%")
+        let js = "window.__nkKbCurve&&window.__nkKbCurve(\(Int(total * 1000)),'linear(\(parts.joined(separator: ",")))')"
+        webView?.evaluateJavaScript(js, completionHandler: nil)
     }
 
     @objc private func pullToRefresh(_ rc: UIRefreshControl) {
