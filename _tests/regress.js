@@ -1342,7 +1342,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-20 プライバシーポリシーに飲み薬・サプリの扱いを書き足し、前から使っている人に1回だけ改定のお知らせを出す
   check('プライバシーポリシーの飲み薬・サプリの追記と、改定のお知らせ', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state);
     try { const pv = document.createElement('div'); pv.innerHTML = viewPrivacy(); const t = pv.textContent.replace(/[\u200b\s]/g, ''); /* 画面の切り替え（前の確認の残り）に左右されないように、中身を直接作る */
-      [['最終改定日：2026年12月11日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
+      [['最終改定日：2026年12月12日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
       if (/内服薬/.test(t)) bad.push('ポリシーに「内服薬」が残る');
       state.settings.policySeen = ''; state.myProducts = [{id: 'pp', name: 'テスト', brand: 'テスト', category: '化粧水・トナー', status: '使用中', timing: '朝', frequency: '毎日', startDate: todayStr(), purchases: []}]; state = normalize(JSON.parse(JSON.stringify(state))); if (!/pol-note/.test(policyNoticeHtml())) bad.push('前から使っている人に改定のお知らせが出ない');
       { const src = await (await fetch(location.href.split('#')[0])).text(); if (!/onboard \+ policyNoticeHtml\(\) \+ startHtml\(\)/.test(src)) bad.push('ホームに改定のお知らせを出す所がない'); }
@@ -1918,7 +1918,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-27 利用規約だけ変えたのに、プライバシーポリシーの最終改定日と改定のお知らせの日付まで変わっていた（文書ごとに日付を持つ）
   check('利用規約とプライバシーポリシーの最終改定日が、それぞれ正しい', await ev(async () => { const bad = [], T = (h) => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/[​\s]/g, ''); };
-    try { if (!/最終改定日：2026年12月5日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年12月11日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年12月5日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
+    try { if (!/最終改定日：2026年12月5日/.test(T(viewTerms()))) bad.push('利用規約の日付'); if (!/最終改定日：2026年12月12日/.test(T(viewPrivacy()))) bad.push('プライバシーポリシーの日付'); if (!/最終改定日：2026年12月5日/.test(T(viewLaw()))) bad.push('特定商取引法の表記の日付');
       const keep = JSON.stringify(state); try { state.settings.policySeen = ''; state.settings.policyAgreed = ''; try { localStorage.removeItem(POL_LS); } catch (e) {} state.myProducts = [{id:'pq', name:'テスト', brand:'テスト', category:'化粧水・トナー', status:'使用中', timing:'朝', frequency:'毎日', startDate:todayStr(), purchases:[]}]; state = normalize(JSON.parse(JSON.stringify(state)));
         const n = T(policyNoticeHtml()); if (n && !/2026年11月21日に改定/.test(n)) bad.push('改定のお知らせの日付 ' + n.slice(0, 40)); } finally { state = normalize(JSON.parse(keep)); } }
     catch (e) { bad.push('エラー ' + e.message); }
@@ -2958,6 +2958,25 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       for (const [n, el] of [['使う回数の印', box.querySelector('.cm-per')], ['薬の注意', box.querySelector('.cm-today.rx i')]]) { const m = getComputedStyle(el).color.match(/\d+/g).map(Number); if ((m[0] + m[1] + m[2]) / 3 < 150) bad.push(n + 'の文字が暗い：' + m.slice(0, 3)); }
     } catch (e) { bad.push('エラー ' + e.message); } finally { box.remove(); if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep); }
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-12 カロリーの目安を、その人の身長・体重・年齢・性別から出す（今までは体重×30kcal・運動は全員150kcal）
+  { const rK = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], st = state.settings, keep = JSON.stringify(st);
+    try { const y = Number(todayStr().slice(0, 4));
+      Object.assign(st, {gender:'女性', birthDate:(y - 26) + '-01-01', ageBand:'20代', height:160, weight:55});
+      const f = nutNeeds().kcal; if (Math.abs(f - 2120) > 30) bad.push('女性26歳160cm55kgの目安が' + f);
+      Object.assign(st, {gender:'男性', birthDate:(y - 31) + '-01-01', ageBand:'30代', height:175, weight:70});
+      const m = nutNeeds().kcal; if (Math.abs(m - 2770) > 40) bad.push('男性31歳175cm70kgの目安が' + m);
+      Object.assign(st, {gender:'', birthDate:'', ageBand:'', height:0, weight:60});
+      if (nutNeeds().kcal !== 1800) bad.push('性別などが無いときに体重×30kcalにならない：' + nutNeeds().kcal);
+      Object.assign(st, {gender:'女性', birthDate:(y - 26) + '-01-01', ageBand:'20代', height:160, weight:55});
+      const g1 = burnGoal(); Object.assign(st, {birthDate:(y - 70) + '-01-01', ageBand:'60代以上'}); const g2 = burnGoal();
+      if (g1 !== 190) bad.push('55kg・26歳の運動の目安が' + g1); if (!(g2 < g1)) bad.push('65歳以上の運動の目安が小さくならない：' + g2);
+      if (stepKcal(8000, 55, 160) === stepKcal(8000, 55, 180)) bad.push('歩数からの消費カロリーに身長が入っていない');
+      Object.assign(st, {birthDate:(y - 26) + '-01-01', ageBand:'20代'}); const box = document.createElement('div'); box.innerHTML = kcalOneHtml(null, 'ex') + kcalOneHtml(null, 'meal'); await w(10);
+      const ex = box.querySelector('.kp-card[data-kp="ex"]'); if (!ex) bad.push('ホームに運動のカードがない'); else { if (/150kcal/.test(ex.textContent)) bad.push('運動の目安が150kcalのまま'); if (!/目安 190kcal/.test(ex.textContent)) bad.push('運動のカードに体重から出した目安が出ない'); }
+      const ml = box.querySelector('.kp-card[data-kp="meal"]'); if (!ml) bad.push('食事のカードがない'); else if ( !/目安 2,1\d0kcal/.test(ml.textContent)) bad.push('食事のカードの目安が体格から出ていない：' + (ml.textContent.match(/目安 [\d,]+kcal/) || [''])[0]);
+    } catch (e) { bad.push('エラー ' + e.message); } finally { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, JSON.parse(keep)); render(); }
+    return bad.length ? bad.join(' / ') : true; });
+    check('1日のカロリーの目安は身長・体重・年齢・性別から、運動の目安は体重・年齢から出す（足りないときは体重×30kcal）', rK === true, rK); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

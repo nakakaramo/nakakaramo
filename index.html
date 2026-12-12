@@ -3629,7 +3629,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212043223'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212100342'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5764,9 +5764,20 @@ const ui = {menuPick:{}, homeTab:(() => { try { return sessionStorage.getItem('h
 // ---------- 今日の睡眠・運動・食事のまとめ（ホーム） ----------
 // 運動の強さ（METs：国立健康・栄養研究所「改訂版 身体活動のメッツ表」を参考にした目安）
 const EX_METS = {'ウォーキング':3.5, 'ランニング':8, '筋トレ':5, 'ヨガ・ストレッチ':2.5, '自転車':6, '水泳':7, '球技・スポーツ':6, 'ダンス':5, 'その他':4};
-// 1日に必要な栄養の目安（体重から計算。身長・体重は設定で変えられる）
-// エネルギー＝体重×30kcal、たんぱく質＝目標（なければ体重×1.0g）、脂質＝エネルギーの25%、炭水化物＝55%、野菜＝350g（健康日本21の目標）
-function nutNeeds() { const g = lifeGoals(), kcal = Math.round(g.weight * 30 / 10) * 10; return {kcal, p:g.protein, f:Math.round(kcal * 0.25 / 9), c:Math.round(kcal * 0.55 / 4), veg:350}; }
+// 1日に必要な栄養の目安（2026-12-12 その人の体格・年齢・性別から計算する）
+// エネルギー＝基礎代謝×身体活動レベル「ふつう」（日本人の食事摂取基準 2025年版の考え方）。基礎代謝は国立健康・栄養研究所の式（身長・体重・年齢・性別）
+//   18歳以上で、身長・体重・年齢・性別がそろっているときだけ。足りないときは、今まで通り体重×30kcal
+// たんぱく質＝目標（なければ体重×1.0g）、脂質＝エネルギーの25%、炭水化物＝55%、野菜＝350g（健康日本21の目標）
+const AGE_OF_BAND = {'17歳以下':15, '18〜19歳':19, '20代':25, '30代':35, '40代':45, '50代':55, '60代以上':65};
+function bodyAge() { const st = state.settings, a = ageOfBirth(st.birthDate); return a != null ? a : (AGE_OF_BAND[st.ageBand] != null ? AGE_OF_BAND[st.ageBand] : null); }
+function bmrOf(w, h, age, gender) { if (!w || !h || age == null || age < 18 || !['男性', '女性'].includes(gender)) return null; return Math.round((0.1238 + 0.0481 * w + 0.0234 * h - 0.0138 * age - 0.5473 * (gender === '男性' ? 1 : 2)) * 1000 / 4.186); }
+const palOf = age => age >= 75 ? 1.65 : age >= 65 ? 1.70 : 1.75; // 身体活動レベル「ふつう」（食事摂取基準 2025年版）
+function kcalNeedInfo() { const st = state.settings, g = lifeGoals(), age = bodyAge(), bmr = bmrOf(st.weight, st.height, age, st.gender);
+  if (bmr) return {kcal:Math.round(bmr * palOf(age) / 10) * 10, bmr, how:`身長${st.height}cm・体重${st.weight}kg・${age}歳・${st.gender}から計算（ふだんの活動量「ふつう」）`, full:true};
+  return {kcal:Math.round(g.weight * 30 / 10) * 10, bmr:null, how:`体重${g.weight}kg${g.weightSet ? '' : '（未設定のため仮）'}×30kcalで計算。身長・体重・年齢・性別を登録すると、あなたに合わせた目安になります`, full:false}; }
+function nutNeeds() { const g = lifeGoals(), kcal = kcalNeedInfo().kcal; return {kcal, p:g.protein, f:Math.round(kcal * 0.25 / 9), c:Math.round(kcal * 0.55 / 4), veg:350}; }
+// 運動（活動）で消費したいカロリーの目安：健康づくりのための身体活動・運動ガイド2023（18〜64歳 週23メッツ・時＝1日約60分歩く、65歳以上 週15メッツ・時＝1日約40分）を、その人の体重でkcalにする
+function burnGoal() { const g = lifeGoals(), age = bodyAge(), mh = age != null && age >= 65 ? 15 : 23; return Math.round(mh / 7 * g.weight * 1.05 / 10) * 10; }
 // 栄養のレーダーチャート：5つの栄養が、1日の目安（緑の点線＝100%）にどれだけ届いているかを形で見る
 const NUT_AX = [['エネルギー', 'kcal', 'kcal'], ['たんぱく質', 'p', 'g'], ['脂質', 'f', 'g'], ['炭水化物', 'c', 'g'], ['野菜', 'veg', 'g']];
 function nutRadarSvg(t, size, labels) {
@@ -5788,7 +5799,7 @@ function nutBarsHtml(t, has) {
   return `<div class="nut-h"><b>今日の栄養</b><span class="small muted">1日の目安に対して</span></div>
     <div class="nut-rwrap">${nutRadarSvg(t, 250, true)}</div>
     <div class="nut-vals">${NUT_AX.map(([l, k, u]) => `<span><small>${l}</small><b>${Math.round(t[k] || 0)}</b>/${need[k]}${u}</span>`).join('')}</div>
-    <p class="small muted" style="margin:8px 0 0">緑の点線が1日の目安（100%）です。${has ? '' : '食べたものを追加すると、形が広がります。'}目安は体重${lifeGoals().weight}kgから計算しています（${lifeGoals().weightSet ? '設定の体重' : '体重が未設定のため55kgで計算'}）。</p>`;
+    <p class="small muted" style="margin:8px 0 0">緑の点線が1日の目安（100%）です。${has ? '' : '食べたものを追加すると、形が広がります。'}カロリーの目安は、${esc(kcalNeedInfo().how)}。</p>`;
 }
 // 必要な睡眠時間：18歳未満は8時間（中高生は8〜10時間が目安。厚生労働省「健康づくりのための睡眠ガイド2023」）。自分で7時間以外を選んだときはそれを使う
 const sleepNeedNow = () => { const s = Number(state.settings.sleepNeed) || 0, a = ageOfBirth(state.settings.birthDate); return a != null && a < 18 && (!s || s === 420) ? 480 : (s || 420); };
@@ -5816,9 +5827,9 @@ function lifeSumHtml(lf, date) {
   if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `十分<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'good'; } if (lf.sleepSrc === 'hk') sSub += '<small>・Apple ヘルスケア</small>'; }
   // 運動
   let eMain = '未記録', eSub = '', eCls = ''; // 2026-11-21 記録がない日は「未記録」（記録して0分なら「なし」）
-  if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}<small>（${lf.burnSrc === 'hk' ? 'Apple ヘルスケアの消費カロリー' : '入力した消費カロリー'}）</small>`; eCls = lf.burnA >= 150 || m ? 'good' : ''; } // 2026-11-30 消費カロリー（Apple ヘルスケア・入力）があれば、それを出す
+  if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}<small>（${lf.burnSrc === 'hk' ? 'Apple ヘルスケアの消費カロリー' : '入力した消費カロリー'}）</small>`; eCls = lf.burnA >= burnGoal() || m ? 'good' : ''; } // 2026-11-30 消費カロリー（Apple ヘルスケア・入力）があれば、それを出す
   else if (lf && lf.exRecorded) { const k = exKcal(lf, g.weight), m = exTotal(lf); eMain = m ? `${k.toLocaleString()}kcal` : 'なし'; eSub = m ? `${esc(fmtMin(m))}<small>（体重${g.weight}kg${g.weightSet ? '' : '・仮'}で計算）</small>` : ''; eCls = m ? 'good' : ''; }
-  else if (lf && lf.steps) { const k = stepKcal(lf.steps, g.weight); eMain = `${k.toLocaleString()}kcal`; eSub = `${lf.steps.toLocaleString()}歩<small>（歩数から計算）</small>`; eCls = k >= 150 ? 'good' : ''; } // 2026-12-06 運動の記録がない日は、歩数から
+  else if (lf && lf.steps) { const k = stepKcal(lf.steps, g.weight, state.settings.height); eMain = `${k.toLocaleString()}kcal`; eSub = `${lf.steps.toLocaleString()}歩<small>（歩数から計算）</small>`; eCls = k >= burnGoal() ? 'good' : ''; } // 2026-12-06 運動の記録がない日は、歩数から
   // 食事（カロリーと、肌に必要なたんぱく質）
   let fMain = '未記録', fSub = `たんぱく質の目標 ${g.protein}g`, fCls = '';
   if (lf && lf.foods && lf.foods.length) {
@@ -5835,15 +5846,15 @@ function lifeSumHtml(lf, date) {
     ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : sleepQuickHtml() + homeExtraHtml() + kcalPanelHtml(lf)}</div>`;
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
-// 睡眠：眠った時間と必要な睡眠。食事：カロリーと栄養素（たんぱく質・脂質・炭水化物・野菜）。運動：消費カロリー（Apple ヘルスケアの活動カロリー、なければ運動の記録から計算）と目安150kcal
+// 睡眠：眠った時間と必要な睡眠。食事：カロリーと栄養素（たんぱく質・脂質・炭水化物・野菜）。運動：消費カロリー（Apple ヘルスケアの活動カロリー、なければ運動の記録から計算）と目安（体重・年齢から。身体活動ガイド2023）
 // 2026-12-06 歩数から消費カロリーのおおよそ（体重×歩数×0.00055kcal。iPhoneの歩数計・ヘルスケアの歩数から。活動カロリーがない日に使う）
-const stepKcal = (steps, w) => Math.round((steps || 0) * (w || 55) * 0.00055);
+const stepKcal = (steps, w, h) => Math.round((steps || 0) * (w || 55) * (h ? h * 0.45 / 100000 * 0.8 : 0.00055)); // 2026-12-12 身長があれば歩幅（身長×0.45）から距離を出して計算
 // 運動の消費カロリー：Apple ヘルスケアの活動カロリー → 運動の記録 → 歩数、の順に使う
 function burnOf(lf, g) {
   if (!lf) return null;
   if (lf.burnA != null) return {kcal:lf.burnA, src:lf.burnSrc === 'hk' ? 'Apple ヘルスケアの活動カロリー' : '入力した消費カロリー'};
   const m = exTotal(lf); if (lf.exRecorded && m) return {kcal:exKcal(lf, g.weight), src:`運動の記録から計算（体重${g.weight}kg${g.weightSet ? '' : '・仮'}）`};
-  if (lf.steps) return {kcal:stepKcal(lf.steps, g.weight), src:`歩数から計算（体重${g.weight}kg${g.weightSet ? '' : '・仮'}）`, steps:true};
+  if (lf.steps) return {kcal:stepKcal(lf.steps, g.weight, state.settings.height), src:`歩数から計算（${state.settings.height ? `身長${state.settings.height}cm・` : ''}体重${g.weight}kg${g.weightSet ? '' : '・仮'}）`, steps:true};
   return null;
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
@@ -5897,9 +5908,9 @@ function kcalOneHtml(lf, tab) {
       + `<div class="kp-pfc">${rows.map(([l, k, goal, u]) => { const cur = t ? t[k] || 0 : 0; return `<div class="kp-pr"><span class="kp-pl">${l}</span>${bar(cur, goal, 'pfc-' + k)}<span class="kp-pv"><b>${t ? fmt(cur) : '—'}</b> / ${fmt(goal)}${u}</span></div>`; }).join('')}</div>`
       + (t ? (() => { const lack = Math.round(g.protein - t.p); return lack > 0 ? `<p class="kp-src">肌のために、たんぱく質をあと<b>${lack}g</b></p>` : ''; })() : '');
   } else { part = 'exercise';
-    const bo = burnOf(lf, g), cur = bo ? bo.kcal : null, m = lf ? exTotal(lf) : 0;
-    body = hero(cur != null ? fmt(cur) : '<span class="kp-none">未記録</span>', cur != null ? 'kcal' : '', cur != null && cur < 150 ? `あと${fmt(150 - cur)}kcal` : '', 'rest') + bar(cur || 0, 150, 'out')
-      + meta(lf && lf.steps != null ? `歩数 ${lf.steps.toLocaleString()}歩${m ? '・運動 ' + esc(fmtMin(m)) : ''}` : m ? '運動 ' + esc(fmtMin(m)) : auto ? 'ヘルスケア・歩数計から自動で入ります' : '運動を記録すると出ます', '目安 150kcal')
+    const bo = burnOf(lf, g), cur = bo ? bo.kcal : null, m = lf ? exTotal(lf) : 0, BG = burnGoal();
+    body = hero(cur != null ? fmt(cur) : '<span class="kp-none">未記録</span>', cur != null ? 'kcal' : '', cur != null && cur < BG ? `あと${fmt(BG - cur)}kcal` : '', 'rest') + bar(cur || 0, BG, 'out')
+      + meta(lf && lf.steps != null ? `歩数 ${lf.steps.toLocaleString()}歩${m ? '・運動 ' + esc(fmtMin(m)) : ''}` : m ? '運動 ' + esc(fmtMin(m)) : auto ? 'ヘルスケア・歩数計から自動で入ります' : '運動を記録すると出ます', `目安 ${fmt(BG)}kcal`)
       + (bo ? `<p class="kp-src">${esc(bo.src)}</p>` : '');
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
@@ -5910,8 +5921,8 @@ function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
   openModal({title:'身長・体重と目安', body:`<form id="goal-form" novalidate><div class="form-grid">
     ${field('必要な睡眠時間', `<select class="select" name="sleepNeed">${opts.map(m => `<option value="${m}" ${m === sleepNeedNow() ? 'selected' : ''}>${fmtDur(m)}</option>`).join('')}</select>`, {name:'sleepNeed', hint:'中高生は8〜10時間、大人はおよそ7時間前後が目安です（厚生労働省「健康づくりのための睡眠ガイド2023」）'})}
-    ${field('身長（cm）', `<input class="input" name="height" inputmode="decimal" value="${st.height || ''}" placeholder="例：160">`, {name:'height', hint:HERE_JA + '内にだけ保存されます'})}
-    ${field('体重（kg）', `<input class="input" name="weight" inputmode="decimal" value="${st.weight || ''}" placeholder="例：55">`, {name:'weight', hint:'運動の消費カロリーの計算に使います。空欄なら55kgとして計算します。' + HERE_JA + '内にだけ保存されます'})}
+    ${field('身長（cm）', `<input class="input" name="height" inputmode="decimal" value="${st.height || ''}" placeholder="例：160">`, {name:'height', hint:'1日のカロリーの目安と、歩数からの消費カロリーの計算に使います。' + HERE_JA + '内にだけ保存されます'})}
+    ${field('体重（kg）', `<input class="input" name="weight" inputmode="decimal" value="${st.weight || ''}" placeholder="例：55">`, {name:'weight', hint:'消費カロリーと、1日のカロリーの目安の計算に使います。空欄なら55kgとして計算します。' + HERE_JA + '内にだけ保存されます'})}
     ${field('1日のたんぱく質の目標（g）', `<input class="input" name="proteinGoal" inputmode="numeric" value="${st.proteinGoal && st.proteinGoal !== Math.round(st.weight || 55) ? st.proteinGoal : ''}" placeholder="例：${Math.round(st.weight || 55)}">`, {name:'proteinGoal', hint:'たんぱく質は肌をつくる材料です。空欄なら「体重×1g」を目標にします（自分で決めることもできます）'})}
   </div></form>`, footer:`<button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" form="goal-form" class="btn btn-primary">保存する</button>`});
   // 体重を入れると、たんぱく質の目標に「体重×1g」を自動で入れる（自分で変えたあとは変えない）
@@ -14837,7 +14848,7 @@ function viewMycare() {
   const L = A.life, life = [];
   life.push(L.slN >= 3 ? `睡眠：最近2週間の平均${fmtHM(L.sl)}${L.sl < L.sleepNeed - 45 ? `（目安の${fmtHM(L.sleepNeed)}より短め。15分ずつ早く寝る）` : '（よい状態です）'}` : '睡眠：記録が足りません');
   life.push(L.exRec >= 3 ? `運動：2週間で${L.exDays}日（${L.burnN ? '20分以上の運動か、活動で300kcal以上' : '20分以上'}）${L.exDays < 4 ? '。週2〜3回、20〜30分歩く' : '。このまま続けましょう'}` : '運動：記録が足りません');
-  if (L.burn != null) life.push(`消費カロリー：活動で1日平均${L.burn}kcal（Apple ヘルスケア）${L.burn < 150 ? '。座る時間が長い日は、こまめに立って歩く' : ''}`);
+  if (L.burn != null) life.push(`消費カロリー：活動で1日平均${L.burn}kcal（Apple ヘルスケア）${L.burn < burnGoal() ? '。座る時間が長い日は、こまめに立って歩く' : ''}`);
   life.push(L.foodN >= 3 ? `食事：たんぱく質が1日平均${Math.round(L.prot)}g（目安${L.protGoal}g）${L.prot < L.protGoal * 0.8 ? '。卵・納豆・魚を1品足す' : ''}${L.veg != null && L.veg < 250 ? `。野菜は平均${Math.round(L.veg)}g（目安350g）` : ''}` : '食事：記録が足りません');
   if (A.stage !== 'none') h += `<h2 class="pc-sec">生活</h2><div class="card"><ul class="pc-ul">${life.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
   // 2026-12-11 「生活と肌の関係」（記録 → 肌の変化 の「体と生活・天気と肌」と同じ）と「使い始めた物の前後」（Myアイテムの各商品の「肌記録との比較」と同じ）は重なるのでなくした
@@ -16178,7 +16189,7 @@ const LEGAL = {
   lawUpdated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）を追記
   privacyNoticeDate: '2026年11月21日', // 改定のお知らせ・再同意の画面に出す日付（飲み薬・サプリの扱いを追記した日。Appleの支払いの追記では再同意は求めない）
   // 特定商取引法に基づく表記の最終改定日
-  privacyUpdated: '2026年12月11日', // 2026-12-11 機能の使われた回数（匿名の合計）を送ることを追記。 2026-12-11 ログインと3Dの部品を外のサイト（jsDelivr・cdnjs）から読まなくなったので、送り先の一覧から外した。 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
+  privacyUpdated: '2026年12月12日', // 2026-12-11 機能の使われた回数（匿名の合計）を送ることを追記。 2026-12-11 ログインと3Dの部品を外のサイト（jsDelivr・cdnjs）から読まなくなったので、送り先の一覧から外した。 2026-12-03 「ヘルスケア」を「Apple ヘルスケア」と明記。2026-11-30 iPhoneアプリのApple ヘルスケア・歩数計・カメラ・写真・通知を追記（2026-11-29 Apple（App Store）の支払いを追記）
   // プライバシーポリシーの最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記）。改定のお知らせにもこの日付を出す
   updated: '2026年12月5日', // 2026-12-05 iPhoneアプリの無料お試し（App Storeの3日間）を追記。2026-11-29 iPhoneアプリ（Appleの支払い）の支払い・解約を追記
    // 最終改定日（2026-11-20 飲み薬・サプリの扱いを追記、2026-11-21 生年月日などのプロフィールを追記、2026-11-27 紹介した人の特典は、紹介された人が支払いを始めたときに付与）
@@ -16263,7 +16274,7 @@ function viewPrivacy() {
 <h3>2. 取得する情報</h3>
 <ol><li><b>アカウント情報</b>：有料プランを申し込むためにアカウントを作成した場合、メールアドレス、パスワード（暗号化された形）、契約状況（プランの状態・次回更新日など）。</li>
 <li><b>決済情報</b>：ウェブ版の支払いは決済代行会社Stripeの画面で行います。クレジットカード番号は運営者のサーバーに送られず、運営者は取得しません。運営者が受け取るのは、Stripe上の顧客番号・契約番号・支払いの状態です。iPhoneアプリの支払いはApple（App Store）で行い、運営者が受け取るのは、Appleが署名した購入の記録（取引番号・購入したプラン・有効期限・テスト購入かどうか・購入とアカウントを結びつけるための番号）だけです。Apple IDや支払い方法の情報は受け取りません。</li>
-<li><b>プロフィール</b>：答えた場合だけ、性別・生年月日・身長・体重。この端末に保存し、ログインしている場合は自動バックアップに含めます。生年月日は年代の計算に使い、研究への協力では年代だけを送ります（生年月日は送りません）。</li>
+<li><b>プロフィール</b>：答えた場合だけ、性別・生年月日・身長・体重。この端末に保存し、ログインしている場合は自動バックアップに含めます。生年月日は年代の計算に使い、研究への協力では年代だけを送ります（生年月日は送りません）。性別・年齢・身長・体重は、1日のカロリーの目安と消費カロリーの計算にも使います（計算はこの端末の中だけで行います）。</li>
 <li><b>健康に関する情報</b>：肌の状態の記録、Myアイテムに登録した皮膚科の塗り薬・飲み薬・サプリメントの名前・主な成分・使う時間と期間、肌質診断で答えた妊娠中・授乳中かどうか。これらは、病歴などの「要配慮個人情報」にあたることがあります。ログインして自動バックアップを使う場合や、AIによる分析を使う場合は、本ポリシーに同意したうえで、運営者が下の「5. 外部に送信される情報」の送信先を通じて取り扱います。ログインせずに使う場合は、端末の中だけに保存され、運営者には送られません。</li>
 <li><b>iPhoneの機能から読み込む情報（iPhoneアプリ）</b>：利用者が許可した場合だけ、Apple ヘルスケアから歩数・睡眠（寝た時刻・起きた時刻・時間）・運動（ワークアウトの種類と時間）・消費カロリー（活動・安静時）を、iPhoneの歩数計（モーションとフィットネス）から歩数を読み込み、日ごとの記録に入れます。Apple ヘルスケアに書き込むことはありません。Apple ヘルスケアから読み込んだ情報は、本サービスの記録とおすすめケアのためだけに使い、広告・マーケティングに使わず、第三者に提供しません。ただし、利用者が設定で「AIの提案にも使う」をオンにした場合に限り、睡眠と消費カロリーのまとめ（1週間の平均などの数字）を、AIによる分析のために下の「5. 外部に送信される情報」のGoogleのAIに送ります。ログインして自動バックアップを使う場合は、ほかの記録と同じように保存されます。カメラ・写真は、利用者が撮った写真・選んだ写真だけを使います。通知（リマインダー）はiPhoneの中で予約し、運営者のサーバーには送りません。許可は、iPhoneの「設定」→「ナカカラモ」やApple ヘルスケアの設定から、いつでも取り消せます。</li>
 <li><b>写真読み取りの情報</b>：プレミアムプランで「写真から読み取る」を使った場合、その写真（読み取りのためにAIへ送るだけで保存しません）と、1日あたりの利用回数。</li>
@@ -16562,7 +16573,7 @@ function accQuickPaint() { if (parseRoute().name !== 'account') return; const D 
 // 身長・体重：それぞれのページで、1つだけ入れる
 function accNumHtml(k) {
   const st = state.settings, H = k === 'height', unit = H ? 'cm' : 'kg';
-  return `<form id="acc-num-form" data-k="${k}" novalidate><div class="field"><label class="lbl" for="acc-num-in">${H ? '身長' : '体重'}</label><span class="unit acc-num-u"><input class="input" id="acc-num-in" name="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(String(st[k] || ''))}" placeholder="例：${H ? 160 : 55}">${unit}</span><p class="hint">${H ? 'たんぱく質の目安などの計算に使います。' : '運動の消費カロリーや、たんぱく質の目安の計算に使います。'}空欄にして保存すると消えます。${HERE_JA}内に保存されます。</p><div class="field-error" data-err="v"></div></div>
+  return `<form id="acc-num-form" data-k="${k}" novalidate><div class="field"><label class="lbl" for="acc-num-in">${H ? '身長' : '体重'}</label><span class="unit acc-num-u"><input class="input" id="acc-num-in" name="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(String(st[k] || ''))}" placeholder="例：${H ? 160 : 55}">${unit}</span><p class="hint">${H ? '1日のカロリーの目安や、歩数からの消費カロリーの計算に使います。' : '消費カロリーや、1日のカロリー・たんぱく質の目安の計算に使います。'}空欄にして保存すると消えます。${HERE_JA}内に保存されます。</p><div class="field-error" data-err="v"></div></div>
     <button type="submit" class="btn btn-primary acc-save">保存する</button></form>`;
 }
 // 生年月日：年・月・日を、指でくるくる回して選ぶ（iPhoneの時刻の選び方と同じ形）
