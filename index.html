@@ -3096,7 +3096,7 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .modal.sw-full.swk{height:var(--swh)!important;bottom:auto!important}
 #modal-root .modal.sw-full{transform:translate3d(0,var(--swy,0px),0)}
 /* 2026-12-12 アプリ：背景（質問の部分）は動かさず、下の「次へ」だけがキーボードと同じ時間・同じ速さの変わり方で上下する（あすけんと同じ）。キーボードの上に10pxあける */
-#modal-root .modal.sw-full>.modal-foot{transform:translate3d(0,min(0px,calc(env(safe-area-inset-bottom) + 4px - var(--kbh,0px))),0);transition:transform var(--kb-dur,.4s) var(--kb-ease,cubic-bezier(.38,.7,.125,1))}
+#modal-root .modal.sw-full>.modal-foot{transform:translate3d(0,min(0px,calc(env(safe-area-inset-bottom) + 4px - var(--kbh,0px))),0);transition:transform var(--kb-dur,.4s) var(--kb-ease,cubic-bezier(.38,.7,.125,1)) var(--kb-delay,0ms)}
 html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.4s) var(--kb-ease,cubic-bezier(.38,.7,.125,1))}
 #modal-root .modal.sw-full.swk>.modal-foot{padding-bottom:12px}
 /* 2026-12-06 はじめの質問を、あすけんの形と操作感に合わせて作り直し：上（戻る・オレンジの進み具合・次へ／スキップ）と下の緑のボタンは固定、質問の部分だけ横にすべる。白い背景・線画のアイコン・下線だけの入力欄 */
@@ -3144,7 +3144,9 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 #modal-root .sw2 #sw-body .swp-big .input{flex:1;min-width:0;width:auto;border:0;border-radius:0;background:none;box-shadow:none;outline:none;font-size:38px!important;font-weight:500;padding:2px 0 4px;height:auto;text-align:center;color:var(--ink);caret-color:var(--green)}
 #modal-root .sw2 .swp-big i{font-style:normal;font-size:16px;color:var(--muted)}
 #modal-root .sw2 .swp-next{min-height:46px;height:46px;padding-top:0;padding-bottom:0;border-radius:999px;font-size:16px;font-weight:700;transition:opacity .2s} /* 2026-12-12 少し細く（54→46px） */
-#modal-root .sw2 .swp-next.off{opacity:.38}
+#modal-root .sw2 .swp-next.off{opacity:1;color:rgba(255,255,255,.55)!important} /* 2026-12-13 「次へ」は最初から濃い緑。答える前は文字だけ薄く（あすけんと同じ：ミラーリングで確認）。押すと、何をすればよいかを出す */
+#modal-root .sw2 .swa-btns.off{opacity:1} /* 2026-12-13 最後の登録画面のLINEなども、最初から薄くしない */
+#modal-root .sw2 .swp-sub.swp-sub-err{color:var(--danger)!important}
 #modal-root .sw2 .swp-hello{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:0 0 8px}
 #modal-root .sw2 .swh-art{display:block;width:min(76vw,300px);height:auto;margin:0 0 16px}
 #modal-root .sw2 .swh-blob{fill:var(--sw-on)}
@@ -3180,7 +3182,7 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 /* 2026-12-06 あすけんと同じ動き：重なって入る画面の左の影・下から出るシート・押したときに濃くなる・送信中の灰色のくるくる／ログイン画面のボタンのすき間 */
 #modal-root .sw2 .swp-page.swp-edge{box-shadow:-10px 0 28px rgba(0,0,0,.10)}
 #modal-root .sw2 .swp-page.swp-sheet{border-radius:14px 14px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.12)}
-#modal-root .sw2 .swp-next:not(.off):active,#modal-root .sw2 .swa-btn:active,.au-go:active,.au-sso:active{filter:brightness(.85)}
+#modal-root .sw2 .swp-next:active,#modal-root .sw2 .swa-btn:active,.au-go:active,.au-sso:active{filter:brightness(.85)}
 #modal-root .sw2 .swp-next{transition:opacity .2s,filter .08s}
 #modal-root .sw2 #sw-body .swp-page .sw-opts .sw-opt:active{transform:scale(.97);transition:transform .08s}
 #modal-root .sw2 .swp-act:not(.off):active,#modal-root .sw2 .swp-back:not(:disabled):active{opacity:.45}
@@ -3651,7 +3653,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261213002149'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261213010747'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6760,7 +6762,9 @@ function swShell() {
   const md = openModal({title:'肌質診断', body:'<div id="sw-body"></div>', footer:'<div class="sw-foot" id="sw-foot"></div>'}); if (md) { md.classList.add('sw-full', 'sw2'); if (md.parentElement) md.parentElement.classList.add('sw-bd'); } // 2026-12-06 sw-bd：うしろの画面を白でおおう（キーボードのすき間から、うしろのページが透けて見えないように） // 2026-12-04 1画面に1問の全画面（メシトラのような形） // 2026-12-06 sw2：上の部分は固定、質問の部分だけ横にすべる（あすけんの形）
   const root = $('#modal-root');
   { const hx = root.querySelector('.modal-head [data-action="close-modal"]'); if (hx) hx.remove(); } // 全画面では上の見出しを出さない（閉じるのは右上の「あとで」）
-  if (!root._sw) { root.addEventListener('click', swClick); root.addEventListener('input', swUpdQ); root.addEventListener('scroll', swUpdQ, true); root._sw = 1; } // 入れた内容に合わせて「次へ」を押せる・押せないを切り替える
+  if (!root._sw) { root.addEventListener('click', swClick); root.addEventListener('input', swUpdQ); root.addEventListener('input', swErrClear);
+    // 2026-12-13 入力中に「次へ」などを押しても、キーボードを閉じない（閉じるとボタンが下へ沈んでいた：録画）。次の画面に入力欄がなければ、そこで閉じる
+    root.addEventListener('mousedown', (e) => { const a = document.activeElement; if (a && a.tagName === 'INPUT' && a.closest('#swp-stage') && e.target.closest && e.target.closest('#sw-foot button, .swp-top button, .swp-top a')) e.preventDefault(); }); root.addEventListener('scroll', swUpdQ, true); root._sw = 1; } // 入れた内容に合わせて「次へ」を押せる・押せないを切り替える
   MODAL_REOPEN = () => swShell(); // 上に別の画面を重ねて開いたら、閉じたときにアンケートへ戻る
   swState.anim = 0; swPaint();
 }
@@ -7453,9 +7457,18 @@ function swPaint() {
   swUpd();
 }
 // 入力欄の値を読み取る（数字のまちがいがあれば止める）
+// 2026-12-13 はじめの質問：入力する画面では、まちがいの知らせを入力欄の下ではなく、質問の下の説明文の位置に赤で出す
+//   （キーボードが出ている間は「次へ」が入力欄のすぐ下まで上がるので、入力欄の下に出すとボタンと重なった：録画）。入力し直すと元の説明に戻る
+function swErr(m) {
+  const st = document.getElementById('swp-stage'), ips = st ? [...st.querySelectorAll('input.sw-in, #sw-h, #sw-w, #sw-email, input[type=email], input[type=text], input[inputmode]')] : [], ip = ips[ips.length - 1];
+  const subs = st ? [...st.querySelectorAll('.swp-sub')] : [], sub = subs[subs.length - 1], er = document.getElementById('sw-err');
+  if (ip && sub) { if (sub.dataset.t == null) sub.dataset.t = sub.textContent; sub.textContent = m; sub.classList.add('swp-sub-err'); if (er) er.hidden = true; return true; }
+  if (er) { er.hidden = false; er.textContent = m; } return false;
+}
+function swErrClear() { document.querySelectorAll('#swp-stage .swp-sub-err').forEach(x => { if (x.dataset.t != null) x.textContent = x.dataset.t; x.classList.remove('swp-sub-err'); }); }
 function swRead() {
   const v = swState.v, err = $('#sw-err');
-  const bad = (m, at) => { if (swState.i != null && $('#modal-root .sw-full')) { if (at === 'skin') { const pages = swPages(), k = pages.findIndex(x => x.startsWith('q:') && !swState.v[x.slice(2)]); if (k >= 0 && k !== swState.i) { swState.i = k; swPaint(); } } const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; } const sec = $('#sw-s-' + at); if (sec) { sec.classList.add('sw-bad'); const p = document.createElement('p'); p.className = 'sw-err sw-err-in'; p.textContent = m; sec.appendChild(p); sec.scrollIntoView({block:'center', behavior:'smooth'}); } else if (err) { err.hidden = false; err.textContent = m; } return false; };
+  const bad = (m, at) => { if (swState.i != null && $('#modal-root .sw-full')) { if (at === 'skin') { const pages = swPages(), k = pages.findIndex(x => x.startsWith('q:') && !swState.v[x.slice(2)]); if (k >= 0 && k !== swState.i) { swState.i = k; swPaint(); } } swErr(m); hapticTick(); return false; } const sec = $('#sw-s-' + at); if (sec) { sec.classList.add('sw-bad'); const p = document.createElement('p'); p.className = 'sw-err sw-err-in'; p.textContent = m; sec.appendChild(p); sec.scrollIntoView({block:'center', behavior:'smooth'}); } else if (err) { err.hidden = false; err.textContent = m; } return false; };
   $$('.sw-card.sw-bad').forEach(x => x.classList.remove('sw-bad')); $$('.sw-err-in').forEach(x => x.remove()); if (err) err.hidden = true;
   { const bd = whBirth(); if (bd !== null) { v.birthDate = bd; if (bd) v.ageBand = ageBandOfBirth(bd); } }
   if ($('#sw-h') || $('#sw-w')) { // 2026-12-05 身長と体重は別々の画面のこともある（あるものだけ確かめる）
@@ -7481,7 +7494,7 @@ function swClick(e) {
   // 2026-12-06 画面が切り替わっている途中は、次へ・戻るを受け付けない（連続タップで2つ進んだり、もとに戻ったりしない）
   if (e.target.closest('[data-swgo],[data-swac="next"],[data-swac="email"],[data-swac="google"],[data-action="setup-finish"]') && swState.anim && Date.now() < swState.anim) { e.preventDefault(); e.stopPropagation(); return; }
   { const off = e.target.closest('.swp-next.off,.swp-act.off'), pg = swPages()[swState.i] || ''; // まだ答えていない：進まずに、どうすればよいかを出す（登録の画面は、くわしい知らせを出す swAcct に任せる）
-    if (off && pg !== 'account') { e.preventDefault(); e.stopPropagation(); const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = SW_OPT[pg] ? '入力するか、右上の「スキップ」で進めます' : 'いちばん近いものを選んでください'; } hapticTick(); return; } }
+    if (off && pg !== 'account') { e.preventDefault(); e.stopPropagation(); swErr(SW_OPT[pg] ? '入力するか、右上の「スキップ」で進めます' : 'いちばん近いものを選んでください'); hapticTick(); return; } }
   const sa = e.target.closest('[data-swauth]');
   if (sa) { const onAcc = swPages()[swState.i] === 'account'; openAuth(sa.dataset.swauth).then(ok => { if (!ok || !swState) return; swState.authMsg = ''; if (onAcc && acct.user) return swAcctDone(); swPaint(); }); return; } // 最後の登録の画面からログインしたら、そのまま診断へ
   const md = e.target.closest('[data-swmode]');
@@ -18252,9 +18265,11 @@ function ptrRepaint() {
 const NKKB = { h: 0, on: false, ms: 0, ease: '' };
 function nkKbH() { return NKKB.on ? NKKB.h : 0; }
 window.__nkKbCurve = (ms, ease) => { try { if (ms > 0 && CSS.supports('transition-timing-function', ease)) { NKKB.ms = ms; NKKB.ease = ease; } } catch (e) { /* 測った動きが使えないときは、近い動きのまま */ } };
-window.__nkKb = (h, ms) => {
+window.__nkKb = (h, ms, sent) => {
   NKKB.on = true; const was = NKKB.h; NKKB.h = Math.max(0, Math.round(+h || 0));
   const r = document.documentElement, st = r.style;
+  // 2026-12-13 アプリから届くまでの遅れの分だけ、動きを先に進めて始める（キーボードより遅れて動かないように：録画）
+  st.setProperty('--kb-delay', (sent > 0 ? -Math.min(160, Math.max(0, Date.now() - sent)) : 0) + 'ms');
   st.setProperty('--kb-dur', (NKKB.ms || Math.max(380, (+ms || 250) * 2)) + 'ms'); st.setProperty('--kb-ease', NKKB.ease || 'cubic-bezier(.38,.7,.125,1)');
   r.classList.add('nkkb-native'); st.setProperty('--kbh', NKKB.h + 'px');
   st.paddingBottom = NKKB.h ? NKKB.h + 'px' : ''; // ページの一番下の入力欄も、キーボードの上までスクロールできるように

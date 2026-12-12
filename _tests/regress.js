@@ -3172,6 +3172,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       } catch (e) { bad.push('エラー ' + e.message); }
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
     await cK.close(); check('アプリのキーボード：はじめの質問の背景は動かず、「次へ」だけがキーボードと一緒に上下する（あすけんと同じ）', rK === true, rK); }
+  // 2026-12-13 録画：「次へ」が薄い・押すとキーボードが閉じてボタンが沈む・赤い文字がボタンと重なる・最後の登録画面のLINEなどが薄い
+  { const cZ = await b.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true }), pZ = await cZ.newPage();
+    await pZ.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pZ.goto(URL0); await pZ.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pZ.waitForTimeout(1200);
+    let rZ = await pZ.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms));
+      document.querySelectorAll('.pm-ov,.au-ov,.boot-cover,.tw-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } openSetupWizard('first'); await w(400);
+      const P = swPages(); swState.i = P.indexOf('height'); swPaint(); await w(900); const i = document.querySelector('#sw-h'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); await w(200); i.focus(); return true; }).catch((e) => 'エラー ' + e.message);
+    if (rZ === true) { await pZ.click('#sw-foot .swp-next', { force: true }).catch(() => {}); await pZ.waitForTimeout(400);
+      rZ = await pZ.evaluate(async () => { const bad = [], w = (ms) => new Promise((x) => setTimeout(x, ms)); const nx = document.querySelector('#sw-foot .swp-next');
+        if (getComputedStyle(nx).opacity !== '1') bad.push('答える前の「次へ」が薄い');
+        if (!(document.activeElement && document.activeElement.id === 'sw-h')) bad.push('「次へ」を押すとキーボードが閉じる（ボタンが沈む）');
+        const er = document.getElementById('sw-err'); if (er && !er.hidden) bad.push('入力欄の下に赤い文字が出る（上がった「次へ」と重なる）');
+        if (!document.querySelector('#swp-stage .swp-sub-err')) bad.push('どうすればよいかの知らせが出ない');
+        const P = swPages(); swState.i = P.indexOf('account'); swState.agree = false; swPaint(); await w(900);
+        const bx = document.querySelector('.swa-btns'); if (bx && getComputedStyle(bx).opacity !== '1') bad.push('登録画面のLINEなどが最初は薄い');
+        return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); }
+    await cZ.close(); check('はじめの質問：「次へ」は最初から濃い色・押してもキーボードは閉じず沈まない・知らせはボタンと重ならない・登録画面のボタンも薄くない', rZ === true, rZ); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
