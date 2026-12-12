@@ -3076,6 +3076,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!/低い/.test(kcalNeedInfo().how)) bad.push('目安の説明に活動量が出ない');
     } catch (e) { bad.push('エラー ' + e.message); } finally { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, JSON.parse(keep)); save(); location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
+  // 2026-12-12 実機：身長・体重に進むとき、カーソルを置いた入力欄を見せようとして枠ごと横にずれ、画面が左へ流れてから戻っていた／同意しないで押したときの知らせが画面の下で見えなかった／活動量の行が詰まっていた
+  check('はじめの質問の枠は横にずれない（ずれてもすぐ戻す）・知らせは見える位置へ・説明つきの選ぶ行はゆとりがある', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } openSetupWizard('first'); await w(400); swState.i = swPages().indexOf('age'); swPaint(); await w(450);
+      const st = document.getElementById('swp-stage'); if (!st) bad.push('枠がない'); else { if (!/clip|hidden/.test(getComputedStyle(st).overflowX)) bad.push('枠が横に動ける'); if (!st.dataset.noScroll) bad.push('ずれたときに戻す仕組みがない'); }
+      if (!/scrollIntoView/.test(String(swAcct))) bad.push('知らせを見える位置へ動かさない');
+      closeModal(true); await w(200); location.hash = '#/account/s/activity'; await w(600); const r = document.querySelector('#main .pick-row'); if (!r) bad.push('活動量の行がない'); else if (r.getBoundingClientRect().height < 60) bad.push('活動量の行が詰まっている：' + Math.round(r.getBoundingClientRect().height));
+    } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; }
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

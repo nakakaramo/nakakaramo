@@ -201,7 +201,8 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .pick-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 4px;background:none;border:0;border-radius:0;font:inherit;font-size:16px;color:var(--ink);text-align:left;cursor:pointer}
 .pick-row+.pick-row{border-top:1px solid var(--line)}
 .preg-pick{margin:6px 0 4px;text-align:left}
-.pick-row span small.pick-sub{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.5;margin-top:2px}
+.pick-row span small.pick-sub{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.5;margin-top:3px}
+.pick-row:has(.pick-sub){padding:12px 4px;min-height:64px;gap:12px}.pick-row:has(.pick-sub)>span{flex:1;min-width:0} /* 2026-12-12 実機：説明が2行になると行が詰まって窮屈だった */
 .pick-row i{display:flex;color:var(--green-d);opacity:0}.pick-row i svg{width:20px;height:20px}
 .pick-row.on{font-weight:600}.pick-row.on i{opacity:1}
 .acc-save{width:100%;justify-content:center;margin-top:14px}.acc-save+.acc-save{margin-top:8px}
@@ -3101,7 +3102,7 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 .swp-act{flex:none;min-width:58px;min-height:44px;padding:0 2px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--green-d);text-align:right;cursor:pointer;transition:color .2s,opacity .2s}
 #modal-root .sw2 .swp-act.off{color:var(--muted);opacity:.5}
 #modal-root .sw2 .swp-act[hidden]{display:block;visibility:hidden}
-#modal-root .sw2 .swp-stage{position:relative;flex:1;min-height:0;overflow:hidden}
+#modal-root .sw2 .swp-stage{position:relative;flex:1;min-height:0;overflow:hidden;overflow:clip} /* 2026-12-12 実機：身長に進むとき、入力欄にカーソルを置くとiPhoneが枠ごと横にずらし、画面が左へ流れてから戻っていた。clipにすると、ずらせない */
 #modal-root .sw2 .swp-page{position:absolute;inset:0;z-index:1;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 24px 20px;background:var(--bg);text-align:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;animation:none}
 #modal-root .sw2 .swp-page.swp-out{z-index:0;pointer-events:none}
 #modal-root .sw2.swh-on .swp-page[data-page="hello"]{background:transparent}
@@ -3634,7 +3635,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212171758'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212181015'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6736,7 +6737,7 @@ const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'a
 const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情報」の「妊娠・授乳」でいつでも変えられる // 質問は少なく：性別・年代・肌の5問・肌悩みだけ（身長・睡眠・予算・研究への協力などは設定から） // 肌質診断の質問を先に // アカウント作成は質問のあと（最初にやめてしまわないように）
 // 2026-12-05 はじめの質問の最後の「アカウントの作成」（あすけんと同じ流れ）：同意 → メールアドレス・パスワード → メールの6桁の認証コード → 診断へ
 async function swAcct(cmd, el) {
-  const s = swState; if (!s) return; const bad = m => { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; } hapticTick(); return false; }; // 描き直したあとの欄に出す
+  const s = swState; if (!s) return; const bad = m => { const er = $('#sw-err'); if (er) { er.hidden = false; er.textContent = m; try { er.scrollIntoView({block:'nearest', behavior:'smooth'}); } catch (e) { /* 何もしない */ } } hapticTick(); return false; }; // 描き直したあとの欄に出す（2026-12-12 実機：画面の下で見えなかったので、見える位置まで動かす）
   // 2026-12-12 登録せずに始める（Appleの決まり5.1.1(v)：アカウントが必要な機能でなければ、登録なしで使えるようにする。Keiichiroの了承）。規約への同意はほかの登録と同じく必要
   if (cmd === 'skip') { if (!s.agree) { const a = $('.swa-agree'); if (a) { a.classList.remove('need'); void a.offsetWidth; a.classList.add('need'); } return bad('利用規約とプライバシーポリシーに同意してください'); }
     swGrab(); if (!swRead()) return; policyAgree(); swSave(true); hapticSaved(); return; }
@@ -7320,7 +7321,7 @@ function swPageHtml(pg) {
       <label class="swa-agree"><input type="checkbox" id="sw-agree" ${ag ? 'checked' : ''}><span><a href="#/terms" target="_blank" class="nw">利用規約</a>、<a href="#/privacy" target="_blank" class="nw">プライバシーポリシー</a><span class="nw">に同意する</span></span></label>
       <div class="swa-btns ${ag ? '' : 'off'}">${appleOK() ? `<button type="button" class="swa-btn swa-apple" data-swac="apple">${AICON}<span>Appleでサインアップ</span></button>` : ''}${lineOK() ? '<button type="button" class="swa-btn swa-line" data-swac="line"><span>LINEで登録</span></button>' : ''}${googleOK() ? `<button type="button" class="swa-btn swa-g" data-swac="google">${GICON}<span>Googleで登録</span></button>` : ''}<button type="button" class="swa-btn swa-mail" data-swac="email">${icon('mail')}<span>メールアドレスで登録</span></button></div>
       <p class="swa-or"><span>または</span></p><p class="swp-c"><button type="button" class="swa-login" data-swauth="login">すでにアカウントをお持ちの方</button></p>
-      <p class="swp-c"><button type="button" class="swa-skip" data-swac="skip">登録せずに始める</button></p><p class="small muted swa-skip-n">登録しなくても、記録やケアの確認は${IS_APP ? 'この端末' : 'このブラウザ'}で使えます。あとからいつでも登録できます。</p>`; }
+      <p class="swp-c"><button type="button" class="swa-skip" data-swac="skip">登録せずに始める</button></p><p class="small muted swa-skip-n">あとからいつでも登録できます。</p>`; }
   return '';
 }
 // 2026-12-06 答えなくても進める質問（右上が「スキップ」になる）。性別・肌の質問は答えないと進めない
@@ -7359,6 +7360,7 @@ const SW_ANIM = 350;
 // 認証コードの画面だけは、下からシートのように出る（戻るときは下へ消える）
 function swSwap(pg, html, dir, sheet) {
   const st = document.getElementById('swp-stage'); if (!st) return;
+  if (!st.dataset.noScroll) { st.dataset.noScroll = '1'; st.addEventListener('scroll', () => { if (st.scrollLeft || st.scrollTop) { st.scrollLeft = 0; st.scrollTop = 0; } }); } // 古いiPhone（clipが効かない）でも、枠が横にずれたらすぐ戻す
   const sec = document.createElement('section'); sec.className = 'swp-page'; sec.id = 'sw-s-' + pg.replace(':', '-'); sec.dataset.page = pg; sec.innerHTML = html;
   const olds = [...st.querySelectorAll('.swp-page')];
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
