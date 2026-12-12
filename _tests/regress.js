@@ -3005,6 +3005,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await cH.close();
     const web = await ev(() => { const d = document.createElement('div'); d.innerHTML = kcalOneHtml(null, 'sleep'); return !d.querySelector('[data-action="hk-sleep-guide"]'); }).catch(() => false);
     check('アプリでは睡眠の自動記録の設定を案内してヘルスケアAppを開く（ウェブ版・設定済みの人には出さない）', rH === true && web === true && !eH.length, [rH, web ? '' : 'ウェブ版にも出る', eH.join(' / ')].filter((x) => x && x !== true).join(' / ')); }
+  // 2026-12-12 本物のiPhone（iPhoneミラーリング）で見つけた：アプリの中に「アプリとして使う」（Safariでホーム画面に追加）があり、お問い合わせの答えも「App Storeのアプリは今はありません」「ホーム画面に追加したアプリで使えます」とウェブ版向けだった
+  { const cA = await b.newContext({ viewport: { width: 390, height: 844 } }), pA = await cA.newPage();
+    await pA.addInitScript(() => { const mk = (ms) => { const o = { addListener: () => ({ remove() {} }) }; ms.forEach((m) => { o[m] = async () => ({}); }); return o; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins, Plugins: { NKDevice: mk(['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'openHealth', 'location', 'review']), NKStore: mk(['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
+    await pA.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pA.goto(URL0); await pA.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pA.waitForTimeout(800);
+    const rA = await pA.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      try { state.settings.onboarded = true; state.settings.permAsked2 = true; try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.pm-ov,.au-ov').forEach((x) => x.remove());
+        location.hash = '#/account'; await w(600); if ([...document.querySelectorAll('#main .acc-row')].some((r) => /アプリとして使う/.test(r.textContent))) bad.push('アプリの中に「アプリとして使う」がある');
+        const a1 = (supportFaq('App Storeでダウンロードできますか') || {}).answer || ''; if (/今はありません|ホーム画面に追加/.test(a1)) bad.push('App Storeの答えがウェブ版向け：' + a1.slice(0, 30));
+        const a2 = (supportFaq('通知が来ない') || {}).answer || ''; if (/ホーム画面に追加/.test(a2)) bad.push('お知らせの答えがウェブ版向け');
+        const a3 = (supportFaq('バックアップはどこ') || {}).answer || ''; if (/ブラウザ/.test(a3)) bad.push('保存場所の答えに「ブラウザ」');
+        const a4 = (supportFaq('睡眠の記録') || {}).answer || ''; if (/「記録する」/.test(a4)) bad.push('なくした「記録する」ボタンの案内が残る');
+      } catch (e) { bad.push('エラー ' + e.message); }
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
+    await cA.close();
+    const rW = await ev(() => { const a = (supportFaq('App Storeでダウンロードできますか') || {}).answer || ''; return /ホーム画面に追加/.test(a) && !/今はありません/.test(a) && accItemDefs().install && !accItemDefs().install.hide ? true : 'ウェブ版の答えか「アプリとして使う」がおかしい'; });
+    const sq = await ev(() => /class="sq-nw"/.test(String(sleepQuickHtml.toString()) + (typeof sleepQuickHtml === 'function' ? '' : '')) && getComputedStyle(Object.assign(document.body.appendChild(document.createElement('span')), {className: 'sq-nw'})).whiteSpace === 'nowrap');
+    check('iPhoneアプリでは「アプリとして使う」とウェブ版向けの案内を出さない・睡眠の1タップの「（7時間）」を行の途中で切らない', rA === true && rW === true && sq === true, [rA, rW, sq ? '' : '（7時間）が切れる'].filter((x) => x && x !== true).join(' / ')); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

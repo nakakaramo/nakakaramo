@@ -3002,6 +3002,7 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 /* 2026-12-05 睡眠の記録の画面 */
 .ls-sleep-more{display:block;margin:-2px 0 6px 40px;font-size:12.5px;color:var(--green-d);text-decoration:none;font-weight:600}
 .ls-sleep-more::after{content:' ›'}
+.sq-nw{white-space:nowrap} /* 2026-12-12 iPhoneで「（」だけ行の終わりに残っていた */
 .kp-setup{background:none;border:0;cursor:pointer;font-family:inherit;width:100%;padding-bottom:4px!important}.sl-setup{margin-top:12px}
 .hk-steps{margin:0;padding:0 0 0 1.4em;display:grid;gap:10px}.hk-steps li b{display:block;font-size:14.5px}.hk-steps li span{display:block;font-size:13px;color:var(--ink2);line-height:1.6}
 .sl-big{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -3631,7 +3632,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212123345'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212135054'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5877,7 +5878,7 @@ function sleepQuickHtml() {
     if (localStorage.getItem(SQ_OFF_KEY) === t) return '';
     const lf = lifeMap()[t]; if (lf && lf.bed && lf.wake) return '';
     const g = sleepQuickGuess(), m = sleepMin(g, true);
-    return `<div class="sq-card"><p class="sq-q">${icon('moon')}<span>昨夜は <b>${g.bed}〜${g.wake}</b>（${esc(fmtSleep(m))}）でしたか？</span></p><div class="sq-btns"><button type="button" class="btn btn-primary btn-sm" data-action="sleep-quick" data-id="${g.bed}|${g.wake}">はい</button><button type="button" class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">時間を直す</button><button type="button" class="sq-x" data-action="sleep-quick-off" aria-label="今日は出さない">×</button></div></div>`;
+    return `<div class="sq-card"><p class="sq-q">${icon('moon')}<span>昨夜は <b>${g.bed}〜${g.wake}</b><span class="sq-nw">（${esc(fmtSleep(m))}）</span>でしたか？</span></p><div class="sq-btns"><button type="button" class="btn btn-primary btn-sm" data-action="sleep-quick" data-id="${g.bed}|${g.wake}">はい</button><button type="button" class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">時間を直す</button><button type="button" class="sq-x" data-action="sleep-quick-off" aria-label="今日は出さない">×</button></div></div>`;
   } catch (e) { return ''; }
 }
 // 2026-12-11 ホームに1行で：使用期限が近い化粧品（14日以内・過ぎて30日以内）と、肌の写真の見比べ（写真が2枚以上）
@@ -6826,20 +6827,20 @@ const SUPPORT_FAQ = [
   [/新規登録|会員登録|アカウント.*(作|登録)|ログイン(方法|の仕方|したい|って)/, '1. 下の「アカウント」 2. いちばん上の欄（ログイン・メールアドレス） 3.「新規登録」 4. メールに届く6桁のコードを入力、で登録できます。登録は無料です。'],
   [/ログアウト/, 'ログアウトは、「アカウント」→ いちばん上の欄（メールアドレス）の中の「ログアウト」ボタンです。記録はこのスマホに残ります。'],
   [/機種変更|引き継|新しい(スマホ|iPhone|端末)|別の(端末|スマホ|iPhone)|移行/, '1. 古いスマホでログインして「クラウドに保存する」をオン 2. 新しいスマホで同じアカウントにログイン、で続きから使えます（写真はクラウドに送らないので、移りません）。'],
-  [/バックアップ|保存.*(場所|どこ|され)|クラウド|データ.*(消え|なくな)/, '記録はこのスマホ（ブラウザ）の中に保存されています。ログインして「クラウドに保存する」をオンにすると、スマホを変えても続きから使えます。'],
+  [/バックアップ|保存.*(場所|どこ|され)|クラウド|データ.*(消え|なくな)/, '記録は' + HERE_JA + 'の中に保存されています。ログインして「クラウドに保存する」をオンにすると、スマホを変えても続きから使えます。'],
   [/回数|上限|何回/, 'AIの回数は1日あたり、顔・食事の写真の読み取り15回・AI相談20回・おすすめケアと肌の分析5回・献立とレシピ10回、全部で30回までです。化粧品の登録は別に1日30回までです。日本時間の0時にもとに戻ります（うまくいかなかったときは数えません）。'],
   [/プレミアム.*(何|でき|違)|無料.*(何|でき|違|範囲)|有料/, 'プレミアムプランでは、カメラで化粧品を登録・食事の写真から栄養を計算・肌ケアと献立の提案（ケア管理）・詳しい分析・AI相談が使えて、広告が出ません。肌の記録・Myアイテム・成分辞典・食事・運動・睡眠の記録・このサポートは無料で使えます。'],
-  [/ホーム画面|アプリ(化|として|版|に|の(ダウンロード|インストール))|インストール|App ?Store|ダウンロード/i, 'iPhoneは、1. Safariでナカカラモを開く 2. 下の「共有」ボタン 3.「ホーム画面に追加」で、アプリのように使えます。App Storeのアプリは、今はありません。'],
+  [/ホーム画面|アプリ(化|として|版|に|の(ダウンロード|インストール))|インストール|App ?Store|ダウンロード/i, (IS_APP ? 'このiPhoneアプリはApp Storeのアプリです。新しい版は、App Storeから自動で更新されます（App Storeの自分のアイコン →「アップデート」でも更新できます）。' : 'iPhoneは、1. Safariでナカカラモを開く 2. 下の「共有」ボタン 3.「ホーム画面に追加」で、アプリのように使えます。App Storeのアプリは準備中です。')],
   [/表示.*(おかし|変|崩)|古い|更新され|反映され|バグ|動かな|固ま|真っ白|開かな|エラー/, '1. 画面のいちばん上で、下に引っぱって更新してください（新しい版があれば読み込み直します）。 2. 直らないときは、アプリを完全に閉じて開き直してください。それでも直らないときは、どの画面で何をしたかを書いて、' + MAIL_GO],
   [/ダーク|暗い表示|黒い画面|夜モード/, 'ダークモードは、「アカウント」→「画面の表示」で切り替えられます。'],
-  [/通知|お知らせ|リマインド/, '「アカウント」→「お知らせ」で、記録のお知らせと、使用期限が近い化粧品のお知らせを受け取れます（ログインが必要です。iPhoneはホーム画面に追加したアプリで使えます）。'],
+  [/通知|お知らせ|リマインド/, '「アカウント」→「お知らせ」で、記録のお知らせと、使用期限が近い化粧品のお知らせを受け取れます（ログインが必要です' + (IS_APP ? '' : '。iPhoneはホーム画面に追加したアプリで使えます') + '）。'],
   [/(塗り)?薬.*(登録|追加|入れ)/, '塗り薬は、「Myアイテム」→「塗り薬」のタブ →「塗り薬を追加」から登録できます。'],
   [/(化粧品|商品|コスメ).*(登録|追加|入れ)|バーコード/, '化粧品は、「Myアイテム」→「化粧品を追加」から登録できます。商品名で探すか、プレミアムプランならカメラでパッケージ・バーコードから登録できます。'],
   [/合わなかった|肌荒れ|かぶれ|かゆ|赤く/, '合わなかった化粧品は、Myアイテムの商品の画面の「肌に合わなかった」から記録できます。記録した商品と、入っていた成分は、ケア管理の提案で使わないようにします。かゆみや腫れが強いとき・続くときは、使うのをやめて皮膚科に相談してください。'],
   [/(顔)?写真.*(撮|選|変)|顔写真/, '顔写真は、肌の記録の画面の「選ぶ」「撮る」「ガイド付きで撮る」から無料で入れられます。記録一覧で写真を押すと大きく見られます。'],
   [/記録一覧|過去の記録|前の日|カレンダー/, '下の「記録」→「記録一覧」で、日ごとの3Dの顔・顔写真・使った物・睡眠・運動・食事・メモを見られます。左右の矢印かカレンダーで日を変えられます。'],
   [/肌.*記録|記録(の仕方|の方法|する)|3D/, 'ホームの「今日の肌を記録」から記録できます。3Dの顔を押すと、ニキビの種類（白・黒・赤・黄ニキビなど）や乾燥・テカリを場所ごとに記録できます。'],
-  [/睡眠|運動|歩数|食事|カロリー|栄養/, '睡眠・運動・食事は、記録一覧の日付の画面か、ホームの「記録する」から記録できます。' + (IS_APP ? '睡眠と消費カロリーは、Apple ヘルスケア・歩数計を許可していれば自動で入ります。' : '睡眠・運動は「昨日と同じ」を押すと、昨日と同じ内容がすぐ入ります。') + '運動の記録がない日は、運動しなかったことになります。'],
+  [/睡眠|運動|歩数|食事|カロリー|栄養/, '睡眠・運動・食事は、ホームの「睡眠」「運動」「食事」ボタンか、記録一覧の日付の画面から記録できます。' + (IS_APP ? '睡眠と消費カロリーは、Apple ヘルスケア・歩数計を許可していれば自動で入ります。睡眠を自動で入れる設定は、ホームの睡眠カードの「睡眠を自動で記録する設定」から見られます。' : '睡眠・運動は「昨日と同じ」を押すと、昨日と同じ内容がすぐ入ります。') + '運動の記録がない日は、運動しなかったことになります。'],
   [/ケア管理|朝のケア|夜のケア|手順|おすすめケア|提案/, 'ケア管理（プレミアムプラン）では、肌の記録・肌の悩み・天気・登録した化粧品・塗り薬・飲み薬から、朝と夜のスキンケアの順番を毎日組み立てます。今日の肌に合わない物は、理由と一緒にお休みにします。'],
   [/成分|併用|組み合わせ/, '成分の名前（緑の下線）を押すと、説明が出ます。「成分辞典」で成分を調べられ、「成分の組み合わせ」で2つの成分を一緒に使ってよいかを確かめられます。'],
   [/意見|要望|感想|改善/, 'ありがとうございます。お問い合わせのいちばん下の「ご意見・ご感想を送る」から送れます（返信はしていません）。'],
@@ -15497,7 +15498,7 @@ function permsCardHtml() {
       else if (s === 'denied' || s === 'restricted') act = `<button type="button" class="btn btn-ghost btn-sm" data-action="perm-settings">「設定」で変える</button>`;
       if (x.k === 'health' && s === 'asked') extra = `<label class="nt-row pmx-sub"><span><b>Apple ヘルスケアから読み込む</b><small>歩数・睡眠・運動を、開いたときに自動で記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="hk-toggle" ${state.settings.hkSync ? 'checked' : ''}></label>
         <label class="nt-row pmx-sub"><span><b>AIの提案にも使う</b><small>オンにすると、プレミアムのAIの提案に、Apple ヘルスケアの睡眠と消費カロリー（1週間の平均などの数字だけ）を、GoogleのAI（Gemini）に送って使います。オフのときは、アプリの中で作る提案だけに使います</small></span><input type="checkbox" switch class="nt-sw" data-action="hkai-toggle" ${state.settings.hkAi ? 'checked' : ''}></label>
-        <p class="small muted pmx-note">読み込む項目は、iPhoneの「ヘルスケア」→右上の自分のアイコン→「アプリ」→「ナカカラモ」で変えられます。</p>${state.settings.hkSync || state.settings.motionSync ? '<button type="button" class="btn btn-ghost btn-sm" data-action="hk-sync-now">今すぐ読み込む</button>' : ''}`;
+        <p class="small muted pmx-note">読み込む項目は、iPhoneの「ヘルスケア」→右上の自分のアイコン→「アプリ」→「ナカカラモ」で変えられます。</p>${state.settings.hkSync || state.settings.motionSync ? '<button type="button" class="btn btn-ghost btn-sm" data-action="hk-sync-now">今すぐ読み込む</button>' : ''}${!hkSleepEver() ? ' <button type="button" class="btn btn-ghost btn-sm" data-action="hk-sleep-guide">睡眠を自動で記録する設定</button>' : ''}`;
       if (x.k === 'motion' && s === 'granted') extra = `<label class="nt-row pmx-sub"><span><b>歩数計から読み込む</b><small>Apple ヘルスケアの歩数がない日に、iPhoneの歩数を記録に入れます</small></span><input type="checkbox" switch class="nt-sw" data-action="motion-toggle" ${state.settings.motionSync ? 'checked' : ''}></label>`;
       if (x.k === 'photos') extra = `<p class="small muted pmx-note">写真を選ぶ画面で選んだ写真だけを、ナカカラモで使います。写真ライブラリ全体へのアクセスは必要ありません。</p>`;
       if (x.k === 'camera' && s === 'denied') extra = `<p class="small muted pmx-note">カメラを使わなくても、写真の選択や手入力で記録できます。</p>`;
@@ -16570,7 +16571,7 @@ function accItemDefs() {
     notify: {t:'お知らせ', icon:'bell', hide:NATIVE_APP, html:pick(/^お知らせ$/)},
     perms: {t:'アクセス許可', icon:'shield', val:() => { const P = DEV_PERM; if (!P || !NKDEV) return ''; return `${PERM_DEFS.filter(x => PERM_OK(P[x.k])).length}/${PERM_DEFS.length} 許可`; }, html:() => permsCardHtml()},
     display: {t:'画面の表示', icon:'moon', val:() => ({auto:'自動', light:'ライト', dark:'ダーク'})[themePref()], html:pick(/^画面の表示$/)},
-    install: {t:'アプリとして使う', icon:'grid', html:pick(/^アプリとして使う/)},
+    install: {t:'アプリとして使う', icon:'grid', hide:IS_APP, html:pick(/^アプリとして使う/)}, // 2026-12-12 iPhoneアプリの中では出さない（Safariでホーム画面に追加する案内なので）
     reminder: {t:'記録のリマインダー', icon:'clock', hide:!NATIVE_APP, html:pick(/^記録のリマインダー$/)},
     widget: {t:'ウィジェット', icon:'grid', hide:!NATIVE_APP, html:pick(/^ウィジェット/)},
     data: {t:'データ', icon:'note', html:pick(/^データ$/)},
@@ -16906,7 +16907,7 @@ ${NATIVE_APP ? '' : '</template>'}
       <ul class="small muted" style="padding-left:18px;margin:10px 0 0">
         <li>医師の診断を代わりに行うものではありません。症状が強い・長引く場合は医療機関に相談してください。</li>
         <li>商品や成分の効果、組み合わせの安全性を保証するものではありません。</li>
-        <li>グラフ・比較・レポートは記録データの集計であり、肌の変化の原因を断定するものではありません。</li>
+        <li>グラフや分析は記録データの集計であり、肌の変化の原因を断定するものではありません。</li>
         <li>${PREMIUM_NAME}プランでは、AI（Google Gemini）による写真の読み取りと記録の分析を使えます。結果は目安で、正しさを保証するものではありません。無料プランのグラフ・レポート・ケアポイントは、決められたルールに基づく集計です。</li>
       </ul>
 </div>`;
