@@ -2986,6 +2986,25 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; });
     check('ほかの画面からホームなど下のバーのページに戻ったとき、左上に「＜」が残らない', rB === true, rB); }
+  // 2026-12-12 睡眠を自動で入れる設定：アプリでは睡眠カードと睡眠のページに案内を出し、「ヘルスケアを開く」でヘルスケアAppを開く（ウェブ版には出さない・一度ヘルスケアから入ったら出さない）
+  { const cH = await b.newContext({ viewport: { width: 390, height: 844 } }), pH = await cH.newPage(), eH = []; pH.on('pageerror', (e) => eH.push(e.message));
+    await pH.addInitScript(() => { window.__calls = []; const mk = (name, ms) => { const o = { addListener: () => ({ remove() {} }) }; ms.forEach((m) => { o[m] = async () => { window.__calls.push(name + '.' + m); return {}; }; }); return o; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins, Plugins: { NKDevice: mk('NKDevice', ['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'openHealth', 'location', 'review']), NKStore: mk('NKStore', ['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
+    await pH.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pH.goto(URL0); await pH.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pH.waitForTimeout(800);
+    const rH = await pH.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      try { state.settings.onboarded = true; state.settings.permAsked2 = true; state.lifeLogs = []; try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.pm-ov,.au-ov').forEach((x) => x.remove());
+        const card = () => { const d = document.createElement('div'); d.innerHTML = kcalOneHtml(null, 'sleep'); return d; };
+        const bt = card().querySelector('[data-action="hk-sleep-guide"]'); if (!bt) bad.push('睡眠カードに設定の案内がない'); else if (bt.closest('.kp-body')) bad.push('案内のボタンがカードのボタンの中にある');
+        location.hash = '#/sleep'; await w(600); if (!document.querySelector('#main [data-action="hk-sleep-guide"]')) bad.push('睡眠のページに設定の案内がない');
+        actions['hk-sleep-guide'](); await w(300); const m = document.querySelector('#modal-root .modal'); if (!m || !/睡眠スケジュール/.test(m.textContent) || !/データアクセスとデバイス/.test(m.textContent)) bad.push('設定の手順が出ない');
+        const ob = m && m.querySelector('[data-action="hk-open"]'); if (!ob) bad.push('「ヘルスケアを開く」がない'); else { ob.click(); await w(200); if (!window.__calls.includes('NKDevice.openHealth')) bad.push('ヘルスケアAppを開かない'); }
+        state.lifeLogs = [{ date: addDays(todayStr(), -3), bed: '23:00', wake: '07:00', sleepSrc: 'hk', sleepM: 450 }];
+        if (card().querySelector('[data-action="hk-sleep-guide"]')) bad.push('ヘルスケアから入ったことがあるのに案内が出る');
+      } catch (e) { bad.push('エラー ' + e.message); }
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
+    await cH.close();
+    const web = await ev(() => { const d = document.createElement('div'); d.innerHTML = kcalOneHtml(null, 'sleep'); return !d.querySelector('[data-action="hk-sleep-guide"]'); }).catch(() => false);
+    check('アプリでは睡眠の自動記録の設定を案内してヘルスケアAppを開く（ウェブ版・設定済みの人には出さない）', rH === true && web === true && !eH.length, [rH, web ? '' : 'ウェブ版にも出る', eH.join(' / ')].filter((x) => x && x !== true).join(' / ')); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

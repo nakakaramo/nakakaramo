@@ -3002,6 +3002,8 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 /* 2026-12-05 睡眠の記録の画面 */
 .ls-sleep-more{display:block;margin:-2px 0 6px 40px;font-size:12.5px;color:var(--green-d);text-decoration:none;font-weight:600}
 .ls-sleep-more::after{content:' ›'}
+.kp-setup{background:none;border:0;cursor:pointer;font-family:inherit;width:100%;padding-bottom:4px!important}.sl-setup{margin-top:12px}
+.hk-steps{margin:0;padding:0 0 0 1.4em;display:grid;gap:10px}.hk-steps li b{display:block;font-size:14.5px}.hk-steps li span{display:block;font-size:13px;color:var(--ink2);line-height:1.6}
 .sl-big{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .sl-big b{font-size:30px;font-weight:700;color:var(--ink);letter-spacing:.01em}
 .sl-goal{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px}
@@ -3629,7 +3631,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212111710'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212123345'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5724,7 +5726,7 @@ function viewSleep() {
         <ul class="sl-stg-l">${SLEEP_STG.map(([k, n, c]) => `<li><i style="background:${c}"></i>${n}<b>${fmtSleep(stg[k] || 0)}</b></li>`).join('')}</ul>` : ''}
       <p class="sl-src">${srcLabel(lf)}</p>`;
   } else {
-    today = `<div class="sl-empty"><p class="sl-none">睡眠データがありません</p><p class="small muted">今朝までの睡眠を記録すると、ここに睡眠時間と目標の達成が出ます。</p></div>`;
+    today = `<div class="sl-empty"><p class="sl-none">睡眠データがありません</p><p class="small muted">今朝までの睡眠を記録すると、ここに睡眠時間と目標の達成が出ます。</p>${NKDEV && !hkSleepEver() ? '<button type="button" class="btn btn-ghost btn-sm sl-setup" data-action="hk-sleep-guide">ヘルスケアで自動記録を設定</button>' : ''}</div>`;
   }
   const btns = `<div class="sl-btns"><button class="btn btn-primary" data-action="life-day" data-id="${t}|sleep">${icon(sm != null ? 'edit' : 'plus')}${sm != null ? '今日の睡眠を直す' : '睡眠を記録する'}</button></div>`;
   // 平均
@@ -5889,6 +5891,18 @@ function homeExtraHtml() {
     return out.length ? `<div class="hx">${out.join('')}</div>` : '';
   } catch (e) { return ''; }
 }
+// 2026-12-12 睡眠を自動で入れる設定の案内（Appleは、ほかのアプリが睡眠スケジュールを作ることを許していないので、手順を出して、ヘルスケアAppを開く）
+const hkSleepEver = () => state.lifeLogs.some(l => l.sleepSrc === 'hk'); // 一度でもヘルスケアから睡眠が入っていれば、設定は済んでいる
+function hkSleepGuide() {
+  const st = (t, d) => `<li><b>${t}</b><span>${d}</span></li>`;
+  openModal({title:'睡眠を自動で記録する', size:'small', dismissable:true, body:`<div class="hk-guide"><p class="small muted" style="margin:0 0 10px">iPhoneの「ヘルスケア」に睡眠が記録されると、ナカカラモに毎朝自動で入ります。設定は1回だけです。</p><ol class="hk-steps">
+    ${st('ヘルスケアで睡眠スケジュールをオン', '「ブラウズ」→「睡眠」→「スケジュールとオプション」で、寝る時刻と起きる時刻を入れます')}
+    ${st('「iPhoneで睡眠を記録」をオン', '同じ画面にあります。夜にiPhoneを使っていない時間から、ベッドにいた時間を記録します')}
+    ${st('ナカカラモに「睡眠」を許可', 'iPhoneの「設定」→「ヘルスケア」→「データアクセスとデバイス」→「ナカカラモ」で「睡眠」をオン')}
+  </ol><p class="small muted" style="margin:10px 0 0">Apple Watchをつけて寝ると、実際に眠っていた時間が入り、より正確になります。</p></div>`,
+    footer:`<button type="button" class="btn btn-ghost" data-action="close-modal">あとで</button><button type="button" class="btn btn-primary" data-action="hk-open">ヘルスケアを開く</button>`});
+}
+function hkOpen() { try { closeModal(true); } catch (e) { /* 何もしない */ } if (NKDEV && typeof NKDEV.openHealth === 'function') NKDEV.openHealth().catch(() => { location.href = 'x-apple-health://'; }); else location.href = 'x-apple-health://'; }
 function kcalPanelHtml(lf) { return `<div class="kp kp-stack">${['sleep', 'ex', 'meal'].map(k => kcalOneHtml(lf, k)).join('')}</div>`; }
 function kcalOneHtml(lf, tab) {
   const n = nutNeeds(), g = lifeGoals(), fmt = v => Math.round(Number(v) || 0).toLocaleString();
@@ -5899,7 +5913,7 @@ function kcalOneHtml(lf, tab) {
   let body, part;
   if (tab === 'sleep') { part = 'sleep';
     const sm = lf ? sleepMin(lf) : null, need = g.sleep;
-    body = sm == null ? hero('<span class="kp-none">未記録</span>', '', '', '') + bar(0, need, 'sl') + meta(auto ? 'ヘルスケアに昨夜の睡眠がありません' : '寝た時刻と起きた時刻を入れると出ます', `目標 ${esc(fmtSleep(need))}`) + (auto ? '<p class="kp-src">iPhoneの「ヘルスケア」→「睡眠」で睡眠スケジュールを設定するか、Apple Watchをつけて寝ると、睡眠時間が自動で入ります</p>' : '')
+    body = sm == null ? hero('<span class="kp-none">未記録</span>', '', '', '') + bar(0, need, 'sl') + meta(auto ? '昨夜の睡眠はまだありません' : '寝た時刻と起きた時刻を入れると出ます', `目標 ${esc(fmtSleep(need))}`) + (auto && !hkSleepEver() ? '<p class="kp-src">ヘルスケアで設定すると、毎朝自動で入ります</p>' : '')
       : hero(esc(fmtSleep(sm)), '', need - sm > 10 ? `あと${esc(fmtSleep(need - sm))}` : '', 'lack') + bar(sm, need, 'sl')
         + meta(`${esc(lf.bed)} → ${esc(lf.wake)}`, `目標 ${esc(fmtSleep(need))}`) + (lf.sleepSrc === 'hk' ? '<p class="kp-src">Apple ヘルスケアから自動で記録</p>' : '');
   } else if (tab === 'meal') { part = 'meal';
@@ -5915,7 +5929,7 @@ function kcalOneHtml(lf, tab) {
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
   return `<div class="kp-card" data-kp="${tab}"><p class="kp-ttl">${icon(ic)}${lbl}</p>
-    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'sleep' ? '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
+    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'sleep' ? (auto && !hkSleepEver() && !(lf && sleepMin(lf) != null) ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="hk-sleep-guide">睡眠を自動で記録する設定</button>' : '') + '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
@@ -17039,6 +17053,7 @@ const actions = {
   'iap-manage': async () => { try { await window.NK_IAP.manage(); } catch (e) { toast('画面を開けませんでした。iPhoneの「設定」→自分の名前→「サブスクリプション」から確認できます', 'error'); } },
   'a2hs-banner-off': () => { state.settings.a2hsBannerOff = true; save(); render(); },
   'perm-ask': (id, el) => { permAsk(el.dataset.k); },
+  'hk-sleep-guide': () => hkSleepGuide(), 'hk-open': () => hkOpen(),
   'perm-settings': () => { if (NKDEV) NKDEV.openSettings().catch(() => {}); },
   'hk-toggle': (id, el) => { state.settings.hkSync = el.checked; state.settings.hkSyncSet = true; save(); if (el.checked) appHealthSync(true); permPaint(); },
   'motion-toggle': (id, el) => { state.settings.motionSync = el.checked; state.settings.motionSyncSet = true; save(); if (el.checked) appHealthSync(true); permPaint(); },
