@@ -3092,8 +3092,9 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 .swa-msg{font-size:12.5px;color:var(--green-d);background:var(--surface2);border-radius:10px;padding:8px 12px;margin:10px 0 0;line-height:1.6}
 .swp-later.off{opacity:.35;pointer-events:none}span.swp-later{min-width:40px}
 /* 2026-12-05 はじめの質問：キーボードが出ても画面は動かさず、高さだけなめらかに（ガクガクしない） */
-#modal-root .modal.sw-full{transition:height .26s cubic-bezier(.2,.8,.2,1),transform .26s cubic-bezier(.2,.8,.2,1)}
-#modal-root .modal.sw-full.swk{height:var(--swh)!important;bottom:auto!important;transform:translate3d(0,var(--swy,0px),0)}
+#modal-root .modal.sw-full{transition:height .26s cubic-bezier(.2,.8,.2,1)} /* 2026-12-12 位置（transform）はなめらかに動かさず、すぐ合わせる：iPhoneがキーボードで画面ごとずらした分を、同じ瞬間に戻す（前は遅れて追いかけ、画面が縦に動いて見えた：録画） */
+#modal-root .modal.sw-full.swk{height:var(--swh)!important;bottom:auto!important}
+#modal-root .modal.sw-full{transform:translate3d(0,var(--swy,0px),0)}
 #modal-root .modal.sw-full.swk>.modal-foot{padding-bottom:12px}
 /* 2026-12-06 はじめの質問を、あすけんの形と操作感に合わせて作り直し：上（戻る・オレンジの進み具合・次へ／スキップ）と下の緑のボタンは固定、質問の部分だけ横にすべる。白い背景・線画のアイコン・下線だけの入力欄 */
 #modal-root .modal.sw2{--sw-org:#F2A33A;--sw-on:var(--green-l,#E5F2EA);overflow:hidden;background:var(--bg)}
@@ -3139,7 +3140,7 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .sw2 .swp-big:focus-within .swp-ul{border-bottom-color:var(--green)}
 #modal-root .sw2 #sw-body .swp-big .input{flex:1;min-width:0;width:auto;border:0;border-radius:0;background:none;box-shadow:none;outline:none;font-size:38px!important;font-weight:500;padding:2px 0 4px;height:auto;text-align:center;color:var(--ink);caret-color:var(--green)}
 #modal-root .sw2 .swp-big i{font-style:normal;font-size:16px;color:var(--muted)}
-#modal-root .sw2 .swp-next{min-height:54px;border-radius:999px;font-size:16px;font-weight:700;transition:opacity .2s}
+#modal-root .sw2 .swp-next{min-height:46px;height:46px;padding-top:0;padding-bottom:0;border-radius:999px;font-size:16px;font-weight:700;transition:opacity .2s} /* 2026-12-12 少し細く（54→46px） */
 #modal-root .sw2 .swp-next.off{opacity:.38}
 #modal-root .sw2 .swp-hello{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;padding:0 0 8px}
 #modal-root .sw2 .swh-art{display:block;width:min(76vw,300px);height:auto;margin:0 0 16px}
@@ -3647,7 +3648,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212230234'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212233902'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5181,6 +5182,14 @@ function haptic(ms=30) {
 }
 // 保存したときの、強めのバイブ（Android：長めに2回／iPhone：「コツッ」を3回続けて鳴らす）
 function switchTick() { try { const lb = document.createElement('label'); lb.setAttribute('aria-hidden', 'true'); lb.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden'; const ip = document.createElement('input'); ip.type = 'checkbox'; ip.setAttribute('switch', ''); ip.tabIndex = -1; lb.appendChild(ip); document.body.appendChild(lb); lb.click(); setTimeout(() => lb.remove(), 50); } catch (e) { /* 何もしない */ } }
+// 回して選ぶところの「カチッ」：アプリはiPhone本来の選択の振動（タイマーと同じ）。続けて回しても、細かすぎないように間を空ける
+let WHEEL_T = 0;
+function wheelTick() {
+  const now = performance.now(); if (now - WHEEL_T < 28) return; WHEEL_T = now;
+  if (NKDEV && typeof NKDEV.tick === 'function') { NKDEV.tick().catch(() => { try { switchTick(); } catch (e) { /* 何もしない */ } }); return; }
+  try { if (typeof navigator.vibrate === 'function' && navigator.vibrate(6)) return; } catch (e) { /* 次の方法へ */ }
+  try { switchTick(); } catch (e) { /* 何もしない */ }
+}
 function hapticStrong(skipFirst) {
   if (document.getElementById('sw-body')) return; // アンケートの中ではバイブしない
   hapticAt = Date.now();
@@ -16688,6 +16697,7 @@ function whPaint(c) {
   for (let j = i0; j <= i1; j++) { const d = (j * WH_H - st) / WH_H, a = Math.abs(d), it = its[j];
     it.style.transform = `perspective(320px) rotateX(${Math.max(-70, Math.min(70, -d * 22)).toFixed(1)}deg) scale(${(1 - Math.min(a, 3) * 0.04).toFixed(3)})`;
     it.style.opacity = String(Math.max(0.18, 1 - a * 0.28).toFixed(2)); it.classList.toggle('on', a < 0.5); }
+  { const ci = Math.round(st / WH_H); if (c._ci != null && ci !== c._ci && c.closest('#bd-wheel') && c.closest('#bd-wheel').dataset.touched) wheelTick(); c._ci = ci; } // 2026-12-12 1目盛り動くごとに「カチッ」（iPhoneのタイマーと同じ）
 }
 function whInit() {
   const w = document.getElementById('bd-wheel'); if (!w || w.dataset.on) return; w.dataset.on = '1';
@@ -18240,9 +18250,15 @@ function ptrRepaint() {
   const apply = () => { const md = document.querySelector('#modal-root .modal-backdrop:not(.closing) > .modal.sw-full'); if (!md) { last = ''; return; }
     const open = vv.height < window.innerHeight - 120 && window.innerWidth < 640, k = open ? Math.round(vv.height) + '|' + Math.round(vv.offsetTop) : '';
     if (k === last) return; last = k;
-    md.style.setProperty('--swh', open ? Math.round(vv.height) + 'px' : ''); md.style.setProperty('--swy', open ? Math.round(vv.offsetTop) + 'px' : '0px'); md.classList.toggle('swk', open); };
-  const q = () => { clearTimeout(t); t = setTimeout(apply, 90); };
-  vv.addEventListener('resize', q); vv.addEventListener('scroll', q); document.addEventListener('focusin', q); document.addEventListener('focusout', q);
+    md.style.setProperty('--swh', open ? Math.round(vv.height) + 'px' : ''); md.classList.toggle('swk', open); };
+  // 位置：見えている範囲の上（offsetTop）に、毎回すぐ合わせる（待たない）。キーボードが出入りする間は、毎コマ合わせ続ける
+  let raf = 0, until = 0;
+  const pin = () => { raf = 0; const md = document.querySelector('#modal-root .modal-backdrop:not(.closing) > .modal.sw-full'); if (!md) return;
+    const y = Math.round(Math.max(0, vv.offsetTop)) + 'px'; if (md.style.getPropertyValue('--swy') !== y) md.style.setProperty('--swy', y);
+    if (performance.now() < until) raf = requestAnimationFrame(pin); };
+  const follow = (ms) => { until = Math.max(until, performance.now() + ms); if (!raf) raf = requestAnimationFrame(pin); pin(); };
+  const q = () => { clearTimeout(t); t = setTimeout(apply, 60); follow(150); };
+  vv.addEventListener('resize', q); vv.addEventListener('scroll', q); document.addEventListener('focusin', () => { q(); follow(900); }); document.addEventListener('focusout', () => { q(); follow(900); });
 })();
 // 2026-12-05 下のバー：選んでいる項目の後ろの丸いガラスが、押した項目へすっと動く（あすけん・iPhoneのタブバーのような形）
 function bnIndMove(r, instant) {

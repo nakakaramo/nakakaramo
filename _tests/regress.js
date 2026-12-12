@@ -3135,6 +3135,23 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (document.getElementById('main').classList.contains('pg-in')) bad.push('なぞって戻ったあと、中身がもう一度ふわっと出る');
     } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('ページの出入りで中身はでき上がった姿のまま・上の帯は動いている間も上に・なぞって戻ったあとにふわっと出ない', rr === true, rr); }
+  // 2026-12-12 録画：①はじめの質問で、キーボードの出入りのたびに画面全体が縦に動いた（位置をなめらかに遅れて追いかけていた）②「次へ」を少し細く ③生年月日は回すたびにiPhoneのタイマーのように「カチッ」
+  { const cT = await b.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true }), pT = await cT.newPage();
+    await pT.addInitScript(() => { window.__tick = 0; const mk = (name, ms) => { const o = { addListener: () => ({ remove() {} }) }; ms.forEach((m) => { o[m] = async () => { if (m === 'tick') window.__tick++; return {}; }; }); return o; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins, Plugins: { NKDevice: mk('NKDevice', ['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'openHealth', 'location', 'review', 'tick']), NKStore: mk('NKStore', ['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
+    await pT.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pT.goto(URL0); await pT.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pT.waitForTimeout(1200);
+    const rT = await pT.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      try { document.querySelectorAll('.pm-ov,.au-ov,.boot-cover,.tw-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } openSetupWizard('first'); await w(400);
+        const P = swPages(); swState.i = P.indexOf('age'); swPaint(); await w(600);
+        const md = document.querySelector('#modal-root .modal.sw-full'); if (/transform/.test(getComputedStyle(md).transitionProperty)) bad.push('画面の位置をなめらかに遅れて動かしている（縦に動いて見える）');
+        const nx = document.querySelector('#sw-foot .swp-next'); const h = nx.getBoundingClientRect().height; if (h > 48 || h < 40) bad.push('「次へ」の高さが' + Math.round(h));
+        if (window.__tick) bad.push('さわる前からカチッと鳴る');
+        const col = document.querySelector('#bd-wheel .wh-y, #bd-wheel .wh-col'); document.getElementById('bd-wheel').dataset.touched = '1';
+        for (let k = 1; k <= 3; k++) { col.scrollTop += WH_H; col.dispatchEvent(new Event('scroll')); await w(60); }
+        if (window.__tick < 3) bad.push('回しても1目盛りごとにカチッと鳴らない：' + window.__tick);
+      } catch (e) { bad.push('エラー ' + e.message); }
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
+    await cT.close(); check('はじめの質問：画面は縦に動かない・「次へ」は細め・生年月日は1目盛りごとにカチッ', rT === true, rT); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
