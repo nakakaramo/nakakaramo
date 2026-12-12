@@ -33,6 +33,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "motion", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "schedule", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "openHealth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "location", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
@@ -391,6 +392,13 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    // 2026-12-12 ヘルスケアAppを開く（睡眠スケジュールの設定へ案内するため。ほかのアプリはスケジュールを作れない）
+    @objc func openHealth(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard let url = URL(string: "x-apple-health://") else { call.reject("no url"); return }
+            UIApplication.shared.open(url, options: [:]) { ok in ok ? call.resolve() : call.reject("cannot open") }
+        }
+    }
     @objc func openSettings(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
