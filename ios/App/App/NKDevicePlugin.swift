@@ -39,6 +39,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "webAuth", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "review", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "tick", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
@@ -393,6 +394,16 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     // 2026-12-12 ヘルスケアAppを開く（睡眠スケジュールの設定へ案内するため。ほかのアプリはスケジュールを作れない）
+    // 2026-12-12 生年月日の回して選ぶところ：iPhoneのタイマーと同じ「カチッ」（1目盛りごとの軽い振動）
+    private var selGen: UISelectionFeedbackGenerator?
+    @objc func tick(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if self.selGen == nil { self.selGen = UISelectionFeedbackGenerator() }
+            self.selGen?.selectionChanged()
+            self.selGen?.prepare()
+            call.resolve()
+        }
+    }
     @objc func openHealth(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             guard let url = URL(string: "x-apple-health://") else { call.reject("no url"); return }
