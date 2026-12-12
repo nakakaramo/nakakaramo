@@ -1390,7 +1390,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       state.settings.onboarded = true; document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
       state.skinLogs.push({id: 'demo-x', date: todayStr(), demo: true, condition: 3}); // デモデータがあるときの「デモデータを削除」
       location.hash = '#/account'; await w(400); render(); await w(200);
-      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重']], ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
+      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重', 'ふだんの活動量']], /* 2026-12-12 活動量を足した */ ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
       const hs = [...document.querySelectorAll('#main .acc-grp-h')].map((h) => h.textContent.trim());
       if (hs.join(',') !== want.map((x) => x[0]).join(',')) bad.push('区分の見出しが違う：' + hs.join(','));
       [...document.querySelectorAll('#main .acc-grp-h')].forEach((h, i) => { const rows = [...h.nextElementSibling.querySelectorAll('.acc-row b')].map((b) => b.textContent.trim()); if (want[i] && rows.join(',') !== want[i][1].join(',')) bad.push(`「${h.textContent}」の項目が違う：${rows.join(',')}`); });
@@ -3065,6 +3065,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); if (window.__keepU !== undefined) acct.user = window.__keepU; Object.keys(state.settings).forEach((k) => delete state.settings[k]); Object.assign(state.settings, JSON.parse(keep)); save(); }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
     check('登録せずに始められる（同意は必要）・はじめの質問の右上は答える前だけ「スキップ」', rS === true, rS); }
+  // 2026-12-12 ふだんの活動量（低い・ふつう・高い）を選べて、1日のカロリーの目安が変わる（選ばなければ「ふつう」）
+  check('アカウントの「ふだんの活動量」で、1日のカロリーの目安が変わる（低い＜ふつう＜高い、空はふつう）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], st = state.settings, keep = JSON.stringify(st);
+    try { const y = Number(todayStr().slice(0, 4)); Object.assign(st, {gender:'男性', birthDate:(y - 26) + '-01-01', ageBand:'20代', height:175, weight:65, activity:''});
+      const mid = nutNeeds().kcal; st.activity = 'low'; const lo = nutNeeds().kcal; st.activity = 'high'; const hi = nutNeeds().kcal; st.activity = 'mid'; const mid2 = nutNeeds().kcal;
+      if (!(lo < mid && mid < hi) || mid !== mid2) bad.push(`目安が変わらない：低${lo} ふつう${mid} 高${hi}`);
+      if (Math.abs(mid - 2730) > 40) bad.push('ふつうの目安が' + mid);
+      location.hash = '#/account'; await w(600); if (!document.querySelector('#acc-it-activity')) bad.push('アカウントに「ふだんの活動量」がない');
+      location.hash = '#/account/s/activity'; await w(600); const b2 = document.querySelector('#main [data-action="acc-activity"][data-id="low"]'); if (!b2) bad.push('活動量を選ぶ画面がない'); else { b2.click(); await w(200); if (state.settings.activity !== 'low') bad.push('選んでも保存されない'); }
+      if (!/低い/.test(kcalNeedInfo().how)) bad.push('目安の説明に活動量が出ない');
+    } catch (e) { bad.push('エラー ' + e.message); } finally { Object.keys(st).forEach((k) => delete st[k]); Object.assign(st, JSON.parse(keep)); save(); location.hash = '#/home'; }
+    return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

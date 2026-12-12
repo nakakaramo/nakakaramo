@@ -201,6 +201,7 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .pick-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 4px;background:none;border:0;border-radius:0;font:inherit;font-size:16px;color:var(--ink);text-align:left;cursor:pointer}
 .pick-row+.pick-row{border-top:1px solid var(--line)}
 .preg-pick{margin:6px 0 4px;text-align:left}
+.pick-row span small.pick-sub{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.5;margin-top:2px}
 .pick-row i{display:flex;color:var(--green-d);opacity:0}.pick-row i svg{width:20px;height:20px}
 .pick-row.on{font-weight:600}.pick-row.on i{opacity:1}
 .acc-save{width:100%;justify-content:center;margin-top:14px}.acc-save+.acc-save{margin-top:8px}
@@ -3633,7 +3634,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261212162945'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261212171758'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4843,6 +4844,7 @@ function normalize(d) {
   out.settings.appRemind = ds.appRemind && typeof ds.appRemind === 'object' ? Object.fromEntries(Object.entries(ds.appRemind).filter(([k, v]) => ['care_am', 'care_pm', 'meal', 'ex'].includes(k) ? v && typeof v === 'object' : k === 'expiry').map(([k, v]) => [k, k === 'expiry' ? v !== false : {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : ''}])) : null; // iPhoneアプリのリマインダー
   out.settings.permAsked2 = !!ds.permAsked2; // 最初の「はじめの設定」（位置情報・お知らせ）を出したか
   out.settings.notify = ds.notify && typeof ds.notify === 'object' ? {on:!!ds.notify.on, time:/^\d{2}:\d{2}$/.test(ds.notify.time || '') ? ds.notify.time : '21:00', expiry:ds.notify.expiry !== false, always:!!ds.notify.always} : null; // お知らせ（通知）
+  out.settings.activity = ['low', 'mid', 'high'].includes(ds.activity) ? ds.activity : ''; // 2026-12-12 ふだんの活動量（1日のカロリーの目安に使う。空は「ふつう」）
   out.settings.gender = ['女性', '男性'].includes(ds.gender) ? ds.gender : ''; // 性別（3Dの顔の形に使う。任意）
   out.settings.recoBudget = num(ds.recoBudget) === -1 ? -1 : clamp(Math.round(num(ds.recoBudget) || 0), 0, 100000); // あなたに合う化粧品：1つあたりの上限金額（0：未設定、-1：上限なし）
   out.settings.badges = strArr(ds.badges).filter(k => /^[sn][0-9]{1,3}$/.test(k)); // 獲得したバッジ
@@ -5775,9 +5777,12 @@ const EX_METS = {'ウォーキング':3.5, 'ランニング':8, '筋トレ':5, '
 const AGE_OF_BAND = {'17歳以下':15, '18〜19歳':19, '20代':25, '30代':35, '40代':45, '50代':55, '60代以上':65};
 function bodyAge() { const st = state.settings, a = ageOfBirth(st.birthDate); return a != null ? a : (AGE_OF_BAND[st.ageBand] != null ? AGE_OF_BAND[st.ageBand] : null); }
 function bmrOf(w, h, age, gender) { if (!w || !h || age == null || age < 18 || !['男性', '女性'].includes(gender)) return null; return Math.round((0.1238 + 0.0481 * w + 0.0234 * h - 0.0138 * age - 0.5473 * (gender === '男性' ? 1 : 2)) * 1000 / 4.186); }
-const palOf = age => age >= 75 ? 1.65 : age >= 65 ? 1.70 : 1.75; // 身体活動レベル「ふつう」（食事摂取基準 2025年版）
+// 身体活動レベル（日本人の食事摂取基準）：低い・ふつう・高い。75歳以上は「高い」がないので「ふつう」と同じ
+const ACT_LV = [['low', '低い', 'ほとんど座っている（家の中で過ごすことが多い）'], ['mid', 'ふつう', 'デスクワーク中心でも、通勤・買い物・家事で動く'], ['high', '高い', '立ち仕事・移動が多い、よく運動する']];
+const actNow = () => state.settings.activity || 'mid', actLabel = () => (ACT_LV.find(x => x[0] === actNow()) || ACT_LV[1])[1];
+const palOf = age => { const i = ['low', 'mid', 'high'].indexOf(actNow()), T = age >= 75 ? [1.40, 1.65, 1.65] : age >= 65 ? [1.45, 1.70, 1.95] : [1.50, 1.75, 2.00]; return T[i < 0 ? 1 : i]; };
 function kcalNeedInfo() { const st = state.settings, g = lifeGoals(), age = bodyAge(), bmr = bmrOf(st.weight, st.height, age, st.gender);
-  if (bmr) return {kcal:Math.round(bmr * palOf(age) / 10) * 10, bmr, how:`身長${st.height}cm・体重${st.weight}kg・${age}歳・${st.gender}から計算（ふだんの活動量「ふつう」）`, full:true};
+  if (bmr) return {kcal:Math.round(bmr * palOf(age) / 10) * 10, bmr, how:`身長${st.height}cm・体重${st.weight}kg・${age}歳・${st.gender}から計算（ふだんの活動量「${actLabel()}」）`, full:true};
   return {kcal:Math.round(g.weight * 30 / 10) * 10, bmr:null, how:`体重${g.weight}kg${g.weightSet ? '' : '（未設定のため仮）'}×30kcalで計算。身長・体重・年齢・性別を登録すると、あなたに合わせた目安になります`, full:false}; }
 function nutNeeds() { const g = lifeGoals(), kcal = kcalNeedInfo().kcal; return {kcal, p:g.protein, f:Math.round(kcal * 0.25 / 9), c:Math.round(kcal * 0.55 / 4), veg:350}; }
 // 運動（活動）で消費したいカロリーの目安：健康づくりのための身体活動・運動ガイド2023（18〜64歳 週23メッツ・時＝1日約60分歩く、65歳以上 週15メッツ・時＝1日約40分）を、その人の体重でkcalにする
@@ -16298,7 +16303,7 @@ function viewPrivacy() {
 <h3>2. 取得する情報</h3>
 <ol><li><b>アカウント情報</b>：有料プランを申し込むためにアカウントを作成した場合、メールアドレス、パスワード（暗号化された形）、契約状況（プランの状態・次回更新日など）。</li>
 <li><b>決済情報</b>：ウェブ版の支払いは決済代行会社Stripeの画面で行います。クレジットカード番号は運営者のサーバーに送られず、運営者は取得しません。運営者が受け取るのは、Stripe上の顧客番号・契約番号・支払いの状態です。iPhoneアプリの支払いはApple（App Store）で行い、運営者が受け取るのは、Appleが署名した購入の記録（取引番号・購入したプラン・有効期限・テスト購入かどうか・購入とアカウントを結びつけるための番号）だけです。Apple IDや支払い方法の情報は受け取りません。</li>
-<li><b>プロフィール</b>：答えた場合だけ、性別・生年月日・身長・体重。この端末に保存し、ログインしている場合は自動バックアップに含めます。生年月日は年代の計算に使い、研究への協力では年代だけを送ります（生年月日は送りません）。性別・年齢・身長・体重は、1日のカロリーの目安と消費カロリーの計算にも使います（計算はこの端末の中だけで行います）。</li>
+<li><b>プロフィール</b>：答えた場合だけ、性別・生年月日・身長・体重・ふだんの活動量。この端末に保存し、ログインしている場合は自動バックアップに含めます。生年月日は年代の計算に使い、研究への協力では年代だけを送ります（生年月日は送りません）。性別・年齢・身長・体重・ふだんの活動量は、1日のカロリーの目安と消費カロリーの計算にも使います（計算はこの端末の中だけで行います）。</li>
 <li><b>健康に関する情報</b>：肌の状態の記録、Myアイテムに登録した皮膚科の塗り薬・飲み薬・サプリメントの名前・主な成分・使う時間と期間、肌質診断で答えた妊娠中・授乳中かどうか。これらは、病歴などの「要配慮個人情報」にあたることがあります。ログインして自動バックアップを使う場合や、AIによる分析を使う場合は、本ポリシーに同意したうえで、運営者が下の「5. 外部に送信される情報」の送信先を通じて取り扱います。ログインせずに使う場合は、端末の中だけに保存され、運営者には送られません。</li>
 <li><b>iPhoneの機能から読み込む情報（iPhoneアプリ）</b>：利用者が許可した場合だけ、Apple ヘルスケアから歩数・睡眠（寝た時刻・起きた時刻・時間）・運動（ワークアウトの種類と時間）・消費カロリー（活動・安静時）を、iPhoneの歩数計（モーションとフィットネス）から歩数を読み込み、日ごとの記録に入れます。Apple ヘルスケアに書き込むことはありません。Apple ヘルスケアから読み込んだ情報は、本サービスの記録とおすすめケアのためだけに使い、広告・マーケティングに使わず、第三者に提供しません。ただし、利用者が設定で「AIの提案にも使う」をオンにした場合に限り、睡眠と消費カロリーのまとめ（1週間の平均などの数字）を、AIによる分析のために下の「5. 外部に送信される情報」のGoogleのAIに送ります。ログインして自動バックアップを使う場合は、ほかの記録と同じように保存されます。カメラ・写真は、利用者が撮った写真・選んだ写真だけを使います。通知（リマインダー）はiPhoneの中で予約し、運営者のサーバーには送りません。許可は、iPhoneの「設定」→「ナカカラモ」やApple ヘルスケアの設定から、いつでも取り消せます。</li>
 <li><b>写真読み取りの情報</b>：プレミアムプランで「写真から読み取る」を使った場合、その写真（読み取りのためにAIへ送るだけで保存しません）と、1日あたりの利用回数。</li>
@@ -16558,7 +16563,7 @@ function widgetPreviewCard() {
 }
 // からだと肌・設定・プライバシーの中身を、カードごとに分ける（名前はカードの見出し）
 // ===== アカウントの設定：6つの区分（プロフィール・肌の情報・アプリ設定・データ・サービス・サポート）に分けて、項目を一覧で並べる =====
-const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['sources', 'privacy', 'support']]]; // 2026-12-05 「公式SNS」は「ナカカラモについて」のSNSと同じ内容なので、一覧からなくした
+const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight', 'activity']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['sources', 'privacy', 'support']]]; // 2026-12-05 「公式SNS」は「ナカカラモについて」のSNSと同じ内容なので、一覧からなくした
 function accPool() { // 前からある設定の枠（タイトル → 中身）
   const m = {}; ['body', 'settings', 'privacy'].forEach(k => accItems(k).forEach(x => { m[x.t] = x.html; })); return m;
 }
@@ -16570,6 +16575,7 @@ function accItemDefs() {
     gender: {t:'性別', icon:'user', val:() => st.gender || '未設定', html:() => card('性別', `<div class="pick-list" role="radiogroup" aria-label="性別">${[['男性', '男性'], ['女性', '女性'], ['', '回答しない']].map(([v, l]) => `<button type="button" class="pick-row${(st.gender || '') === v ? ' on' : ''}" role="radio" aria-checked="${(st.gender || '') === v}" data-action="acc-gender" data-id="${v}"><span>${l}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
     age: {t:'生年月日', icon:'calendar', val:() => fmtBirth(st.birthDate) || '未設定', html:() => card('生年月日', birthWheelHtml())},
     height: {t:'身長', icon:'bodyskin', val:() => st.height ? st.height + 'cm' : '未設定', html:() => card('身長', accNumHtml('height'))},
+    activity: {t:'ふだんの活動量', icon:'run', val:() => actLabel(), html:() => card('ふだんの活動量', `<p class="small muted" style="margin:0 0 10px">1日のカロリーの目安の計算に使います（日本人の食事摂取基準の考え方）。迷ったら「ふつう」で大丈夫です。</p><div class="pick-list" role="radiogroup" aria-label="ふだんの活動量">${ACT_LV.map(([v, l, d]) => `<button type="button" class="pick-row${actNow() === v ? ' on' : ''}" role="radio" aria-checked="${actNow() === v}" data-action="acc-activity" data-id="${v}"><span>${l}<small class="pick-sub">${d}</small></span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
     weight: {t:'体重', icon:'weight', val:() => st.weight ? st.weight + 'kg' : '未設定', html:() => card('体重', accNumHtml('weight'))},
     skintype: {t:'肌質', icon:'drop', val:() => d ? typeLabel(d) : '未診断', html:() => { // 開いたらすぐ診断結果。すぐ下に「診断をやり直す」
       if (!diagNow()) return card('肌質', '<p class="muted" style="margin:0 0 12px">まだ肌質診断をしていません。1〜2分の質問に答えると、肌質と肌悩みに合わせたケアを提案します。</p><button type="button" class="btn btn-primary acc-save" data-action="setup">肌質診断をする</button>');
@@ -16593,7 +16599,7 @@ function accItemDefs() {
   };
 }
 // その場で変えたあと、一覧の右の値を書き直す
-function accQuickPaint() { if (parseRoute().name !== 'account') return; const D = accItemDefs(); ['gender', 'age', 'height', 'weight'].forEach(k => { const el = document.querySelector(`#acc-it-${k} .acc-val`); if (el && D[k].val) el.textContent = D[k].val(); }); }
+function accQuickPaint() { if (parseRoute().name !== 'account') return; const D = accItemDefs(); ['gender', 'age', 'height', 'weight', 'activity'].forEach(k => { const el = document.querySelector(`#acc-it-${k} .acc-val`); if (el && D[k].val) el.textContent = D[k].val(); }); }
 // 身長・体重：それぞれのページで、1つだけ入れる
 function accNumHtml(k) {
   const st = state.settings, H = k === 'height', unit = H ? 'cm' : 'kg';
@@ -17162,6 +17168,7 @@ const actions = {
   'vision-diag': () => runVisionDiag(),
   'life-goal': () => openLifeGoal(),
   'acc-preg': (v) => { const st = state.settings; st.preg = ['preg', 'nursing', 'no'].includes(v) ? v : ''; st.pregAt = todayStr(); if (st.diag && st.diag.a) st.diag.a.preg = st.preg; if (save()) { hapticSaved(); render(); setTimeout(() => { if (parseRoute().id === 's/preg') location.hash = '#/account'; }, 280); } },
+  'acc-activity': (v) => { state.settings.activity = ['low', 'high'].includes(v) ? v : 'mid'; if (save()) { hapticSaved(); render(); setTimeout(() => { if (parseRoute().id === 's/activity') location.hash = '#/account'; }, 280); } },
   'acc-gender': (v) => { state.settings.gender = ['男性', '女性'].includes(v) ? v : ''; if (save()) { hapticSaved(); if (researchState().on) researchSend(); render(); setTimeout(() => { if (parseRoute().id === 's/gender') location.hash = '#/account'; }, 280); } },
   'bd-open': () => bdOpen(),
   'bd-done': () => { const w = document.getElementById('bd-wheel'); if (w) w.dataset.touched = '1'; bdClose(whBirth() || ''); },
