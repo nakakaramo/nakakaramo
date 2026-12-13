@@ -3687,7 +3687,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261213224505'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261213234357'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6402,7 +6402,8 @@ function popPaint() {
   const toks = String(q).normalize('NFKC').split(/[\s　]+/).map(fnorm).filter(Boolean), hit = POPULAR.items.filter(x => { const n = fnorm(cleanShopName(x.name) + ' ' + (x.brand || '') + ' ' + (x.shop || '')); return toks.every(t => n.includes(t)); }); /* ブランド名と商品名を空白で区切って入れても見つかる */
   if (!POPULAR.items.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">人気ランキングを準備中です。上の検索から探せます。</p>'; return; }
   if (!hit.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">ランキングの中には見つかりませんでした。</p>'; return; }
-  box.innerHTML = hit.slice(0, popN).map(x => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img', false, x.images, dispName(x.name, x.shop)) : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dispName(x.name, x.shop))}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
+  const dn = dispNames(hit.slice(0, popN));
+  box.innerHTML = hit.slice(0, popN).map((x, xi) => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img', false, x.images, dispName(x.name, x.shop)) : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dn[xi])}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
     + (hit.length > popN ? `<button type="button" class="btn btn-ghost btn-sm" id="pop-more" style="width:100%;justify-content:center;margin-top:6px">もっと見る（あと${hit.length - popN}件）</button>` : '');
   const more = document.getElementById('pop-more'); if (more) more.onclick = () => { popN += 30; popPaint(); };
 }
@@ -6568,8 +6569,9 @@ function findPaint() {
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
   if (fs.cam) { const seen = new Map(); fs.items = fs.items.filter(x => { const v = variantSig(x.name || ''), k = v.n.slice(0, 40) + '|' + v.vol; if (seen.has(k)) { imgMerge(seen.get(k), x); return false; } seen.set(k, x); return true; }); } // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
+  const dn2 = dispNames(fs.items.slice(0, fs.more ? 60 : 3));
   box.innerHTML = rxH + (fs.near ? '<p class="small muted" style="margin:0 0 8px">ぴったりの商品が見つからなかったので、近い商品を出しています。言葉を変えると見つかることがあります。</p>' : '') + fs.items.slice(0, fs.more ? 60 : 3).map((x, i) => `<div class="net-item${i === 0 && fs.sure ? ' net-sure' : ''}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
-      <span class="net-t"><b>${esc(dispName(x.name, x.shop))}</b>${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
+      <span class="net-t"><b>${esc(dn2[i] || dispName(x.name, x.shop))}</b>${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
       <span class="net-btns"><button class="btn btn-primary btn-sm" data-action="find-pick" data-id="${i}">${icon('plus')}これを選ぶ</button></span></div>`).join('')
     + (!fs.more && fs.items.length > 3 ? `<p style="margin:10px 0 0;text-align:center"><button type="button" class="link small" data-action="find-more">ほかの候補も見る（${fs.items.length - 3}件）</button></p>` : '');
 }
@@ -7982,6 +7984,12 @@ const CATW = ['美容液','セラム','アンプル','化粧水','トナー','�
 const SEO_W = new Set('毛穴 テカリ ニキビ 思春期 思春期ニキビ 大人ニキビ ニキビ跡 韓国 韓国コスメ コスメ スキンケア 基礎化粧品 乾燥肌 敏感肌 脂性肌 混合肌 オイリー肌 普通肌 全肌質 低刺激 プレゼント ギフト 女性 男性 メンズ レディース ユニセックス 人気 おすすめ 皮脂 皮脂ケア 美白 透明感 くすみ シミ そばかす 肌荒れ 角質 角質ケア 毛穴ケア ツヤ ツヤ肌 ハリ エイジングケア 鎮静 鎮静ケア 保湿ケア 高保湿 大容量 正規品 公式 送料無料 赤み 赤ら顔 乾燥 しわ シワ たるみ 黒ずみ いちご鼻 角栓 ターンオーバー 肌 顔 顔用 全身 フェイス 10代 20代 30代 40代 50代 学生 中学生 高校生 プチプラ 母の日 父の日 クリスマス 誕生日 韓国スキンケア オルチャン 水分 うるおい 潤い 弾力 キメ 肌理 ビタミン ビタミンC ナイアシンアミド CICA シカ ヒアルロン酸 セラミド レチノール'.split(' '));
 // 2026-12-13 候補・人気の化粧品の名前は短く（Keiichiro：検索の名前が長すぎる）。ブランド＋商品名＋種類だけにして、検索用に並べた言葉は外す
 function latinBrand(n) { let best = ''; for (const m of String(n || '').normalize('NFKC').matchAll(/(?:^|[^A-Za-z0-9])([A-Z][A-Z0-9&'.-]{1,}(?:\s+[A-Z][A-Z0-9&'.-]{1,}){0,2})(?=$|[^A-Za-z0-9])/g)) { const t = m[1].trim(); if (t.length >= 4 && t.length > best.length && !/^(SPF|PA|EX|ML|CICA|UV)\b/.test(t)) best = t; } return best; }
+// 同じ名前に見える物が並ぶときは、容量・詰め替えで見分けられるようにする（実機の確かめ：人気の化粧品に「アテニア スキンクリア クレンズ オイル」が3つ並んだ）
+function dispNames(list) {
+  const d = list.map(x => dispName(x.name, x.shop)), cnt = {}; d.forEach(v => { cnt[v] = (cnt[v] || 0) + 1; });
+  return d.map((v, i) => { if (cnt[v] < 2) return v; const raw = String(list[i].name || '').normalize('NFKC'); const vol = (raw.match(/(\d+(?:\.\d+)?)\s*(ml|mL|ML|g|G)(?![a-z])/) || [])[0] || '';
+    const extra = [/詰め?替|つめかえ|リフィル|レフィル/.test(raw) && !/ボトル/.test(raw) ? '詰め替え' : '', vol.replace(/\s+/g, '')].filter(Boolean).join(' '); return extra ? v + ' ' + extra : v; });
+}
 function dispName(n, shop) {
   const c = cleanShopName(n) || String(n || ''); let br = brandOrCompany(n, shop || ''); const t = compactName(c, br) || c;
   if (!br) br = latinBrand(c);
@@ -8001,7 +8009,7 @@ function compactName(name, brand) {
     const isCat = CATW.some(c => w === c || w.endsWith(c));
     if (SEO_W.has(w) && !(keep.length === 0 && /酸|ナイアシン|レチノ|ビタミン|CICA|シカ|セラミド|ヒアルロン/.test(w))) continue;
     keep.push(w);
-    if (isCat && (keep.length > 1 || !CATW.includes(w))) { catSeen = true; const nx = toks[toks.indexOf(w) + 1]; if (nx && /^(モイスト|しっとり|とてもしっとり|さっぱり|リッチ|ライト|ノーマル|EX|α|MOIST|RICH|LIGHT)$/i.test(nx)) keep.push(nx); break; } // 2026-12-13 「モイスト」「しっとり」などの種類は残す（ちがう商品になるため）
+    if (isCat && (keep.length > 1 || !CATW.includes(w))) { catSeen = true; const nx = toks[toks.indexOf(w) + 1]; if (nx && /^(モイスト|しっとり|とてもしっとり|さっぱり|リッチ|ライト|ノーマル|EX|α|MOIST|RICH|LIGHT|プレミアム|PREMIUM|ディープ|DEEP|プラス|PLUS)$/i.test(nx)) keep.push(nx); break; } // 2026-12-13 「モイスト」「しっとり」などの種類は残す（ちがう商品になるため）
     if (keep.length >= 4) break;
   }
   let out = keep.join(' ');

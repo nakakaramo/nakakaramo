@@ -3287,6 +3287,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!/imgMerge\(/.test(String(camSearch))) bad.push('カメラの候補で、ほかのお店の写真を集めていない');
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
+  // 2026-12-13 全部の機能の確かめ（本物のサイト）：人気の化粧品に同じ名前の物が3つ並んで見えた（容量・プレミアムの違い）
+  check('同じ名前に見える物は、容量・プレミアムなどで見分けられる', await ev((() => { const d = dispNames(['大容量 スキンクリア クレンズ オイル 350mL 大容量 ボトル', 'スキンクリア クレンズ オイル 175mL 【アテニア 公式】', '【新発売】 スキンクリア クレンズ オイル プレミアム 175mL'].map((n) => ({ name: n, shop: 'アテニア' }))); const ok = new Set(d).size === 3 && /プレミアム/.test(d[2]); if (!ok) console.log('  ' + d.join(' / ')); return ok; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
