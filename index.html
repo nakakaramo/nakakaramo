@@ -2837,7 +2837,7 @@ a,img,button,label{-webkit-touch-callout:none!important}
 .cm-today.rx{background:#FBF3E2}.cm-today.rx i{color:#7A5A12}
 html[data-theme="dark"] .cm-per,html[data-theme="dark"] .cm-today.rx{background:rgba(200,160,60,.14)}
 html[data-theme="dark"] .cm-per,html[data-theme="dark"] .cm-today.rx i{color:#E8C77A}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cm-per,:root:not([data-theme="light"]) .cm-today.rx{background:rgba(200,160,60,.14)}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cm-per,:root:not([data-theme="light"]) .cm-today.rx{background:rgba(200,160,60,.14)}:root:not([data-theme="light"]) .cm-per,:root:not([data-theme="light"]) .cm-today.rx i{color:#E8C77A}}
 .cm-how{margin:7px 0 0;font-size:13px;line-height:1.7;color:var(--ink2)}
 .cm-today{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#EEF6F0;font-size:12.5px;line-height:1.65;color:var(--ink)}
 .cm-today i{display:table;font-style:normal;font-size:11px;font-weight:700;color:var(--green-d);background:#fff;border-radius:999px;padding:1px 8px;margin:0 0 4px}
@@ -3687,7 +3687,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261213234357'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261214043214'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {

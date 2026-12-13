@@ -3289,6 +3289,31 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   // 2026-12-13 全部の機能の確かめ（本物のサイト）：人気の化粧品に同じ名前の物が3つ並んで見えた（容量・プレミアムの違い）
   check('同じ名前に見える物は、容量・プレミアムなどで見分けられる', await ev((() => { const d = dispNames(['大容量 スキンクリア クレンズ オイル 350mL 大容量 ボトル', 'スキンクリア クレンズ オイル 175mL 【アテニア 公式】', '【新発売】 スキンクリア クレンズ オイル プレミアム 175mL'].map((n) => ({ name: n, shop: 'アテニア' }))); const ok = new Set(d).size === 3 && /プレミアム/.test(d[2]); if (!ok) console.log('  ' + d.join(' / ')); return ok; })));
+  // 2026-12-14 見回り（画面の点検）：スマホの設定がダークのとき（画面の表示＝自動）、ケア管理の「薬の注意」「1日1〜数回（朝と夜）」の文字が暗い茶色のままで、暗い背景で読みにくかった（「ダーク」を選んだときだけ明るい色になっていた）
+  { const cxD = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' }), pD = await cxD.newPage(), bad = [];
+    try { await pD.goto(URL0); await pD.waitForTimeout(1200);
+      const r = await pD.evaluate(() => { const out = [];
+        const box = document.createElement('div'); box.innerHTML = '<span class="cm-per">1日1〜数回</span><p class="cm-today no-ph rx"><i>薬の注意</i>x</p>'; document.body.appendChild(box);
+        const col = () => [getComputedStyle(box.querySelector('.cm-per')).color, getComputedStyle(box.querySelector('.cm-today.rx i')).color];
+        document.documentElement.removeAttribute('data-theme'); const auto = col();
+        document.documentElement.setAttribute('data-theme', 'dark'); const dark = col();
+        document.documentElement.removeAttribute('data-theme'); box.remove();
+        if (auto[0] !== dark[0]) out.push('自動のダークで「1日1〜数回」の色が違う ' + auto[0] + ' / ' + dark[0]);
+        if (auto[1] !== dark[1]) out.push('自動のダークで「薬の注意」の色が違う ' + auto[1] + ' / ' + dark[1]);
+        // 同じ原因のほかの場所：「ダーク」を選んだときだけの色の指定が、自動のダークにも同じようにあるか
+        const ex = {}, au = {};
+        const walk = (rules, inDark) => { for (const ru of rules) { if (ru.media) { walk(ru.cssRules, /prefers-color-scheme:\s*dark/.test(ru.media.mediaText)); continue; } if (!ru.selectorText) continue;
+          ru.selectorText.split(',').map((x) => x.trim()).forEach((sel) => { const props = [...ru.style].filter((k) => /^(color|background|background-color)$/.test(k));
+            if (!inDark && sel.startsWith('html[data-theme="dark"]')) props.forEach((k) => { ex[sel.slice(23).trim() + '|' + k] = 1; });
+            if (inDark) { const m = sel.match(/^(:root|html):not\(\[data-theme="light"\]\)(.*)$/); if (m) props.forEach((k) => { au[m[2].trim() + '|' + k] = 1; }); } }); } };
+        for (const ss of document.styleSheets) { try { walk(ss.cssRules, false); } catch (e) {} }
+        const miss = Object.keys(ex).filter((k) => !au[k] && !au[k.replace(/\|background-color$/, '|background')] && !au[k.replace(/\|background$/, '|background-color')]);
+        if (miss.length) out.push('自動のダークに無い色の指定：' + miss.join(' , '));
+        return out; });
+      bad.push(...r);
+    } catch (e) { bad.push('エラー ' + e.message); }
+    await cxD.close(); if (bad.length) console.log('  ' + bad.join(' / '));
+    check('スマホの設定がダークのときも、「薬の注意」などの文字が明るい色で読める', !bad.length); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
