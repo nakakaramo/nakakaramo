@@ -3188,6 +3188,27 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         const bx = document.querySelector('.swa-btns'); if (bx && getComputedStyle(bx).opacity !== '1') bad.push('登録画面のLINEなどが最初は薄い');
         return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); }
     await cZ.close(); check('はじめの質問：「次へ」は最初から濃い色・押してもキーボードは閉じず沈まない・知らせはボタンと重ならない・登録画面のボタンも薄くない', rZ === true, rZ); }
+  // 2026-12-13 録画（14:46）：アプリで「次へ」がキーボードより遅れて下がる・先に上がる。iPhoneが描く「次へ」を重ねて、キーボードと一緒に動かす（あすけんと同じ）
+  { const cF = await b.newContext({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true }), pF = await cF.newPage();
+    await pF.addInitScript(() => { window.__foot = []; const mk = (ms) => { const o = { addListener: () => ({ remove() {} }) }; ms.forEach((m) => { o[m] = async (a) => { if (m === 'foot') { window.__foot.push(JSON.parse(JSON.stringify(a || {}))); return { ok: true }; } return {}; }; }); return o; };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: (n) => n in window.Capacitor.Plugins, Plugins: { NKDevice: mk(['status', 'request', 'health', 'motion', 'schedule', 'openSettings', 'openHealth', 'location', 'review', 'tick', 'foot']), NKStore: mk(['products', 'purchase', 'entitlements', 'restore', 'manage']) } }; });
+    await pF.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pF.goto(URL0); await pF.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pF.waitForTimeout(1500);
+    const rF = await pF.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+      try { if (typeof NKFOOT === 'undefined' || !NKFOOT.ok) return 'iPhoneの「次へ」を使っていない';
+        document.querySelectorAll('.pm-ov,.au-ov,.boot-cover,.tw-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ } openSetupWizard('first'); await w(1200);
+        const P = swPages(); swState.i = P.indexOf('height'); swPaint(); await w(1000);
+        const L = __foot[__foot.length - 1], nx = document.querySelector('#sw-foot .swp-next'), r = nx.getBoundingClientRect();
+        if (!L || !L.show) bad.push('iPhoneの「次へ」が出ない');
+        else { if (Math.abs(L.x - r.left) > 1 || Math.abs(L.y - r.top) > 1 || Math.abs(L.w - r.width) > 1 || Math.abs(L.h - r.height) > 1) bad.push('位置・大きさがページのボタンと違う'); if (L.label !== '次へ') bad.push('文字が違う：' + L.label); if (!/rgb/.test(L.bg || '')) bad.push('色が渡っていない'); }
+        if (getComputedStyle(nx).visibility !== 'hidden') bad.push('ページのボタンも見えている（二重）');
+        const i = document.querySelector('#sw-h'); i.value = '170'; i.dispatchEvent(new Event('input', { bubbles: true })); await w(300); if (__foot[__foot.length - 1].off !== false) bad.push('入力しても文字が薄いまま');
+        const pg = swState.i; window.__nkFootTap(); await w(900); if (swState.i === pg) bad.push('iPhoneの「次へ」を押しても進まない');
+        openModal({ title: 'テスト', body: '<p>x</p>' }); await w(500); if (__foot[__foot.length - 1].show) bad.push('ほかの画面が上に重なっても「次へ」が残る'); closeModal(); await w(500);
+        closeModal(true); await w(800); if (__foot[__foot.length - 1].show) bad.push('閉じても「次へ」が残る');
+        if (document.documentElement.classList.contains('nkfoot')) bad.push('閉じたあともページのボタンが隠れたまま');
+      } catch (e) { bad.push('エラー ' + e.message); }
+      return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
+    await cF.close(); check('アプリのはじめの質問：iPhoneが描く「次へ」を同じ位置・色・文字で重ね、押すと進み、ほかの画面が重なる・閉じると消える', rF === true, rF); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

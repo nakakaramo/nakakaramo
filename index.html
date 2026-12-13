@@ -3097,6 +3097,8 @@ body.bk-on #page{position:relative;z-index:21;background:var(--bg);box-shadow:-8
 #modal-root .modal.sw-full{transform:translate3d(0,var(--swy,0px),0)}
 /* 2026-12-12 アプリ：背景（質問の部分）は動かさず、下の「次へ」だけがキーボードと同じ時間・同じ速さの変わり方で上下する（あすけんと同じ）。キーボードの上に10pxあける */
 #modal-root .modal.sw-full>.modal-foot{transform:translate3d(0,min(0px,calc(env(safe-area-inset-bottom) + 4px - var(--kbh,0px))),0);transition:transform var(--kb-dur,.4s) var(--kb-ease,cubic-bezier(.38,.7,.125,1)) var(--kb-delay,0ms)}
+html.nkfoot #modal-root .modal.sw-full>.modal-foot{transform:none!important;transition:none!important}
+html.nkfoot #modal-root .modal.sw-full #sw-foot .swp-next{visibility:hidden} /* iPhoneが描く「次へ」を上に重ねている間、ページのボタンは見せない（位置はそのまま） */
 html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.4s) var(--kb-ease,cubic-bezier(.38,.7,.125,1))}
 #modal-root .modal.sw-full.swk>.modal-foot{padding-bottom:12px}
 /* 2026-12-06 はじめの質問を、あすけんの形と操作感に合わせて作り直し：上（戻る・オレンジの進み具合・次へ／スキップ）と下の緑のボタンは固定、質問の部分だけ横にすべる。白い背景・線画のアイコン・下線だけの入力欄 */
@@ -3653,7 +3655,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261213010747'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261213152504'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18278,6 +18280,32 @@ window.__nkKb = (h, ms, sent) => {
     if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && !a.closest('#modal-root')) { const b = a.getBoundingClientRect().bottom, lim = window.innerHeight - NKKB.h - 16;
       if (b > lim) window.scrollBy({ top: b - lim, behavior: 'smooth' }); } }
 };
+// 2026-12-13 アプリ（ビルド72から）：はじめの質問の「次へ」は、iPhoneが描くボタンを同じ位置・大きさ・色・文字で重ねる。
+//   iPhoneがキーボードと同じ時間・同じ動きで一緒に動かすので、ずれない（あすけんと同じ。ページ側で動かすと、キーボードより遅れたり先に出たりした：録画）。
+//   押すと、ページの「次へ」を押したのと同じ。ほかの画面（ログインなど）が上に重なっている間や、開く・閉じる動きの間は出さない
+const NKFOOT = { ok: false, last: '', t: 0 };
+function nkFootPayload() {
+  const bd = [...document.querySelectorAll('#modal-root .modal-backdrop')].pop(), md = bd && !bd.classList.contains('closing') ? bd.querySelector(':scope > .modal.sw-full') : null;
+  const nx = md && md.querySelector('#sw-foot .swp-next');
+  if (!nx || document.querySelector('.pm-ov,.au-ov,.tw-ov,.boot-cover') || nx.hidden || nx.closest('[hidden]')) return { show: false };
+  const busy = md.getAnimations ? md.getAnimations({ subtree: false }).some((a) => a.playState === 'running') || (bd.getAnimations && bd.getAnimations().some((a) => a.playState === 'running')) : false;
+  const cs = getComputedStyle(nx), r = nx.getBoundingClientRect(); if (busy || cs.display === 'none' || r.width < 10 || r.height < 10) return { show: false, wait: busy };
+  return { show: true, x: Math.round(r.left * 10) / 10, y: Math.round(r.top * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10, label: (nx.textContent || '').trim() || '次へ', off: nx.classList.contains('off'), bg: cs.backgroundColor, fs: parseFloat(cs.fontSize) || 16 };
+}
+function nkFootSync() {
+  NKFOOT.t = 0; if (!NKFOOT.ok) return; const p = nkFootPayload();
+  document.documentElement.classList.toggle('nkfoot', !!p.show);
+  if (p.wait) { clearTimeout(NKFOOT.w); NKFOOT.w = setTimeout(nkFootSync, 120); }
+  const k = JSON.stringify(p); if (k === NKFOOT.last) return; NKFOOT.last = k; const q = Object.assign({}, p); delete q.wait;
+  NKDEV.foot(q).catch(() => { NKFOOT.ok = false; document.documentElement.classList.remove('nkfoot'); });
+}
+function nkFootQ() { if (NKFOOT.ok && !NKFOOT.t) NKFOOT.t = requestAnimationFrame(nkFootSync); }
+window.__nkFootTap = () => { const nx = document.querySelector('#modal-root .modal-backdrop:not(.closing) > .modal.sw-full #sw-foot .swp-next'); if (nx) nx.click(); };
+if (IS_APP && NKDEV && typeof NKDEV.foot === 'function') { try { // このビルドのアプリにiPhoneの「次へ」があるときだけ使う（ない古いアプリでは、今までどおりページのボタン）。ここで止まって後ろが動かなくならないように、必ず包む
+  Promise.resolve(NKDEV.foot({ show: false })).then((r) => { if (!r || !r.ok) return; NKFOOT.ok = true;
+    new MutationObserver(nkFootQ).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style', 'aria-disabled'] });
+    window.addEventListener('resize', nkFootQ); nkFootQ(); }).catch(() => { /* 古いアプリ：ページのボタンのまま */ });
+} catch (e) { /* 古いアプリ：ページのボタンのまま */ } }
 // 2026-12-05 はじめの質問（全画面）とキーボード：画面の位置は動かさず、高さだけをキーボードの上までなめらかに縮める・戻す。
 // キーボードが出ているかは「見えている範囲の高さ」で決める（次の画面へ移るとき、入力欄が一瞬なくなってもガクッと戻らない）。値が落ち着いてから1回だけ合わせる
 (function swFit() {
