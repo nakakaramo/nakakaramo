@@ -3268,6 +3268,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { closeModal(true); } catch (e) { /* 何もしない */ } findState = null;
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
+  // 2026-12-13 Keiichiro（20:28）：全部の商品が早く正確に出るように。12商品で試して見つかったこと（洗顔を撮ってクリームが出た・英語の名前が日本の名前と合わない・名前にふるさと納税の市町村名や日付が残る）
+  check('カメラ：種類が違う商品は下・日本での呼び方でも合う・名前のごみを取る・遅いお店は待ちすぎない', await ev((async () => { const bad = [];
+    try { const Q = camQueries('Dr.K', 'ABC-G peel wash', 'ドクターケイ ABC-Gピールウォッシュ'); const sc = (n) => camScore({ name: n }, Q).sc;
+      if (!(sc('ドクターケイ 角質ケア泡洗顔 ABC-Gピールウォッシュ 200mL') > sc('ドクターケイ 薬用ABC-GプレミアムクリームTA') + 3)) bad.push('洗顔を撮ってクリームが上に出る');
+      if (camType('peel wash') !== '洗顔' || camType('薬用クリーム') !== 'クリーム' || camType('SERUM') !== '美容液') bad.push('種類の見分けがおかしい');
+      [['「 12月15日」ドクターケイ ABC-Gピールウォッシュ 本体', 'ドクターケイ ABC-Gピールウォッシュ'], ['島根県雲南市 VARON マスターズブレンド オールインワンセラム 医薬部外品', 'VARON マスターズブレンド オールインワンセラム']].forEach(([a, e]) => { const d = dispName(a, ''); if (d !== e) bad.push('名前のごみ：' + d); });
+      if (!/Promise\.race\(\[p, new Promise\(ok => setTimeout\(\(\) => ok\(null\), 3500\)\)\]\)/.test(String(camSearch))) bad.push('遅いお店の返事を待ちすぎる');
+    } catch (e) { bad.push('エラー ' + e.message); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
