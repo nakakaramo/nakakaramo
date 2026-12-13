@@ -1137,7 +1137,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     findFetch = async (b) => { const q = b.q || ''; if (/アヌア/.test(q)) return SHOP.filter((x) => q.split(' ').slice(1).some((t) => x.name.includes(t))); return SHOP.filter((x) => /AZELAIC/i.test(x.name) && /AZELAIC/i.test(q)); };
     for (const [r, want] of [[{brand: 'Anua', name: 'ANUA RETINOL 0.3 + NIACIN RENEWING SERUM'}, 'リニューイングセラム 30ml'], [{brand: 'Anua', name: 'AZELAIC ACID 15 INTENSE CALMING SERUM'}, 'インテンスカーミングセラム 30ml']]) {
       callVision = async () => ({result: r}); openCamSheet('my'); const c = document.createElement('canvas'); c.width = 300; c.height = 300; const f = await new Promise((res) => c.toBlob((b) => res(new File([b], 'a.jpg', {type: 'image/jpeg'})), 'image/jpeg'));
-      await camGot(f); await w(100); const first = document.querySelector('#find-list .net-item b'); if (!first || !first.textContent.includes(want)) bad.push(`${r.name} → ${first ? first.textContent : 'なし'}`); else if (!document.querySelector('#find-list .net-item.net-sure')) bad.push('いちばん合う物の印がない ' + r.name);
+      await camGot(f); await w(100); const first = document.querySelector('#find-list .net-item b'), top0 = findState && findState.items && findState.items[0]; /* 2026-12-13 名前は短く出す（容量などは出さない）ので、いちばん上の商品そのもので確かめる */ if (!first || !top0 || !top0.name.includes(want)) bad.push(`${r.name} → ${top0 ? top0.name : 'なし'}`); else if (!document.querySelector('#find-list .net-item.net-sure')) bad.push('いちばん合う物の印がない ' + r.name);
       closeModal(true); await w(200); }
     /* 塗り薬：自信があるときは撮った薬だけ */
     callVision = async () => ({result: {name: 'エピデュオゲル', ingredients: 'アダパレン・過酸化ベンゾイル'}}); openRxCamSheet(); const c2 = document.createElement('canvas'); c2.width = 200; c2.height = 200; const f2 = await new Promise((res) => c2.toBlob((b) => res(new File([b], 'b.jpg', {type: 'image/jpeg'})), 'image/jpeg'));
@@ -3242,6 +3242,30 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const box = document.createElement('div'); box.id = 'pop-list'; document.body.appendChild(box); const fk = findState; findState = null; popPaint();
       const r = [...box.querySelectorAll('.pop-r')].map((x) => x.textContent).join(','); if (r !== '1,2,3') bad.push('番号が順でない：' + r);
       if (!box.querySelector('.pop-img.xim-ng svg')) bad.push('画像がない物が空の四角'); box.remove(); POPULAR = keep; findState = fk;
+    } catch (e) { bad.push('エラー ' + e.message); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
+  // 2026-12-13 Keiichiro（19:37）：商品の写真をAmazonのようにそろえる・候補の名前が長すぎる・追加ボタンは濃く影なし・読み取り中の画面が見づらい
+  check('商品の写真は商品だけを切り出して白い背景に・名前は短く・追加ボタンは濃く影なし・読み取り中は何をしているか出す', await ev((async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { // 写真：白い背景に大きな商品と、すみの小さな文字 → 商品だけになる
+      const cv = document.createElement('canvas'); cv.width = 300; cv.height = 300; const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 300); c.fillStyle = '#2a6'; c.fillRect(120, 60, 80, 200); c.fillStyle = '#d33'; c.fillRect(8, 8, 40, 14);
+      const out = await imgCrop(cv.toDataURL('image/png'), 200);
+      if (!/^data:image\/jpeg/.test(out)) bad.push('白い背景の写真を切り出せない');
+      else { const im = await new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.src = out; }); const k = document.createElement('canvas'); k.width = 200; k.height = 200; const kx = k.getContext('2d'); kx.drawImage(im, 0, 0); const d = kx.getImageData(0, 0, 200, 200).data; let red = 0, green = 0; for (let i = 0; i < d.length; i += 4) { if (d[i] > 180 && d[i + 1] < 90) red++; if (d[i + 1] > 130 && d[i] < 80) green++; }
+        if (red > 20) bad.push('すみの文字が残る'); if (green < 4000) bad.push('商品が小さすぎる・欠ける：' + green); }
+      const cv2 = document.createElement('canvas'); cv2.width = 200; cv2.height = 200; const c2 = cv2.getContext('2d'); c2.fillStyle = '#c22'; c2.fillRect(0, 0, 200, 200); c2.fillStyle = '#fff'; c2.fillRect(80, 40, 40, 120);
+      if (await imgCrop(cv2.toDataURL('image/png'), 200)) bad.push('背景に色がある広告の写真まで切ってしまう');
+      if (!/data-u=/.test(extImgHtml('https://thumbnail.image.rakuten.co.jp/x.jpg', 'pop-img'))) bad.push('写真に元のURLの印がない（そろえられない）');
+      // 名前
+      const n1 = dispName('バランシングGAローション モイスト 化粧品 化粧水 スキンケア コスメ 保湿 美容 TOUT VERT トゥヴェール 100ml', '');
+      if (n1 !== 'TOUT VERT バランシングGAローション モイスト') bad.push('名前が短くならない：' + n1);
+      // 追加ボタン
+      ui.myKind = 'cos'; LAST_TAP = Date.now(); location.hash = '#/my'; await w(900); const fb = document.querySelector('.fab-host .my-fab .btn');
+      if (fb) { const cs = getComputedStyle(fb); if (cs.boxShadow !== 'none') bad.push('追加ボタンに影がある'); if (cs.backgroundColor !== getComputedStyle(document.querySelector('.btn-primary:not(.fab-host *)') || fb).backgroundColor && !/rgb\(63, 107, 78\)|rgb\(94, 158, 114\)/.test(cs.backgroundColor)) bad.push('追加ボタンが濃い緑でない：' + cs.backgroundColor); } else bad.push('追加ボタンがない');
+      LAST_TAP = Date.now(); location.hash = '#/home'; await w(1200); document.querySelectorAll('.tw-ov,.pm-ov').forEach((x) => x.remove());
+      // 読み取り中
+      openCamSheet('my'); await w(500); if (!document.getElementById('cam-msg')) bad.push('（カメラの窓が開かない）'); findState.loading = true; findState.reading = '商品名を読み取っています'; findPaint(); await w(100);
+      const cm = document.getElementById('cam-msg'); if (!cm || !cm.classList.contains('busy') || !/読み取っています/.test(cm.textContent.replace(/\u200b/g, ''))) bad.push('読み取り中に、何をしているかが出ない');
+      try { closeModal(true); } catch (e) { /* 何もしない */ } findState = null;
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
