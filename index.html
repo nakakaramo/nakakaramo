@@ -3681,7 +3681,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261213170002'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261213174123'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6329,7 +6329,7 @@ function popPaint() {
   const toks = String(q).normalize('NFKC').split(/[\s　]+/).map(fnorm).filter(Boolean), hit = POPULAR.items.filter(x => { const n = fnorm(cleanShopName(x.name) + ' ' + (x.brand || '') + ' ' + (x.shop || '')); return toks.every(t => n.includes(t)); }); /* ブランド名と商品名を空白で区切って入れても見つかる */
   if (!POPULAR.items.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">人気ランキングを準備中です。上の検索から探せます。</p>'; return; }
   if (!hit.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">ランキングの中には見つかりませんでした。</p>'; return; }
-  box.innerHTML = hit.slice(0, popN).map(x => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${x.rank || ''}</span>${x.image ? extImgHtml(x.image, 'pop-img') : '<span class="pop-img"></span>'}<span class="pop-t"><b>${esc(truncate(cleanShopName(x.name) || x.name, 60))}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
+  box.innerHTML = hit.slice(0, popN).map(x => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img') : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(truncate(cleanShopName(x.name) || x.name, 60))}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
     + (hit.length > popN ? `<button type="button" class="btn btn-ghost btn-sm" id="pop-more" style="width:100%;justify-content:center;margin-top:6px">もっと見る（あと${hit.length - popN}件）</button>` : '');
   const more = document.getElementById('pop-more'); if (more) more.onclick = () => { popN += 30; popPaint(); };
 }
@@ -6377,6 +6377,8 @@ let findState = null;
 const fnorm = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[ー－‐\-・･,，、。．.\/／()（）「」『』!！?？★☆◆◇■□●○※＊*+＋&＆'’"”]/g, '').replace(/\s+/g, '');
 // お店がつける宣伝の言葉を取って、商品そのものの名前にする
 const cleanShopName = n => String(n || '').replace(/[【\[<＜《〔][^】\]>＞》〕]*[】\]>＞》〕]/g, ' ')
+  .replace(/[＼\\][^／/]{0,40}[／/]|[◆◇■□♪][^◆◇■□♪]{0,40}[◆◇■□♪]|[◆◇■□♪|｜]/g, ' ') // 2026-12-13 ＼LINE登録で／・◆2本〜購入で特典付き◆ などのお店の宣伝（実機：人気の化粧品の名前に残っていた）
+  .replace(/P\s*\d+\s*倍(確定)?|\+\s*%?\s*OFF|LINE登録で|特典付き?/gi, ' ')
   .replace(/送料無料|送料込み?|公式(ショップ|ストア)?|正規品|国内正規品|あす楽(対応)?|ポイント\s*\d+\s*倍|\d+\s*%\s*(OFF|オフ)|最大\s*\d+|即納|即日発送|メール便|ネコポス|ゆうパケット|クーポン(配布中|あり)?|楽天ランキング\d*位?|ランキング\d*位|1位|SALE|セール|在庫限り|数量限定|送料別|代引不可|※[^ 　]*|お一人様\d+点限り|[○〇◯]{1,3}|★+|☆+/gi, ' ')
   .replace(/\s+/g, ' ').trim();
 // 種類が違うと別の商品（しっとり／さっぱり、化粧水／乳液、容量、詰め替え など）

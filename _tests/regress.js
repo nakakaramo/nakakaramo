@@ -3234,6 +3234,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { closeModal(true); } catch (e) { /* 何もしない */ } findState = null;
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
+  // 2026-12-13 実機（ミラーリング）：人気の化粧品の番号が 2・4・6・7・10 と飛ぶ・名前にお店の宣伝（＼LINE登録で／・◆特典付き◆・P10倍確定）が残る・画像がない物が空の四角
+  check('人気の化粧品：番号は1から順・お店の宣伝を名前から取る・画像がない物は印', await ev((async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { const t = [['＼LINE登録で／ 保湿クリーム 顔 セラミド', '保湿クリーム 顔 セラミド'], ['タカミスキンピール◆|2本〜購入で特典付き◆ 角質美容水', 'タカミスキンピール 角質美容水'], ['＼やよいWEEK! P10倍確定+ %OFF／ エリクシール 化粧水', 'エリクシール 化粧水']];
+      t.forEach(([a, e]) => { if (cleanShopName(a) !== e) bad.push('宣伝が残る：' + cleanShopName(a)); });
+      const keep = POPULAR; POPULAR = { updatedAt: '', items: [{ name: 'A化粧水', url: 'u1', rank: 2, image: '' }, { name: 'B乳液', url: 'u2', rank: 4, image: '' }, { name: 'C美容液', url: 'u3', rank: 7, image: '' }] };
+      const box = document.createElement('div'); box.id = 'pop-list'; document.body.appendChild(box); const fk = findState; findState = null; popPaint();
+      const r = [...box.querySelectorAll('.pop-r')].map((x) => x.textContent).join(','); if (r !== '1,2,3') bad.push('番号が順でない：' + r);
+      if (!box.querySelector('.pop-img.xim-ng svg')) bad.push('画像がない物が空の四角'); box.remove(); POPULAR = keep; findState = fk;
+    } catch (e) { bad.push('エラー ' + e.message); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
