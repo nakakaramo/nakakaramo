@@ -3687,7 +3687,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261213212436'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261213220410'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5548,6 +5548,9 @@ async function imgCrop(dataUrl, OUT = 320) {
   const sorted = comps.slice().sort((p, q) => score(q) - score(p)), c = sorted[0]; if (c.a < N * N * 0.04) return '';
   const keep = new Set([c.id]); let X0 = c.x0, Y0 = c.y0, X1 = c.x1, Y1 = c.y1;
   sorted.slice(1).forEach((o) => { if (o.a > c.a * 0.35 && score(o) > score(c) * 0.35) { keep.add(o.id); X0 = Math.min(X0, o.x0); Y0 = Math.min(Y0, o.y0); X1 = Math.max(X1, o.x1); Y1 = Math.max(Y1, o.y1); } });
+  // 2026-12-13 広告の写真（人・文字がたくさん）は使わない：商品のほかに、まとまった文字や絵が多い写真は「商品だけの写真」ではない
+  const busy = comps.filter((o) => !keep.has(o.id) && o.a >= N * N * 0.002).length; if (busy > 6) return '';
+  { let skin = 0, tot = 0; for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) { if (!keep.has(lab[y * N + x])) continue; const [r, g, b] = at(x, y); tot++; if (r > 150 && g > 90 && b > 70 && r > g + 15 && g > b - 5 && r - b > 35 && r - b < 120) skin++; } if (tot && skin / tot > 0.22) return ''; } // 人の肌の色が多い写真（モデルの写真）も使わない
   const W = img.naturalWidth, H = img.naturalHeight, sx = W / N, sy = H / N, bx = X0 * sx, by = Y0 * sy, bw = (X1 - X0 + 1) * sx, bh = (Y1 - Y0 + 1) * sy;
   // 商品から離れた文字などを白で消した元の大きさの写真を作ってから、商品の部分だけを切り出す
   const full = document.createElement('canvas'); full.width = W; full.height = H; const fx = full.getContext('2d'); fx.drawImage(img, 0, 0); fx.fillStyle = '#fff';
@@ -5560,7 +5563,8 @@ function imgcApply(el, v) { const im = el.querySelector('img'); if (!im || !v) r
 async function imgcWork() {
   if (IMGC_RUN >= 3) return; IMGC_RUN++;
   try { while (IMGC_Q.length) { const [u, els] = IMGC_Q.shift(); let v = '';
-      try { if (!acct.client) await initCloud(); const { data } = acct.client ? await acct.client.functions.invoke('vision', { body: { mode: 'img', url: u } }) : { data: null }; if (data && data.img) v = await imgCrop(data.img); } catch (e) { v = ''; }
+      // 1枚目の写真だけを使う（ほかの写真は、お知らせの文字だけの画像や別の広告のことがあり、かえって悪くなった：12商品で確かめ）
+      for (const one of [u]) { try { if (!acct.client) await initCloud(); const { data } = acct.client ? await acct.client.functions.invoke('vision', { body: { mode: 'img', url: one } }) : { data: null }; if (data && data.img) v = await imgCrop(data.img); } catch (e) { v = ''; } if (v) break; }
       IMGC.set(u, v); imgcSave(u, v); if (v) els.forEach((el) => { if (el.isConnected) imgcApply(el, v); }); } }
   finally { IMGC_RUN--; }
 }
@@ -5572,7 +5576,7 @@ function imgcPass() {
 }
 imgcLoad().then(() => { imgcPass(); let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(imgcPass, 120); }).observe(document.body, { childList: true, subtree: true }); });
 function cachedClean(u) { return IMGC.get(u) || u; } // 覚えている切り出し済みの写真があれば、最初からそれを出す（ちらつかない）
-function extImgHtml(u, cls, eager) { const src = hiResImg(u); if (src && eager) imgKeep(src); return src ? `<span class="xim ${cls || ''}${IMGC.get(src) ? ' clean imgc' : ''}" data-u="${esc(src)}"><img src="${esc(cachedClean(src))}" alt="" ${eager ? 'decoding="sync"' : 'loading="lazy"'} referrerpolicy="no-referrer" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=${esc(JSON.stringify(u))}}else{this.parentNode.classList.add('xim-ng');this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;&lt;div class=&quot;bottle&quot;&gt;&lt;/div&gt;&lt;/div&gt;'}"></span>` : ''; } // 2026-12-12 実機：商品の画像が読めないと白い四角だけだった → ボトルの絵を出す
+function extImgHtml(u, cls, eager, alts) { const src = hiResImg(u); if (src && eager) imgKeep(src); const al = (Array.isArray(alts) ? alts : []).map(hiResImg).filter((a) => a && a !== src).slice(0, 3); return src ? `<span class="xim ${cls || ''}${IMGC.get(src) ? ' clean imgc' : ''}" data-u="${esc(src)}"${al.length ? ` data-alts="${esc(al.join(' '))}"` : ''}><img src="${esc(cachedClean(src))}" alt="" ${eager ? 'decoding="sync"' : 'loading="lazy"'} referrerpolicy="no-referrer" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=${esc(JSON.stringify(u))}}else{this.parentNode.classList.add('xim-ng');this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;&lt;div class=&quot;bottle&quot;&gt;&lt;/div&gt;&lt;/div&gt;'}"></span>` : ''; } // 2026-12-12 実機：商品の画像が読めないと白い四角だけだった → ボトルの絵を出す
 // 写真（data:のURL）は、一度だけ画像のファイルに変えて同じURLを使い回す。
 // 画面を描き直すたびに写真を読み込み直して点滅しないようにする（化粧品・塗り薬のタブを切り替えたときなど）
 const IMG_URL_CACHE = new Map();
@@ -6386,7 +6390,7 @@ function popPaint() {
   const toks = String(q).normalize('NFKC').split(/[\s　]+/).map(fnorm).filter(Boolean), hit = POPULAR.items.filter(x => { const n = fnorm(cleanShopName(x.name) + ' ' + (x.brand || '') + ' ' + (x.shop || '')); return toks.every(t => n.includes(t)); }); /* ブランド名と商品名を空白で区切って入れても見つかる */
   if (!POPULAR.items.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">人気ランキングを準備中です。上の検索から探せます。</p>'; return; }
   if (!hit.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">ランキングの中には見つかりませんでした。</p>'; return; }
-  box.innerHTML = hit.slice(0, popN).map(x => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img') : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dispName(x.name, x.shop))}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
+  box.innerHTML = hit.slice(0, popN).map(x => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img', false, x.images) : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dispName(x.name, x.shop))}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
     + (hit.length > popN ? `<button type="button" class="btn btn-ghost btn-sm" id="pop-more" style="width:100%;justify-content:center;margin-top:6px">もっと見る（あと${hit.length - popN}件）</button>` : '');
   const more = document.getElementById('pop-more'); if (more) more.onclick = () => { popN += 30; popPaint(); };
 }
@@ -6552,7 +6556,7 @@ function findPaint() {
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
   if (fs.cam) { const seen = new Set(); fs.items = fs.items.filter(x => { const v = variantSig(x.name || ''), k = v.n.slice(0, 40) + '|' + v.vol; if (seen.has(k)) return false; seen.add(k); return true; }); } // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
-  box.innerHTML = rxH + (fs.near ? '<p class="small muted" style="margin:0 0 8px">ぴったりの商品が見つからなかったので、近い商品を出しています。言葉を変えると見つかることがあります。</p>' : '') + fs.items.slice(0, fs.more ? 60 : 3).map((x, i) => `<div class="net-item${i === 0 && fs.sure ? ' net-sure' : ''}">${x.image ? extImgHtml(x.image, 'net-img') : `<span class="net-noimg">${icon('bottle')}</span>`}
+  box.innerHTML = rxH + (fs.near ? '<p class="small muted" style="margin:0 0 8px">ぴったりの商品が見つからなかったので、近い商品を出しています。言葉を変えると見つかることがあります。</p>' : '') + fs.items.slice(0, fs.more ? 60 : 3).map((x, i) => `<div class="net-item${i === 0 && fs.sure ? ' net-sure' : ''}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
       <span class="net-t"><b>${esc(dispName(x.name, x.shop))}</b>${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
       <span class="net-btns"><button class="btn btn-primary btn-sm" data-action="find-pick" data-id="${i}">${icon('plus')}これを選ぶ</button></span></div>`).join('')
     + (!fs.more && fs.items.length > 3 ? `<p style="margin:10px 0 0;text-align:center"><button type="button" class="link small" data-action="find-more">ほかの候補も見る（${fs.items.length - 3}件）</button></p>` : '');
@@ -7716,7 +7720,7 @@ function netHtml() {
   const other = `<div class="net-other"><span class="small muted">ほかのサイトでも見る</span><a class="btn btn-ghost btn-sm" href="${esc(amazonUrl(n.mode === 'popular' ? n.q + ' ' + (/日焼け止め/.test(n.q) ? '' : '化粧品') : n.q, n.mode === 'popular'))}" target="_blank" rel="noopener sponsored">Amazon${n.mode === 'popular' ? 'の人気順' : 'で探す'} ›</a></div>`;
   return head + other + `<div class="net-list">${n.items.map((x, i) => {
     const added = state.catalog.find(c => c.shopUrl && c.shopUrl === x.url);
-    return `<div class="net-item net-tap" data-action="net-view" data-id="${i}">${x.image ? extImgHtml(x.image, 'net-img') : `<span class="net-noimg">${icon('bottle')}</span>`}
+    return `<div class="net-item net-tap" data-action="net-view" data-id="${i}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
       <span class="net-t"><b>${esc(truncate(x.name, 60))}</b><small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}${x.shipping === 'included' ? '<span class="small muted">（送料込）</span>' : ''}</em></span>
       <span class="net-btns">${added && state.myProducts.some(m => m.catalogId === added.id) ? `<a class="btn btn-ghost btn-sm" href="#/my">Myアイテムに登録済み</a>` : `<button class="btn btn-primary btn-sm" data-action="net-add" data-id="${i}">${icon('plus')}Myアイテムに登録</button>`}<button class="btn btn-ghost btn-sm" data-action="net-view" data-id="${i}">値段を比べる</button></span></div>`;
   }).join('')}</div><p class="small muted" style="margin-top:8px">価格は検索した時点のものです。「追加」すると、この商品を商品一覧に登録して、お気に入りやMyアイテムに使えます。${n.items.some(x => x.ad) ? '一部のリンクは広告（アフィリエイト）です。' : ''}</p>
@@ -7860,7 +7864,7 @@ function recoHtml() {
   if (RECO.err) return head + `<p class="small muted">${esc(RECO.err)}</p><button class="btn btn-ghost btn-sm" data-action="reco-retry">もう一度探す</button>`;
   const res = RECO.res || recoCache(); if (!res) { setTimeout(() => recoRun(false), 0); return head + skelHtml(3, {dots:true, label:'あなたに合う商品を探し中'}); }
   RECO.res = res;
-  const body = res.map((g, gi) => `<div class="reco-g"><p class="reco-why">${icon('spark')}${esc(g.why)}</p>${g.items.length ? `<div class="net-list">${g.items.map((x, i) => `<div class="net-item net-tap" data-action="reco-view" data-id="${gi}:${i}">${x.image ? extImgHtml(x.image, 'net-img') : `<span class="net-noimg">${icon('bottle')}</span>`}
+  const body = res.map((g, gi) => `<div class="reco-g"><p class="reco-why">${icon('spark')}${esc(g.why)}</p>${g.items.length ? `<div class="net-list">${g.items.map((x, i) => `<div class="net-item net-tap" data-action="reco-view" data-id="${gi}:${i}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
       <span class="net-t"><b>${esc(truncate(x.name, 60))}</b><small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}${x.shipping === 'included' ? '<span class="small muted">（送料込）</span>' : ''}</em></span>
       <span class="net-btns"><button class="btn btn-primary btn-sm" data-action="reco-view" data-id="${gi}:${i}">詳しく見る</button><button class="btn btn-ghost btn-sm" data-action="reco-add" data-id="${gi}:${i}">${icon('plus')}Myアイテムに登録</button></span></div>`).join('')}</div>`
     : `<p class="small muted" style="margin:2px 0 0">${cap > 0 ? `${yen(cap)}以内の` : ''}商品が見つかりませんでした。${cap > 0 ? '上限金額を上げると見つかるかもしれません。' : ''}</p>`}</div>`).join('');

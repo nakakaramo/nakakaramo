@@ -3254,6 +3254,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         if (red > 20) bad.push('すみの文字が残る'); if (green < 4000) bad.push('商品が小さすぎる・欠ける：' + green); }
       const cv2 = document.createElement('canvas'); cv2.width = 200; cv2.height = 200; const c2 = cv2.getContext('2d'); c2.fillStyle = '#c22'; c2.fillRect(0, 0, 200, 200); c2.fillStyle = '#fff'; c2.fillRect(80, 40, 40, 120);
       if (await imgCrop(cv2.toDataURL('image/png'), 200)) bad.push('背景に色がある広告の写真まで切ってしまう');
+      { const cv3 = document.createElement('canvas'); cv3.width = 300; cv3.height = 300; const c3 = cv3.getContext('2d'); c3.fillStyle = '#fff'; c3.fillRect(0, 0, 300, 300); c3.fillStyle = '#2a6'; c3.fillRect(120, 60, 80, 200); c3.fillStyle = '#333'; for (let k = 0; k < 10; k++) c3.fillRect(10 + (k % 5) * 20, 20 + Math.floor(k / 5) * 240, 12, 12); if (await imgCrop(cv3.toDataURL('image/png'), 200)) bad.push('文字がたくさんの広告の写真まで切ってしまう'); } // 2026-12-13 ミラーリングで確かめ：モデル・文字の多い写真
       if (!/data-u=/.test(extImgHtml('https://thumbnail.image.rakuten.co.jp/x.jpg', 'pop-img'))) bad.push('写真に元のURLの印がない（そろえられない）');
       // 名前
       const n1 = dispName('バランシングGAローション モイスト 化粧品 化粧水 スキンケア コスメ 保湿 美容 TOUT VERT トゥヴェール 100ml', '');
