@@ -3278,6 +3278,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!/Promise\.race\(\[p, new Promise\(ok => setTimeout\(\(\) => ok\(null\), 3500\)\)\]\)/.test(String(camSearch))) bad.push('遅いお店の返事を待ちすぎる');
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
+  // 2026-12-13 Keiichiro（22:11・無料の範囲で）：同じ商品のほかのお店の写真も候補にして、サーバーのAIに「商品だけの写真」を選ばせる
+  check('商品の写真：ほかのお店の写真も候補に・AIで選ぶ・人気の化粧品はほかのお店も探す', await ev((async () => { const bad = [];
+    try { const k = { name: 'A 30ml', image: 'https://thumbnail.image.rakuten.co.jp/a1.jpg', images: ['https://thumbnail.image.rakuten.co.jp/a2.jpg'] }; imgMerge(k, { image: 'https://item-shopping.c.yimg.jp/y1.jpg', images: [] });
+      if (k.images[0] !== 'https://item-shopping.c.yimg.jp/y1.jpg') bad.push('ほかのお店の写真が候補の先頭にない');
+      const h = extImgHtml(k.image, 'net-img', false, k.images, 'A 化粧水'); if (!/data-alts="[^"]*y1\.jpg/.test(h) || !/data-q="A 化粧水"/.test(h)) bad.push('写真の候補・探す名前の印がない');
+      const src = String(imgcWork); if (!/mode: 'imgpick'/.test(src)) bad.push('AIで写真を選んでいない'); if (!/IMGC_SEARCHED < 40/.test(src)) bad.push('ほかのお店を探す回数に上限がない');
+      if (!/imgMerge\(/.test(String(camSearch))) bad.push('カメラの候補で、ほかのお店の写真を集めていない');
+    } catch (e) { bad.push('エラー ' + e.message); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

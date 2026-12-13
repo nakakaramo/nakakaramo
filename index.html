@@ -3687,7 +3687,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261213220410'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261213224505'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5524,7 +5524,7 @@ function imgKeep(src) { if (!src || IMG_KEEP.has(src)) return; try { const im = 
 // 2026-12-13 商品の写真をAmazonのように見た目をそろえる（Keiichiro）：お店の写真から商品の部分だけを切り出し、白い背景の真ん中に同じ余白で置く。
 //   お店の画像はアプリから中身を読めないので、サーバー（vision の img）が取り次ぐ。背景が白い写真では、商品から離れた文字（ランキング・値段・バッジ）も白で消す。
 //   背景全体に色や模様がある写真（広告の画像）は、そのまま（無理に切ると商品まで欠けるため）。結果は端末に覚えておき、次からはすぐ出す
-const IMGC = new Map(); let IMGC_DB = null, IMGC_Q = [], IMGC_RUN = 0;
+const IMGC = new Map(); let IMGC_DB = null, IMGC_Q = [], IMGC_RUN = 0, IMGC_SEARCHED = 0;
 function imgcDb() { if (IMGC_DB) return IMGC_DB; IMGC_DB = new Promise((ok) => { try { const r = indexedDB.open('nk-imgc', 1); r.onupgradeneeded = () => r.result.createObjectStore('c'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); } catch (e) { ok(null); } }); return IMGC_DB; }
 async function imgcLoad() { const db = await imgcDb(); if (!db) return; await new Promise((ok) => { try { const tx = db.transaction('c'), st = tx.objectStore('c'), rq = st.openCursor(); rq.onsuccess = () => { const c = rq.result; if (c) { IMGC.set(c.key, c.value); c.continue(); } else ok(); }; rq.onerror = () => ok(); } catch (e) { ok(); } }); }
 async function imgcSave(k, v) { const db = await imgcDb(); if (!db) return; try { db.transaction('c', 'readwrite').objectStore('c').put(v, k); } catch (e) { /* 覚えられなくても表示はできる */ } }
@@ -5559,12 +5559,24 @@ async function imgCrop(dataUrl, OUT = 320) {
   const pad = OUT * 0.08, k = Math.min((OUT - 2 * pad) / bw, (OUT - 2 * pad) / bh), dw = bw * k, dh = bh * k; ox.drawImage(full, bx, by, bw, bh, (OUT - dw) / 2, (OUT - dh) / 2, dw, dh);
   return o.toDataURL('image/jpeg', 0.86);
 }
+// 同じ商品のほかのお店の写真を、写真えらびの候補に足す（お店によっては、商品だけの写真を使っている）
+function imgMerge(keep, x) { if (!keep || !x) return; const a = keep.images || (keep.images = []), fr = keep._fr || (keep._fr = 0); if (x.image && x.image !== keep.image && !a.includes(x.image)) { a.splice(fr, 0, x.image); keep._fr = fr + 1; } (x.images || []).forEach(u => { if (u && u !== keep.image && !a.includes(u) && a.length < 10) a.push(u); }); } // ほかのお店の1枚目を先に（同じお店のほかの写真より、商品だけの写真のことが多い）
 function imgcApply(el, v) { const im = el.querySelector('img'); if (!im || !v) return; im.src = v; el.classList.add('clean', 'imgc'); }
 async function imgcWork() {
   if (IMGC_RUN >= 3) return; IMGC_RUN++;
   try { while (IMGC_Q.length) { const [u, els] = IMGC_Q.shift(); let v = '';
-      // 1枚目の写真だけを使う（ほかの写真は、お知らせの文字だけの画像や別の広告のことがあり、かえって悪くなった：12商品で確かめ）
-      for (const one of [u]) { try { if (!acct.client) await initCloud(); const { data } = acct.client ? await acct.client.functions.invoke('vision', { body: { mode: 'img', url: one } }) : { data: null }; if (data && data.img) v = await imgCrop(data.img); } catch (e) { v = ''; } if (v) break; }
+      // 2026-12-13 写真が何枚かあるときは、サーバーのAI（無料の範囲・結果は覚えておく）に「商品だけの写真」を選ばせる。選べなければ1枚目
+      //   （前に自分の判定で選んだら、お知らせの文字だけの画像を選んで悪くなった：AIなら見分けられる）
+      const alts = String((els[0] && els[0].dataset.alts) || '').split(' ').filter(Boolean); let first = u;
+      const pickOf = async (al) => { try { if (!acct.client) await initCloud(); const { data } = acct.client ? await acct.client.functions.invoke('vision', { body: { mode: 'imgpick', url: u, alts: al } }) : { data: null }; return (data && data.pick) || ''; } catch (e) { return ''; } };
+      if (alts.length) first = (await pickOf(alts)) || u;
+      // 人気の化粧品など、同じお店の写真が全部広告のとき：商品名でほかのお店を探して、その写真から選ぶ（お店の検索は無料。選んだ結果は覚えておく）
+      const q = els[0] && els[0].dataset.q;
+      if (first === u && q && IMGC_SEARCHED < 40) { IMGC_SEARCHED++; try { const sig = variantSig(q).n.slice(0, 12), more = [];
+          (await findFetch({ q, mode: 'discover' })).forEach(x => { if (x && x.image && sig.length >= 6 && variantSig(x.name).n.includes(sig.slice(0, 10)) && camType(x.name) === camType(q) && !more.includes(x.image)) more.push(hiResImg(x.image)); }); // 名前と種類が同じ商品だけ（別の商品の写真を選ばないように）
+          const al2 = more.filter(a => a && a !== u).slice(0, 4); if (al2.length) first = (await pickOf(al2.concat(alts).slice(0, 4))) || u; } catch (e) { /* 1枚目のまま */ } }
+      for (const one of [first]) { try { if (!acct.client) await initCloud(); const { data } = acct.client ? await acct.client.functions.invoke('vision', { body: { mode: 'img', url: one } }) : { data: null }; if (data && data.img) v = await imgCrop(data.img); } catch (e) { v = ''; } if (v) break; }
+      if (!v && first !== u) v = first; // 選んだ写真が白い背景でなくても、広告より商品だけの写真のほうがよい
       IMGC.set(u, v); imgcSave(u, v); if (v) els.forEach((el) => { if (el.isConnected) imgcApply(el, v); }); } }
   finally { IMGC_RUN--; }
 }
@@ -5576,7 +5588,7 @@ function imgcPass() {
 }
 imgcLoad().then(() => { imgcPass(); let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(imgcPass, 120); }).observe(document.body, { childList: true, subtree: true }); });
 function cachedClean(u) { return IMGC.get(u) || u; } // 覚えている切り出し済みの写真があれば、最初からそれを出す（ちらつかない）
-function extImgHtml(u, cls, eager, alts) { const src = hiResImg(u); if (src && eager) imgKeep(src); const al = (Array.isArray(alts) ? alts : []).map(hiResImg).filter((a) => a && a !== src).slice(0, 3); return src ? `<span class="xim ${cls || ''}${IMGC.get(src) ? ' clean imgc' : ''}" data-u="${esc(src)}"${al.length ? ` data-alts="${esc(al.join(' '))}"` : ''}><img src="${esc(cachedClean(src))}" alt="" ${eager ? 'decoding="sync"' : 'loading="lazy"'} referrerpolicy="no-referrer" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=${esc(JSON.stringify(u))}}else{this.parentNode.classList.add('xim-ng');this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;&lt;div class=&quot;bottle&quot;&gt;&lt;/div&gt;&lt;/div&gt;'}"></span>` : ''; } // 2026-12-12 実機：商品の画像が読めないと白い四角だけだった → ボトルの絵を出す
+function extImgHtml(u, cls, eager, alts, q) { const src = hiResImg(u); if (src && eager) imgKeep(src); const al = (Array.isArray(alts) ? alts : []).map(hiResImg).filter((a) => a && a !== src).slice(0, 4); return src ? `<span class="xim ${cls || ''}${IMGC.get(src) ? ' clean imgc' : ''}" data-u="${esc(src)}"${al.length ? ` data-alts="${esc(al.join(' '))}"` : ''}${q ? ` data-q="${esc(q)}"` : ''}><img src="${esc(cachedClean(src))}" alt="" ${eager ? 'decoding="sync"' : 'loading="lazy"'} referrerpolicy="no-referrer" onerror="if(!this.dataset.f){this.dataset.f=1;this.src=${esc(JSON.stringify(u))}}else{this.parentNode.classList.add('xim-ng');this.parentNode.innerHTML='&lt;div class=&quot;ph&quot;&gt;&lt;div class=&quot;bottle&quot;&gt;&lt;/div&gt;&lt;/div&gt;'}"></span>` : ''; } // 2026-12-12 実機：商品の画像が読めないと白い四角だけだった → ボトルの絵を出す
 // 写真（data:のURL）は、一度だけ画像のファイルに変えて同じURLを使い回す。
 // 画面を描き直すたびに写真を読み込み直して点滅しないようにする（化粧品・塗り薬のタブを切り替えたときなど）
 const IMG_URL_CACHE = new Map();
@@ -6390,7 +6402,7 @@ function popPaint() {
   const toks = String(q).normalize('NFKC').split(/[\s　]+/).map(fnorm).filter(Boolean), hit = POPULAR.items.filter(x => { const n = fnorm(cleanShopName(x.name) + ' ' + (x.brand || '') + ' ' + (x.shop || '')); return toks.every(t => n.includes(t)); }); /* ブランド名と商品名を空白で区切って入れても見つかる */
   if (!POPULAR.items.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">人気ランキングを準備中です。上の検索から探せます。</p>'; return; }
   if (!hit.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">ランキングの中には見つかりませんでした。</p>'; return; }
-  box.innerHTML = hit.slice(0, popN).map(x => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img', false, x.images) : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dispName(x.name, x.shop))}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
+  box.innerHTML = hit.slice(0, popN).map(x => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img', false, x.images, dispName(x.name, x.shop)) : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dispName(x.name, x.shop))}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
     + (hit.length > popN ? `<button type="button" class="btn btn-ghost btn-sm" id="pop-more" style="width:100%;justify-content:center;margin-top:6px">もっと見る（あと${hit.length - popN}件）</button>` : '');
   const more = document.getElementById('pop-more'); if (more) more.onclick = () => { popN += 30; popPaint(); };
 }
@@ -6555,7 +6567,7 @@ function findPaint() {
   if (fs.err) { box.innerHTML = rxH + `<p class="small muted">${esc(fs.err)}</p>`; return; }
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
-  if (fs.cam) { const seen = new Set(); fs.items = fs.items.filter(x => { const v = variantSig(x.name || ''), k = v.n.slice(0, 40) + '|' + v.vol; if (seen.has(k)) return false; seen.add(k); return true; }); } // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
+  if (fs.cam) { const seen = new Map(); fs.items = fs.items.filter(x => { const v = variantSig(x.name || ''), k = v.n.slice(0, 40) + '|' + v.vol; if (seen.has(k)) { imgMerge(seen.get(k), x); return false; } seen.set(k, x); return true; }); } // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
   box.innerHTML = rxH + (fs.near ? '<p class="small muted" style="margin:0 0 8px">ぴったりの商品が見つからなかったので、近い商品を出しています。言葉を変えると見つかることがあります。</p>' : '') + fs.items.slice(0, fs.more ? 60 : 3).map((x, i) => `<div class="net-item${i === 0 && fs.sure ? ' net-sure' : ''}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
       <span class="net-t"><b>${esc(dispName(x.name, x.shop))}</b>${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
       <span class="net-btns"><button class="btn btn-primary btn-sm" data-action="find-pick" data-id="${i}">${icon('plus')}これを選ぶ</button></span></div>`).join('')
@@ -6682,7 +6694,7 @@ async function camSearch(fs, r, q, msg) {
   if (res.every(v => !v || !v.length)) res = await Promise.all(ps); res = res.map(v => v || []);
   if (findState !== fs) return;
   const seen = new Set(), all = [];
-  res.flat().forEach(x => { if (!x || !x.name) return; const v = variantSig(x.name), k = v.n.slice(0, 40) + '|' + v.vol; if (seen.has(k)) return; seen.add(k); all.push(x); }); // 2026-12-13 同じ商品（お店だけ違う）は1つにまとめる。容量などが違う似た商品は、別の候補として選んでもらう
+  const byK = new Map(); res.flat().forEach(x => { if (!x || !x.name) return; const v = variantSig(x.name), k = v.n.slice(0, 40) + '|' + v.vol; if (seen.has(k)) { imgMerge(byK.get(k), x); return; } seen.add(k); x = Object.assign({}, x, {images:(x.images || []).slice()}); byK.set(k, x); all.push(x); }); // 2026-12-13 同じ商品（お店だけ違う）は1つにまとめる（ほかのお店の写真は、写真えらびの候補に入れる）。容量などが違う似た商品は、別の候補として選んでもらう
   const S = all.filter(x => !PACK_RE.test(String(x.name || '').normalize('NFKC').replace(/詰め?替え?用?パック|リフィル?パック/g, ''))).map((x, i) => Object.assign({x, i}, camScore(x, Q))).filter(v => v.hasB || !Q.brand.length).sort((a, b) => b.sc - a.sc || a.i - b.i);
   fs.loading = false; fs.reading = '';
   if (!S.length) { fs.items = []; fs.near = false; findPaint(); msg(`「${q}」と読み取りましたが、通販では見つかりませんでした。撮り直すか、下から自分で入力してください。`); return; }
