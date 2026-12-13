@@ -143,6 +143,13 @@ class MainViewController: CAPBridgeViewController {
         }
         let z = web.transform.a > 0 ? web.transform.a : 1
         let css = (h / z).rounded()
+        // 2026-12-13 はじめの質問の「次へ」：iPhoneが描くボタンを、キーボードと同じ時間・同じ動きで一緒に動かす（あすけんと同じ。ページ側で動かすと、どうしても少しずれた：録画）
+        nkKbPts = h
+        if let b = nkFoot, !b.isHidden {
+            UIView.animate(withDuration: dur > 0 ? dur : 0.25, delay: 0,
+                           options: [UIView.AnimationOptions(rawValue: UInt(curve) << 16), .beginFromCurrentState, .allowUserInteraction],
+                           animations: { b.frame = self.nkFootFrame() }, completion: nil)
+        }
         nkMeasureCurve(dur, curve)
         if css == nkKbLast { return }
         nkKbLast = css
@@ -190,6 +197,61 @@ class MainViewController: CAPBridgeViewController {
         let js = "window.__nkKbCurve&&window.__nkKbCurve(\(Int(total * 1000)),'linear(\(parts.joined(separator: ",")))');"
         nkCurveJS = js
         webView?.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    // MARK: はじめの質問の「次へ」（iPhoneが描くボタン）
+    //   ページの「次へ」と同じ位置・大きさ・色・文字で、ページのボタンの上に重ねる。押すとページのボタンを押したのと同じになる。
+    //   iPhoneのボタンを押してもキーボードは閉じない（入力中のまま）
+    private var nkFoot: NKFootButton?
+    private var nkFootClosed: CGRect = .zero
+    private var nkKbPts: CGFloat = 0
+
+    private func nkFootFrame() -> CGRect {
+        var f = nkFootClosed
+        if nkKbPts > 0 {
+            let z = (webView?.transform.a ?? 1) > 0 ? (webView?.transform.a ?? 1) : 1
+            f.origin.y = view.bounds.maxY - nkKbPts - 10 * z - f.height
+        }
+        return f
+    }
+
+    private func nkColor(_ s: String) -> UIColor? {
+        let n = s.components(separatedBy: CharacterSet(charactersIn: "0123456789.").inverted).filter { !$0.isEmpty }.compactMap { Double($0) }
+        guard n.count >= 3 else { return nil }
+        return UIColor(red: n[0] / 255, green: n[1] / 255, blue: n[2] / 255, alpha: n.count >= 4 ? n[3] : 1)
+    }
+
+    func nkFootSet(_ o: [String: Any]) {
+        guard let web = webView else { return }
+        let show = (o["show"] as? Bool) ?? false
+        if !show { nkFoot?.isHidden = true; return }
+        let b: NKFootButton
+        if let f = nkFoot { b = f } else {
+            b = NKFootButton(type: .custom)
+            b.addTarget(self, action: #selector(nkFootTap), for: .touchUpInside)
+            b.clipsToBounds = true
+            view.addSubview(b)
+            nkFoot = b
+        }
+        let z = web.transform.a > 0 ? web.transform.a : 1
+        func num(_ k: String) -> CGFloat { CGFloat((o[k] as? NSNumber)?.doubleValue ?? 0) }
+        nkFootClosed = CGRect(x: web.frame.minX + num("x") * z, y: web.frame.minY + num("y") * z, width: num("w") * z, height: num("h") * z)
+        let off = (o["off"] as? Bool) ?? false
+        let fs = num("fs") > 0 ? num("fs") : 16
+        b.setTitle((o["label"] as? String) ?? "次へ", for: .normal)
+        b.titleLabel?.font = .systemFont(ofSize: fs * z, weight: .bold)
+        b.setTitleColor(UIColor.white.withAlphaComponent(off ? 0.55 : 1), for: .normal)
+        b.setTitleColor(UIColor.white.withAlphaComponent(off ? 0.55 : 1), for: .highlighted)
+        b.base = nkColor((o["bg"] as? String) ?? "") ?? UIColor(red: 0.20, green: 0.40, blue: 0.27, alpha: 1)
+        b.layer.cornerRadius = nkFootClosed.height / 2
+        b.accessibilityLabel = (o["label"] as? String) ?? "次へ"
+        b.frame = nkFootFrame()
+        b.isHidden = false
+        view.bringSubviewToFront(b)
+    }
+
+    @objc private func nkFootTap() {
+        webView?.evaluateJavaScript("window.__nkFootTap&&window.__nkFootTap()", completionHandler: nil)
     }
 
     @objc private func pullToRefresh(_ rc: UIRefreshControl) {
@@ -280,4 +342,16 @@ class MainViewController: CAPBridgeViewController {
         } }
     }
     #endif
+}
+
+
+// はじめの質問の「次へ」（iPhoneが描くボタン）：押している間は少し暗く（ページのボタンと同じ）
+final class NKFootButton: UIButton {
+    var base: UIColor = .systemGreen { didSet { backgroundColor = isHighlighted ? dim(base) : base } }
+    override var isHighlighted: Bool { didSet { backgroundColor = isHighlighted ? dim(base) : base } }
+    private func dim(_ c: UIColor) -> UIColor {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        c.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return UIColor(red: r * 0.85, green: g * 0.85, blue: b * 0.85, alpha: a)
+    }
 }

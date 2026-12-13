@@ -40,6 +40,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "haptic", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "review", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "tick", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "foot", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
@@ -402,6 +403,16 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
             self.selGen?.selectionChanged()
             self.selGen?.prepare()
             call.resolve()
+        }
+    }
+    // はじめの質問の「次へ」を、iPhoneが描くボタンで出す・消す（キーボードと一緒にぴったり動かすため）
+    @objc func foot(_ call: CAPPluginCall) {
+        var o: [String: Any] = ["show": call.getBool("show") ?? false, "off": call.getBool("off") ?? false,
+                                "label": call.getString("label") ?? "次へ", "bg": call.getString("bg") ?? ""]
+        for k in ["x", "y", "w", "h", "fs"] { o[k] = NSNumber(value: call.getDouble(k) ?? 0) }
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? MainViewController)?.nkFootSet(o)
+            call.resolve(["ok": true])
         }
     }
     @objc func openHealth(_ call: CAPPluginCall) {
