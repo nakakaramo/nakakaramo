@@ -1354,13 +1354,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('ログイン時のプライバシーポリシーの同意と、同意しない人のバックアップ停止', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state), ku = acct.user, kc = acct.client, kp = SYNC.pulledFor, kcd = window.confirmDialog;
     try {
       try { localStorage.removeItem('nk_pol_ok'); } catch (e) {}
-      const pr = openAuth('login'); await w(350); const ov = document.querySelector('.au-ov');
+      const pr = openAuth('login'); await w(350); { const mm = document.querySelector('.au-ov [data-au="mail"]'); if (mm) { mm.click(); await w(450); } } /* 2026-12-13 最初は方法を選ぶ画面。メールアドレスを押してから */ const ov = document.querySelector('.au-ov');
       if (!ov || !ov.querySelector('#au-agree')) bad.push('ログインの画面に同意のチェックがない');
       else { if (!/健康に関する情報/.test(ov.querySelector('#au-agree').closest('label').textContent.replace(/\u200b/g, ''))) bad.push('同意のチェックに健康に関する情報のことが書いていない');
         ov.querySelector('#au-email').value = 'a@example.com'; ov.querySelector('#au-pw').value = 'abc12345'; ov.querySelector('[data-au="login"]').click(); await w(150);
         if (!/同意/.test(ov.querySelector('.au-err').textContent)) bad.push('同意にチェックしないでもログインに進む');
         const g = ov.querySelector('[data-au="google"]'); if (g) { ov.querySelector('.au-err').textContent = ''; g.click(); await w(150); if (!document.querySelector('.au-ov') || !/同意/.test(document.querySelector('.au-ov .au-err').textContent)) bad.push('同意にチェックしないでもGoogleでログインに進む'); }
-        ov.querySelector('[data-au="close"]').click(); } await pr; await w(300);
+        { const pb = ov.querySelector('[data-au="pickback"]'); if (pb) pb.click(); } ov.querySelector('[data-au="close"]').click(); /* 2026-12-13 メールアドレスの画面の「＜」は、方法を選ぶ画面へ戻る */ } await pr; await w(300);
       { const src = await (await fetch(location.href.split('#')[0])).text(); if (!/if \(error\) throw error;\s*policyAgree\(\);\s*return done\('ログインしました'\)/.test(src)) bad.push('ログインできたときに同意を記録しない'); if (!/wantSync = [^\n]*\n\s*policyAgree\(\);/.test(src)) bad.push('新規登録のときに同意を記録しない'); if (!/removeItem\('nk_pol_ok'\)/.test(src)) bad.push('ログアウトしても同意の記録が端末に残る'); }
       // 前からログインしている人
       state.settings.policyAgreed = ''; state.settings.backupPaused = false; state.settings.policySeen = ''; acct.user = {id: 'u-pol', email: 'a@example.com'}; acct.client = acct.client || {}; SYNC.pulledFor = 'u-pol'; try { closeModal(true); } catch (e) {}
@@ -1458,13 +1458,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       { const tmp = document.createElement('div'); swState = {v: {birthDate: ''}}; tmp.innerHTML = swStepHtml('age'); swState = null; if (!tmp.querySelector('#bd-pick [data-action="bd-open"]') || tmp.querySelector('.wh') || tmp.querySelector('input[type="date"]') || /20代/.test(tmp.textContent)) bad.push('はじめの質問の生年月日が、「選ぶ」を押してから回して選ぶ形になっていない'); }
       // ログイン：まちがいの知らせはログインボタンのすぐ上・見えない空白や全角が入っていても通る・入れ直すと消える
       if (authErrMsg({message: 'Invalid login credentials'}) !== 'メールアドレスまたはパスワードを正しく入力してください') bad.push('メールアドレス・パスワードがちがうときの知らせが違う');
-      const pr = openAuth('login'); await w(350); const ov = document.querySelector('.au-ov');
+      const pr = openAuth('login'); await w(350); { const mm = document.querySelector('.au-ov [data-au="mail"]'); if (mm) { mm.click(); await w(450); } } /* 2026-12-13 最初は方法を選ぶ画面。メールアドレスを押してから */ const ov = document.querySelector('.au-ov');
       const er = ov.querySelector('.au-err'), go = ov.querySelector('[data-au="login"]'); const nx = (el) => el && el.nextElementSibling; if (!er || !(nx(er) === go || (nx(er) && nx(er).contains(go)))) bad.push('まちがいの知らせがログインボタンのすぐ上にない');
       ov.querySelector('#au-email').value = 'ｔａｒｏ@example.com​ '; ov.querySelector('#au-pw').value = ''; go.click(); await w(150);
       if (!/パスワードを入力/.test(ov.querySelector('.au-err').textContent.replace(/\u200b/g, ''))) bad.push('自動入力などで見えない空白・全角が入ると、正しいメールアドレスでもエラーになる：' + ov.querySelector('.au-err').textContent);
       ov.querySelector('#au-pw').dispatchEvent(new Event('input', {bubbles: true})); await w(50); if (!ov.querySelector('.au-err').hidden) bad.push('入れ直しても、前のまちがいの知らせが残る');
-      ov.querySelector('[data-au="close"]').click(); await pr; await w(300);
-      const pr2 = openAuth('signup'); await w(350); const ov2 = document.querySelector('.au-ov'); if (!ov2 || !(nx(ov2.querySelector('.au-err')) === ov2.querySelector('.au-go') || (nx(ov2.querySelector('.au-err')) || document.body).contains(ov2.querySelector('.au-go')) && nx(ov2.querySelector('.au-err')) !== null)) bad.push('登録の画面でも、まちがいの知らせがボタンのすぐ上にない'); ov2.querySelector('[data-au="close"]').click(); await pr2; await w(300);
+      { const pb = ov.querySelector('[data-au="pickback"]'); if (pb) pb.click(); } ov.querySelector('[data-au="close"]').click(); /* 2026-12-13 メールアドレスの画面の「＜」は、方法を選ぶ画面へ戻る */ await pr; await w(300);
+      const pr2 = openAuth('signup'); await w(350); { const mm = document.querySelector('.au-ov [data-au="mail"]'); if (mm) { mm.click(); await w(450); } } /* 2026-12-13 最初は方法を選ぶ画面。メールアドレスを押してから */ const ov2 = document.querySelector('.au-ov'); if (!ov2 || !(nx(ov2.querySelector('.au-err')) === ov2.querySelector('.au-go') || (nx(ov2.querySelector('.au-err')) || document.body).contains(ov2.querySelector('.au-go')) && nx(ov2.querySelector('.au-err')) !== null)) bad.push('登録の画面でも、まちがいの知らせがボタンのすぐ上にない'); { const pb = ov2.querySelector('[data-au="pickback"]'); if (pb) pb.click(); } ov2.querySelector('[data-au="close"]').click(); await pr2; await w(300);
     } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) {} document.querySelectorAll('.au-ov').forEach((x) => x.remove()); state = normalize(JSON.parse(keep)); location.hash = '#/'; render(); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-21 見回り：Myアイテムで長押しして並べ替え中に、指を離した合図が来ないと、元に戻るまで5秒以上かかることがあった（確かめる間かくが1秒おきだった）
@@ -1816,7 +1816,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('ログインの画面が見やすい（入力の例・はっきりした枠・登録はボタン・字の色の差）', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keepT = document.documentElement.dataset.theme;
     const lum = (c) => { const m = c.match(/\d+(\.\d+)?/g).map(Number).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2]; };
     const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
-    try { for (const th of ['light', 'dark']) { document.documentElement.dataset.theme = th; openAuth('login'); await w(500); const ov = document.querySelector('.au-ov');
+    try { for (const th of ['light', 'dark']) { document.documentElement.dataset.theme = th; openAuth('login'); await w(500); { const mm = document.querySelector('.au-ov [data-au="mail"]'); if (mm) { mm.click(); await w(450); } } /* 2026-12-13 最初は方法を選ぶ画面。メールアドレスを押してから */ const ov = document.querySelector('.au-ov');
         const em = ov.querySelector('#au-email'), pw = ov.querySelector('#au-pw'); if (!em.placeholder || !pw.placeholder) bad.push('入力の例がない');
         const bc = cr(getComputedStyle(em).borderTopColor, getComputedStyle(document.body).backgroundColor); if (bc < 1.45) bad.push(th + 'で入力欄の枠がうすい ' + bc.toFixed(2));
         const fb = ov.querySelector('.au-foot button'); if (!fb || parseFloat(getComputedStyle(fb).borderTopWidth) < 1 || fb.offsetHeight < 44) bad.push('登録がボタンに見えない');
@@ -3114,8 +3114,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (document.querySelector('.bk-under') || pg.getAnimations().length || document.getElementById('main').classList.contains('pg-pop')) bad.push('なぞって戻ったあとに、もう一度動いてずれる');
       await w(600);
       // ③ 右下の丸い追加ボタン
-      ui.myKind = 'cos'; location.hash = '#/my'; await w(600); const fb = document.querySelector('#main .my-adds.my-fab .btn');
-      if (!fb) bad.push('右下の追加ボタンがない'); else { const r = fb.getBoundingClientRect(), c = getComputedStyle(fb); if (getComputedStyle(fb.closest('.my-adds')).position !== 'fixed') bad.push('追加ボタンが右下に固定されていない'); if (Math.abs(r.width - r.height) > 2 || r.width < 50) bad.push('追加ボタンが丸くない'); if (innerWidth - r.right > 40) bad.push('追加ボタンが右に寄っていない'); if (innerHeight - r.bottom > 160) bad.push('追加ボタンが下にない'); if (fb.getAttribute('aria-label') !== '化粧品を追加') bad.push('追加ボタンの名前がない'); }
+      ui.myKind = 'cos'; location.hash = '#/my'; await w(600); const fb = document.querySelector('.fab-host .my-fab .btn'); // 2026-12-13 ページの外（動かない場所）へ移した
+      if (!fb) bad.push('右下の追加ボタンがない'); else { const r = fb.getBoundingClientRect(), c = getComputedStyle(fb); if (getComputedStyle(fb.closest('.fab-host')).position !== 'fixed') bad.push('追加ボタンが右下に固定されていない'); if (Math.abs(r.width - r.height) > 2 || r.width < 50) bad.push('追加ボタンが丸くない'); if (innerWidth - r.right > 40) bad.push('追加ボタンが右に寄っていない'); if (innerHeight - r.bottom > 160) bad.push('追加ボタンが下にない'); if (fb.getAttribute('aria-label') !== '化粧品を追加') bad.push('追加ボタンの名前がない'); }
     } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('iPhoneの設定と同じページの出入り・なぞって戻ったあとにずれない・追加ボタンは右下の丸いボタン', rr === true, rr); }
   // 2026-12-12 違和感さがしで見つけた：①ページが横から入るとき、中身も下からふわっと出たりカードが1枚ずつ出たりして、文字がうすく見えた（iPhoneの設定はでき上がった姿のまま入る）
@@ -3209,6 +3209,31 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       } catch (e) { bad.push('エラー ' + e.message); }
       return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message);
     await cF.close(); check('アプリのはじめの質問：iPhoneが描く「次へ」を同じ位置・色・文字で重ね、押すと進み、ほかの画面が重なる・閉じると消える', rF === true, rF); }
+  // 2026-12-13 Keiichiro：①ログインは最初に方法を選び、「メールアドレス」を押したら入力の画面 ②Myアイテムの追加ボタンが引っぱって更新・タブの切り替えで飛び回った ③④カメラの候補に値段・同じ商品が何個も出た
+  check('ログインは方法を選ぶ画面から・追加ボタンは動かない場所・カメラの候補は値段なし・同じ商品は1つ', await ev((async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { document.querySelectorAll('.pm-ov,.au-ov,.boot-cover,.tw-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
+      // ① ログイン
+      openAuth('login'); await w(700); let ov = document.querySelector('.au-ov');
+      if (!ov || ov.querySelector('#au-email')) bad.push('ログインが最初からメールアドレスの入力になっている'); if (!ov || !ov.querySelector('[data-au="mail"]')) bad.push('「メールアドレスでログイン」がない');
+      if (ov && ov.querySelector('[data-au="mail"]')) { ov.querySelector('[data-au="mail"]').click(); await w(500); if (!ov.querySelector('#au-email')) bad.push('メールアドレスを押しても入力の画面にならない'); ov.querySelector('.au-back').click(); await w(500); if (!ov.querySelector('[data-au="mail"]')) bad.push('入力の画面から戻ると、方法を選ぶ画面に戻らない'); ov.querySelector('.au-back').click(); await w(500); }
+      document.querySelectorAll('.au-ov').forEach((x) => x.remove()); try { unlockScroll(); } catch (e) { /* 何もしない */ }
+      // ② 追加ボタン
+      ui.myKind = 'cos'; LAST_TAP = Date.now(); location.hash = '#/my'; await w(900);
+      const f = document.querySelector('body > .fab-host .my-fab .btn'); if (!f) bad.push('追加ボタンがページの外（動かない場所）にない');
+      else { for (let x = f; x && x !== document.body; x = x.parentElement) { const t = getComputedStyle(x).transform; if (t && t !== 'none') { bad.push('追加ボタンが動く部分の中にある：' + x.className); break; } }
+        const r1 = f.getBoundingClientRect(); ui.myKind = 'rx'; render(); await w(400); const f2 = document.querySelector('body > .fab-host .my-fab .btn'), r2 = f2 && f2.getBoundingClientRect(); if (!r2 || Math.abs(r1.top - r2.top) > 1 || Math.abs(r1.left - r2.left) > 1) bad.push('タブを切り替えると追加ボタンの位置が変わる');
+        const nav = document.getElementById('bottom-nav').getBoundingClientRect(); if (r1.bottom > nav.top - 4 || nav.top - r1.bottom > 30) bad.push('追加ボタンが下のメニューのすぐ上にない：' + Math.round(nav.top - r1.bottom)); }
+      if (document.querySelector('#main') && /上のボタンから登録/.test(document.querySelector('#main').textContent)) bad.push('「上のボタンから登録」のまま');
+      LAST_TAP = Date.now(); location.hash = '#/home'; await w(900); if (document.querySelector('.fab-host')) bad.push('ほかの画面でも追加ボタンが残る');
+      // ③④ カメラ
+      const Q = camQueries('TOUT VERT', 'BALANCING GA LOTION MOIST', 'トゥヴェール バランシングGAローション モイスト'); if (!Q.qs.includes('トゥヴェール バランシングGAローション モイスト')) bad.push('日本での呼び方で探していない'); if (!Q.brand.includes('トゥヴェール')) bad.push('ブランドのカタカナをブランドとして数えない');
+      openCamSheet('my'); await w(400); const it = (n, site, price) => ({ name: n, site, shop: 'お店', price, url: 'u' + Math.random(), image: '' });
+      findState.items = [it('Anua アヌア アゼライン酸15インテンスカーミングセラム 30mL', 'Yahoo!ショッピング', 3780), it('Anua アヌア アゼライン酸15インテンスカーミングセラム 30mL', '楽天市場', 3500), it('Anua アヌア アゼライン酸15インテンスカーミングセラム 50mL', '楽天市場', 4500)]; findState.loading = false; findState.sure = true; findPaint(); await w(200);
+      const box = document.getElementById('find-list'); if (box.querySelectorAll('.net-item').length !== 2) bad.push('同じ商品が何個も出る（容量違いは別）：' + box.querySelectorAll('.net-item').length); if (/¥|円/.test(box.textContent)) bad.push('値段が出ている'); if (/楽天|Yahoo/.test(box.textContent)) bad.push('お店の名前が出ている');
+      if (!document.querySelector('.cam-head #cam-prev') || !document.querySelector('.cam-acts [data-action="add-manual"]')) bad.push('写真と知らせ・下のボタンの並びが新しい形でない');
+      try { closeModal(true); } catch (e) { /* 何もしない */ } findState = null;
+    } catch (e) { bad.push('エラー ' + e.message); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
