@@ -3318,6 +3318,19 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('不具合の記録・ご意見に、公開の版（日時）が入る', await ev((() => String(logError).includes("APP_VER + '.' + APP_BUILD") && String(document.querySelector('script:not([src])') ? [...document.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('') : '').split("APP_VER + '.' + APP_BUILD").length >= 3)));
   // 2026-12-14 ミラーリングで購入の確かめ：アプリの購入画面の「利用規約・プライバシーポリシー…」が横に並ぶ設定（flex）のままで、リンクが1文字ずつ縦に折れていた
   check('アプリの購入画面の同意の文は、ふつうの文として折り返す（リンクが縦に1文字ずつにならない）', await ev((() => { const box = document.createElement('div'); box.style.width = '300px'; box.innerHTML = '<p class="ps-agree ps-agree-app">「申し込む」を押すと、<a href="#/terms">利用規約</a>・<a href="#/privacy">プライバシーポリシー</a>・<a href="#/law">特定商取引法の表記</a>を確認のうえ、同意したものとします。このあとAppleの確認画面で、料金と自動更新を確かめてから申し込みます。</p>'; document.body.appendChild(box); const p = box.firstChild, a = p.querySelector('a[href="#/privacy"]'); const ok = getComputedStyle(p).display === 'block' && a.getBoundingClientRect().width > 60 && p.getBoundingClientRect().height < 120; box.remove(); return ok; })));
+  // 2026-12-14 ミラーリングで購入の確かめ：アプリでAppleの申し込みが終わっても、プレミアムの画面が「Appleの確認画面を開いています…」のまま閉じなかった
+  { const cx = await b.newContext({ viewport: { width: 393, height: 852 } }), pg = await cx.newPage();
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { const o = { purchase: async () => ({ status: 'ok', jws: 'x' }), entitlements: async () => ({ jws: [] }), restore: async () => ({ jws: [] }), addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}) };
+      window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
+    await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+    const rr = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), out = [];
+      try { document.querySelectorAll('.pm-ov,.au-ov,.tw-ov').forEach((x) => x.remove()); window.NK_IAP.purchase = async () => {}; acct.user = { id: 'u1', email: 't@example.com' }; acct.status = 'ready'; acct.client = acct.client || { from: () => ({}) };
+        openPremiumSheet(); await w(300); const f = document.querySelector('#prem-sheet #ps-form'); if (!f) return 'プレミアムの画面が開かない';
+        f.requestSubmit(); await w(900); const sh = document.getElementById('prem-sheet'); if (sh && sh.classList.contains('on')) out.push('申し込みが終わっても画面が閉じない：' + (sh.querySelector('.ps-go') || {}).textContent);
+        acct.busy = true; await startCheckout('month'); if (acct.busy) out.push('アカウントの画面のボタンが処理中のまま');
+      } catch (e) { out.push('エラー ' + e.message); } return out.join(' / ') || true; });
+    await cx.close(); check('アプリでAppleの申し込みが終わったら、プレミアムの画面が閉じる（止まったままにならない）', rr === true, rr); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
