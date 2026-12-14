@@ -3316,6 +3316,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('スマホの設定がダークのときも、「薬の注意」などの文字が明るい色で読める', !bad.length); }
   // 2026-12-14 不具合の記録の版がいつも「2026.11.15」で、どの公開の版のエラーかわからなかった（記録を調べて見つけた）
   check('不具合の記録・ご意見に、公開の版（日時）が入る', await ev((() => String(logError).includes("APP_VER + '.' + APP_BUILD") && String(document.querySelector('script:not([src])') ? [...document.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('') : '').split("APP_VER + '.' + APP_BUILD").length >= 3)));
+  // 2026-12-14 ミラーリングで購入の確かめ：アプリの購入画面の「利用規約・プライバシーポリシー…」が横に並ぶ設定（flex）のままで、リンクが1文字ずつ縦に折れていた
+  check('アプリの購入画面の同意の文は、ふつうの文として折り返す（リンクが縦に1文字ずつにならない）', await ev((() => { const box = document.createElement('div'); box.style.width = '300px'; box.innerHTML = '<p class="ps-agree ps-agree-app">「申し込む」を押すと、<a href="#/terms">利用規約</a>・<a href="#/privacy">プライバシーポリシー</a>・<a href="#/law">特定商取引法の表記</a>を確認のうえ、同意したものとします。このあとAppleの確認画面で、料金と自動更新を確かめてから申し込みます。</p>'; document.body.appendChild(box); const p = box.firstChild, a = p.querySelector('a[href="#/privacy"]'); const ok = getComputedStyle(p).display === 'block' && a.getBoundingClientRect().width > 60 && p.getBoundingClientRect().height < 120; box.remove(); return ok; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
