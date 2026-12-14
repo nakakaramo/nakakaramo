@@ -3314,6 +3314,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); }
     await cxD.close(); if (bad.length) console.log('  ' + bad.join(' / '));
     check('スマホの設定がダークのときも、「薬の注意」などの文字が明るい色で読める', !bad.length); }
+  // 2026-12-14 不具合の記録の版がいつも「2026.11.15」で、どの公開の版のエラーかわからなかった（記録を調べて見つけた）
+  check('不具合の記録・ご意見に、公開の版（日時）が入る', await ev((() => String(logError).includes("APP_VER + '.' + APP_BUILD") && String(document.querySelector('script:not([src])') ? [...document.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('') : '').split("APP_VER + '.' + APP_BUILD").length >= 3)));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

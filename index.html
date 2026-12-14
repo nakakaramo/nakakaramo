@@ -3687,7 +3687,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261214043214'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261214140345'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3699,7 +3699,7 @@ function logError(msg, src, stack) {
     const k = msg.slice(0, 120); if (ERRLOG.seen.has(k) || ERRLOG.n >= 8) return; ERRLOG.seen.add(k); ERRLOG.n++;
     const page = String(location.hash || '#/').split('?')[0].split('/').slice(0, 2).join('/').slice(0, 60);
     fetch(CLOUD.url + '/rest/v1/app_errors', {method:'POST', keepalive:true, headers:{'Content-Type':'application/json', apikey:CLOUD.key, Prefer:'return=minimal'},
-      body:JSON.stringify({msg, src:where.replace(/^https?:\/\/[^/]+/, '').slice(0, 280), stack:String(stack || '').replace(/https?:\/\/[^/\s)]+/g, '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(mail)').slice(0, 2900), page, ver:APP_VER + (inApp ? '-ios' : ''), ua:String(navigator.userAgent || '').slice(0, 280), logged_in:!!(typeof acct !== 'undefined' && acct && acct.user)})}).catch(() => {});
+      body:JSON.stringify({msg, src:where.replace(/^https?:\/\/[^/]+/, '').slice(0, 280), stack:String(stack || '').replace(/https?:\/\/[^/\s)]+/g, '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '(mail)').slice(0, 2900), page, ver:APP_VER + '.' + APP_BUILD + (inApp ? '-ios' : ''), ua:String(navigator.userAgent || '').slice(0, 280), logged_in:!!(typeof acct !== 'undefined' && acct && acct.user)})}).catch(() => {});
   } catch (e) { /* 何もしない */ }
 }
 // 2026-12-11 機能の使われ方を数える（Keiichiro）：開いた画面と押したボタンの「種類ごとの回数」だけを1日ごとにまとめて送る。誰が・何を記録したかは送らない（名前・メール・記録の中身・端末の番号は送らない）
@@ -7048,7 +7048,7 @@ function openFeedback() {
       const headers = {'Content-Type':'application/json', apikey:CLOUD.key, Prefer:'return=minimal'};
       let uid = null;
       try { const ss = acct.client && (await acct.client.auth.getSession()).data.session; if (ss) { headers.Authorization = 'Bearer ' + ss.access_token; uid = ss.user.id; } } catch (e) { /* 何もしない */ }
-      const res = await withTO(fetch(CLOUD.url + '/rest/v1/feedback', {method:'POST', headers, body:JSON.stringify({kind, body:body.slice(0, 1000), user_id:uid, ver:APP_VER, ua:String(navigator.userAgent || '').slice(0, 300)})}), 15000);
+      const res = await withTO(fetch(CLOUD.url + '/rest/v1/feedback', {method:'POST', headers, body:JSON.stringify({kind, body:body.slice(0, 1000), user_id:uid, ver:APP_VER + '.' + APP_BUILD, ua:String(navigator.userAgent || '').slice(0, 300)})}), 15000);
       if (!res.ok) throw new Error('送れませんでした');
       close(); toast('送りました。ありがとうございます');
     } catch (e) { toast('送れませんでした。インターネットの接続を確認して、もう一度お試しください', 'error'); btn.disabled = false; btn.textContent = '送る'; }
