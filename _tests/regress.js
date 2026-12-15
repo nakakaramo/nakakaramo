@@ -3275,7 +3275,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!(sc('ドクターケイ 角質ケア泡洗顔 ABC-Gピールウォッシュ 200mL') > sc('ドクターケイ 薬用ABC-GプレミアムクリームTA') + 3)) bad.push('洗顔を撮ってクリームが上に出る');
       if (camType('peel wash') !== '洗顔' || camType('薬用クリーム') !== 'クリーム' || camType('SERUM') !== '美容液') bad.push('種類の見分けがおかしい');
       [['「 12月15日」ドクターケイ ABC-Gピールウォッシュ 本体', 'ドクターケイ ABC-Gピールウォッシュ'], ['島根県雲南市 VARON マスターズブレンド オールインワンセラム 医薬部外品', 'VARON マスターズブレンド オールインワンセラム']].forEach(([a, e]) => { const d = dispName(a, ''); if (d !== e) bad.push('名前のごみ：' + d); });
-      if (!/Promise\.race\(\[p, new Promise\(ok => setTimeout\(\(\) => ok\(null\), 3500\)\)\]\)/.test(String(camSearch))) bad.push('遅いお店の返事を待ちすぎる');
+      if (!/Promise\.race\(\[p, new Promise\(ok => setTimeout\(\(\) => ok\(null\), (early \? 0 : )?3500\)\)\]\)/.test(String(camSearch))) bad.push('遅いお店の返事を待ちすぎる'); // 2026-12-16 まず間違いない商品が先に出たときは、残りを待たない
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   // 2026-12-13 Keiichiro（22:11・無料の範囲で）：同じ商品のほかのお店の写真も候補にして、サーバーのAIに「商品だけの写真」を選ばせる
@@ -3339,6 +3339,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const ok = rows.length === 3 && im.every((w) => w === im[0] && w >= 56) && bt.every((b) => Math.abs(b.height - bt[0].height) < 1 && b.width < rows[0].getBoundingClientRect().width / 2) && document.querySelectorAll('.cam-list .net-best').length === 1; try { closeModal(true); } catch (e) {} return ok; })));
   check('古い「読み取り」の画面（#/scan）は開かず、Myアイテムへ移る', await ev((async () => { location.hash = '#/scan'; await new Promise((ok) => setTimeout(ok, 500)); const ok = location.hash.startsWith('#/my') && !((document.getElementById('main') || {}).innerText || '').includes('自動で判別する機能はまだない'); try { if (typeof clStop === 'function') clStop(); closeModal(true); } catch (e) {} location.hash = '#/home'; await new Promise((ok) => setTimeout(ok, 300)); return ok; })));
   check('睡眠が足りている日は「十分」ではなく「足りています」（10分と読めない）', await ev((() => !String(viewHome).includes('十分<small') && String(document.documentElement.innerHTML).indexOf('sSub = `十分') < 0 && [...document.querySelectorAll('script:not([src])')].some((x) => x.textContent.includes('足りています<small>（必要')))));
+  // 2026-12-16 検索が遅い（Keiichiro）：同じ検索はすぐ出す・カメラは写真の文字が全部合う商品が見つかったら、ほかの検索を待たずに出す・入力のあと待つ時間を短く
+  check('同じ言葉の検索は、2回目はサーバーに聞かずにすぐ出す（結果は別々の写しで、書き換えても混ざらない）', await ev((async () => { const f0 = window.fetch; let n = 0; window.fetch = async (u, o) => { if (String(u).includes('/functions/v1/prices')) { n++; return new Response(JSON.stringify({ items: [{ name: 'テスト 化粧水 200mL', images: ['a'] }] }), { status: 200 }); } return f0(u, o); };
+    try { FIND_CACHE.clear(); const a = await findFetch({ q: 'はやさ テスト', mode: 'discover' }); a[0].name = '書き換え'; a[0].images.push('b'); const t0 = performance.now(); const b = await findFetch({ q: 'はやさ テスト', mode: 'discover' }); return n === 1 && performance.now() - t0 < 50 && b[0].name === 'テスト 化粧水 200mL' && b[0].images.length === 1; } finally { window.fetch = f0; FIND_CACHE.clear(); } })));
+  check('カメラ：まず間違いない商品が届いたら、遅い検索を待たずにすぐ候補を出す', await ev((async () => { const keepF = window.findFetch, keepP = window.isPremium; try { closeModal(true); } catch (e) {}
+    findFetch = async (b) => { const fast = /バランシング/.test(b.q || '') && !/GA/.test(b.q || '') ? 0 : 3000; await new Promise((ok) => setTimeout(ok, fast ? 3000 : 150)); return [{ name: 'トゥヴェール バランシングGAローション モイスト 100mL', image: '' }]; };
+    try { openCamSheet('my'); const fs = findState; const t0 = performance.now(); const p = camSearch(fs, { brand: 'TOUT VERT', name: 'BALANCING GA LOTION MOIST', kana: 'トゥヴェール バランシング ローション モイスト' }, 'TOUT VERT BALANCING GA LOTION MOIST', () => {});
+      let shown = 0; for (let i = 0; i < 60; i++) { await new Promise((ok) => setTimeout(ok, 50)); if (fs.items && fs.items.length) { shown = performance.now() - t0; break; } } await p; return !!shown && shown < 2000; } finally { findFetch = keepF; window.isPremium = keepP; try { closeModal(true); } catch (e) {} findState = null; } })));
+  check('検索は、入力をやめてから0.35秒で始める（0.6秒待っていた）', await ev((() => [...document.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('').split('findRun(q), 600').length === 1)));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
