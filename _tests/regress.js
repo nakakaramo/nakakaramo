@@ -1390,7 +1390,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       state.settings.onboarded = true; document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
       state.skinLogs.push({id: 'demo-x', date: todayStr(), demo: true, condition: 3}); // デモデータがあるときの「デモデータを削除」
       location.hash = '#/account'; await w(400); render(); await w(200);
-      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重', 'ふだんの活動量']], /* 2026-12-12 活動量を足した */ ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['データ']], ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
+      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重', 'ふだんの活動量']], /* 2026-12-12 活動量を足した */ ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['バックアップ・データ']] /* 2026-12-16 名前を分かりやすく */, ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
       const hs = [...document.querySelectorAll('#main .acc-grp-h')].map((h) => h.textContent.trim());
       if (hs.join(',') !== want.map((x) => x[0]).join(',')) bad.push('区分の見出しが違う：' + hs.join(','));
       [...document.querySelectorAll('#main .acc-grp-h')].forEach((h, i) => { const rows = [...h.nextElementSibling.querySelectorAll('.acc-row b')].map((b) => b.textContent.trim()); if (want[i] && rows.join(',') !== want[i][1].join(',')) bad.push(`「${h.textContent}」の項目が違う：${rows.join(',')}`); });
@@ -3331,6 +3331,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         acct.busy = true; await startCheckout('month'); if (acct.busy) out.push('アカウントの画面のボタンが処理中のまま');
       } catch (e) { out.push('エラー ' + e.message); } return out.join(' / ') || true; });
     await cx.close(); check('アプリでAppleの申し込みが終わったら、プレミアムの画面が閉じる（止まったままにならない）', rr === true, rr); }
+  // 2026-12-16 実機（Keiichiro）：カメラの候補が見づらい・大きさがばらばら・同じ商品が3つ（TOUT VERT／トゥヴェール／ブランドなし、先頭に「化粧水」）。使う人の目線で見直し
+  check('カメラの候補：ブランドの書き方や先頭の「化粧水」が違うだけの同じ商品は1つにまとめ、ミルクなど別の商品は残す', await ev((() => { const L = camDedupe([{ name: 'TOUT VERT バランシングGAローション モイスト 100mL' }, { name: '化粧水 トゥヴェール バランシングGAローション モイスト' }, { name: 'バランシングGAローション モイスト' }, { name: 'トゥヴェール バランシングGAミルク モイスト' }, { name: 'トゥヴェール バランシングGAローション モイスト 200mL' }], ['TOUT VERT', 'トゥヴェール']).map((x) => x.name); return L.length === 3 && L[0].includes('100mL') && L.some((n) => n.includes('ミルク')) && L.some((n) => n.includes('200mL')); })));
+  check('カメラの候補は、どれも同じ形（写真の大きさ・ボタンの大きさがそろい、ボタンは横いっぱいにしない）', await ev((async () => { try { closeModal(true); } catch (e) {} document.querySelectorAll('.pm-ov,.au-ov,.tw-ov').forEach((x) => x.remove());
+    openCamSheet('my'); findState.camBrands = ['TOUT VERT']; findState.sure = true; findState.items = [{ name: 'TOUT VERT バランシングGAローション モイスト', image: '' }, { name: 'トゥヴェール バランシングGAミルク モイスト', image: '' }, { name: 'トゥヴェール クレンジングバーム', image: '' }]; findPaint(); await new Promise((ok) => setTimeout(ok, 300));
+    const rows = [...document.querySelectorAll('#find-list .net-item, .cam-list .net-item')]; const im = rows.map((x) => { const e = x.querySelector('.xim,.net-noimg,.net-img,.net-ph'); return e ? Math.round(e.getBoundingClientRect().width) : 0; }); const bt = rows.map((x) => x.querySelector('[data-action="find-pick"]').getBoundingClientRect());
+    const ok = rows.length === 3 && im.every((w) => w === im[0] && w >= 56) && bt.every((b) => Math.abs(b.height - bt[0].height) < 1 && b.width < rows[0].getBoundingClientRect().width / 2) && document.querySelectorAll('.cam-list .net-best').length === 1; try { closeModal(true); } catch (e) {} return ok; })));
+  check('古い「読み取り」の画面（#/scan）は開かず、Myアイテムへ移る', await ev((async () => { location.hash = '#/scan'; await new Promise((ok) => setTimeout(ok, 500)); const ok = location.hash.startsWith('#/my') && !((document.getElementById('main') || {}).innerText || '').includes('自動で判別する機能はまだない'); try { if (typeof clStop === 'function') clStop(); closeModal(true); } catch (e) {} location.hash = '#/home'; await new Promise((ok) => setTimeout(ok, 300)); return ok; })));
+  check('睡眠が足りている日は「十分」ではなく「足りています」（10分と読めない）', await ev((() => !String(viewHome).includes('十分<small') && String(document.documentElement.innerHTML).indexOf('sSub = `十分') < 0 && [...document.querySelectorAll('script:not([src])')].some((x) => x.textContent.includes('足りています<small>（必要')))));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

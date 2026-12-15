@@ -1583,13 +1583,15 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .cam-head .img-prev{width:76px!important;height:76px!important;margin:0!important;border-radius:14px;object-fit:cover;display:block}
 .cam-head #cam-msg{margin:0;font-size:14.5px;line-height:1.65;color:var(--ink)}
 .cam-head #cam-msg:empty{display:none}
-.cam-list{margin-top:16px}
-.cam-list .net-item{grid-template-columns:72px minmax(0,1fr);gap:12px;padding:14px 0;align-items:center}
-.cam-list .net-item .net-img,.cam-list .net-item .net-ph{width:72px;height:72px;border-radius:12px}
-.cam-list .net-t b{font-size:15px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.cam-list .net-btns{margin-top:10px}
-.cam-list .net-sure{padding:14px!important;border-top:0}
-.cam-list .net-sure .net-btns .btn{width:100%;justify-content:center;min-height:46px}
+.cam-list{margin-top:14px}
+/* 2026-12-16 候補が見づらい・大きさがばらばら（Keiichiro）：どの候補も同じ形（写真64px・名前・右に小さな「選ぶ」）。いちばん近い物だけ、色と「いちばん近い」で分かるように */
+.cam-list .net-item{grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:12px;margin-top:10px;align-items:center;border:1px solid var(--line);border-radius:14px;background:#fff}
+.cam-list .net-item .xim,.cam-list .net-item .net-noimg,.cam-list .net-item .net-img,.cam-list .net-item .net-ph{width:64px!important;height:64px!important;border-radius:10px}
+.cam-list .net-t b{font-size:14.5px;font-weight:600;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cam-list .net-best{font-size:11.5px;font-weight:700;color:var(--green-d);margin-bottom:2px;letter-spacing:.02em}
+.cam-list .net-btns{grid-column:auto;margin:0}
+.cam-list .net-btns .btn{min-height:40px;padding:0 16px;white-space:nowrap;justify-content:center}
+.cam-list .net-sure{background:var(--green-p);border-color:transparent;box-shadow:0 0 0 2px var(--green-s);padding:12px!important}
 .cam-head #cam-msg.busy{color:var(--ink2);font-weight:600}
 .cam-head #cam-msg.busy::after{content:'';display:inline-block;width:14px;height:14px;margin-left:8px;vertical-align:-2px;border:2px solid var(--green-s);border-top-color:var(--green-d);border-radius:50%;animation:ptrSpin .8s linear infinite}
 .cam-list .skel-row{grid-template-columns:72px 1fr;align-items:center;gap:12px;padding:12px 0}
@@ -3687,7 +3689,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261215213911'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261216025152'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5968,7 +5970,7 @@ function lifeSumHtml(lf, date) {
   // 睡眠
   const sm = lf ? sleepMin(lf) : null;
   let sMain = '未記録', sSub = `必要 ${esc(fmtDur(g.sleep))}`, sCls = '';
-  if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `十分<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'good'; } if (lf.sleepSrc === 'hk') sSub += '<small>・Apple ヘルスケア</small>'; }
+  if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `足りています<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; /* 2026-12-16「十分」が「10分（じゅっぷん）」に読めた */ sCls = 'good'; } if (lf.sleepSrc === 'hk') sSub += '<small>・Apple ヘルスケア</small>'; }
   // 運動
   let eMain = '未記録', eSub = '', eCls = ''; // 2026-11-21 記録がない日は「未記録」（記録して0分なら「なし」）
   if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}<small>（${lf.burnSrc === 'hk' ? 'Apple ヘルスケアの消費カロリー' : '入力した消費カロリー'}）</small>`; eCls = lf.burnA >= burnGoal() || m ? 'good' : ''; } // 2026-11-30 消費カロリー（Apple ヘルスケア・入力）があれば、それを出す
@@ -6568,11 +6570,11 @@ function findPaint() {
   if (fs.err) { box.innerHTML = rxH + `<p class="small muted">${esc(fs.err)}</p>`; return; }
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
-  if (fs.cam) { const seen = new Map(); fs.items = fs.items.filter(x => { const v = variantSig(x.name || ''), k = v.n.slice(0, 40) + '|' + v.vol; if (seen.has(k)) { imgMerge(seen.get(k), x); return false; } seen.set(k, x); return true; }); } // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
+  if (fs.cam) fs.items = camDedupe(fs.items, fs.camBrands); // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
   const dn2 = dispNames(fs.items.slice(0, fs.more ? 60 : 3));
   box.innerHTML = rxH + (fs.near ? '<p class="small muted" style="margin:0 0 8px">ぴったりの商品が見つからなかったので、近い商品を出しています。言葉を変えると見つかることがあります。</p>' : '') + fs.items.slice(0, fs.more ? 60 : 3).map((x, i) => `<div class="net-item${i === 0 && fs.sure ? ' net-sure' : ''}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
-      <span class="net-t"><b>${esc(dn2[i] || dispName(x.name, x.shop))}</b>${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
-      <span class="net-btns"><button class="btn btn-primary btn-sm" data-action="find-pick" data-id="${i}">${icon('plus')}これを選ぶ</button></span></div>`).join('')
+      <span class="net-t">${fs.cam && i === 0 && fs.sure ? '<span class="net-best">いちばん近い</span>' : ''}<b>${esc(dn2[i] || dispName(x.name, x.shop))}</b>${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
+      <span class="net-btns"><button class="btn ${fs.cam && !(i === 0 && fs.sure) ? 'btn-ghost' : 'btn-primary'} btn-sm" data-action="find-pick" data-id="${i}">${fs.cam ? '選ぶ' : icon('plus') + 'これを選ぶ'}</button></span></div>`).join('')
     + (!fs.more && fs.items.length > 3 ? `<p style="margin:10px 0 0;text-align:center"><button type="button" class="link small" data-action="find-more">ほかの候補も見る（${fs.items.length - 3}件）</button></p>` : '');
 }
 // ---------- カメラで登録：選ぶ／撮る → バーコードを読む（だめなら、プレミアムは商品の写真から商品名を読む）→ 候補から選ぶ ----------
@@ -6658,6 +6660,22 @@ function eanDecodeImage(img, lines = 60) { /* lines：何本の線で読むか�
 // ①そのまま ②ブランド名・成分名などを日本語にした言葉 ③ブランド名＋数字（0.3・15 など）の何通りかで探し、いちばん合う物を先に出す
 const CAM_JA = {anua:'アヌア', medicube:'メディキューブ', cosrx:'COSRX', torriden:'トリデン', roundlab:'ラウンドラボ', numbuzin:'ナンバーズイン', skin1004:'SKIN1004', beautyofjoseon:'朝鮮美女', isntree:'イズントゥリー', dalba:'ダルバ', laneige:'ラネージュ', innisfree:'イニスフリー', drjart:'ドクタージャルト', larocheposay:'ラロッシュポゼ', cetaphil:'セタフィル', cerave:'セラヴィ', theordinary:'オーディナリー', paulaschoice:'ポーラチョイス', biore:'ビオレ', curel:'キュレル', hadalabo:'肌ラボ', melano:'メラノ', anessa:'アネッサ', skinaqua:'スキンアクア', minon:'ミノン', elixir:'エリクシール', obagi:'オバジ', mediheal:'メディヒール', abib:'アビブ', axisy:'アクシージ', mixsoon:'ミクスン', goodal:'グーダル', manyo:'魔女工場', purito:'プリト', tirtir:'ティルティル', celimax:'セリマックス', biodance:'バイオダンス', vt:'VT', dermatory:'ダーマトリー', aestura:'エストラ', illiyoon:'イリユン', skinfood:'スキンフード', klairs:'クレアス', missha:'ミシャ', etude:'エチュード', banilaco:'バニラコ', sulwhasoo:'雪花秀', clinique:'クリニーク', kiehls:'キールズ', shiseido:'資生堂', kose:'コーセー', kanebo:'カネボウ', orbis:'オルビス', fancl:'ファンケル', dhc:'DHC', muji:'無印良品', naturie:'ナチュリエ', bioderma:'ビオデルマ', avene:'アベンヌ', vichy:'ヴィシー', nivea:'ニベア', senka:'専科', melanocc:'メラノCC', transino:'トランシーノ', ipsa:'イプサ', decorte:'コスメデコルテ', sk2:'SK-II', sk:'SK-II', lancome:'ランコム', esteelauder:'エスティローダー', ordinary:'オーディナリー', numbuzinno:'ナンバーズイン', mamonde:'マモンド', hince:'ヒンス'};
 const CAM_WORD = {retinol:'レチノール', retinal:'レチナール', niacin:'ナイアシン', niacinamide:'ナイアシンアミド', azelaic:'アゼライン酸', serum:'セラム', toner:'トナー', essence:'エッセンス', ampoule:'アンプル', ampule:'アンプル', cream:'クリーム', lotion:'ローション', emulsion:'乳液', cleansing:'クレンジング', oil:'オイル', foam:'フォーム', cleanser:'洗顔', mask:'マスク', pad:'パッド', pads:'パッド', sunscreen:'日焼け止め', suncream:'日焼け止め', gel:'ジェル', vitamin:'ビタミン', cica:'シカ', heartleaf:'ドクダミ', hyaluronic:'ヒアルロン酸', ceramide:'セラミド', peptide:'ペプチド', collagen:'コラーゲン', pdrn:'PDRN', calming:'カーミング', soothing:'スージング', renewing:'リニューイング', intense:'インテンス', moisture:'モイスチャー', hydrating:'ハイドレーティング', barrier:'バリア', brightening:'ブライトニング', glow:'グロウ', rice:'ライス', centella:'センテラ', madecassoside:'マデカソサイド', tranexamic:'トラネキサム酸', panthenol:'パンテノール', snail:'スネイル', propolis:'プロポリス', bakuchiol:'バクチオール', salicylic:'サリチル酸', glycolic:'グリコール酸', toning:'トーニング', dokdami:'ドクダミ', houttuynia:'ドクダミ', mugwort:'ヨモギ', birch:'白樺', green:'グリーン', tea:'ティー', water:'ウォーター', balm:'バーム', milk:'ミルク', capsule:'カプセル', spot:'スポット', acne:'アクネ', clear:'クリア', ultra:'ウルトラ', deep:'ディープ', repair:'リペア'};
+// 2026-12-16 カメラの候補で同じ商品が3つ並んだ（Keiichiro：「TOUT VERT バランシングGAローション モイスト」「化粧水 トゥヴェール バランシング…」「バランシング…」）。
+// ブランドの書き方（英語・カタカナ・書いていない）と、名前の先頭の種類の言葉（化粧水など）の違いは同じ商品として、1つにまとめる（容量が書いていない物は、同じ容量とみなす）
+function camCore(name, brands) {
+  const toks = String(cleanShopName(name) || name || '').normalize('NFKC').split(/[\s　]+/).filter(Boolean);
+  const keep = toks.filter((t, i) => !(CATW.includes(t) && toks.some((o, j) => j !== i && CATW.some(c => o.includes(c)))));
+  let n = fnorm(keep.join(' ')); (brands || []).concat([latinBrand(name)]).filter(Boolean).map(b => fnorm(b)).filter(b => b.length >= 2).forEach(b => { n = n.split(b).join(''); });
+  return n.replace(/\d+(?:\.\d+)?(ml|g|枚)/g, '').slice(0, 40);
+}
+function camDedupe(items, brands) {
+  const out = [], cores = [];
+  (items || []).forEach(x => { if (!x) return; const c = camCore(x.name, brands), v = variantSig(x.name || '').vol;
+    const j = cores.findIndex(o => o.c && o.c === c && (!o.v || !v || o.v === v));
+    if (j >= 0) { imgMerge(out[j], x); if (!cores[j].v && v) cores[j].v = v; return; }
+    cores.push({c, v}); out.push(x); });
+  return out;
+}
 function camQueries(brand, name, kana) {
   const all = `${brand || ''} ${name || ''}`.normalize('NFKC'), toks = all.split(/[\s　/／,、|]+/).filter(Boolean);
   const key = t => t.toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -6702,8 +6720,8 @@ async function camSearch(fs, r, q, msg) {
   if (!S.length) { fs.items = []; fs.near = false; findPaint(); msg(`「${q}」と読み取りましたが、通販では見つかりませんでした。撮り直すか、下から自分で入力してください。`); return; }
   const full = (Q.brand.length ? 4 : 0) + Q.nums.length * 3 + Q.con.reduce((s, c) => s + (c[1] ? 2 : 1), 0); // 写真の文字がすべて合ったときの点
   const top = S[0], sure = top.sc >= 7 && (!S[1] || top.sc >= full - 1 || top.sc - S[1].sc >= 2 || variantSig(S[1].x.name).n === variantSig(top.x.name).n);
-  fs.items = S.slice(0, 30).map(v => v.x); fs.near = false; fs.sure = sure; findPaint();
-  msg(sure ? `「${dispName(top.x.name, top.x.shop)}」が見つかりました。合っていれば「これを選ぶ」を押してください。` : `「${q}」と読み取りました。似ている商品がいくつかあります。合っているものを選んでください。`);
+  fs.camBrands = Q.brand; fs.items = camDedupe(S.map(v => v.x), Q.brand).slice(0, 30); fs.near = false; fs.sure = sure; findPaint();
+  msg(sure ? 'この商品で合っていれば「選ぶ」を押してください。' : '似ている商品があります。合っているものを選んでください。'); // 2026-12-16 名前は下の候補に出ているので、ここでは短く（見づらい：Keiichiro）
 }
 function openCamSheet(kind) {
   findState = {kind, q:'', items:null, loading:false, err:'', timer:null, cam:true};
@@ -9135,7 +9153,7 @@ function viewMyDetail(id) {
     const before = periodStats(addDays(p.startDate, -14), addDays(p.startDate, -1));
     const during = periodStats(p.startDate, end);
     const after = p.status === '使用終了' ? periodStats(addDays(p.endDate, 1), (addDays(p.endDate, 14) < t ? addDays(p.endDate, 14) : t)) : null;
-    const cell = (label, s) => `<div class="stat"><div class="lbl">${esc(label)}（${s.n}件）</div><div class="val">${s.n >= 3 ? f1(s.cond) : '—'}</div><div class="sub">${s.n >= 3 ? `ニキビ平均 ${f1(s.acneAvg)}` : '記録不足'}</div></div>`;
+    const cell = (label, s) => `<div class="stat"><div class="lbl">${esc(label)}（${s.n}件）</div><div class="val">${s.n >= 3 ? `${f1(s.cond)}<small style="font-size:12px;font-weight:600;color:var(--muted)">/5</small>` : '—'}</div><div class="sub">${s.n >= 3 ? `肌の調子・ニキビ 1日${f1(s.acneAvg)}個` : '記録不足'}</div></div>`; /* 2026-12-16 数字だけで何の数か分からなかった（使う人の目線で見直し） */
     compareHtml = `<div class="stat-row" style="grid-template-columns:repeat(${after ? 3 : 2},1fr)">${cell('使用前14日', before)}${cell('使用期間中', during)}${after ? cell('終了後14日', after) : ''}</div>
       <p class="small muted" style="margin-top:10px">数字は「肌の調子」の平均です（記録が3件以上ある期間のみ表示）。季節・睡眠・体調・ほかの商品なども肌に影響するため、この商品が変化の原因かどうかは判断できません。</p>`;
   }
@@ -16787,7 +16805,7 @@ function accItemDefs() {
     install: {t:'アプリとして使う', icon:'grid', hide:IS_APP, html:pick(/^アプリとして使う/)}, // 2026-12-12 iPhoneアプリの中では出さない（Safariでホーム画面に追加する案内なので）
     reminder: {t:'記録のリマインダー', icon:'clock', hide:!NATIVE_APP, html:pick(/^記録のリマインダー$/)},
     widget: {t:'ウィジェット', icon:'grid', hide:!NATIVE_APP, html:pick(/^ウィジェット/)},
-    data: {t:'データ', icon:'note', html:pick(/^データ$/)},
+    data: {t:'バックアップ・データ', icon:'note', html:pick(/^データ$/)}, /* 2026-12-16「データ」の中に「データ」で、何があるか分からなかった */
     about: {t:'ナカカラモについて', icon:'leaf', html:pick(/について$/)},
     research: {t:'研究への協力', icon:'flask', val:() => r.on ? '協力中' : 'オフ', html:pick(/^研究への協力/)},
     sources: {t:'情報の出典', icon:'book', html:() => citeCardHtml(CITE_ALL, '情報の出典') + `<div class="card">${dishCreditsHtml()}</div>`}, // 2026-12-11 献立の料理の写真の作者・使用条件もここに
@@ -18104,6 +18122,7 @@ function render() {
   }
   if (['search', 'favorites', 'stores', 'cart', 'prices', 'compare'].includes(r.name)) { redirectTo('#/my'); return; } // 商品と肌の比較は「あなたの肌の分析」の「使い始めた物の前後」にまとめた
   if (r.name === 'suggest' || r.name === 'settings') { redirectTo('#/account'); return; } // 2026-12-11 「設定・プライバシー」の画面はなくした（アカウントと同じ）
+  if (r.name === 'scan') { redirectTo('#/my'); setTimeout(() => { if (location.hash.startsWith('#/my')) actions['add-camera']('my'); }, 300); return; } // 2026-12-16 古い「読み取り」の画面（説明が長く「自動で判別する機能はまだない」と古いまま）は使わず、新しいカメラで登録を開く（使う人の目線で見直し）
   if (r.name === 'photos') { ui.logTab = 'list'; ui.ldView = 'photo'; redirectTo('#/log'); return; } // 2026-12-11 「写真をすべて見る」が行き先のない画面（ホームに戻る）だった → 記録一覧の写真表示へ
   if (r.name === 'charts' || r.name === 'report') { ui.logTab = 'recent'; redirectTo('#/log'); return; } // 2026-12-11 グラフ・週次レポートは、記録 →「肌の変化」へ
   if (r.name === 'plan') { const q = r.query || {}; if (q.checkout === 'success') { toast('お申し込みを受け付けました。反映まで少しお待ちください'); setTimeout(pollSub, 0); } else if (q.checkout === 'cancel') toast('お申し込みを中止しました（請求は発生していません）'); redirectTo('#/account/me'); return; } // 2026-12-11 「プラン・アカウント」の画面はなくした（アカウント情報と同じ）。決済のあとの戻り先としてだけ受ける
