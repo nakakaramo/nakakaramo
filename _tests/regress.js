@@ -3347,6 +3347,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try { openCamSheet('my'); const fs = findState; const t0 = performance.now(); const p = camSearch(fs, { brand: 'TOUT VERT', name: 'BALANCING GA LOTION MOIST', kana: 'トゥヴェール バランシング ローション モイスト' }, 'TOUT VERT BALANCING GA LOTION MOIST', () => {});
       let shown = 0; for (let i = 0; i < 60; i++) { await new Promise((ok) => setTimeout(ok, 50)); if (fs.items && fs.items.length) { shown = performance.now() - t0; break; } } await p; return !!shown && shown < 2000; } finally { findFetch = keepF; window.isPremium = keepP; try { closeModal(true); } catch (e) {} findState = null; } })));
   check('検索は、入力をやめてから0.35秒で始める（0.6秒待っていた）', await ev((() => [...document.querySelectorAll('script:not([src])')].map((x) => x.textContent).join('').split('findRun(q), 600').length === 1)));
+  // 2026-12-16 Keiichiro（6）：容量だけ違う商品が同じに見える → カメラの候補に容量を出す
+  check('カメラの候補に容量が出て、100mLと200mLを見分けられる', await ev((async () => { try { closeModal(true); } catch (e) {}
+    openCamSheet('my'); findState.items = [{ name: 'トゥヴェール バランシングGAローション モイスト 100mL' }, { name: 'トゥヴェール バランシングGAミルク モイスト 200mL' }]; findState.sure = false; findPaint(); await new Promise((ok) => setTimeout(ok, 200));
+    const v = [...document.querySelectorAll('.cam-list .net-item')].map((x) => (x.querySelector('.net-t') || x).textContent.replace(/\u200b/g, '')); try { closeModal(true); } catch (e) {} findState = null;
+    return v.length === 2 && /100mL/.test(v[0]) && /200mL/.test(v[1]); })));
+  // 2026-12-16 Keiichiro（8）：使われ方のまとめを、運営者だけが見られる
+  check('使われ方のまとめ：運営者の窓で、人数・よく使われている所が日本語の名前で出る', await ev((async () => { const keep = acct.client; try { closeModal(true); } catch (e) {}
+    acct.client = { rpc: async (n) => n === 'usage_summary' ? { data: { days: 7, users: 9, new_users: 2, new_users_prev: 1, active_users: 5, paying: 0, ai_limit_hits: 1, features: [{ feature: 'p:home', n: 41, prev: 30, app: 20, web: 21 }, { feature: 'a:add-camera', n: 7, prev: null, app: 7, web: 0 }] } } : { error: 'x' } };
+    try { await actions['owner-usage'](); await new Promise((ok) => setTimeout(ok, 300)); const t = (document.getElementById('ou-body') || {}).textContent || '';
+      return /9人/.test(t) && /ホーム/.test(t) && /カメラで登録/.test(t) && /上限に1回/.test(t) && !/p:home/.test(t); } finally { acct.client = keep; try { closeModal(true); } catch (e) {} } })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

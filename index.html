@@ -1584,6 +1584,8 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .cam-head #cam-msg{margin:0;font-size:14.5px;line-height:1.65;color:var(--ink)}
 .cam-head #cam-msg:empty{display:none}
 .cam-list{margin-top:14px}
+.ou-t{width:100%;border-collapse:collapse;font-size:13.5px}.ou-t th{text-align:left;font-size:11.5px;color:var(--muted);font-weight:600;padding:6px 4px;border-bottom:1px solid var(--line)}.ou-t td{padding:8px 4px;border-bottom:1px solid var(--line)}.ou-t td:nth-child(n+2),.ou-t th:nth-child(n+2){text-align:right;white-space:nowrap}.ou-up{color:var(--green-d);font-weight:700}.ou-dn{color:var(--danger);font-weight:700}
+.cam-list .net-vol{font-size:12px;color:var(--muted);margin-top:2px}
 /* 2026-12-16 候補が見づらい・大きさがばらばら（Keiichiro）：どの候補も同じ形（写真64px・名前・右に小さな「選ぶ」）。いちばん近い物だけ、色と「いちばん近い」で分かるように */
 .cam-list .net-item{grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:12px;margin-top:10px;align-items:center;border:1px solid var(--line);border-radius:14px;background:#fff}
 .cam-list .net-item .xim,.cam-list .net-item .net-noimg,.cam-list .net-item .net-img,.cam-list .net-item .net-ph{width:64px!important;height:64px!important;border-radius:10px}
@@ -3689,7 +3691,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261216034125'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261216043538'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6582,7 +6584,7 @@ function findPaint() {
   if (fs.cam) fs.items = camDedupe(fs.items, fs.camBrands); // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
   const dn2 = dispNames(fs.items.slice(0, fs.more ? 60 : 3));
   box.innerHTML = rxH + (fs.near ? '<p class="small muted" style="margin:0 0 8px">ぴったりの商品が見つからなかったので、近い商品を出しています。言葉を変えると見つかることがあります。</p>' : '') + fs.items.slice(0, fs.more ? 60 : 3).map((x, i) => `<div class="net-item${i === 0 && fs.sure ? ' net-sure' : ''}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
-      <span class="net-t">${fs.cam && i === 0 && fs.sure ? '<span class="net-best">いちばん近い</span>' : ''}<b>${esc(dn2[i] || dispName(x.name, x.shop))}</b>${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
+      <span class="net-t">${fs.cam && i === 0 && fs.sure ? '<span class="net-best">いちばん近い</span>' : ''}<b>${esc(dn2[i] || dispName(x.name, x.shop))}</b>${fs.cam && variantSig(x.name || '').vol && !/\d\s*(ml|g|枚)/i.test(dn2[i] || '') ? `<span class="net-vol">${esc(variantSig(x.name).vol.replace(/ml$/, 'mL'))}</span>` : ''}${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
       <span class="net-btns"><button class="btn ${fs.cam && !(i === 0 && fs.sure) ? 'btn-ghost' : 'btn-primary'} btn-sm" data-action="find-pick" data-id="${i}">${fs.cam ? '選ぶ' : icon('plus') + 'これを選ぶ'}</button></span></div>`).join('')
     + (!fs.more && fs.items.length > 3 ? `<p style="margin:10px 0 0;text-align:center"><button type="button" class="link small" data-action="find-more">ほかの候補も見る（${fs.items.length - 3}件）</button></p>` : '');
 }
@@ -16310,7 +16312,7 @@ function viewPlan(query) {
   if (!acct.price && !acct.priceBusy && !acct.priceErr) { acct.priceBusy = true; setTimeout(async () => { try { acct.price = await callBilling('price'); } catch (e) { acct.priceErr = e.message; } acct.priceBusy = false; rerenderAcct(); }, 0); }
   const refCard = refCardHtml();
   if (paidPremium() && EMBED) return done(html + refCard);
-  if (paidPremium() && ownerFree) return done(html + refCard + `<div class="card"><div class="card-h"><h2>${PREMIUM_NAME}プランをご利用中</h2></div><p class="small">運営者の確認用として、無料で有効になっています。</p></div>`);
+  if (paidPremium() && ownerFree) return done(html + refCard + `<div class="card"><div class="card-h"><h2>${PREMIUM_NAME}プランをご利用中</h2></div><p class="small">運営者の確認用として、無料で有効になっています。</p><button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" data-action="owner-usage">使われ方のまとめ（運営者だけ）</button></div>`); /* 2026-12-16 週ごとの使われ方を運営者だけが見られる（Keiichiro） */
   if (paidPremium()) {
     const end = s.current_period_end ? fmtDate(ymd(new Date(s.current_period_end))) : '確認中';
     html += `<div class="card"><div class="card-h"><h2>${PREMIUM_NAME}プランをご利用中</h2></div>
@@ -17374,6 +17376,24 @@ const actions = {
   'setup': () => openSetupWizard(),
   'setup-later': () => swSave(false),
   'setup-finish': () => { if (swState && !swRead()) return; swSave(true); hapticSaved(); toast('肌質診断を保存しました'); },
+  'owner-usage': async () => {
+    const NAMES = {'p:home':'ホーム', 'p:log':'記録', 'p:my':'Myアイテム', 'p:routine':'ケア管理', 'p:account':'アカウント', 'p:accountme':'プラン・アカウント', 'p:mycare':'肌の分析', 'p:combo':'成分の組み合わせ', 'p:ingredients':'成分辞典', 'p:visit':'受診用まとめ', 'a:add-sheet':'化粧品を追加', 'a:add-camera':'カメラで登録', 'a:rx-sheet':'塗り薬を追加', 'a:life-edit':'生活の記録', 'a:my-kind':'Myアイテムの種類', 'a:find-pick':'候補から選ぶ'};
+    openModal({title:'使われ方のまとめ', size:'tall', dismissable:true, body:'<div id="ou-body"><p class="small muted">読み込み中…</p></div>'});
+    const box = () => document.getElementById('ou-body');
+    try {
+      if (!acct.client) await initCloud();
+      const {data, error} = await acct.client.rpc('usage_summary', {days:7}); if (error || !data) throw error || new Error('x');
+      const d = data, dif = (a, b) => b == null ? '' : `<small class="${a >= b ? 'ou-up' : 'ou-dn'}">${a >= b ? '↑' : '↓'}${Math.abs((a || 0) - (b || 0))}</small>`;
+      const feats = (d.features || []).filter(f => !/close-modal/.test(f.feature)).slice(0, 20);
+      const el = box(); if (!el) return;
+      el.innerHTML = `<p class="small muted" style="margin:0 0 10px">この${d.days}日間（前の${d.days}日間とくらべて）。数は画面を開いた・ボタンを押した回数で、個人の情報は入っていません。</p>
+        <div class="stat-row" style="grid-template-columns:repeat(2,1fr)"><div class="stat"><div class="lbl">登録している人</div><div class="val">${d.users}<small style="font-size:12px">人</small></div><div class="sub">新しく ${d.new_users}人 ${dif(d.new_users, d.new_users_prev)}</div></div>
+        <div class="stat"><div class="lbl">ログインした人</div><div class="val">${d.active_users}<small style="font-size:12px">人</small></div><div class="sub">有料 ${d.paying}人</div></div></div>
+        ${d.ai_limit_hits ? `<p class="small" style="margin:10px 0 0;color:var(--danger)">AIの無料の上限に${d.ai_limit_hits}回届きました。続くようなら有料AIを考える時期です。</p>` : '<p class="small muted" style="margin:10px 0 0">AIの無料の上限には届いていません。</p>'}
+        <p class="find-sec" style="margin-top:16px">よく使われている所</p>
+        <table class="ou-t"><tr><th>画面・ボタン</th><th>回数</th><th>アプリ</th><th>ウェブ</th></tr>${feats.map(f => `<tr><td>${esc(NAMES[f.feature] || f.feature.replace(/^[pa]:/, ''))}</td><td><b>${f.n || 0}</b> ${dif(f.n || 0, f.prev)}</td><td>${f.app || 0}</td><td>${f.web || 0}</td></tr>`).join('')}</table>`;
+    } catch (e) { const el = box(); if (el) el.innerHTML = '<p class="small muted">読み込めませんでした。電波のよい場所で、もう一度開いてください。</p>'; }
+  },
   'add-full': kind => { findState = null; closeModal(); setTimeout(() => (actions[kind === 'my' ? 'new-my' : 'new-cat'])(), 200); },
   'find-pick': i => findPick(i),
   'rx-pick': n => rxPick(n),
