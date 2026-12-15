@@ -34,3 +34,28 @@ jobs:
           echo "$l" | grep -q '"ok":true' || { echo 'NG: LINEでログインの設定（チャネルID・シークレット）がない'; exit 1; }
           a=$(curl -sS --max-time 30 -X POST "$base/apple-auth" -H 'Content-Type: application/json' -d '{"action":"selftest"}'); echo "Apple: $a"
           echo "$a" | grep -q '"ok":true' || { echo 'NG: Appleでサインインの鍵がAppleに通用しない（削除のときの取り消しができない）'; exit 1; }
+      # 2026-12-14〜15 サーバーで見つけた不具合（Keiichiro「二度と起こらないように」）：
+      #  表の許可が無くて写真えらび・Appleログインの記録が保存できなかった／テスト購入の知らせで運営者の確認用プレミアムが上書きされた。
+      #  データベースの健康診断（server_health：表の許可・これから作る表の許可・行の鍵・上書きしない決まり・定期の処理・通知の呼び出し）を呼び、問題が1つでもあれば赤くする
+      - name: サーバーの健康診断（表の許可・決まり・定期の処理）
+        env:
+          TOK: ${{ secrets.NK_OPS_TOKEN }}
+        run: |
+          if [ -z "$TOK" ]; then echo "合言葉（NK_OPS_TOKEN）がまだ登録されていません"; exit 1; fi
+          jq -n --arg tok "$TOK" '{tok:$tok}' > body.json
+          code=$(curl -sS --max-time 60 -o rows.json -w '%{http_code}' -X POST 'https://qrcgdukoptqhprhksfou.supabase.co/rest/v1/rpc/server_health' \
+            -H 'apikey: sb_publishable_xtJnC2PNzWSlbUGFLWcwWQ_DhntVy35' -H 'Content-Type: application/json' --data @body.json)
+          rm -f body.json
+          echo "結果: $code"
+          if [ "$code" != "200" ]; then head -c 300 rows.json; exit 1; fi
+          n=$(jq 'length' rows.json)
+          if [ "$n" != "0" ]; then echo "NG: サーバーに問題が $n 件"; jq -r '.[].problem' rows.json; exit 1; fi
+          echo "OK: サーバーの健康診断で問題なし"
+      # 2026-12-15 AIの無料の上限：1つのモデルが上限になると、Google検索つきのAI全部を15分止めていた・全成分の調べが次のモデルを試さずに止まっていた
+      - name: AIの自己診断（1つのAIが上限でも、ほかのAIで調べ続けられる）
+        run: |
+          r=$(curl -sS --max-time 30 -X POST 'https://qrcgdukoptqhprhksfou.supabase.co/functions/v1/vision' \
+            -H 'apikey: sb_publishable_xtJnC2PNzWSlbUGFLWcwWQ_DhntVy35' -H 'Authorization: Bearer sb_publishable_xtJnC2PNzWSlbUGFLWcwWQ_DhntVy35' \
+            -H 'Content-Type: application/json' -d '{"mode":"health"}')
+          echo "$r"
+          echo "$r" | jq -e '.ok == true' >/dev/null || { echo 'NG: AIの自己診断で問題あり（上の bad を見る）'; exit 1; }
