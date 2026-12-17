@@ -3691,7 +3691,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261217153258'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261217163640'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -14473,7 +14473,12 @@ const finishRewind = () => {
   const d = t.d || 0;
   try { history.replaceState({d}, '', t.to); } catch (e) { /* 何もしない */ }
   NAV_D = d; DEPTH_H.length = d + 1; DEPTH_H[d] = navHashKey(t.to); NAV_PASS = true; window.dispatchEvent(new HashChangeEvent('hashchange'));
+  if (NAV_PEND) { const h = NAV_PEND; NAV_PEND = ''; if (h !== location.hash) setTimeout(() => { location.hash = h; }, 0); } // 2026-12-17 巻き戻しの途中に押された画面へ、終わってから移る
 };
+// 2026-12-17 タブを続けて押すと（巻き戻しの途中にもう1つ押す）、履歴の数え方がずれて、あとでタブを押したときにサイトの外（来る前のページ）まで戻ることがあった。
+// 巻き戻しの途中に押された画面への移動は、いったん止めて覚えておき、巻き戻しが終わってから移る
+let NAV_PEND = '';
+document.addEventListener('click', e => { if (!REWIND) return; const a = e.target.closest && e.target.closest('a[href^="#/"]'); if (!a) return; e.preventDefault(); e.stopImmediatePropagation(); NAV_PEND = a.getAttribute('href'); }, true);
 window.addEventListener('popstate', () => { if (REWIND) setTimeout(finishRewind, 0); });
 window.addEventListener('hashchange', e => {
   if (NAV_PASS) { NAV_PASS = false; return; }

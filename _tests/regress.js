@@ -3362,6 +3362,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-17 App Store審査（1.5）：サポートURL（nakakaramo.com）に問い合わせ先がないと却下された → 専用のサポートページ /support/ を作った
   { const fsx = require('fs'), px = require('path'), sp = px.join(__dirname, '..', 'support', 'index.html'), h = fsx.existsSync(sp) ? fsx.readFileSync(sp, 'utf8') : '';
     check('サポートページ（/support/）に、問い合わせのメール・解約・購入の復元・アカウントの削除が書いてある', /mailto:nakakaramo@gmail\.com/.test(h) && /解約/.test(h) && /以前の購入を復元/.test(h) && /アカウントを削除/.test(h) && /English/.test(h)); }
+  // 2026-12-17 ページの切り替えの点検：下のタブを2つほぼ同時に押すと、どちらでもない「ホーム」に戻っていた（履歴の巻き戻しの途中の押しが消えていた）
+  check('下のタブを2つ続けてすばやく押すと、あとに押したタブが開く', await ev((async () => { try { closeModal(true); } catch (e) {} const w = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    location.hash = '#/home'; await w(700); location.hash = '#/my/c1'; await w(500); document.querySelector('.bn-item[data-r="log"]').click(); document.querySelector('.bn-item[data-r="account"]').click(); await w(1800);
+    const ok = location.hash === '#/account' && document.querySelector('.bn-item.active').dataset.r === 'account' && NAV_D === 0; location.hash = '#/home'; await w(700); return ok; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
