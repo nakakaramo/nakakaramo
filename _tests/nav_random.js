@@ -1,3 +1,4 @@
+// 2026-12-17 ページの切り替えの点検（Keiichiro「一回で全部見つけて」）：下のタブ・戻る・進む・左からなぞる・画面の中のリンク・続けて押すを120回まぜて、空の画面・はみ出し・止まったスクロール・タブの印・エラーを見る。毎晩の見回りで使う
 // 画面写真をまとめて撮る（目で見て点検するため）：全部の画面と、そこで押せるボタンで開く窓
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const FILE = path.resolve(process.argv[2] || '/home/claude/skinwise.html'), OUT = process.argv[3], DARK = process.env.DARK === '1';
@@ -44,7 +45,7 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
     const k = R(7);
     if (k === 0) { const t = tops[R(5)]; await p.click(`.bn-item[data-r="${t}"]`).catch(() => {}); await check(i, 'タブ ' + t); }
     else if (k === 1) { const d = DETAIL[R(DETAIL.length)]; await ev2((d) => { location.hash = d; }, d); await check(i, '移動 ' + d); }
-    else if (k === 2) { if (await ev2(() => navStack.length > 1)) { await ev2(() => history.back()); await check(i, '戻る'); } }
+    else if (k === 2) { if (await ev2(() => NAV_D > 0)) { await ev2(() => history.back()); await check(i, '戻る'); } }
     else if (k === 3) { await ev2(() => history.forward()); await check(i, '進む'); }
     else if (k === 4) { const a = tops[R(5)], c = tops[R(5)]; await p.click(`.bn-item[data-r="${a}"]`).catch(() => {}); await p.waitForTimeout(40); await p.click(`.bn-item[data-r="${c}"]`).catch(() => {}); await check(i, '続けて押す ' + a + '→' + c); }
     else if (k === 5) { // 左端から右へなぞる（戻る）
@@ -56,5 +57,5 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
     else { await ev2(() => { const b = [...document.querySelectorAll('#main a[href^="#/"], #main [data-action="go"]')].filter((x) => x.offsetParent); if (b.length) b[Math.floor(Math.random() * b.length)].click(); }); await check(i, '画面の中のリンク'); }
   }
   console.log('NG ' + bad.length); bad.slice(0, 40).forEach((x) => console.log(x));
-  await b.close(); srv.close(); process.exit(0);
+  await b.close(); srv.close(); process.exit(bad.length ? 1 : 0);
 })();
