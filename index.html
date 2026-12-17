@@ -3691,7 +3691,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261216043538'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261217143024'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -8046,7 +8046,7 @@ function compactName(name, brand) {
     const isCat = CATW.some(c => w === c || w.endsWith(c));
     if (SEO_W.has(w) && !(keep.length === 0 && /酸|ナイアシン|レチノ|ビタミン|CICA|シカ|セラミド|ヒアルロン/.test(w))) continue;
     keep.push(w);
-    if (isCat && (keep.length > 1 || !CATW.includes(w))) { catSeen = true; const nx = toks[toks.indexOf(w) + 1]; if (nx && /^(モイスト|しっとり|とてもしっとり|さっぱり|リッチ|ライト|ノーマル|EX|α|MOIST|RICH|LIGHT|プレミアム|PREMIUM|ディープ|DEEP|プラス|PLUS)$/i.test(nx)) keep.push(nx); break; } // 2026-12-13 「モイスト」「しっとり」などの種類は残す（ちがう商品になるため）
+    if (isCat && (keep.length > 1 || !CATW.includes(w))) { catSeen = true; const VAR = /^(モイスト|しっとり|とてもしっとり|ややしっとり|さっぱり|ややさっぱり|もっちり|しっとりタイプ|さっぱりタイプ|リッチ|ライト|ノーマル|EX|α|MOIST|RICH|LIGHT|プレミアム|PREMIUM|ディープ|DEEP|プラス|PLUS|I{1,3}|IV|V|[ⅠⅡⅢⅣⅤ]|[1-5])$/i; for (let j = toks.indexOf(w) + 1, k = 0; j < toks.length && k < 2 && VAR.test(toks[j]); j++, k++) keep.push(toks[j]); break; } // 2026-12-13 「モイスト」「しっとり」などの種類は残す（ちがう商品になるため）。2026-12-16「化粧水 III とてもしっとり」の「III」「とてもしっとり」も残す（キュレルの I・II・III が同じ名前に見えた） // 2026-12-13 「モイスト」「しっとり」などの種類は残す（ちがう商品になるため）
     if (keep.length >= 4) break;
   }
   let out = keep.join(' ');

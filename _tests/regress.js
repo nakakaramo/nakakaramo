@@ -3357,6 +3357,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     acct.client = { rpc: async (n) => n === 'usage_summary' ? { data: { days: 7, users: 9, new_users: 2, new_users_prev: 1, active_users: 5, paying: 0, ai_limit_hits: 1, features: [{ feature: 'p:home', n: 41, prev: 30, app: 20, web: 21 }, { feature: 'a:add-camera', n: 7, prev: null, app: 7, web: 0 }] } } : { error: 'x' } };
     try { await actions['owner-usage'](); await new Promise((ok) => setTimeout(ok, 300)); const t = (document.getElementById('ou-body') || {}).textContent || '';
       return /9人/.test(t) && /ホーム/.test(t) && /カメラで登録/.test(t) && /上限に1回/.test(t) && !/p:home/.test(t); } finally { acct.client = keep; try { closeModal(true); } catch (e) {} } })));
+  // 2026-12-16 App Storeの写真を撮っていて見つけた：キュレル 化粧水 I・II・III（ややしっとり・しっとり・とてもしっとり）が全部「キュレル 潤浸保湿 化粧水」に見えた
+  check('名前を短くしても、I・II・III や「とてもしっとり」などの種類は残す', await ev((() => { const a = ['キュレル 潤浸保湿 化粧水 III とてもしっとり 150ml', '【医薬部外品】キュレル　潤浸保湿　化粧水　II　しっとり　150ml', 'キュレル 潤浸保湿 化粧水 I ややしっとり 150ml'].map((n) => dispName(n, '')); return new Set(a).size === 3 && /III/.test(a[0]) && /とてもしっとり/.test(a[0]) && /II しっとり/.test(a[1]) && /ややしっとり/.test(a[2]) && dispName('ハトムギ化粧水 500ml', '') === 'ハトムギ化粧水'; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
