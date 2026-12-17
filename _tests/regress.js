@@ -3359,6 +3359,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return /9人/.test(t) && /ホーム/.test(t) && /カメラで登録/.test(t) && /上限に1回/.test(t) && !/p:home/.test(t); } finally { acct.client = keep; try { closeModal(true); } catch (e) {} } })));
   // 2026-12-16 App Storeの写真を撮っていて見つけた：キュレル 化粧水 I・II・III（ややしっとり・しっとり・とてもしっとり）が全部「キュレル 潤浸保湿 化粧水」に見えた
   check('名前を短くしても、I・II・III や「とてもしっとり」などの種類は残す', await ev((() => { const a = ['キュレル 潤浸保湿 化粧水 III とてもしっとり 150ml', '【医薬部外品】キュレル　潤浸保湿　化粧水　II　しっとり　150ml', 'キュレル 潤浸保湿 化粧水 I ややしっとり 150ml'].map((n) => dispName(n, '')); return new Set(a).size === 3 && /III/.test(a[0]) && /とてもしっとり/.test(a[0]) && /II しっとり/.test(a[1]) && /ややしっとり/.test(a[2]) && dispName('ハトムギ化粧水 500ml', '') === 'ハトムギ化粧水'; })));
+  // 2026-12-17 App Store審査（1.5）：サポートURL（nakakaramo.com）に問い合わせ先がないと却下された → 専用のサポートページ /support/ を作った
+  { const fsx = require('fs'), px = require('path'), sp = px.join(__dirname, '..', 'support', 'index.html'), h = fsx.existsSync(sp) ? fsx.readFileSync(sp, 'utf8') : '';
+    check('サポートページ（/support/）に、問い合わせのメール・解約・購入の復元・アカウントの削除が書いてある', /mailto:nakakaramo@gmail\.com/.test(h) && /解約/.test(h) && /以前の購入を復元/.test(h) && /アカウントを削除/.test(h) && /English/.test(h)); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
