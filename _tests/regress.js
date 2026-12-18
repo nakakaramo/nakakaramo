@@ -958,7 +958,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     openRxSheet(); await w(200); const rb = document.querySelector('#modal-root .find-cam-b[data-action="rx-camera"]'); if (!rb) bad.push('塗り薬の検索にカメラがない');
     closeModal(true); await w(250); openCamLive('rx'); await w(1500);
     callVision = async () => ({result: {brand: 'マルホ', name: 'ヒルドイドソフト軟膏0.3%', ingredients: 'ヘパリン類似物質'}});
-    const sb = document.querySelector('.cl-ov [data-cl="shot"]'); if (sb) { sb.click(); await w(2500); const L = document.getElementById('rxcam-list'); const first = L && L.querySelector('.rx-item'); if (!first || first.dataset.rx !== 'ヒルドイドソフト軟膏0.3%' || !first.classList.contains('rx-sure')) bad.push('塗り薬の写真から正しい薬が出ない ' + (first ? first.dataset.rx : '')); } else bad.push('塗り薬のカメラが開かない');
+    const sb = document.querySelector('.cl-ov [data-cl="shot"]'); if (sb) { sb.click(); await w(2500); const L = document.getElementById('rxcam-list'); const first = L && L.querySelector('[data-rx]'); if (!first || first.dataset.rx !== 'ヒルドイドソフト軟膏0.3%' || !first.classList.contains('best')) bad.push('塗り薬の写真から正しい薬が出ない ' + (first ? first.dataset.rx : '')); } else bad.push('塗り薬のカメラが開かない');
     try { clStop(); } catch (e) {} closeModal(true); callVision = keepV; findFetch = keepF; window.isPremium = keepP; findState = null; await w(300);
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-20 バーコードの読み取り：ピントが少し甘い・小さい・斜め・影がある写真でも読める。でたらめな模様は読まない。カメラの結果の画面に「選ぶ・撮る」は出さない
@@ -1006,7 +1006,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const fp = document.querySelector('#find-list [data-action="find-pick"]'); if (fp) fp.click(); await w(500); const sp = state.myProducts.find((x) => /60粒/.test(x.name)); if (!sp || sp.category !== ORAL_CAT) bad.push('市販のサプリを選んでも飲み薬にならない ' + (sp && sp.category)); closeModal(true); await w(250);
       /* カメラ：撮った飲み薬だけ出す */
       window.isPremium = () => true; callVision = async () => ({ result: { name: 'トランサミン錠250mg', ingredients: 'トラネキサム酸' } }); openRxCamSheet(true); const c = document.createElement('canvas'); c.width = 200; c.height = 200; const f = await new Promise((res) => c.toBlob((b) => res(new File([b], 'o.jpg', { type: 'image/jpeg' })), 'image/jpeg'));
-      await rxCamGot(f); await w(100); const L = [...document.querySelectorAll('#rxcam-list .rx-item')].map((b) => b.dataset.rx); if (L.join() !== 'トランサミン（トラネキサム酸）') bad.push('カメラで撮った飲み薬 ' + L.join('/')); closeModal(true); await w(250);
+      await rxCamGot(f); await w(100); const L = [...document.querySelectorAll('#rxcam-list [data-rx]')].map((b) => b.dataset.rx); if (L.join() !== 'トランサミン（トラネキサム酸）') bad.push('カメラで撮った飲み薬 ' + L.join('/')); closeModal(true); await w(250);
     } finally { findFetch = keepF; callVision = keepV; window.isPremium = keepP; findState = null; state = normalize(JSON.parse(keep)); ui.myKind = 'cos'; location.hash = '#/'; render(); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-20 薬は勝手にやめさせない：ニキビの記録がなくても処方の塗り薬は手順に入れ、アダパレン・過酸化ベンゾイルは「再発予防に続ける薬」と出す。抗菌薬は長く使っていたら「期間は医師に」
@@ -1141,7 +1141,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       closeModal(true); await w(200); }
     /* 塗り薬：自信があるときは撮った薬だけ */
     callVision = async () => ({result: {name: 'エピデュオゲル', ingredients: 'アダパレン・過酸化ベンゾイル'}}); openRxCamSheet(); const c2 = document.createElement('canvas'); c2.width = 200; c2.height = 200; const f2 = await new Promise((res) => c2.toBlob((b) => res(new File([b], 'b.jpg', {type: 'image/jpeg'})), 'image/jpeg'));
-    await rxCamGot(f2); await w(100); const L = [...document.querySelectorAll('#rxcam-list .rx-item')].map((b) => b.dataset.rx); if (L.join() !== 'エピデュオゲル') bad.push('塗り薬にほかの薬も出る ' + L.join('/'));
+    await rxCamGot(f2); await w(100); const L = [...document.querySelectorAll('#rxcam-list [data-rx]')].map((b) => b.dataset.rx); if (L.join() !== 'エピデュオゲル') bad.push('塗り薬にほかの薬も出る ' + L.join('/'));
     closeModal(true); findFetch = keepF; callVision = keepV; window.isPremium = keepP; findState = null; await w(200);
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-11-20 運動・睡眠・食事の「控えたいこと・気をつけること」は理由だけ（説明・代わりにこうするは出さない）。代わりにこうすることは、カードの「おすすめ」に必ず出す
@@ -3366,6 +3366,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('下のタブを2つ続けてすばやく押すと、あとに押したタブが開く', await ev((async () => { try { closeModal(true); } catch (e) {} const w = (ms) => new Promise((ok) => setTimeout(ok, ms));
     location.hash = '#/home'; await w(700); location.hash = '#/my/c1'; await w(500); document.querySelector('.bn-item[data-r="log"]').click(); document.querySelector('.bn-item[data-r="account"]').click(); await w(1800);
     const ok = location.hash === '#/account' && document.querySelector('.bn-item.active').dataset.r === 'account' && NAV_D === 0; location.hash = '#/home'; await w(700); return ok; })));
+  // 2026-12-18 Keiichiro（実機）：エピデュオゲル（Epiduo Gel・アダパレン＋過酸化ベンゾイル）を撮ると「アダパレンゲル0.1%」が出た → カナの名前・英語の名前・成分の数で選ぶ
+  check('塗り薬のカメラ：エピデュオ（英語・成分2つ）を撮ると、エピデュオゲルだけが出る', await ev((() => { const t = ['Epiduo Gel アダパレン 過酸化ベンゾイル 15g', 'Epiduo Gel 15g adapalene']; return t.every((x) => { const M = rxMatch(x, false); return M.length && M[0].d[1] === 'エピデュオゲル' && (!M[1] || M[1].sc < M[0].sc - 20); }) && rxMatch('ディフェリンゲル0.1% アダパレン', false)[0].d[1] === 'ディフェリンゲル0.1%' && rxMatch('Hirudoid Cream 0.3% ヘパリン類似物質', false)[0].d[1] === 'ヒルドイドクリーム0.3%'; })));
+  // 2026-12-18 Keiichiro（実機）：塗り薬のカメラの結果が見づらい → 化粧品のカメラと同じ並び（写真は小さく左・候補は同じ形の行・下にボタン2つ）。カメラ画面の上の「塗り薬をカメラで探す」は出さない。読み取りは全成分を読まない速い方法（lite）
+  check('塗り薬のカメラ：結果は見やすい並び・上の文字なし・速い読み取り（lite）', await ev((async () => { const keepP = window.isPremium, keepV = window.callVision; let pl = null; try { closeModal(true); } catch (e) {}
+    try { window.isPremium = () => true; window.callVision = async (m, i, x) => { pl = x; return {result:{brand:'Epiduo', name:'Epiduo Gel', kana:'エピデュオゲル', ingredients:'アダパレン、過酸化ベンゾイル', text:'Epiduo Gel'}}; };
+      const c = document.createElement('canvas'); c.width = 200; c.height = 150; c.getContext('2d').fillRect(0, 0, 50, 50); const f = await new Promise((r) => c.toBlob((b) => r(new File([b], 'a.jpg', {type:'image/jpeg'})), 'image/jpeg'));
+      openRxCamSheet(false); await rxCamGot(f); await new Promise((r) => setTimeout(r, 300));
+      const m = document.querySelector('.modal'), rows = [...m.querySelectorAll('.rxc-row')], t = m.textContent;
+      return rows.length === 1 && /エピデュオゲル/.test(rows[0].textContent) && /選ぶ/.test(rows[0].textContent) && !!m.querySelector('.cam-head .img-prev') && m.querySelectorAll('.cam-acts .btn').length === 2 && !/カメラで探す/.test(t) && !/見つかりませんでした/.test(t) && pl && pl.lite === true;
+    } finally { window.isPremium = keepP; window.callVision = keepV; try { closeModal(true); } catch (e) {} } })));
+  check('カメラ画面：上に「〜をカメラで探す」の文字を出さず、映像は大きさが決まるまで隠す', await ev((async () => { const o = []; for (const k of ['rx', 'oral', 'cos']) { const p = openCamLive(k); const ov = document.querySelector('.cl-ov'); const v = ov.querySelector('.cl-v'); o.push(ov.querySelector('.cl-t').textContent === '' && !v.classList.contains('on') && getComputedStyle(v).opacity === '0'); await p; clStop(); await new Promise((r) => setTimeout(r, 260)); } return o.every(Boolean); })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
