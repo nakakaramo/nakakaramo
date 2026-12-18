@@ -1600,6 +1600,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .cam-list .skel.dot{width:72px!important;height:72px!important;border-radius:12px!important}
 .rxc-list{margin-top:14px}.rxc-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}.rxc-row .rx-svg{width:56px;height:56px;border-radius:10px}.rxc-row.best{background:var(--green-p);border-color:transparent;box-shadow:0 0 0 2px var(--green-s)}.rxc-t{min-width:0}.rxc-t em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--green-d);margin-bottom:2px}.rxc-t b{display:block;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.rxc-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.rxc-row .btn{min-height:40px;padding:0 16px;white-space:nowrap;pointer-events:none}
 .lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
+.ld-nomsg{display:none}.ld-virt .ld-nomsg{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:15px;z-index:3;background:var(--surface)}.ld-virt .ld-vsw{visibility:hidden}/* 2026-12-19 顔の記録がない日 */
 .cam-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .cam-acts .btn{justify-content:center;min-height:48px;font-size:14.5px;gap:6px}
 .cam-acts .btn svg{width:19px;height:19px}
@@ -3693,7 +3694,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261219003920'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261219044114'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5981,16 +5982,16 @@ function lifeSumHtml(lf, date) {
   if (sm != null) { sMain = fmtDur(sm); const d = sm - g.sleep; if (d < -10) { sSub = `−${esc(fmtDur(-d))}<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; sCls = 'bad'; } else { sSub = `足りています<small>（必要 ${esc(fmtDur(g.sleep))}）</small>`; /* 2026-12-16「十分」が「10分（じゅっぷん）」に読めた */ sCls = 'good'; } if (lf.sleepSrc === 'hk') sSub += '<small>・Apple ヘルスケア</small>'; }
   // 運動
   let eMain = '未記録', eSub = '', eCls = ''; // 2026-11-21 記録がない日は「未記録」（記録して0分なら「なし」）
-  if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}<small>（${lf.burnSrc === 'hk' ? 'Apple ヘルスケアの消費カロリー' : '入力した消費カロリー'}）</small>`; eCls = lf.burnA >= burnGoal() || m ? 'good' : ''; } // 2026-11-30 消費カロリー（Apple ヘルスケア・入力）があれば、それを出す
-  else if (lf && lf.exRecorded) { const k = exKcal(lf, g.weight), m = exTotal(lf); eMain = m ? `${k.toLocaleString()}kcal` : 'なし'; eSub = m ? `${esc(fmtMin(m))}<small>（体重${g.weight}kg${g.weightSet ? '' : '・仮'}で計算）</small>` : ''; eCls = m ? 'good' : ''; }
-  else if (lf && lf.steps) { const k = stepKcal(lf.steps, g.weight, state.settings.height); eMain = `${k.toLocaleString()}kcal`; eSub = `${lf.steps.toLocaleString()}歩<small>（歩数から計算）</small>`; eCls = k >= burnGoal() ? 'good' : ''; } // 2026-12-06 運動の記録がない日は、歩数から
+  if (lf && lf.burnA != null) { const m = exTotal(lf); eMain = `${lf.burnA.toLocaleString()}kcal`; eSub = `${m ? esc(fmtMin(m)) : ''}`; eCls = lf.burnA >= burnGoal() || m ? 'good' : ''; } // 2026-11-30 消費カロリー（Apple ヘルスケア・入力）があれば、それを出す
+  else if (lf && lf.exRecorded) { const k = exKcal(lf, g.weight), m = exTotal(lf); eMain = m ? `${k.toLocaleString()}kcal` : 'なし'; eSub = m ? `${esc(fmtMin(m))}` : ''; /* 2026-12-19「（体重〇kgで計算）」はいらない（Keiichiro：計算方法の表示はいらない、を全部に） */ eCls = m ? 'good' : ''; }
+  else if (lf && lf.steps) { const k = stepKcal(lf.steps, g.weight, state.settings.height); eMain = `${k.toLocaleString()}kcal`; eSub = `${lf.steps.toLocaleString()}歩`; eCls = k >= burnGoal() ? 'good' : ''; } // 2026-12-06 運動の記録がない日は、歩数から
   // 食事（カロリーと、肌に必要なたんぱく質）
   let fMain = '未記録', fSub = `たんぱく質の目標 ${g.protein}g`, fCls = '';
   if (lf && lf.foods && lf.foods.length) {
     const t = nutTotals(lf.foods), p = Math.round(t.p), lack = g.protein - p;
     fMain = `${Math.round(t.kcal).toLocaleString()}kcal`;
     fSub = lack > 0 ? `＋${lack}g<small>（たんぱく質があと${lack}g・目標${g.protein}g）</small>` : `たんぱく質 ${p}g<small>（目標${g.protein}g クリア）</small>`; fCls = lack > 0 ? 'bad' : 'good';
-  } else if (lf && MEALS.some(m => lf.meals[m.k] && lf.meals[m.k].ate)) { fMain = `${MEALS.filter(m => lf.meals[m.k].ate).length}回`; fSub = '食べた物を追加するとkcalを表示'; }
+  } else if (lf && MEALS.some(m => (lf.meals || {})[m.k] && (lf.meals || {})[m.k].ate)) { fMain = `${MEALS.filter(m => (lf.meals || {})[m.k].ate).length}回`; fSub = '食べた物を追加するとkcalを表示'; }
   // 食事の行の下に、栄養のレーダーチャート（押すと食事の記録が開く）
   const ft = lf && lf.foods && lf.foods.length ? nutTotals(lf.foods) : {kcal:0, p:0, f:0, c:0, veg:0};
   const mealRadar = `<button type="button" class="ls-radar" data-action="${date ? 'life-day' : 'life-edit'}" data-id="${date ? date + '|meal' : 'meal'}" aria-label="栄養のバランスを見る">${nutRadarSvg(ft, 210, true)}<span class="ls-rnote"><i class="ls-rkey"></i>緑の点線が1日の目安（100%）</span></button>`;
@@ -6462,6 +6463,7 @@ const fnorm = t => String(t || '').normalize('NFKC').toLowerCase().replace(/[ァ
 const cleanShopName = n => String(n || '').replace(/[【\[<＜《〔][^】\]>＞》〕]*[】\]>＞》〕]/g, ' ')
   .replace(/[＼\\][^／/]{0,40}[／/]|[◆◇■□♪][^◆◇■□♪]{0,40}[◆◇■□♪]|[◆◇■□♪|｜]/g, ' ') // 2026-12-13 ＼LINE登録で／・◆2本〜購入で特典付き◆ などのお店の宣伝（実機：人気の化粧品の名前に残っていた）
   .replace(/P\s*\d+\s*倍(確定)?|\+\s*%?\s*OFF|LINE登録で|特典付き?/gi, ' ')
+  .replace(/[『「][^』」]{0,12}?(ポイント|バック|還元|%|倍|OFF|送料|クーポン)[^』」]{0,12}[』」]|[『』「」]|ポイント\s*\d+\s*%?\s*(バック|還元)|並行輸入品?|海外(正規)?品|国内正規(品|代理店)?|箱なし|訳あり/gi, ' ') // 2026-12-19 『ポイント10%バック・並行輸入品（実機：カメラの候補に同じ商品が並んだ）
   .replace(/^\s*[^\s]{2,4}[都道府県][^\s]{1,6}?[市町村区]\s+|ふるさと納税|返礼品|[「『]?\s*\d{1,2}\s*月\s*\d{1,2}\s*日[^」』\s]{0,8}[」』]?|(^|\s)NEW(?=\s)|新発売|数量限定|(楽天)?ベスト?コスメ\s*\d*(受賞)?|殿堂入り|\d+冠|受賞|本体|単品/g, ' ') // 2026-12-13 ふるさと納税の市町村名・日付・NEW など（実機の確かめで残っていた）
   .replace(/送料無料|送料込み?|公式(ショップ|ストア)?|正規品|国内正規品|あす楽(対応)?|ポイント\s*\d+\s*倍|\d+\s*%\s*(OFF|オフ)|最大\s*\d+|即納|即日発送|メール便|ネコポス|ゆうパケット|クーポン(配布中|あり)?|楽天ランキング\d*位?|ランキング\d*位|1位|SALE|セール|在庫限り|数量限定|送料別|代引不可|※[^ 　]*|お一人様\d+点限り|[○〇◯]{1,3}|★+|☆+/gi, ' ')
   .replace(/\s+/g, ' ').trim();
@@ -6586,7 +6588,7 @@ function findPaint() {
   if (fs.err) { box.innerHTML = rxH + `<p class="small muted">${esc(fs.err)}</p>`; return; }
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
-  if (fs.cam) fs.items = camDedupe(fs.items, fs.camBrands); // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
+  if (fs.cam) fs.items = camDedupe(fs.items, fs.camBrands, fs.camQ); // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
   const dn2 = dispNames(fs.items.slice(0, fs.more ? 60 : 3));
   box.innerHTML = rxH + (fs.near ? '<p class="small muted" style="margin:0 0 8px">ぴったりの商品が見つからなかったので、近い商品を出しています。言葉を変えると見つかることがあります。</p>' : '') + fs.items.slice(0, fs.more ? 60 : 3).map((x, i) => `<div class="net-item${i === 0 && fs.sure ? ' net-sure' : ''}">${x.image ? extImgHtml(x.image, 'net-img', false, x.images) : `<span class="net-noimg">${icon('bottle')}</span>`}
       <span class="net-t">${fs.cam && i === 0 && fs.sure ? '<span class="net-best">いちばん近い</span>' : ''}<b>${esc(dn2[i] || dispName(x.name, x.shop))}</b>${fs.cam && variantSig(x.name || '').vol && !/\d\s*(ml|g|枚)/i.test(dn2[i] || '') ? `<span class="net-vol">${esc(variantSig(x.name).vol.replace(/ml$/, 'mL'))}</span>` : ''}${SUN_RE.test(x.name || '') ? uvChip(x.name) : ''}${fs.cam ? '' : `<small>${esc(x.site)}${x.shop ? '・' + esc(truncate(x.shop, 18)) : ''}</small><em>${yen(x.price)}</em>`}</span>
@@ -6684,12 +6686,28 @@ function camCore(name, brands) {
   let n = fnorm(keep.join(' ')); (brands || []).concat([latinBrand(name)]).filter(Boolean).map(b => fnorm(b)).filter(b => b.length >= 2).forEach(b => { n = n.split(b).join(''); });
   return n.replace(/\d+(?:\.\d+)?(ml|g|枚)/g, '').slice(0, 40);
 }
-function camDedupe(items, brands) {
+// 2026-12-19 Keiichiro（実機）：ラ ロッシュ ポゼ シカプラストを撮ると、同じ商品がお店・容量・宣伝の言葉ちがいで何十も並んだ
+//   → 写真の言葉（シカプラスト・バーム・B5 など）が入っている部分だけで比べる（ブランドの書き方・容量・セット・宣伝の言葉は見ない）。SPF などの種類ちがいは別
+function camKey(name, Q) {
+  if (!Q || !Q.con || !Q.con.length) return '';
+  // ブランドの言葉（La Roche-Posay・ラ ロッシュ ポゼ など）は比べる言葉に入れない
+  const bw = String(Q.brandRaw || '').normalize('NFKC').split(/[\s\-・'’]+/).filter(Boolean), kt = String(Q.kana || '').split(' ').filter(Boolean), kb = bw.length && kt.length > bw.length ? kt.slice(0, bw.length) : [];
+  const BR = (Q.brand || []).concat([latinBrand(name), kb.join('')], kb, bw).filter(Boolean).map(b => fnorm(b)).filter(b => b.length >= 2);
+  const isB = w => !!w && BR.some(b => b === w || b.includes(w));
+  const toks = String(cleanShopName(name) || name || '').normalize('NFKC').split(/[\s　/／・]+/).filter(Boolean), W = Q.con.map(([en, ja]) => [en ? fnorm(en) : '', ja ? fnorm(ja) : '']).filter(([e, j]) => !isB(e) && !isB(j));
+  let a = -1, z = -1, hit = 0; toks.forEach((t, i) => { const f = fnorm(t); if (W.some(([e, j]) => (e && e.length >= 2 && f.includes(e)) || (j && j.length >= 2 && f.includes(j)))) { if (a < 0) a = i; z = i; hit++; } });
+  if (a < 0 || hit < 2) return '';
+  let k = fnorm(toks.slice(a, z + 1).join('')); BR.slice().sort((x, y) => y.length - x.length).forEach(b => { k = k.split(b).join(''); });
+  k = k.replace(/\d+(?:\.\d+)?(ml|g|枚|本|個|セット)/g, '').replace(/[^0-9a-zぁ-んァ-ヶー一-龠+]/g, '');
+  const spf = (String(name).normalize('NFKC').match(/SPF\s*\d+/i) || [''])[0].replace(/\s/g, '').toUpperCase();
+  return k.length >= 4 ? k + '|' + spf : '';
+}
+function camDedupe(items, brands, Q) {
   const out = [], cores = [];
-  (items || []).forEach(x => { if (!x) return; const c = camCore(x.name, brands), v = variantSig(x.name || '').vol;
-    const j = cores.findIndex(o => o.c && o.c === c && (!o.v || !v || o.v === v));
-    if (j >= 0) { imgMerge(out[j], x); if (!cores[j].v && v) cores[j].v = v; return; }
-    cores.push({c, v}); out.push(x); });
+  (items || []).forEach(x => { if (!x) return; const k = camKey(x.name, Q), c = camCore(x.name, brands), v = variantSig(x.name || '').vol;
+    const j = cores.findIndex(o => (k && o.k === k) || (o.c && o.c === c && (!o.v || !v || o.v === v)));
+    if (j >= 0) { imgMerge(out[j], x); if (!cores[j].v && v) cores[j].v = v; if (!cores[j].k && k) cores[j].k = k; return; }
+    cores.push({c, v, k}); out.push(x); });
   return out;
 }
 function camQueries(brand, name, kana) {
@@ -6706,7 +6724,7 @@ function camQueries(brand, name, kana) {
   const kn = String(kana || '').normalize('NFKC').replace(/\s+/g, ' ').trim(), kB = (kn.split(' ')[0] || '');
   if (kn) qs.splice(1, 0, kn);
   kn.split(' ').slice(1).forEach(w => { if (w.length >= 2 && !con.some(c => c[1] === w || fnorm(c[1] || '') === fnorm(w))) con.push(['', w]); }); // 2026-12-13 日本での呼び方の言葉も、合っているかの点に入れる（英語の「peel wash」が日本の「ピールウォッシュ」と合わなかった）
-  return {qs:[...new Set(qs.map(q => q.replace(/\s+/g, ' ').trim()).filter(q => q.length >= 2))].slice(0, 5), brand:[brand, bJa, /[ァ-ヶー]{2,}/.test(kB) ? kB : ''].filter(Boolean), nums, con};
+  return {qs:[...new Set(qs.map(q => q.replace(/\s+/g, ' ').trim()).filter(q => q.length >= 2))].slice(0, 5), brand:[brand, bJa, /[ァ-ヶー]{2,}/.test(kB) ? kB : ''].filter(Boolean), nums, con, kana:kn, brandRaw:String(brand || '')};
 }
 const CAM_TYPES = [['洗顔', /洗顔|ウォッシュ|フォーム|wash|foam/i], ['クレンジング', /クレンジング|メイク落とし|cleans/i], ['日焼け止め', /日焼け止め|サンスクリーン|sunscreen|\bUV\b|SPF/i], ['オールインワン', /オールインワン|all.?in.?one/i], ['乳液', /乳液|エマルジョン|エマルション|ミルク|emulsion|milk/i], ['美容液', /美容液|セラム|アンプル|エッセンス|serum|ampoule|essence|concentrate|コンセントレート/i], ['クリーム', /クリーム|cream|バーム|balm/i], ['化粧水', /化粧水|ローション|トナー|lotion|toner/i]];
 function camType(t) { const s = String(t || '').normalize('NFKC'); const h = CAM_TYPES.find(([, re]) => re.test(s)); return h ? h[0] : ''; }
@@ -6732,19 +6750,20 @@ async function camSearch(fs, r, q, msg) {
     const top = S[0], sure = !!top && top.sc >= 7 && (!S[1] || top.sc >= full - 1 || top.sc - S[1].sc >= 2 || variantSig(S[1].x.name).n === variantSig(top.x.name).n);
     return {S, sure};
   };
-  const show = R => { fs.loading = false; fs.reading = ''; fs.camBrands = Q.brand; fs.items = camDedupe(R.S.map(v => v.x), Q.brand).slice(0, 30); fs.near = false; fs.sure = R.sure; findPaint();
+  const show = R => { fs.loading = false; fs.reading = ''; fs.camBrands = Q.brand; fs.camQ = Q; fs.items = camDedupe(R.S.map(v => v.x), Q.brand, Q).slice(0, 30); fs.near = false; fs.sure = R.sure; findPaint();
     msg(R.sure ? 'この商品で合っていれば「選ぶ」を押してください。' : '似ている商品があります。合っているものを選んでください。'); }; // 2026-12-16 名前は下の候補に出ているので、ここでは短く（見づらい：Keiichiro）
   // 2026-12-16 もっと速く（Keiichiro）：どれか1つの検索で、まず間違いない商品が見つかったら、ほかの検索を待たずにすぐ出す（残りが届いたら、並びを整える）
+  const t0 = fs.t0 || Date.now(), left = () => Math.max(700, 4700 - (Date.now() - t0)); // 2026-12-19 撮ってから5秒以内に出す：写真の読み取りにかかった分だけ、お店の返事を待つ時間を短くする
   const ps = Q.qs.map(x => findFetch({q:x, mode:'discover'}).catch(() => [])), got = ps.map(() => null); let done = false, early = false;
   ps.forEach((p, i) => p.then(v => { got[i] = v || []; if (done || early || findState !== fs) return; const R = rank(got.filter(Boolean)); if (R.sure) { early = true; show(R); } }));
   // 2026-12-13 速く：遅いお店の返事は3.5秒で待つのをやめる（全部が遅いときだけ、最後まで待つ）
-  let res = await Promise.all(ps.map(p => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), early ? 0 : 3500))])));
+  let res = await Promise.all(ps.map(p => Promise.race([p, new Promise(ok => setTimeout(() => ok(null), early ? 0 : Math.min(3500, left())))])));
   if (res.every(v => !v || !v.length)) res = await Promise.all(ps); res = res.map(v => v || []);
   done = true;
   if (findState !== fs) return;
   const R = rank(res);
   if (!R.S.length) { fs.loading = false; fs.reading = ''; fs.items = []; fs.near = false; findPaint(); msg(`「${q}」と読み取りましたが、通販では見つかりませんでした。撮り直すか、下から自分で入力してください。`); return; }
-  if (early && fs.items && fs.items[0] && R.S[0].x.name === fs.items[0].name && R.sure === fs.sure) { fs.items = camDedupe(R.S.map(v => v.x), Q.brand).slice(0, 30); findPaint(); return; } // いちばん上が同じなら、文はそのまま
+  if (early && fs.items && fs.items[0] && R.S[0].x.name === fs.items[0].name && R.sure === fs.sure) { fs.items = camDedupe(R.S.map(v => v.x), Q.brand, Q).slice(0, 30); findPaint(); return; } // いちばん上が同じなら、文はそのまま
   show(R);
 }
 function openCamSheet(kind) {
@@ -6873,7 +6892,7 @@ async function rxCamGot(file) {
 }
 const fShort = t => String(t || '').replace(/\s+/g, ' ').trim();
 async function camGot(file) {
-  const fs = findState; if (!fs || !fs.cam || !file) return;
+  const fs = findState; if (!fs || !fs.cam || !file) return; fs.t0 = Date.now(); /* 2026-12-19 撮ってから5秒以内に出す（Keiichiro） */
   const msg = t => { const m = document.getElementById('cam-msg'); if (m) m.textContent = t; };
   let small, hi;
   try { small = await readImage(file, 480, 0.8); hi = await readImageAI(file, 1600, 0.88); } catch (e) { msg('写真を読み込めませんでした。'); return; } /* 2026-12-18 速く：送る写真を小さく */
@@ -12298,7 +12317,7 @@ function viewLogInner() {
   if (ui.logTab === 'photos') ui.logTab = 'list';
   if (ui.logTab === 'life') ui.logTab = 'recent'; // 以前の「食事・運動・睡眠」タブは、記録一覧の中に入れた
   if (ui.logTab === 'recent') return html + skinChangeHtml() + factorCardHtml();
-  const logs = logsDesc();
+  const logs = logDayList().slice().reverse();
   if (!logs.length) return html + `<div class="card">${emptyBox('note', 'まだ肌の記録がありません', 'ニキビ・赤み・乾燥・皮脂などを、数タップで記録できます。', '<button class="btn btn-primary btn-sm" data-action="new-log">最初の記録をつける</button>')}</div>`;
   const lm = lifeMap();
   html += logDayCardHtml(logs);
@@ -12318,7 +12337,7 @@ function face3dShowLog(st, d) {
   face3dApply(st, d.counts, d.max, d.mode, d.types);
 }
 function logFaceData(l) {
-  if (!l) return {counts:{}, max:1, mode:'areas', types:{}};
+  if (!l || l.virt) return {counts:{}, max:1, mode:'areas', types:{}, marks:{}}; // 顔の記録がない日（記録一覧に出すだけの日）
   if (l.faceV === 2 || (l.cellMarks && Object.keys(l.cellMarks).length)) return {counts:{}, max:1, mode:'areas', types:{}, marks:l.cellMarks || {}};
   const types = acneTypeMap([l]);
   if (l.acneSpots.length) { const c = areaCounts([l], 'spots'); return {counts:c, max:Math.max(3, ...Object.values(c)), mode:'spots', types}; }
@@ -12332,10 +12351,14 @@ function logFaceData(l) {
   // ニキビの数も顔の印もない記録は、「気になる部位」だけで顔を塗らない（全部消して保存した記録が真っ赤にならないように）
   return {counts:{}, max:1, mode:'areas', types:{}, marks:{}};
 }
-function logDayList() { return logsDesc().slice().reverse(); } // 古い順
+// 2026-12-19 Keiichiro：肌（顔）の記録がない日も、睡眠・運動・食事などの記録が1つでもあれば記録一覧に出す（顔のところは「記録されていません。」）
+function lifeHasAny(lf) { if (!lf) return false; return Object.entries(lf).some(([k, v]) => !/^(id|date|user_?id|updated_?at|created_?at|v|ver)$|Src$|At$/i.test(k) && (Array.isArray(v) ? v.length > 0 : typeof v === 'number' ? v > 0 : typeof v === 'string' ? !!v.trim() : !!(v && typeof v === 'object' && Object.keys(v).length))); }
+function logDayList() { const skin = logsDesc().slice().reverse(), have = new Set(skin.map(l => l.date)), t = todayStr();
+  const extra = (state.lifeLogs || []).filter(lf => lf && isValidYmd(lf.date) && lf.date <= t && !have.has(lf.date) && lifeHasAny(lf)).map(lf => ({id:'', date:lf.date, virt:true, usedProducts:[], acneSpots:[], areas:[]}));
+  return extra.length ? skin.concat(extra).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : skin; } // 古い順
 function logDayIdx(list) { let i = list.findIndex(l => l.date === ui.logDay); if (i < 0) i = list.length - 1; return i; }
 function logDayInfoHtml(list, i) {
-  const l = list[i]; if (!l) return '';
+  const l = list[i]; if (!l || l.virt) return '';
 
   return `<div class="t3-tags" style="justify-content:center;margin-top:0"><span class="t-cond" style="background:${COND_COLORS[l.condition] || '#999'};color:${COND_FG[l.condition] || '#fff'}">${esc(COND_LABELS[l.condition] || '—')}</span>${l.demo ? '<span class="badge-sample">デモ</span>' : ''}</div>`;
 }
@@ -12354,6 +12377,7 @@ function logShownNums(l) {
 }
 function logDayDetailHtml(list, i) {
   const l = list[i]; if (!l) return '';
+  if (l.virt) return `<section class="ld-sec"><h3 class="ld-sec-h">生活</h3><div class="ld-life">${lifeSumHtml(lifeMap()[l.date], l.date)}</div></section>`;
   const used = l.usedProducts.map(id => getMy(id)).filter(Boolean); // 写真は「肌写真」タブで見るので、ここには出さない
   const n = logShownNums(l);
   // 見やすいように、内容ごとに見出しをつけて区切る
@@ -12366,12 +12390,12 @@ function logDayDetailHtml(list, i) {
 function logDayCardHtml(logs) {
   const list = logs.slice().reverse(), i = logDayIdx(list);
   // 上の行：3D⇄写真・日付・カレンダー。顔（写真）の左右のはしの真ん中の高さに「‹」「›」。その下に肌の調子
-  return `<div class="card ld-card" id="log-day-card"><div class="ld-head">
+  return `<div class="card ld-card${list[i].virt ? ' ld-virt' : ''}" id="log-day-card"><div class="ld-head">
 <div role="button" tabindex="0" class="ld-vsw ${ui.ldView === 'photo' ? 'is-ph' : ''}" data-action="ld-view" aria-label="3Dの顔と顔写真を切り替える（今：${ui.ldView === 'photo' ? '写真' : '3D'}）"><span>3D</span><span>写真</span><label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></div>
     <div class="ld-date" id="ld-date"><b>${fmtMD(list[i].date)}</b></div>
     <div class="card-h ld-top"><button type="button" class="icon-btn ld-calbtn" id="ld-calbtn" aria-label="肌の調子カレンダー">${icon('calendar')}</button><div class="ld-cal" id="ld-cal" hidden></div></div></div>
     <div class="ld-stwrap">
-    <div class="f3-stage ld-stage ${ui.ldView === 'photo' ? 'ld-ph-on' : ''}" id="ld-stage"><canvas id="face3d-log" aria-label="選んだ日の肌の記録を3Dの顔で表示"></canvas><div class="f3-load" id="ld-load"><span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span></div><div class="ld-photo" id="ld-photo">${ldPhotoHtml(list[i])}</div></div>
+    <div class="f3-stage ld-stage ${ui.ldView === 'photo' ? 'ld-ph-on' : ''}" id="ld-stage"><canvas id="face3d-log" aria-label="選んだ日の肌の記録を3Dの顔で表示"></canvas><div class="f3-load" id="ld-load"><span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span></div><div class="ld-nomsg" id="ld-nomsg">記録されていません。</div><div class="ld-photo" id="ld-photo">${ldPhotoHtml(list[i])}</div></div>
     </div>
     <div class="ld-condrow">
       <button class="ld-arrow ld-prev" id="ld-prev" data-action="log-day-step" data-id="-1" aria-label="前の記録" ${i <= 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5l-7 7 7 7"/></svg></button>
@@ -12428,7 +12452,7 @@ function logDaySet(date) {
   const dt = document.getElementById('ld-date'); if (dt) dt.innerHTML = `<b>${fmtMD(l.date)}</b>`;
   if (det) det.innerHTML = logDayDetailHtml(list, i);
   const ms = document.getElementById('ld-miss'); if (ms) ms.hidden = true;
-  const cd = document.getElementById('log-day-card'); if (cd) cd.classList.remove('ld-none');
+  const cd = document.getElementById('log-day-card'); if (cd) { cd.classList.remove('ld-none'); cd.classList.toggle('ld-virt', !!l.virt); }
   // 一番古い記録では「‹」、最新の記録では「›」を出さない
   const pv = document.getElementById('ld-prev'), nx = document.getElementById('ld-next');
   if (pv) pv.hidden = i <= 0; if (nx) nx.hidden = i >= list.length - 1;

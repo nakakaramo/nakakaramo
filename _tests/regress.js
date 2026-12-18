@@ -2126,10 +2126,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       f.elements.burn.value = 'abc'; f.requestSubmit(); await w(300); if (!/消費カロリーは/.test((f.querySelector('[data-err="burn"]') || {}).textContent || '')) bad.push('まちがいの知らせ');
       f.elements.burn.value = '４２０'; f.requestSubmit(); await w(400);
       const l = getLife(d); if (!l || l.burnA !== 420 || l.burnSrc !== '') bad.push('保存 ' + JSON.stringify(l && { a: l.burnA, s: l.burnSrc }));
-      const h = lifeSumHtml(l, d).replace(/[​⁠]/g, ''); if (!/420kcal/.test(h) || !/入力した消費カロリー/.test(h)) bad.push('記録に出ない');
+      const h = lifeSumHtml(l, d).replace(/[​⁠]/g, ''); if (!/420kcal/.test(h)) bad.push('記録に出ない'); /* 2026-12-19 出どころ（入力した・ヘルスケアの）の表示はKeiichiroの指示で消した */
       lifeAutoFill([{ date: d, activeKcal: 999, basalKcal: 1500 }], 'hk'); if (getLife(d).burnA !== 420) bad.push('ヘルスケアで上書き');
       const a = adviceInput(true); if (!a.energy || a.energy.activeAvg !== 420) bad.push('自分で入れた値がAIの材料にない');
-      lifeAutoFill([{ date: addDays(todayStr(), -2), activeKcal: 333 }], 'hk'); const l2 = getLife(addDays(todayStr(), -2)); if (!l2 || l2.burnA !== 333 || l2.burnSrc !== 'hk' || !/ヘルスケアの消費カロリー/.test(lifeSumHtml(l2, l2.date))) bad.push('ヘルスケアの表示');
+      lifeAutoFill([{ date: addDays(todayStr(), -2), activeKcal: 333 }], 'hk'); const l2 = getLife(addDays(todayStr(), -2)); if (!l2 || l2.burnA !== 333 || l2.burnSrc !== 'hk') bad.push('ヘルスケアの表示');
     } catch (e) { bad.push('エラー ' + e.message); }
     finally { closeModal(true); state = normalize(JSON.parse(keep)); save(); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
@@ -3275,7 +3275,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!(sc('ドクターケイ 角質ケア泡洗顔 ABC-Gピールウォッシュ 200mL') > sc('ドクターケイ 薬用ABC-GプレミアムクリームTA') + 3)) bad.push('洗顔を撮ってクリームが上に出る');
       if (camType('peel wash') !== '洗顔' || camType('薬用クリーム') !== 'クリーム' || camType('SERUM') !== '美容液') bad.push('種類の見分けがおかしい');
       [['「 12月15日」ドクターケイ ABC-Gピールウォッシュ 本体', 'ドクターケイ ABC-Gピールウォッシュ'], ['島根県雲南市 VARON マスターズブレンド オールインワンセラム 医薬部外品', 'VARON マスターズブレンド オールインワンセラム']].forEach(([a, e]) => { const d = dispName(a, ''); if (d !== e) bad.push('名前のごみ：' + d); });
-      if (!/Promise\.race\(\[p, new Promise\(ok => setTimeout\(\(\) => ok\(null\), (early \? 0 : )?3500\)\)\]\)/.test(String(camSearch))) bad.push('遅いお店の返事を待ちすぎる'); // 2026-12-16 まず間違いない商品が先に出たときは、残りを待たない
+      if (!/Promise\.race\(\[p, new Promise\(ok => setTimeout\(\(\) => ok\(null\), (early \? 0 : )?(3500|Math\.min\(3500, left\(\)\))\)\)\]\)/.test(String(camSearch))) bad.push('遅いお店の返事を待ちすぎる'); // 2026-12-16 まず間違いない商品が先に出たときは、残りを待たない
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
   // 2026-12-13 Keiichiro（22:11・無料の範囲で）：同じ商品のほかのお店の写真も候補にして、サーバーのAIに「商品だけの写真」を選ばせる
@@ -3397,6 +3397,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-18 Keiichiro「脂質多くない？ほかも適切に」：食事摂取基準2025の目標量の中で、脂質22%・たんぱく質15%（推奨量以上）・炭水化物50〜58%
   check('栄養の目安：脂質・たんぱく質・炭水化物が、食事摂取基準の目標量の中（脂質は控えめ）', await ev((() => { const st = state.settings, keep = JSON.stringify(st); try { Object.assign(st, { gender: '男性', weight: 52, height: 160, activity: 'mid', birthDate: (new Date().getFullYear() - 25) + '-01-01', proteinGoal: 0 });
     const n = nutNeeds(), e = n.kcal, pp = n.p * 4 / e, fp = n.f * 9 / e, cp = n.c * 4 / e; return fp <= 0.23 && fp >= 0.2 && pp >= 0.13 && pp <= 0.2 && n.p >= 65 && cp >= 0.5 && cp <= 0.6 && lifeGoals().protein === n.p; } finally { Object.assign(st, JSON.parse(keep)); } })));
+  // 2026-12-19 Keiichiro（実機）：カメラの候補に、同じ商品（ラ ロッシュ ポゼ シカプラスト）がお店・容量・宣伝の言葉ちがいで何十も並んだ → 1つにまとめる（SPF・リペア・ジェルなど種類ちがいは別）
+  check('カメラの候補：同じ商品（ブランドの書き方・容量・セット・宣伝の言葉ちがい）は1つにまとめる', await ev((() => { const Q = camQueries('La Roche-Posay', 'CICAPLAST BAUME B5+', 'ラ ロッシュ ポゼ シカプラスト バーム B5+');
+    const N = ['La Roche-Posay ラロッシュポゼ シカプラスト バームB5+ 100mL 保湿クリーム 敏感肌', '並行輸入品 ラロッシュポゼ LA ROCHE-POSAY シカプラスト バームB5+ 40mL', 'ラ ロッシュ ポゼ ラロッシュポゼ シカプラスト バームB5+ 100mL 正規品 送料無料', '『ポイント10%バック』ラ ロッシュ ポゼ シカプラスト バーム B5+ 40mL', '並行輸入品 LA ROCHE-POSAY ラロッシュポゼ シカプラスト バーム B5+ 100ml 2本セット', 'ラ ロッシュ ポゼ シカプラスト バームB5+ SPF50 40mL', 'ラ ロッシュ ポゼ シカプラスト リペアクリーム B5 40mL', 'La Roche-Posay ラ ロッシュ ポゼ シカプラスト ジェル B5 40mL', '【公式】ラ ロッシュ ポゼ シカプラスト バームB5+ 100mL 3個セット'];
+    const out = camDedupe(N.map((n) => ({ name: n, images: [] })), Q.brand, Q).map((x) => x.name); return out.length === 4 && out.some((n) => /SPF50/.test(n)) && out.some((n) => /リペア/.test(n)) && out.some((n) => /ジェル/.test(n)); })));
+  check('カメラ：撮ってから5秒以内に出す（読み取りにかかった分、お店の返事を待つ時間を短くする）', await ev((() => /4700 - \(Date\.now\(\) - t0\)/.test(String(camSearch)) && /fs\.t0 = Date\.now\(\)/.test(String(camGot)))));
+  // 2026-12-19 Keiichiro：記録一覧は、顔の記録がない日も、ほかの記録が1つでもあれば出す。顔のところは「記録されていません。」
+  check('記録一覧：顔の記録がない日も、ほかの記録があれば出して「記録されていません。」と出す', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const keepS = state.skinLogs, keepL = state.lifeLogs, keepD = ui.logDay, keepT = ui.logTab;
+    try { const d1 = addDays(todayStr(), -3), d2 = addDays(todayStr(), -2); state.skinLogs = keepS.filter((l) => l.date !== d1 && l.date !== d2).concat([Object.assign(JSON.parse(JSON.stringify(keepS[0] || state.skinLogs[0])), { id: 'tst1', date: d1 })]);
+      state.lifeLogs = keepL.filter((l) => l.date !== d2).concat([{ id: 'lt2', date: d2, bed: '', wake: '', meals: {}, foods: [], exercise: [], mealPhotos: {}, tags: [], steps: 5000 }]); ui.logTab = 'list'; ui.logDay = d2; location.hash = '#/home'; await w(200); location.hash = '#/log'; await w(900);
+      const card = document.getElementById('log-day-card'), msg = document.getElementById('ld-nomsg'); const ok1 = !!card && card.classList.contains('ld-virt') && getComputedStyle(msg).display !== 'none' && /記録されていません。/.test(msg.textContent) && /5,000|5000/.test(document.getElementById('ld-detail').textContent);
+      logDaySet(d1); await w(200); const ok2 = !card.classList.contains('ld-virt') && getComputedStyle(msg).display === 'none'; return ok1 && ok2; } finally { state.skinLogs = keepS; state.lifeLogs = keepL; ui.logDay = keepD; ui.logTab = keepT; location.hash = '#/home'; await w(300); } })));
+  // 2026-12-19 Keiichiro：記録の運動に出ていた「（体重65kgで計算）」「（歩数から計算）」などの計算方法の表示はいらない（ホームと同じ）
+  check('記録の運動に「〜で計算」「〜の消費カロリー」などの出どころの表示を出さない', await ev((() => { const base = { bed: '', wake: '', meals: {}, foods: [], exercise: [], mealPhotos: {}, tags: [] };
+    const hs = [lifeSumHtml(Object.assign({ date: todayStr(), exRecorded: true, exercise: [{ type: EX_TYPES[0], minutes: 20 }] }, base, { exercise: [{ type: EX_TYPES[0], minutes: 20 }] }), todayStr()), lifeSumHtml(Object.assign({ date: todayStr(), steps: 5000 }, base), todayStr()), lifeSumHtml(Object.assign({ date: todayStr(), burnA: 300, burnSrc: 'hk' }, base), todayStr())];
+    return hs.every((h) => !/で計算）|から計算）|の消費カロリー）|入力した消費カロリー/.test(h)) && /5,000歩/.test(hs[1]); })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
