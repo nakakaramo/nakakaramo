@@ -31,7 +31,7 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
     let s = null; try { s = await p.evaluate(() => { const r = location.hash, m = document.getElementById('main') || document.getElementById('page'); const act = document.querySelector('.bn-item.active');
       const top = (r.match(/^#\/([a-z]+)/) || [])[1] || 'home'; const stuck = [...document.querySelectorAll('.pg-in,.swp-anim,.nav-pop')].length;
       const modal = !!document.querySelector('#modal-root .modal, .sheet.on, .modal-ov.on'); const lock = getComputedStyle(document.body).overflow === 'hidden' && !modal;
-      const wide = document.documentElement.scrollWidth > innerWidth + 2; const empty = !m || m.innerText.trim().length < 15;
+      const wide = document.documentElement.scrollWidth > innerWidth + 2; const empty = !m || (m.innerText.trim().length < 15 && ![...m.querySelectorAll('button, input, select, textarea, a[href]')].some((e) => e.offsetParent)); /* 2026-12-19 性別の画面（男性・女性・回答しない）のように、文字は少なくても選ぶボタンがあれば空ではない */
       return { r, top, act: act ? act.dataset.r : '', stuck, lock, wide, empty, modal }; }); } catch (e) { bad.push(`${step} ${what} → ページが読み込み直された`); await p.waitForTimeout(1500); return; }
     const msgs = [];
     if (s.empty) msgs.push('画面が空'); if (s.wide) msgs.push('横にはみ出し'); if (s.lock) msgs.push('スクロールが止まったまま');
