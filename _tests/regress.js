@@ -3384,7 +3384,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-18 Keiichiro：記録のいちばん下の「評価は0（なし）〜5…」の文字を、ホームのいちばん下の文字と同じ大きさにする
   check('記録のいちばん下の注意書きは、ホームのいちばん下と同じ大きさ', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); try { closeModal(true); } catch (e) {}
     location.hash = '#/home'; await w(800); const hp = [...document.querySelectorAll('#main .pg-foot')].pop(); const hs = hp && getComputedStyle(hp).fontSize;
-    location.hash = '#/log'; await w(800); const lp = [...document.querySelectorAll('#main p')].find((e) => /評価は0（なし）/.test(e.textContent)); const ls = lp && getComputedStyle(lp).fontSize; location.hash = '#/home'; await w(500); return !!hs && hs === ls; })));
+    // 2026-12-19 見回り：前の確かめで記録が空・「肌の変化」タブのままだと注意書きが出ず落ちていた → 記録一覧のタブ・記録1件を自分で用意してから比べる（終わったら元に戻す）
+    const keepTab = ui.logTab, keepLogs = state.skinLogs; try { ui.logTab = 'list'; if (!state.skinLogs.some((l) => !l.demo)) state.skinLogs = [{ id: 'tfoot', date: todayStr(), condition: 3, acneCount: 0, tags: [], usedProducts: [], note: '', photo: '' }];
+    location.hash = '#/log'; await w(800); const lp = [...document.querySelectorAll('#main p')].find((e) => /評価は0（なし）/.test(e.textContent)); const ls = lp && getComputedStyle(lp).fontSize; return !!hs && hs === ls; } finally { ui.logTab = keepTab; state.skinLogs = keepLogs; location.hash = '#/home'; await w(500); } })));
   // 2026-12-18 Keiichiro：ホームの運動に出ていた「歩数から計算（身長160cm・体重52kg）」の行はいらない
   check('ホームの運動に「歩数から計算（身長・体重）」の行を出さない', await ev((() => { const h = kcalOneHtml({ date: todayStr(), steps: 8284, exercise: [], foods: [] }, 'ex'); return /8,284/.test(h) && !/歩数から計算/.test(h); })));
   // 2026-12-18 Keiichiro：ヘルスケア（トラッキング）を許可している人は、自動で入る歩数・消費カロリーを変えられないようにする
