@@ -3377,6 +3377,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return rows.length === 1 && /エピデュオゲル/.test(rows[0].textContent) && /選ぶ/.test(rows[0].textContent) && !!m.querySelector('.cam-head .img-prev') && m.querySelectorAll('.cam-acts .btn').length === 2 && !/カメラで探す/.test(t) && !/見つかりませんでした/.test(t) && pl && pl.lite === true;
     } finally { window.isPremium = keepP; window.callVision = keepV; try { closeModal(true); } catch (e) {} } })));
   check('カメラ画面：上に「〜をカメラで探す」の文字を出さず、映像は大きさが決まるまで隠す', await ev((async () => { const o = []; for (const k of ['rx', 'oral', 'cos']) { const p = openCamLive(k); const ov = document.querySelector('.cl-ov'); const v = ov.querySelector('.cl-v'); o.push(ov.querySelector('.cl-t').textContent === '' && !v.classList.contains('on') && getComputedStyle(v).opacity === '0'); await p; clStop(); await new Promise((r) => setTimeout(r, 260)); } return o.every(Boolean); })));
+  // 2026-12-18 Keiichiro（実機）：アダパレン・過酸化ベンゾイル（登録している処方の塗り薬の成分）を押すと、買えないのに「この成分の人気ランキング」が出ていた → 処方の成分はおすすめ商品を出さない
+  check('処方の塗り薬の成分（アダパレンなど）は、人気ランキング（おすすめ商品）を出さない', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const o = [];
+    for (const x of ['アダパレン', '過酸化ベンゾイル']) { try { closeModal(true); } catch (e) {} openIngSheet(x); await w(300); const m = document.querySelector('.modal'); o.push(!!m && !document.getElementById('ing-pop') && !/人気ランキング/.test(m.textContent)); }
+    try { closeModal(true); } catch (e) {} openIngSheet('ナイアシンアミド'); await w(300); o.push(!!document.getElementById('ing-pop')); try { closeModal(true); } catch (e) {} return o.every(Boolean); })));
+  // 2026-12-18 Keiichiro：記録のいちばん下の「評価は0（なし）〜5…」の文字を、ホームのいちばん下の文字と同じ大きさにする
+  check('記録のいちばん下の注意書きは、ホームのいちばん下と同じ大きさ', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); try { closeModal(true); } catch (e) {}
+    location.hash = '#/home'; await w(800); const hp = [...document.querySelectorAll('#main .pg-foot')].pop(); const hs = hp && getComputedStyle(hp).fontSize;
+    location.hash = '#/log'; await w(800); const lp = [...document.querySelectorAll('#main p')].find((e) => /評価は0（なし）/.test(e.textContent)); const ls = lp && getComputedStyle(lp).fontSize; location.hash = '#/home'; await w(500); return !!hs && hs === ls; })));
+  // 2026-12-18 Keiichiro：ホームの運動に出ていた「歩数から計算（身長160cm・体重52kg）」の行はいらない
+  check('ホームの運動に「歩数から計算（身長・体重）」の行を出さない', await ev((() => { const h = kcalOneHtml({ date: todayStr(), steps: 8284, exercise: [], foods: [] }, 'ex'); return /8,284/.test(h) && !/歩数から計算/.test(h); })));
+  // 2026-12-18 Keiichiro：ヘルスケア（トラッキング）を許可している人は、自動で入る歩数・消費カロリーを変えられないようにする
+  check('ヘルスケアを許可していると、運動の記録の歩数・消費カロリーは変えられない', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const keepN = window.HadatomoNative; try { closeModal(true); } catch (e) {}
+    try { window.HadatomoNative = Object.assign({}, keepN || {}, { health: { day: async () => ({}) } }); openLifeForm(null, 'exercise'); await w(300);
+      const a = document.getElementById('f_steps'), b = document.getElementById('f_burn'); const ok1 = !!a && a.readOnly && b.readOnly && /変えられません/.test(document.querySelector('.modal').textContent); closeModal(true); await w(250);
+      window.HadatomoNative = keepN; openLifeForm(null, 'exercise'); await w(300); const c = document.getElementById('f_steps'); const ok2 = !!c && !c.readOnly; closeModal(true); return ok1 && ok2; } finally { window.HadatomoNative = keepN; } })));
+  // 2026-12-18 Keiichiro「脂質多くない？ほかも適切に」：食事摂取基準2025の目標量の中で、脂質22%・たんぱく質15%（推奨量以上）・炭水化物50〜58%
+  check('栄養の目安：脂質・たんぱく質・炭水化物が、食事摂取基準の目標量の中（脂質は控えめ）', await ev((() => { const st = state.settings, keep = JSON.stringify(st); try { Object.assign(st, { gender: '男性', weight: 52, height: 160, activity: 'mid', birthDate: (new Date().getFullYear() - 25) + '-01-01', proteinGoal: 0 });
+    const n = nutNeeds(), e = n.kcal, pp = n.p * 4 / e, fp = n.f * 9 / e, cp = n.c * 4 / e; return fp <= 0.23 && fp >= 0.2 && pp >= 0.13 && pp <= 0.2 && n.p >= 65 && cp >= 0.5 && cp <= 0.6 && lifeGoals().protein === n.p; } finally { Object.assign(st, JSON.parse(keep)); } })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

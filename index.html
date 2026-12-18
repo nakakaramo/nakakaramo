@@ -1599,6 +1599,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .cam-list .skel-row{grid-template-columns:72px 1fr;align-items:center;gap:12px;padding:12px 0}
 .cam-list .skel.dot{width:72px!important;height:72px!important;border-radius:12px!important}
 .rxc-list{margin-top:14px}.rxc-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}.rxc-row .rx-svg{width:56px;height:56px;border-radius:10px}.rxc-row.best{background:var(--green-p);border-color:transparent;box-shadow:0 0 0 2px var(--green-s)}.rxc-t{min-width:0}.rxc-t em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--green-d);margin-bottom:2px}.rxc-t b{display:block;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.rxc-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.rxc-row .btn{min-height:40px;padding:0 16px;white-space:nowrap;pointer-events:none}
+.lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
 .cam-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .cam-acts .btn{justify-content:center;min-height:48px;font-size:14.5px;gap:6px}
 .cam-acts .btn svg{width:19px;height:19px}
@@ -3692,7 +3693,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261219002942'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261219003920'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5913,7 +5914,7 @@ const EX_METS = {'ウォーキング':3.5, 'ランニング':8, '筋トレ':5, '
 // 1日に必要な栄養の目安（2026-12-12 その人の体格・年齢・性別から計算する）
 // エネルギー＝基礎代謝×身体活動レベル「ふつう」（日本人の食事摂取基準 2025年版の考え方）。基礎代謝は国立健康・栄養研究所の式（身長・体重・年齢・性別）
 //   18歳以上で、身長・体重・年齢・性別がそろっているときだけ。足りないときは、今まで通り体重×30kcal
-// たんぱく質＝目標（なければ体重×1.0g）、脂質＝エネルギーの25%、炭水化物＝55%、野菜＝350g（健康日本21の目標）
+// たんぱく質・脂質・炭水化物の目安は nutNeeds（日本人の食事摂取基準2025の目標量の範囲）。野菜＝350g（健康日本21の目標）
 const AGE_OF_BAND = {'17歳以下':15, '18〜19歳':19, '20代':25, '30代':35, '40代':45, '50代':55, '60代以上':65};
 function bodyAge() { const st = state.settings, a = ageOfBirth(st.birthDate); return a != null ? a : (AGE_OF_BAND[st.ageBand] != null ? AGE_OF_BAND[st.ageBand] : null); }
 function bmrOf(w, h, age, gender) { if (!w || !h || age == null || age < 18 || !['男性', '女性'].includes(gender)) return null; return Math.round((0.1238 + 0.0481 * w + 0.0234 * h - 0.0138 * age - 0.5473 * (gender === '男性' ? 1 : 2)) * 1000 / 4.186); }
@@ -5924,7 +5925,11 @@ const palOf = age => { const i = ['low', 'mid', 'high'].indexOf(actNow()), T = a
 function kcalNeedInfo() { const st = state.settings, g = lifeGoals(), age = bodyAge(), bmr = bmrOf(st.weight, st.height, age, st.gender);
   if (bmr) return {kcal:Math.round(bmr * palOf(age) / 10) * 10, bmr, how:`身長${st.height}cm・体重${st.weight}kg・${age}歳・${st.gender}から計算（ふだんの活動量「${actLabel()}」）`, full:true};
   return {kcal:Math.round(g.weight * 30 / 10) * 10, bmr:null, how:`体重${g.weight}kg${g.weightSet ? '' : '（未設定のため仮）'}×30kcalで計算。身長・体重・年齢・性別を登録すると、あなたに合わせた目安になります`, full:false}; }
-function nutNeeds() { const g = lifeGoals(), kcal = kcalNeedInfo().kcal; return {kcal, p:g.protein, f:Math.round(kcal * 0.25 / 9), c:Math.round(kcal * 0.55 / 4), veg:350}; }
+// 2026-12-18 Keiichiro「脂質多くない？ほかも適切に」：日本人の食事摂取基準（2025年版）の目標量（たんぱく質13〜20%・脂質20〜30%・炭水化物50〜65%）の中で、
+//   肌のことを考えて、たんぱく質は15%（推奨量・体重×1.0g より少なくしない）、脂質は控えめ（22%）、炭水化物は残り（50〜58%。甘い物・精製した炭水化物が多くなりすぎないように）
+function nutNeeds() { const st = state.settings, g = lifeGoals(), kcal = kcalNeedInfo().kcal, age = bodyAge(), rda = st.gender === '女性' ? 50 : st.gender === '男性' ? (age != null && age >= 65 ? 60 : 65) : 55;
+  const p = (st.proteinGoal && st.proteinGoal !== Math.round(st.weight || 55) ? st.proteinGoal : 0) || Math.max(rda, Math.round(g.weight * 1.0), Math.round(kcal * 0.15 / 4)), f = Math.round(kcal * 0.22 / 9), c = Math.round(Math.min(kcal * 0.58, Math.max(kcal * 0.50, kcal - p * 4 - f * 9)) / 4);
+  return {kcal, p, f, c, veg:350}; }
 // 運動（活動）で消費したいカロリーの目安：健康づくりのための身体活動・運動ガイド2023（18〜64歳 週23メッツ・時＝1日約60分歩く、65歳以上 週15メッツ・時＝1日約40分）を、その人の体重でkcalにする
 function burnGoal() { const g = lifeGoals(), age = bodyAge(), mh = age != null && age >= 65 ? 15 : 23; return Math.round(mh / 7 * g.weight * 1.05 / 10) * 10; }
 // 栄養のレーダーチャート：5つの栄養が、1日の目安（緑の点線＝100%）にどれだけ届いているかを形で見る
@@ -5952,7 +5957,7 @@ function nutBarsHtml(t, has) {
 }
 // 必要な睡眠時間：18歳未満は8時間（中高生は8〜10時間が目安。厚生労働省「健康づくりのための睡眠ガイド2023」）。自分で7時間以外を選んだときはそれを使う
 const sleepNeedNow = () => { const s = Number(state.settings.sleepNeed) || 0, a = ageOfBirth(state.settings.birthDate); return a != null && a < 18 && (!s || s === 420) ? 480 : (s || 420); };
-const lifeGoals = () => { const st = state.settings, w = st.weight || 55; return {sleep:sleepNeedNow(), weight:w, weightSet:!!st.weight, protein:st.proteinGoal || Math.round(w * 1.0)}; };
+const lifeGoals = () => { const st = state.settings, w = st.weight || 55; return {sleep:sleepNeedNow(), weight:w, weightSet:!!st.weight, get protein() { return nutNeeds().p; }}; }; /* 2026-12-18 たんぱく質の目標は、栄養の目安（nutNeeds）と同じ数にする */
 const exKcal = (l, w) => Math.round(l.exercise.reduce((a, e) => a + (EX_METS[e.type] || 4) * w * e.minutes / 60 * 1.05, 0));
 const fmtDur = m => { m = Math.round(m); const h = Math.floor(m / 60), r = m % 60; return h ? `${h}時間${r === 30 ? '半' : r ? r + '分' : ''}` : `${r}分`; };
 // date を渡すと、その日の分（記録一覧の日付カードで使う）。渡さなければ今日
@@ -6072,7 +6077,7 @@ function kcalOneHtml(lf, tab) {
     const bo = burnOf(lf, g), cur = bo ? bo.kcal : null, m = lf ? exTotal(lf) : 0, BG = burnGoal();
     body = hero(cur != null ? fmt(cur) : '<span class="kp-none">未記録</span>', cur != null ? 'kcal' : '', cur != null && cur < BG ? `あと${fmt(BG - cur)}kcal` : '', 'rest') + bar(cur || 0, BG, 'out')
       + meta(lf && lf.steps != null ? `歩数 ${lf.steps.toLocaleString()}歩${m ? '・運動 ' + esc(fmtMin(m)) : ''}` : m ? '運動 ' + esc(fmtMin(m)) : auto ? 'ヘルスケア・歩数計から自動で入ります' : '運動を記録すると出ます', `目安 ${fmt(BG)}kcal`)
-      + (bo ? `<p class="kp-src">${esc(bo.src)}</p>` : '');
+      ; /* 2026-12-18 Keiichiro：「歩数から計算（身長・体重）」などの行はいらない */
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
   return `<div class="kp-card" data-kp="${tab}"><p class="kp-ttl">${icon(ic)}${lbl}</p>
@@ -6084,12 +6089,11 @@ function openLifeGoal() {
     ${field('必要な睡眠時間', `<select class="select" name="sleepNeed">${opts.map(m => `<option value="${m}" ${m === sleepNeedNow() ? 'selected' : ''}>${fmtDur(m)}</option>`).join('')}</select>`, {name:'sleepNeed', hint:'中高生は8〜10時間、大人はおよそ7時間前後が目安です（厚生労働省「健康づくりのための睡眠ガイド2023」）'})}
     ${field('身長（cm）', `<input class="input" name="height" inputmode="decimal" value="${st.height || ''}" placeholder="例：160">`, {name:'height', hint:'1日のカロリーの目安と、歩数からの消費カロリーの計算に使います。' + HERE_JA + '内にだけ保存されます'})}
     ${field('体重（kg）', `<input class="input" name="weight" inputmode="decimal" value="${st.weight || ''}" placeholder="例：55">`, {name:'weight', hint:'消費カロリーと、1日のカロリーの目安の計算に使います。空欄なら55kgとして計算します。' + HERE_JA + '内にだけ保存されます'})}
-    ${field('1日のたんぱく質の目標（g）', `<input class="input" name="proteinGoal" inputmode="numeric" value="${st.proteinGoal && st.proteinGoal !== Math.round(st.weight || 55) ? st.proteinGoal : ''}" placeholder="例：${Math.round(st.weight || 55)}">`, {name:'proteinGoal', hint:'たんぱく質は肌をつくる材料です。空欄なら「体重×1g」を目標にします（自分で決めることもできます）'})}
+    ${field('1日のたんぱく質の目標（g）', `<input class="input" name="proteinGoal" inputmode="numeric" value="${st.proteinGoal && st.proteinGoal !== Math.round(st.weight || 55) ? st.proteinGoal : ''}" placeholder="例：${nutNeeds().p}">`, {name:'proteinGoal', hint:'たんぱく質は肌をつくる材料です。空欄なら、1日のエネルギーの目安の15%（体重×1g・推奨量より少なくしない）を目標にします（自分で決めることもできます）'})}
   </div></form>`, footer:`<button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" form="goal-form" class="btn btn-primary">保存する</button>`});
   // 体重を入れると、たんぱく質の目標に「体重×1g」を自動で入れる（自分で変えたあとは変えない）
   const f = $('#goal-form'), pg = f.elements.proteinGoal, auto = () => Math.round(num(toHalf(f.elements.weight.value)) || 55);
   // 空欄のときは、薄い「例：」の数字だけ体重に合わせて変える（体重と同じ数字なら、自動のままにする）
-  f.elements.weight.addEventListener('input', () => { pg.placeholder = `例：${auto()}`; });
 }
 // ---------- ショートカット（ホーム）：好きな6つを選べる ----------
 const SHORTCUTS = [
@@ -8187,6 +8191,10 @@ function cautionOrPoint(t) {
   const txt = String(t || ''), real = /避け|控え|中止|やめ|妊娠|授乳|医師|皮膚科|しみ|赤く|赤み|かぶれ|かゆ|刺激が(出|強)|乾燥しやすく|日光|紫外線|一緒に使わ|同時に使わ|濃度|量|頻度|少量から|夜だけ|朝だけ|割合|アレルギー/.test(txt) && !/^刺激は少ないとされる成分ですが、製品全体の処方によって合う・合わないがあります。?$/.test(txt);
   return real ? `<div class="ing-b warn"><b>注意点</b><p>${esc(txt)}</p></div>` : `<div class="ing-b"><b>ポイント</b><p>${esc(txt)}</p></div>`;
 }
+// 2026-12-18 Keiichiro：処方の塗り薬の成分（アダパレンなど）は買えないので、人気ランキング（おすすめ商品）を出さない。登録している塗り薬の成分も同じ
+const RX_ONLY_ING = /^(アダパレン|過酸化ベンゾイル|クリンダマイシン|ナジフロキサシン|オゼノキサシン|タクロリムス|デルゴシチニブ|ジファミラスト|タピナロフ|トレチノイン|メトロニダゾール|カルシポトリオール|マキサカルシトール|タカルシトール|ソフピロニウム|オキシブチニン|クロベタゾール|ジフルプレドナート|モメタゾン|ベタメタゾン|デキサメタゾン|ジフルコルトロン|フルオシノニド|デプロドン|スルファジアジン|ゲンタマイシン|フシジン酸|ケトコナゾール|ルリコナゾール|エリスロマイシン|テトラサイクリン|オキシテトラサイクリン|ブロメライン|トラフェルミン|アルプロスタジル|ブクラデシン)/;
+function rxIngHide(w) { const t = String(w || '').normalize('NFKC').replace(/（.*?）|\(.*?\)/g, '').trim(), f = fnorm(t); if (f.length < 2) return false; if (RX_ONLY_ING.test(t)) return true;
+  return (state.myProducts || []).some(p => p && p.category === '皮膚科の塗り薬' && (() => { const d = RX_DRUGS.find(x => x[1] === p.name); return [d ? d[2] : '', Array.isArray(p.ingredients) ? p.ingredients.join('・') : String(p.ingredients || '')].join('・').split(/[・、,，\s]+/).some(x => { const g = fnorm(x); return g.length >= 3 && (g === f || g.includes(f) || f.includes(g)); }); })()); }
 const ING_RANK_CACHE = {}; // 成分・洗顔料などの人気ランキング（30分）。選んだ種類・表示件数・見ていた位置も覚える
 async function openIngSheet(word) {
   const clQ = /^クレンジング｜/.test(word), washQ = /^洗顔｜/.test(word), wraw = String(word).replace(/^(洗顔|クレンジング)｜/, '');
@@ -8196,14 +8204,16 @@ async function openIngSheet(word) {
   const wk = isCl || tm ? null : washQ || (/洗顔|洗浄成分/.test(w1) && !/後|運動|回数|しすぎ/.test(w1)) ? washKindOf(wraw) : null; // 洗顔料のおすすめは、洗顔料の中から探す
   const w0 = isCl ? 'クレンジング' : wk ? (washQ || !/洗顔/.test(w1) ? wk[1] + '系の洗顔料' : w1).replace(/^アミノ酸系の洗顔料$/, 'アミノ酸系洗顔料').replace(/^(サリチル酸|酵素|クレイ)系の洗顔料$/, '$1洗顔') : w1, e = wk || isCl || tm ? null : ingEntryOf(word);
   const isSun = !tm && !wk && !isCl && (/日焼け止め|サンスクリーン|UVカット|紫外線/i.test(w0) || !!(e && e.key === 'sunscreen'));
+  const rxIng = !tm && !wk && !isCl && !isSun && rxIngHide(w0); /* 処方薬の成分：おすすめ商品は出さない */
   const useNote = (String(wraw).match(/[（(](.*?)[）)]/) || [])[1] || '';
   setTimeout(() => { MODAL_REOPEN = () => openIngSheet(word); }, 0); // 商品を開いて戻ってきたら、このランキングを開き直す
   openModal({title:esc(w0), size:'small', dismissable:true, body:`<div class="ing-sheet">
     ${useNote && /回|朝|夜|だけ|毎/.test(useNote) ? `<p class="av-note">${esc(useNote)}</p>` : ''}
     ${tm ? `<div class="ing-dl"><div class="ing-b"><b>どういう意味？</b><p>${esc(TERM_INFO[tm][1])}</p></div>${TERM_INFO[tm][3] ? `<div class="ing-b warn"><b>ポイント</b><p>${esc(TERM_INFO[tm][3])}</p></div>` : ''}</div>` : isCl ? `<div class="ing-dl">${CL_INFO(clQ ? wraw : '').map(([t, d, c]) => `<div class="ing-b ${c || ''}"><b>${t}</b><p>${d}</p></div>`).join('')}</div>` : wk ? `<div class="ing-dl"><div class="ing-b"><b>説明</b><p>${esc(briefTxt(wk[4]))}</p></div><div class="ing-b"><b>ポイント</b><p>よく泡立てて、こすらずに洗い、ぬるま湯でしっかりすすぎます。洗うのは朝晩1回ずつまでにします。</p></div></div>` : isSun ? `<div class="ing-dl">${SUN_INFO.map(([t, d, c]) => `<div class="ing-b ${c || ''}"><b>${t}</b><p>${d}</p></div>`).join('')}</div>` : e ? `<div class="ing-dl">${ingInfoHtml(e, w0)}${cautionOrPoint(briefTxt(e.caution))}</div>
       <a class="link small" href="#/ingredients/${e.key}">成分辞典で詳しく見る ›</a>` : `<p class="small muted">この成分のくわしい説明は準備中です。下の商品の成分表示も参考にしてください。</p>`}
-    <h3 class="ing-h">${tm ? TERM_RANK[tm].label + 'の人気ランキング' : isSun ? '日焼け止めの人気ランキング' : isCl ? 'クレンジングの人気ランキング' : wk ? '洗顔料の人気ランキング' : 'この成分の人気ランキング'}</h3><div id="ing-pop">${skelHtml(3, {label:'人気の商品を探しています'})}</div>
-    <p class="small muted" style="margin-top:8px">${ingAvoidKeys().length ? `${(() => { const L = ING_AVOID_CTX.filter(v => ingEntryOf(chipText(v)) || /香料|エタノール|アルコール|メントール|スクラブ|オイル/.test(v)).slice(0, 3).map(v => { const why = (String(v).match(/[（(](.*?)[）)]/) || [])[1]; return esc(chipText(v)) + (why ? `（${esc(why)}）` : ''); }); return L.length ? `今のあなたの肌・使っている物・薬から、${L.join('、')}が入った商品は省いています。` : '肌に合わなかった成分が入った商品は省いています。'; })()}` : ''}</p><div id="ing-partner"></div></div>`});
+    ${rxIng ? '' : `<h3 class="ing-h">${tm ? TERM_RANK[tm].label + 'の人気ランキング' : isSun ? '日焼け止めの人気ランキング' : isCl ? 'クレンジングの人気ランキング' : wk ? '洗顔料の人気ランキング' : 'この成分の人気ランキング'}</h3><div id="ing-pop">${skelHtml(3, {label:'人気の商品を探しています'})}</div>
+    <p class="small muted" style="margin-top:8px">${ingAvoidKeys().length ? `${(() => { const L = ING_AVOID_CTX.filter(v => ingEntryOf(chipText(v)) || /香料|エタノール|アルコール|メントール|スクラブ|オイル/.test(v)).slice(0, 3).map(v => { const why = (String(v).match(/[（(](.*?)[）)]/) || [])[1]; return esc(chipText(v)) + (why ? `（${esc(why)}）` : ''); }); return L.length ? `今のあなたの肌・使っている物・薬から、${L.join('、')}が入った商品は省いています。` : '肌に合わなかった成分が入った商品は省いています。'; })()}` : ''}</p>`}${rxIng ? '' : '<div id="ing-partner"></div>'}</div>`});
+  if (rxIng) return;
   const WASH_N = /洗顔|フォーム|ウォッシュ|ソープ|石鹸|石けん|パウダー|wash/i, WASH_NG = /ボディ|シャンプー|ハンド|食器|洗濯|ヘア|メイク落とし|クレンジング(オイル|バーム|ジェル|ミルク|ウォーター)|拭き取り|詰め?替/i;
   const keys = wk ? [] : ingWords(word, e).concat(isSun ? ['日焼け止め', 'uv', 'spf', 'サンスクリーン'].map(fnorm) : []);
   const hit = tm ? x => TERM_RANK[tm].re.test((cleanShopName(x.name) || x.name) + ' ' + (x.caption || '')) && (!TERM_RANK[tm].only || TERM_RANK[tm].only.test(cleanShopName(x.name) || x.name)) && shopSingle(x, w0)
@@ -8836,7 +8846,7 @@ function viewVisit() {
       <dt>その他の状態</dt><dd>${esc(others.join('、') || '記録なし')}</dd>
       ${lastSpots ? `<dt>最新のニキビの詳細</dt><dd>${fmtShort(lastSpots.date)}：${esc(lastSpots.acneSpots.map(x => `${areaName(x.area)} ${x.count}個${(() => { const d = [x.type, String(x.size || '').replace(/（.*）/, ''), x.status, x.onset ? fmtShort(x.onset) + 'ごろから' : ''].filter(Boolean); return d.length ? '（' + d.join('・') + '）' : ''; })()}`).join('／'))}</dd>` : ''}
       <dt>睡眠</dt><dd>${sl.length ? `平均 ${esc(fmtHM(avg(sl)))}（${sl.length}日分）` : '記録なし'}</dd></dl>
-    <p class="small muted" style="margin-top:10px">自己評価による記録です。診断や治療の効果を示すものではありません。</p></div>
+    <p class="small muted pg-foot" style="margin-top:10px">自己評価による記録です。診断や治療の効果を示すものではありません。</p></div>
   <div class="card"><div class="card-h"><h2>この期間に使った化粧品</h2></div>
     ${used.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>商品</th><th>使用期間</th><th>使い方</th></tr></thead><tbody>${used.map(p => `<tr><td>${esc(p.name)}<div class="small muted">${esc([p.brand, p.category].filter(Boolean).join('・'))}</div></td><td class="small">${fmtShort(p.startDate)}〜${p.status === '使用終了' ? fmtShort(p.endDate) : '使用中'}</td><td class="small">${esc(p.timing)}・${esc(p.frequency)}</td></tr>`).join('')}</tbody></table></div>
       <p class="small muted" style="margin-top:8px">全成分は、各商品の画面で確認できます。商品の容器を持参すると、より正確に伝えられます。</p>` : '<p class="small muted">登録された商品はありません。</p>'}</div>
@@ -12292,7 +12302,7 @@ function viewLogInner() {
   if (!logs.length) return html + `<div class="card">${emptyBox('note', 'まだ肌の記録がありません', 'ニキビ・赤み・乾燥・皮脂などを、数タップで記録できます。', '<button class="btn btn-primary btn-sm" data-action="new-log">最初の記録をつける</button>')}</div>`;
   const lm = lifeMap();
   html += logDayCardHtml(logs);
-  html += `<p class="small muted" style="margin-top:16px">評価は0（なし）〜5（強い）の自己評価です。症状が強い・長引く場合は皮膚科医に相談してください。</p>`;
+  html += `<p class="small muted pg-foot" style="margin-top:16px">評価は0（なし）〜5（強い）の自己評価です。症状が強い・長引く場合は皮膚科医に相談してください。</p>`;
   return html;
 }
 // ---------- 肌の記録：日付を左右にスワイプして、3Dの顔で日々の変化を見る ----------
@@ -13090,17 +13100,18 @@ function openLifeForm(id, part, forDate) {
   // 前回の記録の時刻、なければ「23:00に就寝・必要な睡眠時間ぶんあとに起床」を入れておく（ヘルスケアの記録があれば、それが入っている）
   const slDef = (() => { if (!IS_APP || part !== 'sleep' || (d.bed && d.wake)) return {bed:'', wake:''}; const pv = lifePrev(d.date || t, 'sleep'); if (pv) return {bed:pv.bed, wake:pv.wake};
     const need = sleepNeedNow(), wm = (23 * 60 + need) % 1440; return {bed:'23:00', wake:`${String(Math.floor(wm / 60)).padStart(2, '0')}:${String(wm % 60).padStart(2, '0')}`}; })();
+  const hkLock = healthOK(), slLock = d.sleepSrc === 'hk'; /* 2026-12-18 Keiichiro：ヘルスケアを許可している人は、自動で入る歩数・消費カロリー（と睡眠）を変えられないようにする */
   openModal({title: part ? `${LIFE_PARTS[part].t}の記録` : (ex ? '食事・運動・睡眠を編集' : '食事・運動・睡眠の記録'), body:`<form id="life-form" novalidate><div class="form-grid">
     ${part ? '' : '<p class="small muted">分かる項目だけで大丈夫です。未入力の項目は「記録なし」として扱います。</p>'}
     ${d.date ? `<input type="hidden" id="f_date" name="date" value="${esc(d.date)}">` : field('日付', `<input type="date" class="input" id="f_date" name="date" value="${esc(d.date)}" max="${t}">`, {name:'date', required:true, hint:'睡眠は「この日の朝に起きた睡眠」を記録します'})}
     <div class="form-grid" data-part="sleep" ${show('sleep')}>${part ? '' : '<div class="section-title">SLEEP 睡眠</div>'}
     
     <div class="lf-rows">
-      <label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed || slDef.bed)}"></label>
-      <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake || slDef.wake)}"></label>
+      <label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed || slDef.bed)}"${slLock ? ' readonly tabindex="-1"' : ''}></label>
+      <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake || slDef.wake)}"${slLock ? ' readonly tabindex="-1"' : ''}></label>
       <div class="lf-row"><span>睡眠時間</span><b id="sleep-calc">－</b></div>
     </div>
-    <div class="field-error" data-err="bed"></div><div class="field-error" data-err="wake"></div>
+    ${slLock ? '<p class="small muted lf-lock">睡眠は、Apple ヘルスケアから自動で入ります（ここでは変えられません）</p>' : ''}<div class="field-error" data-err="bed"></div><div class="field-error" data-err="wake"></div>
     ${(p => p && part && !IS_APP ? `<button type="button" class="btn btn-soft lf-same" data-lsame="${esc(d.date || t)}|sleep">${sameLabel(d.date || t, p)}</button>` : '')(lifePrev(d.date || t, 'sleep'))}</div>
     <div class="form-grid" data-part="exercise" ${show('exercise')}>${part ? '' : '<div class="section-title">EXERCISE 運動</div>'}
     
@@ -13108,9 +13119,9 @@ function openLifeForm(id, part, forDate) {
       <label class="lf-row"${IS_APP ? ' style="display:none"' : ''}><span>運動種目</span><select class="select" id="ex-type" aria-label="運動種目">${EX_TYPES.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
       <div class="lf-row"${IS_APP ? ' style="display:none"' : ''}><span>時間</span><span class="lf-in"><input class="input" id="ex-min" inputmode="numeric" placeholder="30" aria-label="運動の時間（分）"><em>分</em><button type="button" class="btn btn-soft btn-sm" id="ex-add">追加</button></span></div>
       <div class="lf-row lf-list"${IS_APP ? ' style="display:none"' : ''}><div id="ex-list"></div></div>
-      <label class="lf-row"><span>歩数</span><span class="lf-in"><input class="input" id="f_steps" name="steps" inputmode="numeric" value="${d.steps == null ? '' : esc(d.steps)}" placeholder="6500" aria-label="歩数"><em>歩</em></span></label>
-      <label class="lf-row"><span>消費カロリー</span><span class="lf-in"><input class="input" id="f_burn" name="burn" inputmode="numeric" value="${d.burnA == null ? '' : esc(d.burnA)}" placeholder="300" aria-label="運動・活動で消費したカロリー（kcal）"><em>kcal</em></span></label>
-      <p class="small muted lf-hint" style="margin:0;padding:0 14px 12px${IS_APP ? ';display:none' : ''}">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'Apple ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でApple ヘルスケアをつなぐと、自動で入ります。' : ''}</p>
+      <label class="lf-row"><span>歩数</span><span class="lf-in"><input class="input" id="f_steps" name="steps" inputmode="numeric" value="${d.steps == null ? '' : esc(d.steps)}" placeholder="${hkLock ? '' : '6500'}" aria-label="歩数"${hkLock ? ' readonly tabindex="-1"' : ''}><em>歩</em></span></label>
+      <label class="lf-row"><span>消費カロリー</span><span class="lf-in"><input class="input" id="f_burn" name="burn" inputmode="numeric" value="${d.burnA == null ? '' : esc(d.burnA)}" placeholder="${hkLock ? '' : '300'}" aria-label="運動・活動で消費したカロリー（kcal）"${hkLock ? ' readonly tabindex="-1"' : ''}><em>kcal</em></span></label>
+      ${hkLock ? '<p class="small muted lf-lock">歩数・消費カロリーは、Apple ヘルスケアから自動で入ります（ここでは変えられません）</p>' : ''}<p class="small muted lf-hint" style="margin:0;padding:0 14px 12px${IS_APP ? ';display:none' : ''}">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'Apple ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でApple ヘルスケアをつなぐと、自動で入ります。' : ''}</p>
     </div>
     <div class="field-error" data-err="exercise"></div><div class="field-error" data-err="steps"></div><div class="field-error" data-err="burn"></div>
     ${(p => p && part && !IS_APP ? `<button type="button" class="btn btn-soft lf-same" data-lsame="${esc(d.date || t)}|exercise">${sameLabel(d.date || t, p)}</button>` : '')(lifePrev(d.date || t, 'exercise'))}</div>
@@ -13124,7 +13135,7 @@ function openLifeForm(id, part, forDate) {
     <div class="nut-card" id="nut-total"></div>
     <p class="hint" style="margin-top:-8px">${esc(NUT_NOTE)}</p>${citeLineHtml(['food', 'dri'])}
     ${field('メモ', `<textarea class="textarea" id="f_memo" name="memo" maxlength="300" placeholder="例：夜遅くにラーメン、飲み会、寝つきが悪かった">${esc(d.memo)}</textarea>`, {name:'memo'})}
-  </div></form>`, footer:`<button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" form="life-form" class="btn btn-primary">保存する</button>`});
+  </div></form>`, footer:(part === 'exercise' && hkLock && IS_APP) || (part === 'sleep' && slLock) ? '<button type="button" class="btn btn-ghost" data-action="close-modal">閉じる</button>' : `<button type="button" class="btn btn-ghost" data-action="close-modal">キャンセル</button><button type="submit" form="life-form" class="btn btn-primary">保存する</button>`});
   const form = $('#life-form');
   const setErr = (k, msg) => { const b = $(`[data-err="${k}"]`, form); if (b) b.textContent = msg; };
   const markAte = k => { const cb = form.elements['ate_' + k]; if (cb) cb.checked = true; };
