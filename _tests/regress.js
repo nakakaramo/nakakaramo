@@ -3412,6 +3412,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('記録の運動に「〜で計算」「〜の消費カロリー」などの出どころの表示を出さない', await ev((() => { const base = { bed: '', wake: '', meals: {}, foods: [], exercise: [], mealPhotos: {}, tags: [] };
     const hs = [lifeSumHtml(Object.assign({ date: todayStr(), exRecorded: true, exercise: [{ type: EX_TYPES[0], minutes: 20 }] }, base, { exercise: [{ type: EX_TYPES[0], minutes: 20 }] }), todayStr()), lifeSumHtml(Object.assign({ date: todayStr(), steps: 5000 }, base), todayStr()), lifeSumHtml(Object.assign({ date: todayStr(), burnA: 300, burnSrc: 'hk' }, base), todayStr())];
     return hs.every((h) => !/で計算）|から計算）|の消費カロリー）|入力した消費カロリー/.test(h)) && /5,000歩/.test(hs[1]); })));
+  // 2026-12-19 点検：化粧品の成分の「水」を押すと「準備中」と、全部の商品に入っている水の人気ランキングが出ていた → ベースの成分は説明を出し、ランキングは出さない
+  check('成分「水」などベースの成分は、説明を出してランキングは出さない', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const o = [];
+    for (const x of ['水', 'BG']) { try { closeModal(true); } catch (e) {} openIngSheet(x); await w(300); const m = document.querySelector('.modal'); o.push(!!m && !document.getElementById('ing-pop') && !/準備中/.test(m.textContent) && (x !== '水' || /ベース/.test(m.textContent))); }
+    try { closeModal(true); } catch (e) {} return o.every(Boolean); })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

@@ -3694,7 +3694,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261219044114'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261219194322'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -8214,6 +8214,8 @@ function cautionOrPoint(t) {
 const RX_ONLY_ING = /^(アダパレン|過酸化ベンゾイル|クリンダマイシン|ナジフロキサシン|オゼノキサシン|タクロリムス|デルゴシチニブ|ジファミラスト|タピナロフ|トレチノイン|メトロニダゾール|カルシポトリオール|マキサカルシトール|タカルシトール|ソフピロニウム|オキシブチニン|クロベタゾール|ジフルプレドナート|モメタゾン|ベタメタゾン|デキサメタゾン|ジフルコルトロン|フルオシノニド|デプロドン|スルファジアジン|ゲンタマイシン|フシジン酸|ケトコナゾール|ルリコナゾール|エリスロマイシン|テトラサイクリン|オキシテトラサイクリン|ブロメライン|トラフェルミン|アルプロスタジル|ブクラデシン)/;
 function rxIngHide(w) { const t = String(w || '').normalize('NFKC').replace(/（.*?）|\(.*?\)/g, '').trim(), f = fnorm(t); if (f.length < 2) return false; if (RX_ONLY_ING.test(t)) return true;
   return (state.myProducts || []).some(p => p && p.category === '皮膚科の塗り薬' && (() => { const d = RX_DRUGS.find(x => x[1] === p.name); return [d ? d[2] : '', Array.isArray(p.ingredients) ? p.ingredients.join('・') : String(p.ingredients || '')].join('・').split(/[・、,，\s]+/).some(x => { const g = fnorm(x); return g.length >= 3 && (g === f || g.includes(f) || f.includes(g)); }); })()); }
+const BASE_ING = (() => { const W = 'ほとんどの化粧品のベースになる成分です。ほかの成分を溶かして、肌にのばしやすくします。', B = 'うるおいを与え、品質を保つために多くの化粧品に入っているベースの成分です。';
+  return {水:W, 精製水:W, 'ミネラルウォーター':W, BG:B, DPG:B, プロパンジオール:B, ペンチレングリコール:B, '1,2-ヘキサンジオール':B}; })();
 const ING_RANK_CACHE = {}; // 成分・洗顔料などの人気ランキング（30分）。選んだ種類・表示件数・見ていた位置も覚える
 async function openIngSheet(word) {
   const clQ = /^クレンジング｜/.test(word), washQ = /^洗顔｜/.test(word), wraw = String(word).replace(/^(洗顔|クレンジング)｜/, '');
@@ -8223,13 +8225,14 @@ async function openIngSheet(word) {
   const wk = isCl || tm ? null : washQ || (/洗顔|洗浄成分/.test(w1) && !/後|運動|回数|しすぎ/.test(w1)) ? washKindOf(wraw) : null; // 洗顔料のおすすめは、洗顔料の中から探す
   const w0 = isCl ? 'クレンジング' : wk ? (washQ || !/洗顔/.test(w1) ? wk[1] + '系の洗顔料' : w1).replace(/^アミノ酸系の洗顔料$/, 'アミノ酸系洗顔料').replace(/^(サリチル酸|酵素|クレイ)系の洗顔料$/, '$1洗顔') : w1, e = wk || isCl || tm ? null : ingEntryOf(word);
   const isSun = !tm && !wk && !isCl && (/日焼け止め|サンスクリーン|UVカット|紫外線/i.test(w0) || !!(e && e.key === 'sunscreen'));
-  const rxIng = !tm && !wk && !isCl && !isSun && rxIngHide(w0); /* 処方薬の成分：おすすめ商品は出さない */
+  const baseIng = !tm && !wk && !isCl && !isSun ? BASE_ING[String(w0).normalize('NFKC').replace(/\s/g, '')] : null; /* 2026-12-19 水など、ほとんどの化粧品に入っているベースの成分：説明を出し、ランキングは出さない（全部の商品に入っているので意味がない） */
+  const rxIng = !tm && !wk && !isCl && !isSun && (!!baseIng || rxIngHide(w0)); /* 処方薬の成分・ベースの成分：おすすめ商品は出さない */
   const useNote = (String(wraw).match(/[（(](.*?)[）)]/) || [])[1] || '';
   setTimeout(() => { MODAL_REOPEN = () => openIngSheet(word); }, 0); // 商品を開いて戻ってきたら、このランキングを開き直す
   openModal({title:esc(w0), size:'small', dismissable:true, body:`<div class="ing-sheet">
     ${useNote && /回|朝|夜|だけ|毎/.test(useNote) ? `<p class="av-note">${esc(useNote)}</p>` : ''}
     ${tm ? `<div class="ing-dl"><div class="ing-b"><b>どういう意味？</b><p>${esc(TERM_INFO[tm][1])}</p></div>${TERM_INFO[tm][3] ? `<div class="ing-b warn"><b>ポイント</b><p>${esc(TERM_INFO[tm][3])}</p></div>` : ''}</div>` : isCl ? `<div class="ing-dl">${CL_INFO(clQ ? wraw : '').map(([t, d, c]) => `<div class="ing-b ${c || ''}"><b>${t}</b><p>${d}</p></div>`).join('')}</div>` : wk ? `<div class="ing-dl"><div class="ing-b"><b>説明</b><p>${esc(briefTxt(wk[4]))}</p></div><div class="ing-b"><b>ポイント</b><p>よく泡立てて、こすらずに洗い、ぬるま湯でしっかりすすぎます。洗うのは朝晩1回ずつまでにします。</p></div></div>` : isSun ? `<div class="ing-dl">${SUN_INFO.map(([t, d, c]) => `<div class="ing-b ${c || ''}"><b>${t}</b><p>${d}</p></div>`).join('')}</div>` : e ? `<div class="ing-dl">${ingInfoHtml(e, w0)}${cautionOrPoint(briefTxt(e.caution))}</div>
-      <a class="link small" href="#/ingredients/${e.key}">成分辞典で詳しく見る ›</a>` : `<p class="small muted">この成分のくわしい説明は準備中です。下の商品の成分表示も参考にしてください。</p>`}
+      <a class="link small" href="#/ingredients/${e.key}">成分辞典で詳しく見る ›</a>` : baseIng ? `<div class="ing-dl"><div class="ing-b"><b>説明</b><p>${esc(baseIng)}</p></div></div>` : `<p class="small muted">この成分のくわしい説明は準備中です。下の商品の成分表示も参考にしてください。</p>`}
     ${rxIng ? '' : `<h3 class="ing-h">${tm ? TERM_RANK[tm].label + 'の人気ランキング' : isSun ? '日焼け止めの人気ランキング' : isCl ? 'クレンジングの人気ランキング' : wk ? '洗顔料の人気ランキング' : 'この成分の人気ランキング'}</h3><div id="ing-pop">${skelHtml(3, {label:'人気の商品を探しています'})}</div>
     <p class="small muted" style="margin-top:8px">${ingAvoidKeys().length ? `${(() => { const L = ING_AVOID_CTX.filter(v => ingEntryOf(chipText(v)) || /香料|エタノール|アルコール|メントール|スクラブ|オイル/.test(v)).slice(0, 3).map(v => { const why = (String(v).match(/[（(](.*?)[）)]/) || [])[1]; return esc(chipText(v)) + (why ? `（${esc(why)}）` : ''); }); return L.length ? `今のあなたの肌・使っている物・薬から、${L.join('、')}が入った商品は省いています。` : '肌に合わなかった成分が入った商品は省いています。'; })()}` : ''}</p>`}${rxIng ? '' : '<div id="ing-partner"></div>'}</div>`});
   if (rxIng) return;
