@@ -791,9 +791,9 @@ details.acc-cmp{margin-top:14px}
 #main .my-fab{display:none!important}
 .fab-host{position:fixed;right:16px;bottom:calc(var(--bnav-h,64px) + 14px);z-index:25;pointer-events:none}
 .fab-host .my-fab{pointer-events:auto;margin:0;width:auto;display:block}
-.fab-host .my-fab .btn,.fab-host .my-fab .btn.btn-primary,.fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;max-width:none!important;border-radius:50%!important;padding:0!important;display:grid!important;place-items:center;background:var(--green-d)!important;color:#fff!important;border:0!important;box-shadow:none!important;transform:none!important;opacity:1!important}
+.fab-host .my-fab .btn,.fab-host .my-fab .btn.btn-primary,.fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:none!important;border-radius:50%!important;padding:0!important;display:grid!important;place-items:center;background:var(--green-d)!important;color:#fff!important;border:0!important;box-shadow:none!important;transform:none!important;opacity:1!important}/* 2026-12-19 Keiichiro：Myアイテムの追加ボタンを少し小さく（56→48px） */
 .fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{filter:brightness(.92)}
-.fab-host .my-fab .btn svg{width:28px;height:28px;stroke-width:2.4;margin:0}
+.fab-host .my-fab .btn svg{width:24px;height:24px;stroke-width:2.4;margin:0}
 #main:has(.my-fab){padding-bottom:96px}
 html.kb-open .fab-host{display:none}
 .mk-pane.mk-in-r{animation:mkInR .54s cubic-bezier(.22,.7,.2,1) both}.mk-pane.mk-in-l{animation:mkInL .54s cubic-bezier(.22,.7,.2,1) both}
@@ -3694,7 +3694,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261219204546'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261219223833'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {

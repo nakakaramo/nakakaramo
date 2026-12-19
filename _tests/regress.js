@@ -3115,7 +3115,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await w(600);
       // ③ 右下の丸い追加ボタン
       ui.myKind = 'cos'; location.hash = '#/my'; await w(600); const fb = document.querySelector('.fab-host .my-fab .btn'); // 2026-12-13 ページの外（動かない場所）へ移した
-      if (!fb) bad.push('右下の追加ボタンがない'); else { const r = fb.getBoundingClientRect(), c = getComputedStyle(fb); if (getComputedStyle(fb.closest('.fab-host')).position !== 'fixed') bad.push('追加ボタンが右下に固定されていない'); if (Math.abs(r.width - r.height) > 2 || r.width < 50) bad.push('追加ボタンが丸くない'); if (innerWidth - r.right > 40) bad.push('追加ボタンが右に寄っていない'); if (innerHeight - r.bottom > 160) bad.push('追加ボタンが下にない'); if (fb.getAttribute('aria-label') !== '化粧品を追加') bad.push('追加ボタンの名前がない'); }
+      if (!fb) bad.push('右下の追加ボタンがない'); else { const r = fb.getBoundingClientRect(), c = getComputedStyle(fb); if (getComputedStyle(fb.closest('.fab-host')).position !== 'fixed') bad.push('追加ボタンが右下に固定されていない'); if (Math.abs(r.width - r.height) > 2 || r.width < 44) bad.push('追加ボタンが丸くない'); if (innerWidth - r.right > 40) bad.push('追加ボタンが右に寄っていない'); if (innerHeight - r.bottom > 160) bad.push('追加ボタンが下にない'); if (fb.getAttribute('aria-label') !== '化粧品を追加') bad.push('追加ボタンの名前がない'); }
     } catch (e) { bad.push('エラー ' + e.message); } finally { location.hash = '#/home'; }
     return bad.length ? bad.join(' / ') : true; }).catch((e) => 'エラー ' + e.message); check('iPhoneの設定と同じページの出入り・なぞって戻ったあとにずれない・追加ボタンは右下の丸いボタン', rr === true, rr); }
   // 2026-12-12 違和感さがしで見つけた：①ページが横から入るとき、中身も下からふわっと出たりカードが1枚ずつ出たりして、文字がうすく見えた（iPhoneの設定はでき上がった姿のまま入る）
@@ -3433,6 +3433,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       state.myProducts = []; const box = document.createElement('div'); box.innerHTML = '<button type="button" class="cm-c good" data-ingsheet="ナイアシンアミド">a</button><button type="button" class="care-link" data-ingsheet="ナイアシンアミド">b</button>'; document.body.appendChild(box);
       box.children[0].click(); await w(300); o.push(!!document.getElementById('ing-pop')); try { closeModal(true); } catch (e) {} await w(250); box.children[1].click(); await w(300); o.push(!document.getElementById('ing-pop')); try { closeModal(true); } catch (e) {} box.remove();
       return o.every(Boolean); } finally { state.myProducts = kp; } })));
+  // 2026-12-19 Keiichiro：Myアイテムの追加ボタン（右下の丸いボタン）を少し小さく（56→48px）
+  check('Myアイテムの追加ボタンは48pxの丸', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); try { closeModal(true); } catch (e) {} location.hash = '#/my'; await w(900); const b = document.querySelector('.fab-host .my-fab .btn'); const r = b && b.getBoundingClientRect(); location.hash = '#/home'; await w(300); return !!r && Math.round(r.width) === 48 && Math.round(r.height) === 48; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
