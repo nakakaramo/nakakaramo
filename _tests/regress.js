@@ -3416,6 +3416,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('成分「水」などベースの成分は、説明を出してランキングは出さない', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const o = [];
     for (const x of ['水', 'BG']) { try { closeModal(true); } catch (e) {} openIngSheet(x); await w(300); const m = document.querySelector('.modal'); o.push(!!m && !document.getElementById('ing-pop') && !/準備中/.test(m.textContent) && (x !== '水' || /ベース/.test(m.textContent))); }
     try { closeModal(true); } catch (e) {} return o.every(Boolean); })));
+  // 2026-12-19 Keiichiro：処方薬どうし（エピデュオゲル×トランサミンなど、併用を避ける情報はない）は「注意」ではなく「確認」と出す
+  check('処方薬どうしの組み合わせは「注意」でなく「確認」と出す', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const keep = state.myProducts; const d = todayStr();
+    const P = (id, name, cat, ing, x) => Object.assign({ id, demo: false, purchases: [], catalogId: null, name, brand: '処方薬', category: cat, purposes: [], ingredients: ing, timing: '朝・夜', frequency: '毎日', startDate: addDays(d, -30), status: '使用中', endDate: '', memo: '', pao: 6, order: null }, x || {});
+    state.myProducts = [P('zr1', 'エピデュオゲル', '皮膚科の塗り薬', 'アダパレン・過酸化ベンゾイル', { timing: '夜' }), P('zo1', 'トランサミン（トラネキサム酸）', ORAL_CAT, 'トラネキサム酸')];
+    try { location.hash = '#/home'; await w(200); location.hash = '#/combo'; await w(900);
+    const m = document.getElementById('main'), t = m.textContent; const sum = m.querySelector('.combo-sum'); const pairChip = [...m.querySelectorAll('.cs-list li')].find((li) => /エピデュオ/.test(li.textContent) && /トランサミン/.test(li.textContent));
+    const ok = !!pairChip && /確認/.test(pairChip.querySelector('.cl-b').textContent) && !/併用注意/.test(pairChip.querySelector('.cl-b').textContent) && /確認 \d+件/.test(sum.textContent); location.hash = '#/home'; await w(300); return ok; } finally { state.myProducts = keep; } })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

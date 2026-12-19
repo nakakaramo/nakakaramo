@@ -2288,7 +2288,7 @@ body::before{transform:translate3d(0,var(--vv-top,0px),0)}
 .ev-A{background:#DCEFE2;color:#2F6B45}.ev-B{background:#E7F0DC;color:#4F6B2F}.ev-C{background:#F4EBD9;color:#7A6240}.ev-D{background:#EFEDEA;color:#5E5E5E}
 :root[data-theme="dark"] .ev-A{background:#22382A;color:#9FD4B0}:root[data-theme="dark"] .ev-B{background:#2C3622;color:#C2D9A0}:root[data-theme="dark"] .ev-C{background:#352E21;color:#E2C796}:root[data-theme="dark"] .ev-D{background:#2C2C2A;color:#AAA}
 .cl-b{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:700;margin-bottom:2px}
-.cl-ok{background:var(--green-s);color:var(--green-d)}.cl-care{background:var(--beige-s);color:#7A6240}.cl-irr{background:var(--warn-s);color:var(--warn)}.cl-doc{background:var(--danger-s);color:var(--danger)}
+.cl-ok{background:var(--green-s);color:var(--green-d)}.cl-care{background:var(--beige-s);color:#7A6240}.cl-check{background:var(--bg2,#F1EFE9);color:var(--ink2,#555)}.cs-chk{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-top:2px}.cl-irr{background:var(--warn-s);color:var(--warn)}.cl-doc{background:var(--danger-s);color:var(--danger)}
 :root[data-theme="dark"] .cl-care{color:#E2C796}
 .dg-top{text-align:center;padding:20px 16px}
 .dg-top small{display:block;color:var(--muted);font-size:12px}
@@ -3694,7 +3694,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261219194322'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261219201554'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -9591,11 +9591,11 @@ function viewCombo() {
     r.alerts = r.alerts.filter(al => !al.pairs.length); // 商品どうしの組み合わせは「使っている商品の併用の注意」で出す
     // 何と何が注意なのかを、最初にまとめて出す
     const PA = prodAnalysis(), uvN = uvLackNote(PA.infos);
-    const nAl = r.alerts.length + (uvN ? 1 : 0) + PA.pairs.length;
-    const rows = PA.pairs.map(p => `<li>${lvChip(p.r.lv)}<span class="cs-pair"><b>${pnLink(p.x.p)}</b><i>と</i><b>${pnLink(p.y.p)}</b></span><small>${esc(p.r.rule || '')}</small></li>`)
+    const nChk = PA.pairs.filter(p => p.r.chk).length, nAl = r.alerts.length + (uvN ? 1 : 0) + PA.pairs.length - nChk;
+    const rows = PA.pairs.map(p => `<li>${lvChip(p.r.chk ? 'check' : p.r.lv)}<span class="cs-pair"><b>${pnLink(p.x.p)}</b><i>と</i><b>${pnLink(p.y.p)}</b></span><small>${esc(p.r.rule || '')}</small></li>`)
       .concat(uvN ? [`<li>${lvChip(uvN.lv)}<span class="cs-pair"><b>${uvN.products.map(p => pnLink(p)).join('、')}</b></span><small>${esc(uvN.label)}が入っていますが、日焼け止めが登録されていません</small></li>`] : [])
       .concat(r.alerts.map(al => `<li>${lvChip(al.rule.lv || 2)}<span class="cs-pair"><b>${al.products.map(p => pnLink(p)).join('、')}</b></span><small>${esc(al.rule.title)}</small></li>`));
-    html += `<div class="card combo-sum ${nAl ? 'warn' : 'ok'}"><div class="cs-big"><b>${nAl ? `注意 ${nAl}件` : '注意はありません'}</b><span>使用中のアイテム ${active.length}件を確認しました</span></div>
+    html += `<div class="card combo-sum ${nAl ? 'warn' : nChk ? 'chk' : 'ok'}"><div class="cs-big"><b>${nAl ? `注意 ${nAl}件` : '注意はありません'}${nChk ? `<small class="cs-chk">確認 ${nChk}件</small>` : ''}</b><span>使用中のアイテム ${active.length}件を確認しました</span></div>
       ${rows.length ? `<ul class="cs-list">${rows.join('')}</ul>` : ''}
       ${r.missing.length ? `<div class="cs-miss"><p class="small"><b>全成分がまだの商品（${r.missing.length}件）</b>：入れると、もっと正しく確かめられます</p>${r.missing.map(x => x.p).map(p => `<button type="button" class="btn btn-soft btn-sm" data-action="edit-my" data-id="${esc(p.id)}">${esc(truncate(shortName(p.name), 16))}の全成分を入れる</button>`).join('')}</div>` : ''}</div>`;
     html += comboLevelsHtml();
@@ -10610,7 +10610,8 @@ const COMBO_CHECKED = '2026-11-12'; // 併用の注意を最後に確認した�
 const COMBO_LEVELS = {
   ok:{l:'基本的に併用可能', c:'ok', o:0, n:1},
   care:{l:'併用注意', c:'care', o:1, n:2},
-  avoid:{l:'併用を避ける・医師に確認', c:'avoid', o:2, n:3}
+  avoid:{l:'併用を避ける・医師に確認', c:'avoid', o:2, n:3},
+  check:{l:'確認', c:'check', o:0, n:1} // 2026-12-19 Keiichiro：処方薬どうし（注意の情報はない）は「注意」ではなく「確認」
 };
 const LV = {1:'ok', 2:'care', 3:'avoid'};
 const COMBO_EV = {A:'添付文書・診療ガイドライン', B:'臨床研究・公的機関の情報', C:'作用の重なりからの専門家の推奨', '情報不足':'根拠となる情報が不足'};
@@ -10869,7 +10870,7 @@ function comboEval(A, B) {
     res = {lv:rxDup ? 3 : dup.some(e => e.act >= 1) ? 2 : 1, rule:'同じ有効成分の重複', why:`どちらにも「${dup.map(e => e.ja).join('・')}」が入っています。${rxDup ? '処方薬の有効成分が重なると、量が多くなりすぎるおそれがあります。' : dup.some(e => e.act >= 1) ? '重ねると量が多くなり、刺激が出やすくなります。' : '刺激の少ない成分なので問題は少ないですが、同じ役割の商品を減らせるかもしれません。'}`, how:rxDup ? '医師・薬剤師に、両方を使ってよいか確認してください。' : 'どちらか1つにできないか見直します。', freq:'—', skin:{}, target:'—', ev:'C', src:rxDup ? ['pmda'] : ['review'], checked:COMBO_CHECKED};
     if (hits.length && hits[0].lv > res.lv) res = Object.assign({}, hits[0], {rule:hits[0].t});
   } else if (hits.length) res = Object.assign({}, hits[0], {rule:hits[0].t});
-  else if (A.rx && B.rx && !(A.oral && B.oral)) res = {lv:2, rule:'処方薬どうし', why:'処方薬どうしの組み合わせです。併用を避けるという登録された情報はありませんが、塗る順番・間隔・場所は医師が決めています。', how:'医師・薬剤師に指示された使い方を守ってください。', freq:'—', skin:{}, target:'—', ev:'情報不足', src:['pmda'], checked:COMBO_CHECKED};
+  else if (A.rx && B.rx && !(A.oral && B.oral)) res = {lv:2, chk:true, rule:'処方薬どうし', why:'処方薬どうしの組み合わせです。併用を避けるという登録された情報はありませんが、塗る順番・間隔・場所は医師が決めています。', how:'医師・薬剤師に指示された使い方を守ってください。', freq:'—', skin:{}, target:'—', ev:'情報不足', src:['pmda'], checked:COMBO_CHECKED};
   else if ((A.rx && !A.oral && B.act >= 1 && !B.oral) || (B.rx && !B.oral && A.act >= 1 && !A.oral)) res = {lv:2, rule:'処方の塗り薬 × 刺激が出やすい化粧品', why:'処方薬を使っている肌に、刺激が出ることのある化粧品を重ねる組み合わせです。登録された個別の注意情報はありません。', how:'一緒に使ってよいか、医師・薬剤師に確認してください。', freq:'—', skin:{sens:'敏感肌の人は、確認するまで化粧品の方を休みます。'}, target:'—', ev:'情報不足', src:['pmda'], checked:COMBO_CHECKED};
   else if (A.act >= 2 && B.act >= 2) res = {lv:2, rule:'刺激が出やすい成分どうし', why:'どちらも刺激が出やすい成分です（個別の注意情報は登録されていません）。', how:'同じタイミングで重ねず、朝夜や日を分けます。', freq:'—', skin:{sens:'敏感肌・乾燥肌の人は、どちらか1つに。'}, target:'—', ev:'情報不足', src:['review'], checked:COMBO_CHECKED};
   else res = {lv:1, rule:'', why:'この組み合わせで注意が必要という情報は、登録されていません。', how:'それぞれの製品の使い方を守って使えます。', freq:'—', skin:{}, target:'—', ev:'情報不足', src:[], checked:COMBO_CHECKED, none:true};
@@ -11972,9 +11973,9 @@ const sideLabel = list => [...new Set(list.map(tagName))].join('・');
 // 1つの組み合わせのカード（成分A・成分B・判定・理由・肌質別の注意・使い方・頻度・根拠）
 // 組み合わせを「併用OK」と「併用注意」に分けて出す（OKのものを「注意」の見出しの下に入れない）
 function comboSplitHtml(pairs) {
-  const ok = pairs.filter(r => r.lv === 1), ng = pairs.filter(r => r.lv >= 2);
+  const ok = pairs.filter(r => r.lv === 1), ng = pairs.filter(r => r.lv >= 2 && !r.chk), chk = pairs.filter(r => r.chk);
   const sec = (title, L) => L.length ? `<div class="card"><div class="card-h"><h2>${title}（${L.length}件）</h2><a class="link small" href="#/combo">成分の組み合わせ →</a></div>${L.map(r => comboCardHtml(r)).join('')}</div>` : '';
-  return sec('併用OK', ok) + sec('併用注意', ng);
+  return sec('併用OK', ok) + sec('確認', chk) + sec('併用注意', ng);
 }
 function comboCardHtml(r, opts) {
   opts = opts || {};
@@ -11983,7 +11984,7 @@ function comboCardHtml(r, opts) {
   const row = (t, v) => v ? `<div class="rt-dl"><b>${t}</b><div>${v}</div></div>` : '';
   const skin = r.skinNote || [r.skin && r.skin.sens ? `敏感肌・乾燥肌：${r.skin.sens}` : '', r.skin && r.skin.state ? `赤み・皮むけがあるとき：${r.skin.state}` : ''].filter(Boolean).join('<br>');
   return `<div class="cc-card lv${r.lv} ${r.imp ? 'imp' : ''}">
-    <div class="cc-top">${lvChip(r.lv)}${r.imp ? '<span class="chip red">重要</span>' : ''}</div>
+    <div class="cc-top">${lvChip(r.chk ? 'check' : r.lv)}${r.imp ? '<span class="chip red">重要</span>' : ''}</div>
     <div class="cc-ab"><span>${esc(A)}</span><i>×</i><span>${esc(B)}</span></div>
     ${opts.sub ? `<p class="small muted cc-sub">${opts.sub}</p>` : ''}
     ${r.rule && r.rule !== `${A} × ${B}` ? `<p class="cc-rule">${esc(r.rule)}</p>` : ''}
