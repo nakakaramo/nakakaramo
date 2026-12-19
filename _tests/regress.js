@@ -3379,8 +3379,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('カメラ画面：上に「〜をカメラで探す」の文字を出さず、映像は大きさが決まるまで隠す', await ev((async () => { const o = []; for (const k of ['rx', 'oral', 'cos']) { const p = openCamLive(k); const ov = document.querySelector('.cl-ov'); const v = ov.querySelector('.cl-v'); o.push(ov.querySelector('.cl-t').textContent === '' && !v.classList.contains('on') && getComputedStyle(v).opacity === '0'); await p; clStop(); await new Promise((r) => setTimeout(r, 260)); } return o.every(Boolean); })));
   // 2026-12-18 Keiichiro（実機）：アダパレン・過酸化ベンゾイル（登録している処方の塗り薬の成分）を押すと、買えないのに「この成分の人気ランキング」が出ていた → 処方の成分はおすすめ商品を出さない
   check('処方の塗り薬の成分（アダパレンなど）は、人気ランキング（おすすめ商品）を出さない', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const o = [];
-    for (const x of ['アダパレン', '過酸化ベンゾイル']) { try { closeModal(true); } catch (e) {} openIngSheet(x); await w(300); const m = document.querySelector('.modal'); o.push(!!m && !document.getElementById('ing-pop') && !/人気ランキング/.test(m.textContent)); }
-    try { closeModal(true); } catch (e) {} openIngSheet('ナイアシンアミド'); await w(300); o.push(!!document.getElementById('ing-pop')); try { closeModal(true); } catch (e) {} return o.every(Boolean); })));
+    for (const x of ['アダパレン', '過酸化ベンゾイル']) { try { closeModal(true); } catch (e) {} openIngSheet(x, true); await w(300); const m = document.querySelector('.modal'); o.push(!!m && !document.getElementById('ing-pop') && !/人気ランキング/.test(m.textContent)); }
+    try { closeModal(true); } catch (e) {} const kp = state.myProducts; state.myProducts = []; openIngSheet('ナイアシンアミド', true); await w(300); o.push(!!document.getElementById('ing-pop')); state.myProducts = kp; try { closeModal(true); } catch (e) {} return o.every(Boolean); })));
   // 2026-12-18 Keiichiro：記録のいちばん下の「評価は0（なし）〜5…」の文字を、ホームのいちばん下の文字と同じ大きさにする
   check('記録のいちばん下の注意書きは、ホームのいちばん下と同じ大きさ', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); try { closeModal(true); } catch (e) {}
     location.hash = '#/home'; await w(800); const hp = [...document.querySelectorAll('#main .pg-foot')].pop(); const hs = hp && getComputedStyle(hp).fontSize;
@@ -3414,7 +3414,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     return hs.every((h) => !/で計算）|から計算）|の消費カロリー）|入力した消費カロリー/.test(h)) && /5,000歩/.test(hs[1]); })));
   // 2026-12-19 点検：化粧品の成分の「水」を押すと「準備中」と、全部の商品に入っている水の人気ランキングが出ていた → ベースの成分は説明を出し、ランキングは出さない
   check('成分「水」などベースの成分は、説明を出してランキングは出さない', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const o = [];
-    for (const x of ['水', 'BG']) { try { closeModal(true); } catch (e) {} openIngSheet(x); await w(300); const m = document.querySelector('.modal'); o.push(!!m && !document.getElementById('ing-pop') && !/準備中/.test(m.textContent) && (x !== '水' || /ベース/.test(m.textContent))); }
+    for (const x of ['水', 'BG']) { try { closeModal(true); } catch (e) {} openIngSheet(x, true); await w(300); const m = document.querySelector('.modal'); o.push(!!m && !document.getElementById('ing-pop') && !/準備中/.test(m.textContent) && (x !== '水' || /ベース/.test(m.textContent))); }
     try { closeModal(true); } catch (e) {} return o.every(Boolean); })));
   // 2026-12-19 Keiichiro：処方薬どうし（エピデュオゲル×トランサミンなど、併用を避ける情報はない）は「注意」ではなく「確認」と出す
   check('処方薬どうしの組み合わせは「注意」でなく「確認」と出す', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const keep = state.myProducts; const d = todayStr();
@@ -3423,6 +3423,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try { location.hash = '#/home'; await w(200); location.hash = '#/combo'; await w(900);
     const m = document.getElementById('main'), t = m.textContent; const sum = m.querySelector('.combo-sum'); const pairChip = [...m.querySelectorAll('.cs-list li')].find((li) => /エピデュオ/.test(li.textContent) && /トランサミン/.test(li.textContent));
     const ok = !!pairChip && /確認/.test(pairChip.querySelector('.cl-b').textContent) && !/併用注意/.test(pairChip.querySelector('.cl-b').textContent) && /確認 \d+件/.test(sum.textContent); location.hash = '#/home'; await w(300); return ok; } finally { state.myProducts = keep; } })));
+  // 2026-12-19 Keiichiro：成分のおすすめ商品は「おすすめ成分」から開いたときだけ出す。登録している物に入っている成分のおすすめ商品は出さない
+  check('成分のおすすめ商品は、おすすめ成分から開いたときだけ（登録している物に入っている成分は出さない）', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const kp = state.myProducts; const o = [];
+    const open = async (x, rec) => { try { closeModal(true); } catch (e) {} openIngSheet(x, rec); await w(300); const r = !!document.getElementById('ing-pop'); try { closeModal(true); } catch (e) {} return r; };
+    try { state.myProducts = []; o.push(await open('ナイアシンアミド', true) === true); o.push(await open('ナイアシンアミド', false) === false);
+      state.myProducts = [{ id: 'zz1', name: 'テスト美容液', category: '美容液・アンプル', ingredients: '水、ナイアシンアミド、グリセリン', status: '使用中', purchases: [] }, { id: 'zz2', name: 'トランサミン（トラネキサム酸）', category: ORAL_CAT, ingredients: 'トラネキサム酸', status: '使用中', purchases: [] }];
+      o.push(await open('ナイアシンアミド', true) === false); o.push(await open('トラネキサム酸', true) === false);
+      // 画面の緑のおすすめボタンから開くと出る・ふつうの成分のリンクからは出ない
+      state.myProducts = []; const box = document.createElement('div'); box.innerHTML = '<button type="button" class="cm-c good" data-ingsheet="ナイアシンアミド">a</button><button type="button" class="care-link" data-ingsheet="ナイアシンアミド">b</button>'; document.body.appendChild(box);
+      box.children[0].click(); await w(300); o.push(!!document.getElementById('ing-pop')); try { closeModal(true); } catch (e) {} await w(250); box.children[1].click(); await w(300); o.push(!document.getElementById('ing-pop')); try { closeModal(true); } catch (e) {} box.remove();
+      return o.every(Boolean); } finally { state.myProducts = kp; } })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
