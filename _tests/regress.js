@@ -3435,6 +3435,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return o.every(Boolean); } finally { state.myProducts = kp; } })));
   // 2026-12-19 Keiichiro：Myアイテムの追加ボタン（右下の丸いボタン）を少し小さく（56→48px）
   check('Myアイテムの追加ボタンは48pxの丸', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); try { closeModal(true); } catch (e) {} location.hash = '#/my'; await w(900); const b = document.querySelector('.fab-host .my-fab .btn'); const r = b && b.getBoundingClientRect(); location.hash = '#/home'; await w(300); return !!r && Math.round(r.width) === 48 && Math.round(r.height) === 48; })));
+  // 2026-12-20 見回り：ダーク表示で、組み合わせの「確認」の札（と記録の読み取り専用の入力欄）が白い地に薄い文字で読めなかった（--bg2 がダークで決まっていなかった）
+  { const darkCk = async () => ev(() => { const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const box = document.createElement('div'); box.innerHTML = '<span class="cl-b cl-check">● 確認</span><div class="lf-row"><span>x</span><input class="input" readonly value="300"></div>'; document.body.appendChild(box); const bad = [];
+      try { for (const el of [box.querySelector('.cl-check'), box.querySelector('input')]) { const s = getComputedStyle(el); const a = lum(s.backgroundColor), t = lum(s.color); const cr = (Math.max(a, t) + 0.05) / (Math.min(a, t) + 0.05); if (a > 0.3 || cr < 4) bad.push(el.className + ' 地' + s.backgroundColor + ' 字' + s.color); } } finally { box.remove(); } return bad.length ? bad.join(', ') : true; });
+    const th0 = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    await p.evaluate(() => document.documentElement.setAttribute('data-theme', 'dark')); const r1 = await darkCk();
+    await p.evaluate(() => document.documentElement.removeAttribute('data-theme')); await p.emulateMedia({ colorScheme: 'dark' }); const r2 = await darkCk(); await p.emulateMedia({ colorScheme: 'light' });
+    await p.evaluate((t) => { if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }, th0);
+    check('ダーク表示で、組み合わせの「確認」の札と読み取り専用の入力欄が読める色', r1 === true && r2 === true, [r1, r2].filter((x) => x !== true).join(' / ')); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

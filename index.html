@@ -42,7 +42,7 @@
   --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Didot","Times New Roman",serif;
 }
 /* ---------- ダークモード（端末の設定に合わせる／設定画面で切り替え） ---------- */
-:root[data-theme="dark"]{--bg:#121614;--surface:#1B201D;--surface2:#232925;
+:root[data-theme="dark"]{--bg:#121614;--surface:#1B201D;--surface2:#232925;--bg2:#2C332F;
   --ink:#E6ECE7;--ink2:#BCC6BF;--muted:#8F9891;--line:#2C332E;--line2:#3B443D;
   --green:#7FB08E;--green-d:#5E9E72;--green-s:#26372B;--green-p:#1D2B21;--green-l:#26372B;
   --beige:#4A4232;--beige-s:#29251D;--gold:#C9A877;
@@ -72,7 +72,7 @@
 :root[data-theme="dark"] .ad-box{filter:brightness(.85)}
 :root[data-theme="dark"] img.meal-thumb,:root[data-theme="dark"] .img-prev{filter:brightness(.92)}
 @media (prefers-color-scheme: dark){
-:root:not([data-theme="light"]){--bg:#121614;--surface:#1B201D;--surface2:#232925;
+:root:not([data-theme="light"]){--bg:#121614;--surface:#1B201D;--surface2:#232925;--bg2:#2C332F;
   --ink:#E6ECE7;--ink2:#BCC6BF;--muted:#8F9891;--line:#2C332E;--line2:#3B443D;
   --green:#7FB08E;--green-d:#5E9E72;--green-s:#26372B;--green-p:#1D2B21;--green-l:#26372B;
   --beige:#4A4232;--beige-s:#29251D;--gold:#C9A877;
@@ -3694,7 +3694,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261219223833'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261220045257'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
