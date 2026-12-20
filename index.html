@@ -1601,6 +1601,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .rxc-list{margin-top:14px}.rxc-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}.rxc-row .rx-svg{width:56px;height:56px;border-radius:10px}.rxc-row.best{background:var(--green-p);border-color:transparent;box-shadow:0 0 0 2px var(--green-s)}.rxc-t{min-width:0}.rxc-t em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--green-d);margin-bottom:2px}.rxc-t b{display:block;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.rxc-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.rxc-row .btn{min-height:40px;padding:0 16px;white-space:nowrap;pointer-events:none}
 .lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
 .ld-nomsg{display:none}.ld-virt .ld-nomsg{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:15px;z-index:3;background:var(--surface)}.ld-virt .ld-vsw{visibility:hidden}/* 2026-12-19 顔の記録がない日 */
+.cm-did{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:3px;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--green);background:var(--surface);color:var(--green-d);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cm-did svg{width:15px;height:15px}.cm-did.on{background:var(--green-d);border-color:var(--green-d);color:#fff}
 .flow{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 4px;vertical-align:middle;margin:1px 2px}.flow b{font-weight:600;font-size:12.5px;line-height:1.5;background:var(--green-p);color:var(--green-d);border-radius:999px;padding:1px 9px;white-space:nowrap}.flow i{font-style:normal;color:var(--muted);font-size:13px;font-weight:700}
 .cam-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .cam-acts .btn{justify-content:center;min-height:48px;font-size:14.5px;gap:6px}
@@ -3695,7 +3696,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261220220934'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261220232404'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4902,7 +4903,7 @@ function normalize(d) {
   out.settings.avatar = ds.avatar && ds.avatar.t === 'img' && safeImg(ds.avatar.v) ? {t:'img', v:ds.avatar.v} : ds.avatar && ds.avatar.t === 'emoji' && AVATAR_EMOJI.includes(ds.avatar.v) ? {t:'emoji', v:ds.avatar.v, c:AVATAR_COLORS.includes(ds.avatar.c) ? ds.avatar.c : AVATAR_COLORS[0]} : null; // アカウントのアイコン
   out.settings.hkSync = !!ds.hkSync; out.settings.motionSync = !!ds.motionSync; out.settings.hkSyncSet = !!ds.hkSyncSet; out.settings.motionSyncSet = !!ds.motionSyncSet; // 自分で切り替えたか（切っていなければ、許可済みなら自動で読み込む） out.settings.hkAi = !!ds.hkAi; // hkAi：ヘルスケアの睡眠・消費カロリーをAIの提案にも使う（本人の同意）
   // iPhoneアプリ：ヘルスケア・歩数計から記録に入れる
-  out.settings.appRemind = ds.appRemind && typeof ds.appRemind === 'object' ? Object.fromEntries(Object.entries(ds.appRemind).filter(([k, v]) => ['care_am', 'care_pm', 'meal', 'ex'].includes(k) ? v && typeof v === 'object' : k === 'expiry').map(([k, v]) => [k, k === 'expiry' ? v !== false : {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : ''}])) : null; // iPhoneアプリのリマインダー
+  out.settings.appRemind = ds.appRemind && typeof ds.appRemind === 'object' ? Object.fromEntries(Object.entries(ds.appRemind).filter(([k, v]) => ['care_am', 'care_pm', 'meal', 'ex'].includes(k) ? v && typeof v === 'object' : (k === 'expiry' || k === 'weekly')).map(([k, v]) => [k, k === 'expiry' || k === 'weekly' ? v !== false : {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : ''}])) : null; // iPhoneアプリのリマインダー
   out.settings.permAsked2 = !!ds.permAsked2; // 最初の「はじめの設定」（位置情報・お知らせ）を出したか
   out.settings.notify = ds.notify && typeof ds.notify === 'object' ? {on:!!ds.notify.on, time:/^\d{2}:\d{2}$/.test(ds.notify.time || '') ? ds.notify.time : '21:00', expiry:ds.notify.expiry !== false, always:!!ds.notify.always} : null; // お知らせ（通知）
   out.settings.activity = ['low', 'mid', 'high'].includes(ds.activity) ? ds.activity : ''; // 2026-12-12 ふだんの活動量（1日のカロリーの目安に使う。空は「ふつう」）
@@ -8874,6 +8875,9 @@ function viewVisit() {
     <dl class="kv kv-row"><dt>記録した日</dt><dd>${st.n}日 / ${R}日</dd>
       <dt>肌の調子（1〜5）</dt><dd>平均 ${f1(st.cond)}${half >= 2 ? `（前半 ${f1(a.cond)} → 後半 ${f1(b.cond)}）` : ''}</dd>
       <dt>ニキビの数</dt><dd>1日平均 ${f1(st.acneAvg)}個・最大 ${Math.max(...logs.map(l => l.acneCount))}個${half >= 2 ? `（前半 ${f1(a.acneAvg)} → 後半 ${f1(b.acneAvg)}）` : ''}</dd>
+      ${(() => { /* 2026-12-20 塗った・飲んだ日数（ケア管理のチェックから） */ const days = []; for (let i = 0; i < R; i++) days.push(addDays(t, -i)); const RL = state.routineLogs || {}; const has = k => days.filter(d => RL[d] && ['am', 'pm'].some(sl => Object.keys(RL[d][sl] || {}).some(x => x === 'cm:' + k || x.startsWith('cm:' + k + ':')))).length;
+        const hasRx = state.myProducts.some(p => !p.demo && p.category === '皮膚科の塗り薬' && p.status === '使用中'), hasOr = state.myProducts.some(p => !p.demo && p.category === ORAL_CAT && p.status === '使用中');
+        return (hasRx ? `<dt>塗り薬を塗った日</dt><dd>${has('rx')}日 / ${R}日<small class="muted">（ケア管理のチェックから）</small></dd>` : '') + (hasOr ? `<dt>飲み薬・サプリを飲んだ日</dt><dd>${has('oral')}日 / ${R}日<small class="muted">（ケア管理のチェックから）</small></dd>` : ''); })()}
       <dt>赤み／乾燥／皮脂（0〜5）</dt><dd>平均 ${f1(st.red)}／${f1(st.dry)}／${f1(st.oil)}</dd>
       <dt>気になる部位</dt><dd>${esc(areas.join('、') || '記録なし')}</dd>
       <dt>ニキビの種類</dt><dd>${esc(types.join('、') || '記録なし')}</dd>
@@ -11791,6 +11795,9 @@ function rtPlan(slot, solo) {
   { /* 2026-11-26 「今日の肌の悩みに合う成分が入っていない」と休ませた物の成分（スクワランなど）を、別の手順で「おすすめ」に出していた */
     const offK = new Set(); RESTED.forEach((why, id) => { if (/合う成分が入っていない/.test(why)) { const p0 = getMy(id); if (p0) { offK.add(normIng(chipText(prodIngLabel(p0)))); try { masterIngsOf(ingsOfMy(p0) || '').forEach(e => offK.add(normIng(chipText(e.ja)))); } catch (e) { /* 何もしない */ } } } });
     if (offK.size) steps.forEach(st => { if (st.good) st.good = st.good.filter(v => !offK.has(normIng(chipText(v)))); }); }
+  { /* 2026-12-20 Keiichiro：飲み薬・サプリも、ケア管理で「飲んだ」をチェックできるようにする（番号を押すとチェック。受診用まとめに飲んだ日数が出る） */
+    const ws = slot === 'am' ? '朝' : '夜', OL = (state.myProducts || []).filter(p => p && !p.demo && p.category === ORAL_CAT && p.status === '使用中' && String(p.timing || '').includes(ws));
+    if (OL.length) add('oral', {name:'飲み薬・サプリ', prods:[], fixed:true, per:'', drugs:OL.map(p => ({l:p.name, per:doseText(p) || `${ws}に飲む`})), how:'医師・薬剤師に言われた量と時間を守って、水かぬるま湯で飲みます。', today:[], avoid:[]}); }
   return {steps, d, w, tips, lead, calm, hasProd:all.length > 0, R, acne:acneT, hasAcneRx, skinL, rested:RESTED};
 }
 // 時短：落とす（クレンジング・洗顔・ぬるま湯）・皮膚科の薬・保湿・日焼け止めだけ残す。化粧水・美容液・部分用は省く
@@ -11833,7 +11840,7 @@ function rtPaneHtml(slot) {
   const retPause = P.steps.some(st => (st.avoid || []).some(v => /^レチノ/.test(chipText(v)) && !/併用|と/.test(chipText(v))) || (st.avoidOwn || []).some(a => /レチノ|レチナ/.test(ingsOfMy(a.p) + a.p.name))); // 赤みなどでレチノールを控える日は、レチノールの仲間（アダパレン）も出さない
   const dChips = () => ''; void drugStep; void retPause; void ownsIng; // ニキビの塗り薬は、下の「ニキビの種類ごとの塗り薬」にまとめて出す
   const stepH = (s, i) => `<li class="cm-step ${done(s) ? 'done' : ''}" id="cm-s${i}">
-    <div class="cm-b"><div class="cm-hd"><button type="button" class="cm-n" data-action="cm-check" data-id="${esc(slot + '|' + s.k)}" aria-pressed="${done(s)}" aria-label="${esc(s.name)}を${done(s) ? '未完了にする' : 'やった'}">${done(s) ? icon('check') : i + 1}</button><div class="cm-hd-t"><span class="cm-ph ${phase(s)[1]}"><i>${phase(s)[0]}</i></span><b class="cm-t">${s.fixed && /^皮膚科の塗り薬（.+）$/.test(s.name) ? '皮膚科の塗り薬（' + s.name.slice(8, -1).split('・').map(rxIngLink).join('・') + '）' : esc(s.name)}</b></div></div>
+    <div class="cm-b"><div class="cm-hd"><button type="button" class="cm-n" data-action="cm-check" data-id="${esc(slot + '|' + s.k)}" aria-pressed="${done(s)}" aria-label="${esc(s.name)}を${done(s) ? '未完了にする' : 'やった'}">${done(s) ? icon('check') : i + 1}</button><div class="cm-hd-t"><span class="cm-ph ${phase(s)[1]}"><i>${phase(s)[0]}</i></span><b class="cm-t">${s.fixed && /^皮膚科の塗り薬（.+）$/.test(s.name) ? '皮膚科の塗り薬（' + s.name.slice(8, -1).split('・').map(rxIngLink).join('・') + '）' : esc(s.name)}</b></div>${s.k.startsWith('rx:') || s.k === 'oral' ? `<button type="button" class="cm-did ${done(s) ? 'on' : ''}" data-action="cm-check" data-id="${esc(slot + '|' + s.k)}" aria-pressed="${done(s)}">${done(s) ? icon('check') : ''}${s.k === 'oral' ? '飲んだ' : '塗った'}</button>` : ''}</div>
       ${s.per ? `<span class="cm-per">${icon('clock')}${esc(s.per)}</span>` : ''}
       <p class="cm-how no-ph">${flowHtml(ingLinkHtml(esc(letsTone(s.how)), s._lk = new Set()))}</p>
       ${s.drugs ? `<ul class="cm-drugs">${s.drugs.map(d => `<li${d.dup ? ' class="dup"' : ''}><b>${ingLinkHtml(esc(d.l), new Set())}${d.dup ? '<em>成分が重なっています</em>' : ''}</b><span>${icon('clock')}${esc(d.per)}${d.where ? `・${esc(d.where)}に` : ''}</span></li>`).join('')}</ul>` : ''}
@@ -12181,7 +12188,7 @@ function startItems() {
 // 2026-11-20 プライバシーポリシーを改定したことを、前から使っている人に1回だけ知らせる
 const POLICY_VER = '2026-11-20';
 function policyNoticeHtml() {
-  if (policyAgreedNow() || state.settings.policySeen === POLICY_VER || !(state.myProducts.length || state.skinLogs.length)) return '';
+  if (policyAgreedNow() || state.settings.policySeen === POLICY_VER || !(state.myProducts.length || state.skinLogs.length) || todayStr() > addDays(POLICY_VER, 30)) return ''; // 2026-12-20 改定から30日たったら出さない
   return `<div class="card pol-note"><div class="st-head"><h2>プライバシーポリシーを改定しました</h2><button type="button" class="st-x" data-action="policy-seen" aria-label="このお知らせを閉じる">×</button></div><p class="small" style="margin:6px 0 10px">${esc(LEGAL.privacyNoticeDate)}に改定しました。Myアイテムに登録した飲み薬・サプリの記録の取り扱い（端末とバックアップへの保存・ケアの提案への利用）を書き足しました。研究への協力には送りません。</p><a class="btn btn-ghost btn-sm" href="#/privacy" data-action="policy-open">内容を見る</a></div>`;
 }
 // 同意の記録：設定に残す（クラウドの設定で上書きされても消えないよう、この端末にも残す）
@@ -14075,7 +14082,7 @@ function careTodayHtml() {
   let D; try { D = careTodayData(); } catch (e) { return ''; }
   // 肌（朝・夜。天気に合わせたケアもここ）・睡眠・食事・運動に分けて出す
   const itemH = (x, short) => `<div class="ct2-i">${x.cat === '肌' ? `<span class="ct2-w">${x.when === '朝' ? icon('sun') : icon('moon')}${x.when}</span>` : ''}<b>${ingLinkHtml(esc(letsTone(short ? foodShortTitle(x.title) : x.title)), x._lk = new Set())}</b><p class="no-ph">${ingLinkHtml(esc(letsTone(short ? ((L => (L.find(y => !/^(この1週間|今の食事|睡眠は平均)/.test(y)) || L[0] || ''))(String(x.why).split('。').filter(Boolean))) + '。' : x.why)), x._lk)}</p>${x.src.includes('天気') ? '<div class="ct2-src"><span>天気から</span></div>' : ''}</div>`;
-  const CATS = [['肌', 'drop', '肌のケア', 'スキンケア'], ['運動', 'run', '運動', '運動'], ['睡眠', 'moon', '睡眠', '睡眠'], ['食事', 'meal', '食事', '食事']];
+  const CATS = [['運動', 'run', '運動', '運動'], ['睡眠', 'moon', '睡眠', '睡眠'], ['食事', 'meal', '食事', '食事']]; // 2026-12-20 Keiichiro：肌のケアはケア管理と同じなので、おすすめケアには出さない（運動・睡眠・食事だけ）
   let AP = {ai:null, pts:[]}; try { AP = advicePts(); } catch (e) { /* 何もしない */ }
   const ptOf = a => AP.pts.find(x => x && x.area === a) || AP.pts[ADVICE_AREAS.indexOf(a)];
   const w = D.w, wxLine = w ? `湿度${Math.round(w.hum)}%・${Math.round(w.tmin)}〜${Math.round(w.tmax)}℃・UV${w.uv == null ? '－' : Math.round(w.uv)}` : '';
@@ -15717,7 +15724,7 @@ const AR_KINDS = [
 function appRemindCfg() {
   const r = state.settings.appRemind || {}, o = {};
   AR_KINDS.forEach(x => { const v = r[x.k] || {}; o[x.k] = {on:!!v.on, time:/^([01]\d|2[0-3]):[0-5]\d$/.test(v.time || '') ? v.time : x.def}; });
-  o.expiry = r.expiry !== false; return o;
+  o.expiry = r.expiry !== false; o.weekly = r.weekly !== false; return o;
 }
 let AR_T = null;
 function appRemindSoon() { if (!NKDEV) return; clearTimeout(AR_T); AR_T = setTimeout(() => { appRemindSchedule().catch(() => {}); }, 1500); }
@@ -15729,8 +15736,20 @@ async function appRemindSchedule() {
   for (let i = 0; i < 7; i++) { const d = addDays(t0, i);
     AR_KINDS.forEach(x => { if (!c[x.k].on || (i === 0 && x.skipIf && x.skipIf(d))) return; items.push({id:`${x.k}-${d}`, title:'ナカカラモ', body:x.body, date:d, time:c[x.k].time, link:x.link}); }); }
   if (c.expiry) notifyInfo().exps.forEach(e => { const d = addDays(e.exp, -7); if (d >= t0) items.push({id:`exp-${e.id}`, title:'使用期限が近づいています', body:`「${e.name}」の使用期限の目安まで、あと7日です`, date:d, time:'09:00', link:'#/my'}); });
+  if (c.weekly) { const w = weeklySummary(); if (w) items.unshift({id:`weekly-${w.date}`, title:'今週の肌のまとめ', body:w.body, date:w.date, time:'20:00', link:'#/log/trend'}); } // 2026-12-20 1週間のまとめ（日曜の夜）
   try { const r = await NKDEV.schedule({items:items.slice(0, 60)}); return r && r.count || 0; } catch (e) { return 0; }
 }
+// 2026-12-20 Keiichiro：週1回のまとめのお知らせ（日曜の夜8時）。アプリを開くたびに、そのときまでの記録で文を作り直す
+function weeklySummary() {
+  const t0 = todayStr(), dow = new Date(t0 + 'T12:00:00').getDay(); let sun = addDays(t0, (7 - dow) % 7); const n0 = new Date(); if (sun === t0 && n0.getHours() >= 20) sun = addDays(sun, 7);
+  const L = (a, b) => state.skinLogs.filter(l => !l.demo && l.date >= a && l.date <= b), cur = L(addDays(sun, -6), sun), prev = L(addDays(sun, -13), addDays(sun, -7));
+  const avg = (A, f) => A.length ? A.reduce((s, l) => s + (Number(f(l)) || 0), 0) / A.length : null;
+  if (!cur.length && !prev.length) return {date:sun, body:'今週は肌の記録がありませんでした。1日1回、記録してみましょう'};
+  const a1 = avg(cur, l => l.acneCount), a0 = avg(prev, l => l.acneCount), c1 = avg(cur, l => l.condition), c0 = avg(prev, l => l.condition), parts = [];
+  if (a1 != null && a0 != null) { const dlt = Math.round((a0 - a1) * 10) / 10; parts.push(dlt > 0 ? `ニキビは先週より1日平均${dlt}個減りました` : dlt < 0 ? `ニキビは先週より1日平均${-dlt}個増えました` : 'ニキビの数は先週と同じくらいです'); }
+  if (c1 != null && c0 != null) parts.push(c1 > c0 + 0.2 ? '肌の調子は上向きです' : c1 < c0 - 0.2 ? '肌の調子は少し下がっています' : '肌の調子は先週と同じくらいです');
+  if (!parts.length) parts.push(`今週は${cur.length}日記録しました`);
+  return {date:sun, body:parts.join('。') + '。くわしくは「肌の変化」で見られます'}; }
 // ヘルスケア・歩数計から、日ごとの記録に入れる（自分で入れた値は上書きしない。自動で入れた値は新しくする）
 const HK_EX = {walk:'ウォーキング', run:'ランニング', strength:'筋トレ', yoga:'ヨガ・ストレッチ', cycle:'自転車', swim:'水泳', sport:'球技・スポーツ', dance:'ダンス', other:'その他'};
 function lifeAutoFill(days, src) {
@@ -15828,6 +15847,7 @@ function appRemindCardHtml() {
     ${s === 'denied' ? '<p class="small" style="margin:0 0 10px">通知が許可されていません。iPhoneの「設定」→「ナカカラモ」→「通知」でオンにできます。</p><button type="button" class="btn btn-soft btn-sm" data-action="perm-settings">「設定」を開く</button>' : `<button type="button" class="btn btn-primary btn-sm" data-action="perm-ask" data-k="notifications" ${s ? '' : 'disabled'}>通知を使う</button>`}`;
   else body = AR_KINDS.map(x => `<div class="ar-row"><label class="nt-row"><span><b>${esc(x.t)}</b></span><input type="checkbox" switch class="nt-sw" data-ar-on="${x.k}" ${c[x.k].on ? 'checked' : ''}></label>
       <div class="nt-line" ${c[x.k].on ? '' : 'hidden'}><span>時刻</span><input type="time" class="input nt-time" data-ar-time="${x.k}" step="60" value="${esc(c[x.k].time)}" aria-label="${esc(x.t)}の時刻"></div></div>`).join('')
+    + `<label class="check" style="margin-top:10px"><input type="checkbox" data-ar-on="weekly" ${c.weekly ? 'checked' : ''}>1週間のまとめをお知らせ（日曜の夜8時）</label>`
     + `<label class="check" style="margin-top:10px"><input type="checkbox" data-ar-on="expiry" ${c.expiry ? 'checked' : ''}>使用期限が近い化粧品をお知らせ（7日前の朝9時）</label>
     <p class="small muted" style="margin:8px 0 0">夜のスキンケア・食事・運動は、その日にもう記録していれば届きません。</p>`;
   return `<div class="card notify-card" id="ar-card"><div class="card-h"><h2>お知らせ</h2></div>${body}</div>`;
@@ -15836,6 +15856,7 @@ document.addEventListener('change', e => {
   const t = e.target; if (!t || !t.dataset || (!t.dataset.arOn && !t.dataset.arTime)) return;
   const r = Object.assign({}, state.settings.appRemind || {}), c = appRemindCfg();
   if (t.dataset.arOn === 'expiry') r.expiry = t.checked;
+  else if (t.dataset.arOn === 'weekly') r.weekly = t.checked;
   else if (t.dataset.arOn) { const k = t.dataset.arOn; r[k] = {on:t.checked, time:c[k].time}; const ln = t.closest('.ar-row') && t.closest('.ar-row').querySelector('.nt-line'); if (ln) ln.hidden = !t.checked; }
   else { const k = t.dataset.arTime, v = String(t.value || '').slice(0, 5); if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) { t.value = c[k].time; return; } r[k] = {on:c[k].on, time:v}; }
   state.settings.appRemind = r; save(); appRemindSoon();
@@ -18224,6 +18245,7 @@ function render() {
   if (['search', 'favorites', 'stores', 'cart', 'prices', 'compare'].includes(r.name)) { redirectTo('#/my'); return; } // 商品と肌の比較は「あなたの肌の分析」の「使い始めた物の前後」にまとめた
   if (r.name === 'suggest' || r.name === 'settings') { redirectTo('#/account'); return; } // 2026-12-11 「設定・プライバシー」の画面はなくした（アカウントと同じ）
   if (r.name === 'scan') { redirectTo('#/my'); setTimeout(() => { if (location.hash.startsWith('#/my')) actions['add-camera']('my'); }, 300); return; } // 2026-12-16 古い「読み取り」の画面（説明が長く「自動で判別する機能はまだない」と古いまま）は使わず、新しいカメラで登録を開く（使う人の目線で見直し）
+  if (r.name === 'log' && r.id === 'trend') { ui.logTab = 'recent'; redirectTo('#/log'); return; } // 2026-12-20 1週間のまとめのお知らせから「肌の変化」を開く
   if (r.name === 'photos') { ui.logTab = 'list'; ui.ldView = 'photo'; redirectTo('#/log'); return; } // 2026-12-11 「写真をすべて見る」が行き先のない画面（ホームに戻る）だった → 記録一覧の写真表示へ
   if (r.name === 'charts' || r.name === 'report') { ui.logTab = 'recent'; redirectTo('#/log'); return; } // 2026-12-11 グラフ・週次レポートは、記録 →「肌の変化」へ
   if (r.name === 'plan') { const q = r.query || {}; if (q.checkout === 'success') { toast('お申し込みを受け付けました。反映まで少しお待ちください'); setTimeout(pollSub, 0); } else if (q.checkout === 'cancel') toast('お申し込みを中止しました（請求は発生していません）'); redirectTo('#/account/me'); return; } // 2026-12-11 「プラン・アカウント」の画面はなくした（アカウント情報と同じ）。決済のあとの戻り先としてだけ受ける

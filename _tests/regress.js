@@ -3448,6 +3448,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('順番は矢印の札で出し、Myアイテムの一覧は商品名からブランド名を省く', await ev((() => { const a = flowHtml(esc('よく泡立てて、Tゾーン→頬→目元・口元の順に洗う')), b = flowHtml(esc('iPhoneの「設定」→自分の名前→「サブスクリプション」で解約します'));
     return /class="flow"><b>Tゾーン<\/b>.*<b>頬<\/b>.*<b>目元・口元<\/b><\/span>の順/.test(a) && /<b>設定<\/b>.*<b>自分の名前<\/b>.*<b>サブスクリプション<\/b><\/span>で解約/.test(b) && flowHtml('ふつうの文。') === 'ふつうの文。'
       && nameNoBrand('Anua アヌア 0.3 リニューイング セラム', 'Anua') === '0.3 リニューイング セラム' && nameNoBrand('La Roche-Posay シカプラスト バーム', 'La Roche-Posay') === 'シカプラスト バーム' && nameNoBrand('エピデュオゲル', '処方薬') === 'エピデュオゲル' && nameNoBrand('無印良品 化粧水', '無印良品') === '無印良品 化粧水'; })));
+  // 2026-12-20 Keiichiro「やって」：①塗り薬・飲み薬に「塗った」「飲んだ」のチェック（ケア管理）→ 受診用まとめに日数 ②おすすめケアに肌のケアは出さない（ケア管理と同じ） ③プライバシーポリシー改定のお知らせは30日で出さない
+  check('塗った・飲んだのチェック・受診用まとめの日数・おすすめケアに肌のケアなし・改定のお知らせは30日まで', await ev((async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const keep = JSON.stringify(state), kp = window.isPremium; const d = todayStr(); const o = [];
+    try { window.isPremium = () => true; try { closeModal(true); } catch (e) {}
+      const P = (id, name, cat, ing, x) => Object.assign({ id, demo: false, purchases: [], catalogId: null, name, brand: '処方薬', category: cat, purposes: [], ingredients: ing, timing: '朝・夜', frequency: '毎日', startDate: addDays(d, -30), status: '使用中', endDate: '', memo: '', pao: 6, order: null }, x || {});
+      state.myProducts = [P('zr1', 'エピデュオゲル', '皮膚科の塗り薬', 'アダパレン・過酸化ベンゾイル', { timing: '夜' }), P('zo1', 'トランサミン（トラネキサム酸）', ORAL_CAT, 'トラネキサム酸', { timing: '朝・夜' })]; state.routineLogs = {};
+      const h1 = rtPaneHtml('pm'); o.push(/class="cm-did[^"]*"[^>]*data-id="pm\|rx:zr1"[^>]*>[^<]*塗った/.test(h1) && /data-id="pm\|oral"[^>]*>[^<]*飲んだ/.test(h1));
+      actions['cm-check']('pm|rx:zr1'); actions['cm-check']('pm|oral'); await w(150);
+      o.push(Object.keys(rtLog().pm).some((k) => k.startsWith('cm:rx:')) && !!rtLog().pm['cm:oral']); o.push(/class="cm-did on"[^>]*data-id="pm\|rx:zr1"/.test(rtPaneHtml('pm')));
+      state.skinLogs = [Object.assign({ id: 'v1', date: d, condition: 3, acneCount: 1, acneTypes: [], areas: [], otherConcerns: [], redness: 1, dryness: 1, oil: 1, usedProducts: [], memo: '', photo: '', acneSpots: [] })]; ui.visitRange = 14;
+      const h = viewVisit(); o.push(/塗り薬を塗った日<\/dt><dd>1日 \/ 14日/.test(h) && /飲み薬・サプリを飲んだ日<\/dt><dd>1日 \/ 14日/.test(h));
+      ui.homeTab = 'care'; location.hash = '#/care'; await w(100); location.hash = '#/home'; await w(900); o.push(![...document.querySelectorAll('#main .ct2-sh')].some((x) => /肌のケア/.test(x.textContent)));
+      state.settings.policySeen = ''; o.push(addDays(POLICY_VER, 31) <= todayStr() ? policyNoticeHtml() === '' : true);
+      return o.every(Boolean); } finally { state = normalize(JSON.parse(keep)); window.isPremium = kp; ui.homeTab = 'today'; location.hash = '#/home'; await w(300); } })));
+  check('1週間のまとめのお知らせ：日曜の文を記録から作る（ニキビの増減・肌の調子）・肌の変化を開く', await ev((async () => { const keep = JSON.stringify(state); try { const t = todayStr(), dow = new Date(t + 'T12:00:00').getDay(); let sun = addDays(t, (7 - dow) % 7); if (sun === t && new Date().getHours() >= 20) sun = addDays(sun, 7);
+    const mk = (d, a, c) => ({ id: 'w' + d, date: d, condition: c, acneCount: a, acneTypes: [], areas: [], otherConcerns: [], redness: 0, dryness: 0, oil: 0, usedProducts: [], memo: '', photo: '', acneSpots: [] });
+    state.skinLogs = [mk(addDays(sun, -10), 4, 2), mk(addDays(sun, -8), 4, 2), mk(addDays(sun, -3), 2, 4), mk(addDays(sun, -1), 2, 4)]; const w1 = weeklySummary();
+    state.skinLogs = []; const w2 = weeklySummary(); location.hash = '#/log/trend'; await new Promise((r) => setTimeout(r, 600)); const ok3 = ui.logTab === 'recent' && location.hash === '#/log';
+    return !!w1 && w1.date === sun && /2個減りました/.test(w1.body) && /上向き/.test(w1.body) && /記録がありませんでした/.test(w2.body) && ok3 && appRemindCfg().weekly === true; } finally { state = normalize(JSON.parse(keep)); location.hash = '#/home'; } })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
