@@ -1344,7 +1344,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try { const pv = document.createElement('div'); pv.innerHTML = viewPrivacy(); const t = pv.textContent.replace(/[\u200b\s]/g, ''); /* 画面の切り替え（前の確認の残り）に左右されないように、中身を直接作る */
       [['最終改定日：2026年12月12日', '改定日'], ['性別・生年月日・身長・体重', 'プロフィール'], ['塗り薬・飲み薬・サプリメントを含みます', '基本の考え方'], ['健康に関する情報', '取得する情報'], ['要配慮個人情報', '要配慮個人情報'], ['続けるかやめるかの判断には使いません', '利用目的'], ['飲み薬・サプリメントの情報は、研究には送りません', '研究'], ['薬の商品名は送りません', 'Gemini']].forEach(([k, n]) => { if (!t.includes(k)) bad.push('ポリシーに「' + n + '」の追記がない'); });
       if (/内服薬/.test(t)) bad.push('ポリシーに「内服薬」が残る');
-      state.settings.policySeen = ''; state.myProducts = [{id: 'pp', name: 'テスト', brand: 'テスト', category: '化粧水・トナー', status: '使用中', timing: '朝', frequency: '毎日', startDate: todayStr(), purchases: []}]; state = normalize(JSON.parse(JSON.stringify(state))); if (!/pol-note/.test(policyNoticeHtml())) bad.push('前から使っている人に改定のお知らせが出ない');
+      state.settings.policySeen = ''; state.myProducts = [{id: 'pp', name: 'テスト', brand: 'テスト', category: '化粧水・トナー', status: '使用中', timing: '朝', frequency: '毎日', startDate: todayStr(), purchases: []}]; state = normalize(JSON.parse(JSON.stringify(state))); if (todayStr() <= addDays(POLICY_VER, 30) && !/pol-note/.test(policyNoticeHtml())) bad.push('前から使っている人に改定のお知らせが出ない'); /* 2026-12-20 改定から30日たったら出さない（Keiichiro） */
       { const src = await (await fetch(location.href.split('#')[0])).text(); if (!/onboard \+ policyNoticeHtml\(\) \+ startHtml\(\)/.test(src)) bad.push('ホームに改定のお知らせを出す所がない'); }
       actions['policy-seen'](); await w(200); if (/pol-note/.test(policyNoticeHtml())) bad.push('閉じても改定のお知らせが残る'); if (normalize(JSON.parse(JSON.stringify(state))).settings.policySeen !== POLICY_VER) bad.push('お知らせを見たことが保存されない');
       state.myProducts = []; state.skinLogs = []; state.settings.policySeen = ''; if (/pol-note/.test(policyNoticeHtml())) bad.push('はじめて使う人にも改定のお知らせが出る');
@@ -3239,8 +3239,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try { const t = [['＼LINE登録で／ 保湿クリーム 顔 セラミド', '保湿クリーム 顔 セラミド'], ['タカミスキンピール◆|2本〜購入で特典付き◆ 角質美容水', 'タカミスキンピール 角質美容水'], ['＼やよいWEEK! P10倍確定+ %OFF／ エリクシール 化粧水', 'エリクシール 化粧水']];
       t.forEach(([a, e]) => { if (cleanShopName(a) !== e) bad.push('宣伝が残る：' + cleanShopName(a)); });
       const keep = POPULAR; POPULAR = { updatedAt: '', items: [{ name: 'A化粧水', url: 'u1', rank: 2, image: '' }, { name: 'B乳液', url: 'u2', rank: 4, image: '' }, { name: 'C美容液', url: 'u3', rank: 7, image: '' }] };
-      const box = document.createElement('div'); box.id = 'pop-list'; document.body.appendChild(box); const fk = findState; findState = null; popPaint();
-      const r = [...box.querySelectorAll('.pop-r')].map((x) => x.textContent).join(','); if (r !== '1,2,3') bad.push('番号が順でない：' + r);
+      const box = document.createElement('div'); box.id = 'pop-list-t'; document.body.appendChild(box); const fk = findState; findState = null; box.innerHTML = popHitsHtml(POPULAR.items); /* 2026-12-20 人気ランキングの番号はなくした（Keiichiro：人気の商品を出さず、予測変換で出す） */
+      if (box.querySelectorAll('.pop-item').length !== 3) bad.push('候補が出ない');
       if (!box.querySelector('.pop-img.xim-ng svg')) bad.push('画像がない物が空の四角'); box.remove(); POPULAR = keep; findState = fk;
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
@@ -3466,6 +3466,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     state.skinLogs = [mk(addDays(sun, -10), 4, 2), mk(addDays(sun, -8), 4, 2), mk(addDays(sun, -3), 2, 4), mk(addDays(sun, -1), 2, 4)]; const w1 = weeklySummary();
     state.skinLogs = []; const w2 = weeklySummary(); location.hash = '#/log/trend'; await new Promise((r) => setTimeout(r, 600)); const ok3 = ui.logTab === 'recent' && location.hash === '#/log';
     return !!w1 && w1.date === sun && /2個減りました/.test(w1.body) && /上向き/.test(w1.body) && /記録がありませんでした/.test(w2.body) && ok3 && appRemindCfg().weekly === true; } finally { state = normalize(JSON.parse(keep)); location.hash = '#/home'; } })));
+  // 2026-12-20 Keiichiro：Myアイテムの追加（化粧品を追加）は、人気の商品の一覧を出さず、入れた言葉に合う商品を予測変換のようにすぐ出す
+  check('化粧品を追加：最初は人気の一覧を出さず、1文字目から候補が出る・お店の検索を待つあいだも候補を出したまま', await ev((async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); const keep = POPULAR, kf = window.findFetch0; const o = [];
+    try { POPULAR = { updatedAt: '', items: [{ name: 'アネッサ パーフェクトUV', url: 'u1', rank: 1, image: '' }, { name: 'アテニア スキンクリア クレンズ オイル', url: 'u2', rank: 2, image: '' }, { name: 'キュレル 化粧水', url: 'u3', rank: 3, image: '' }] };
+      try { closeModal(true); } catch (e) {} await w(300); findState = null; document.querySelectorAll('#pop-list, #pop-q').forEach((e) => { if (!e.closest('#modal-root')) e.remove(); }); openAddSheet('my'); await w(700); const L = () => document.querySelector('#modal-root #pop-list'), q = document.querySelector('#modal-root #pop-q');
+      o.push(!L().querySelector('.pop-item') && !/人気の化粧品/.test(document.querySelector('.modal').textContent) && /候補が出ます/.test(L().textContent));
+      q.value = 'ア'; q.dispatchEvent(new Event('input')); await w(50); o.push(L().querySelectorAll('.pop-item').length === 2 && !L().querySelector('.pop-r'));
+      q.value = 'アテニア'; q.dispatchEvent(new Event('input')); await w(50); o.push(L().querySelectorAll('.pop-item').length === 1 && /アテニア/.test(L().textContent));
+      q.value = ''; q.dispatchEvent(new Event('input')); await w(50); o.push(!L().querySelector('.pop-item'));
+      return o.every(Boolean); } finally { POPULAR = keep; try { closeModal(true); } catch (e) {} } })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

@@ -3696,7 +3696,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261220232404'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261221004325'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6408,31 +6408,30 @@ async function popularLoad() {
   catch (e) { POPULAR = {updatedAt:'', items:[]}; }
   return POPULAR;
 }
+// 2026-12-20 Keiichiro：化粧品を追加は、人気の商品の一覧を出さず、入れた言葉に合う商品を予測変換のようにすぐ出す（1文字目から。人気の商品の中から先に出し、お店の検索の結果があとから出る）
+function popHitsFor(q) { if (!POPULAR) return []; const toks = String(q).normalize('NFKC').split(/[\s　]+/).map(fnorm).filter(Boolean); if (!toks.length) return [];
+  return POPULAR.items.filter(x => { const n = fnorm(cleanShopName(x.name) + ' ' + (x.brand || '') + ' ' + (x.shop || '')); return toks.every(t => n.includes(t)); }); }
+function popHitsHtml(hit, more) { const L = hit.slice(0, 8), dn = dispNames(L);
+  return L.map((x, xi) => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}">${x.image ? extImgHtml(x.image, 'pop-img', false, x.images, dispName(x.name, x.shop)) : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dn[xi])}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('') + (more || ''); }
 function popPaint() {
-  const box = document.getElementById('pop-list'); if (!box || !POPULAR || (findState && findState.inPop)) return;
-  const q = (document.getElementById('pop-q') || {}).value || '';
-  const toks = String(q).normalize('NFKC').split(/[\s　]+/).map(fnorm).filter(Boolean), hit = POPULAR.items.filter(x => { const n = fnorm(cleanShopName(x.name) + ' ' + (x.brand || '') + ' ' + (x.shop || '')); return toks.every(t => n.includes(t)); }); /* ブランド名と商品名を空白で区切って入れても見つかる */
-  if (!POPULAR.items.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">人気ランキングを準備中です。上の検索から探せます。</p>'; return; }
-  if (!hit.length) { box.innerHTML = '<p class="small muted" style="margin:6px 0">ランキングの中には見つかりませんでした。</p>'; return; }
-  const dn = dispNames(hit.slice(0, popN));
-  box.innerHTML = hit.slice(0, popN).map((x, xi) => `<button type="button" class="pop-item" data-pop="${POPULAR.items.indexOf(x)}"><span class="pop-r">${POPULAR.items.indexOf(x) + 1}</span>${x.image ? extImgHtml(x.image, 'pop-img', false, x.images, dispName(x.name, x.shop)) : `<span class="pop-img xim-ng">${icon('bottle')}</span>`}<span class="pop-t"><b>${esc(dn[xi])}</b><small>${x.price ? '¥' + Number(x.price).toLocaleString() : ''}${x.reviews ? `・レビュー${Number(x.reviews).toLocaleString()}件` : ''}</small></span><i>${icon('plus')}</i></button>`).join('')
-    + (hit.length > popN ? `<button type="button" class="btn btn-ghost btn-sm" id="pop-more" style="width:100%;justify-content:center;margin-top:6px">もっと見る（あと${hit.length - popN}件）</button>` : '');
-  const more = document.getElementById('pop-more'); if (more) more.onclick = () => { popN += 30; popPaint(); };
+  const box = document.getElementById('pop-list'); if (!box || (findState && findState.inPop)) return;
+  const q = ((document.getElementById('pop-q') || {}).value || '').trim();
+  if (!q) { box.innerHTML = '<p class="small muted pop-hint" style="margin:6px 0">ブランド名・商品名を入れると、すぐに候補が出ます。バーコードの数字でも探せます。</p>'; return; }
+  const hit = popHitsFor(q); box.innerHTML = hit.length ? popHitsHtml(hit) : '<p class="small muted" style="margin:6px 0">探しています…</p>';
 }
 async function popularMount() {
   const sec = document.getElementById('pop-sec'); if (!sec) return;
   popN = 20; await popularLoad(); if (!document.getElementById('pop-sec')) return;
   const up = POPULAR.updatedAt ? new Date(POPULAR.updatedAt) : null;
-  const h = sec.querySelector('.pop-h small'); if (h && up && !isNaN(up)) h.textContent = `${up.getMonth() + 1}/${up.getDate()} 更新・${POPULAR.items.length}件`;
+  void up;
   popPaint();
   const q = document.getElementById('pop-q');
   // 入れた言葉で、楽天市場・Yahoo!ショッピングの実際の商品を探す（ランキングの中だけではない）。空にすると人気ランキングに戻る
   const popSearch = v => {
-    const t = document.getElementById('pop-title'); if (t) t.textContent = v.length >= 2 ? '検索結果' : '人気の化粧品';
-    const sm = sec.querySelector('.pop-h small'); if (sm) sm.hidden = v.length >= 2; // 探しているときは「楽天ランキング」の文字を出さない
-    if (v.length < 2) { if (findState && findState.inPop) { clearTimeout(findState.timer); findState = null; } popN = 20; popPaint(); return; }
+    const hd = sec.querySelector('.pop-h'); if (hd) hd.hidden = !v;
+    if (v.length < 2) { if (findState && findState.inPop) { clearTimeout(findState.timer); findState = null; } popPaint(); return; } // 1文字：人気の商品の中から、すぐに候補を出す
     if (!findState || !findState.inPop) findState = {kind:'my', q:'', items:null, loading:false, err:'', timer:null, inPop:true};
-    clearTimeout(findState.timer); const fs = findState; fs.loading = true; findPaint(); fs.timer = setTimeout(() => findRun(v), 350);
+    clearTimeout(findState.timer); const fs = findState; fs.loading = true; findPaint(); fs.timer = setTimeout(() => findRun(v), 250);
   };
   if (q) {
     q.addEventListener('input', () => { const m = sec.closest('.modal'); if (m && !m.style.minHeight) m.style.minHeight = m.offsetHeight + 'px'; popSearch(q.value.trim()); }); // 探しているあいだは、シートの高さを変えない（画面がずれないように）
@@ -6447,7 +6446,7 @@ function openAddSheet(kind) {
   const camB = `<span role="button" tabindex="0" class="find-cam-b${isPremium() ? '' : ' is-locked'}" data-action="add-camera" data-id="${my ? 'my' : 'cat'}" aria-label="カメラで登録（バーコード・商品の写真）">${icon('camera')}<label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></span>`;
   if (my) {
     openModal({title:'化粧品を追加', size:'small tall', dismissable:true, body:`<div id="pop-sec" class="pop-sec"><div class="ac-wrap sbig find-bar find-cam">${icon('search')}<input type="search" class="input" id="pop-q" placeholder="ブランド名・商品名・バーコード" aria-label="ブランド名・商品名・バーコードの数字で探す" autocomplete="off" enterkeyhint="search">${camB}</div>
-      <div class="pop-h" style="margin-top:14px"><b id="pop-title">人気の化粧品</b><small>楽天ランキング</small></div><div id="pop-list" style="margin-top:10px"><p class="small muted" style="margin:6px 0">読み込み中…</p></div>
+      <div class="pop-h" style="margin-top:14px" hidden><b id="pop-title">候補</b></div><div id="pop-list" style="margin-top:10px"><p class="small muted" style="margin:6px 0">読み込み中…</p></div>
       <button type="button" class="btn btn-ghost btn-sm" data-action="add-full" data-id="my" style="margin-top:12px;width:100%;justify-content:center">見つからない化粧品を入力</button>
       <p class="credit small muted" style="margin:10px 0 0">Supported by Rakuten Developers／Web Services by Yahoo! JAPAN</p></div>`});
     popularMount(); return;
@@ -6586,6 +6585,7 @@ function findPaint() {
   const box = document.getElementById('find-list') || (findState && findState.inPop ? document.getElementById('pop-list') : null), fs = findState; if (!box || !fs) return; // 化粧品を追加の画面の検索も、同じ表示
   const rxH = fs.oral ? '<p class="find-sec">市販の飲み薬・サプリ</p>' : fs.noRx ? '<p class="find-sec">市販の薬・化粧品</p>' : fs.cam ? '' : rxHitsHtml(((fs.inPop ? document.getElementById('pop-q') : document.getElementById('find-q')) || {}).value || fs.q || ''); /* いま入っている言葉で出す（前の言葉の結果を残さない） */
   { const cm = fs.cam && document.getElementById('cam-msg'); if (cm) { if (fs.loading && fs.reading) { cm.textContent = fs.reading; cm.classList.add('busy'); } else cm.classList.remove('busy'); } } // 2026-12-13 読み取り中は、写真の右に「何をしているか」を出す（写真だけがぽつんと出ていた：Keiichiro）
+  if (fs.loading && fs.inPop) { const qv = ((document.getElementById('pop-q') || {}).value || '').trim(), hit = popHitsFor(qv); if (hit.length) { box.innerHTML = rxH + popHitsHtml(hit, '<p class="small muted pop-more-l">ほかの商品も探しています…</p>'); return; } } // 予測変換のように、待たずに候補を出す
   if (fs.loading) { box.innerHTML = rxH + skelHtml(fs.cam ? 3 : 4, {dots:true, label:fs.reading || '商品を検索中'}); return; }
   if (fs.err) { box.innerHTML = rxH + `<p class="small muted">${esc(fs.err)}</p>`; return; }
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
