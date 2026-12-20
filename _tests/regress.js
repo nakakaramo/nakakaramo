@@ -3444,6 +3444,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await p.evaluate(() => document.documentElement.removeAttribute('data-theme')); await p.emulateMedia({ colorScheme: 'dark' }); const r2 = await darkCk(); await p.emulateMedia({ colorScheme: 'light' });
     await p.evaluate((t) => { if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }, th0);
     check('ダーク表示で、組み合わせの「確認」の札と読み取り専用の入力欄が読める色', r1 === true && r2 === true, [r1, r2].filter((x) => x !== true).join(' / ')); }
+  // 2026-12-20 Keiichiro「見づらいところは図で」：順番（Tゾーン→頬→目元、設定→自分の名前→サブスクリプション）は矢印でつないだ札にする。Myアイテムの一覧は商品名の頭のブランド名を省く（上の行に出ている）
+  check('順番は矢印の札で出し、Myアイテムの一覧は商品名からブランド名を省く', await ev((() => { const a = flowHtml(esc('よく泡立てて、Tゾーン→頬→目元・口元の順に洗う')), b = flowHtml(esc('iPhoneの「設定」→自分の名前→「サブスクリプション」で解約します'));
+    return /class="flow"><b>Tゾーン<\/b>.*<b>頬<\/b>.*<b>目元・口元<\/b><\/span>の順/.test(a) && /<b>設定<\/b>.*<b>自分の名前<\/b>.*<b>サブスクリプション<\/b><\/span>で解約/.test(b) && flowHtml('ふつうの文。') === 'ふつうの文。'
+      && nameNoBrand('Anua アヌア 0.3 リニューイング セラム', 'Anua') === '0.3 リニューイング セラム' && nameNoBrand('La Roche-Posay シカプラスト バーム', 'La Roche-Posay') === 'シカプラスト バーム' && nameNoBrand('エピデュオゲル', '処方薬') === 'エピデュオゲル' && nameNoBrand('無印良品 化粧水', '無印良品') === '無印良品 化粧水'; })));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

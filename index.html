@@ -1601,6 +1601,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .rxc-list{margin-top:14px}.rxc-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}.rxc-row .rx-svg{width:56px;height:56px;border-radius:10px}.rxc-row.best{background:var(--green-p);border-color:transparent;box-shadow:0 0 0 2px var(--green-s)}.rxc-t{min-width:0}.rxc-t em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--green-d);margin-bottom:2px}.rxc-t b{display:block;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.rxc-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.rxc-row .btn{min-height:40px;padding:0 16px;white-space:nowrap;pointer-events:none}
 .lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
 .ld-nomsg{display:none}.ld-virt .ld-nomsg{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:15px;z-index:3;background:var(--surface)}.ld-virt .ld-vsw{visibility:hidden}/* 2026-12-19 顔の記録がない日 */
+.flow{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 4px;vertical-align:middle;margin:1px 2px}.flow b{font-weight:600;font-size:12.5px;line-height:1.5;background:var(--green-p);color:var(--green-d);border-radius:999px;padding:1px 9px;white-space:nowrap}.flow i{font-style:normal;color:var(--muted);font-size:13px;font-weight:700}
 .cam-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
 .cam-acts .btn{justify-content:center;min-height:48px;font-size:14.5px;gap:6px}
 .cam-acts .btn svg{width:19px;height:19px}
@@ -3694,7 +3695,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261220045257'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261220220934'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -7178,7 +7179,7 @@ function openSupport() {
     if (!logBox) return;
     const hi = `<div class="sp-msg ai"><p>こんにちは。ナカカラモのサポートです。使い方・解約・ログインなど、わからないことを聞いてください。</p></div>`;
     logBox.innerHTML = hi + (supportLog.length ? '' : `<div class="sp-chips">${SUPPORT_Q.map(q => `<button type="button" class="chip" data-spq="${esc(q)}">${esc(q)}</button>`).join('')}</div>`)
-      + supportLog.map(m => `<div class="sp-msg ${m.role}"><p>${esc(m.text).replace(/\n/g, '<br>')}</p>${m.handoff ? `<a class="btn btn-primary btn-sm sp-hand" href="${esc(supportMail(true))}">メールで問い合わせる</a>` : ''}</div>`).join('')
+      + supportLog.map(m => `<div class="sp-msg ${m.role}"><p>${(m.role === 'ai' ? flowHtml : (x => x))(esc(m.text)).replace(/\n/g, '<br>')}</p>${m.handoff ? `<a class="btn btn-primary btn-sm sp-hand" href="${esc(supportMail(true))}">メールで問い合わせる</a>` : ''}</div>`).join('')
       + (busy ? '<div class="sp-msg ai"><p class="sp-typing"><i></i><i></i><i></i></p></div>' : '');
     const m = ov.querySelector('[data-sp-mail]'); if (m) m.href = supportMail(true);
     const toEnd = () => { logBox.scrollTop = logBox.scrollHeight; }; requestAnimationFrame(toEnd); setTimeout(toEnd, 120);
@@ -8212,6 +8213,14 @@ function cautionOrPoint(t) {
 }
 // 2026-12-18 Keiichiro：処方の塗り薬の成分（アダパレンなど）は買えないので、人気ランキング（おすすめ商品）を出さない。登録している塗り薬の成分も同じ
 const RX_ONLY_ING = /^(アダパレン|過酸化ベンゾイル|クリンダマイシン|ナジフロキサシン|オゼノキサシン|タクロリムス|デルゴシチニブ|ジファミラスト|タピナロフ|トレチノイン|メトロニダゾール|カルシポトリオール|マキサカルシトール|タカルシトール|ソフピロニウム|オキシブチニン|クロベタゾール|ジフルプレドナート|モメタゾン|ベタメタゾン|デキサメタゾン|ジフルコルトロン|フルオシノニド|デプロドン|スルファジアジン|ゲンタマイシン|フシジン酸|ケトコナゾール|ルリコナゾール|エリスロマイシン|テトラサイクリン|オキシテトラサイクリン|ブロメライン|トラフェルミン|アルプロスタジル|ブクラデシン)/;
+// 2026-12-20 Keiichiro「見づらいところは図で見やすく」：「Tゾーン→頬→目元」「「設定」→自分の名前→「サブスクリプション」」のような順番を、矢印でつないだ小さな札にする（エスケープ済みのHTMLに使う）
+function flowHtml(h) { return String(h).replace(/((?:(?:「[^」<>]{1,16}」|[^\s、。,<>→「」（）]{1,12})\s?→\s?){1,6})(「[^」<>]{1,16}」|[^\s、。,<>→「」（）]{1,12}?)(?=の順|で|から|を|に|。|、|$|\s)/g, (m, a, last) => { const parts = (a.split(/\s?→\s?/).filter(Boolean)).concat([last]).map(x => x.replace(/^「|」$/g, '')); return parts.length >= 2 ? `<span class="flow">${parts.map(x => `<b>${x}</b>`).join('<i aria-hidden="true">›</i>')}</span>` : m; }); }
+// 2026-12-20 Myアイテムの一覧：上の小さい行にブランドが出ているので、商品名の頭のブランド名（「Anua アヌア」など読み方も）は省いて見やすく
+function nameNoBrand(name, brand) { const n = String(name || '').trim(), b = String(brand || '').trim(); if (!b || b === '処方薬' || b === 'サプリ') return n;
+  const t = n.split(/\s+/), fb = fnorm(b); let i = 0;
+  for (let k = 1; k <= Math.min(5, t.length - 1); k++) if (fnorm(t.slice(0, k).join('')) === fb) i = k; // 「Anua」「La Roche-Posay」「ラ ロッシュ ポゼ」
+  if (i) { const kn = fnorm(CAM_JA[String(b).toLowerCase().replace(/[^a-z0-9]/g, '')] || ''); if (kn) for (let k = Math.min(4, t.length - i - 1); k >= 1; k--) if (fnorm(t.slice(i, i + k).join('')) === kn) { i += k; break; } } // 英語のブランドのあとの読み方（アヌア・ラ ロッシュ ポゼ）
+  const r = t.slice(i).join(' '); return i && r.replace(/\s/g, '').length >= 4 ? r : n; }
 // 登録している物（化粧品・塗り薬・飲み薬・サプリ）のどれかに入っている成分か
 function ingOwned(w) { const t = String(w || '').normalize('NFKC').replace(/（.*?）|\(.*?\)/g, '').trim(), f = fnorm(t); if (f.length < 2) return false;
   return (state.myProducts || []).some(p => { if (!p) return false; const d = RX_DRUGS.find(x => x[1] === p.name); return [d ? d[2] : '', Array.isArray(p.ingredients) ? p.ingredients.join('、') : String(p.ingredients || ''), String(p.name || '').match(/[（(]([^）)]+)[）)]/) ? RegExp.$1 : ''].join('、').split(/[・、,，\n]+/).some(x => { const g = fnorm(x.replace(/（.*?）|\(.*?\)/g, '')); return g.length >= 2 && (g === f || (g.length >= 3 && f.length >= 3 && (g.includes(f) || f.includes(g)))); }); }); }
@@ -8947,7 +8956,7 @@ function viewMy() {
       const period = p.status === '使用終了' ? `${fmtShort(p.startDate)}〜${fmtShort(p.endDate)}（${days}日）` : p.status === STOCK ? `${fmtShort(p.startDate)} 購入` : (days > 0 ? `${days}日目` : `${fmtShort(p.startDate)}から`);
       const meta = p.dose ? [doseText(p), period].join('・') : [useN[p.id] ? `使用${useN[p.id]}回` : '', p.timing === '必要なときだけ' ? '必要な時だけ' : p.timing, p.timing === '必要なときだけ' ? '' : p.frequency, period].filter(Boolean).join('・'); // 飲み薬・サプリは、入れた飲む量で
       return `<div class="mrow-w ${on ? '' : 'off'}" data-mid="${esc(p.id)}"><button type="button" class="m-del" data-action="swipe-del" data-id="${esc(p.id)}" tabindex="-1">${icon('trash')}<span>削除</span></button><div class="mrow-in"><a class="mrow" draggable="false" href="#/my/${encodeURIComponent(p.id)}">${myThumb(p)}
-        <span class="mrow-t"><span class="mrow-b">${esc([p.brand, cat.category].filter(Boolean).join('・'))}</span><b>${esc(p.name)}</b>${(cat.category || p.category) === '日焼け止め' ? uvChip(p.name + ' ' + (cat.name || ''), '', ((p.brand || '') + ' ' + p.name).trim()) : ''}<small>${meta.split('・').map((x, i, a) => `<span class="nw">${esc(x)}${i < a.length - 1 ? '・' : ''}</span>`).join('')}</small>${on && prodLifeChips(p) ? `<span class="mrow-life">${prodLifeChips(p)}</span>` : ''}</span></a>
+        <span class="mrow-t"><span class="mrow-b">${esc([p.brand, cat.category].filter(Boolean).join('・'))}</span><b>${esc(nameNoBrand(p.name, p.brand))}</b>${(cat.category || p.category) === '日焼け止め' ? uvChip(p.name + ' ' + (cat.name || ''), '', ((p.brand || '') + ' ' + p.name).trim()) : ''}<small>${meta.split('・').map((x, i, a) => `<span class="nw">${esc(x)}${i < a.length - 1 ? '・' : ''}</span>`).join('')}</small>${on && prodLifeChips(p) ? `<span class="mrow-life">${prodLifeChips(p)}</span>` : ''}</span></a>
         <label class="m-sw ${on ? 'on' : ''}"><input type="checkbox" switch class="m-sw-in" data-id="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(p.name)}を使用中にする"><i aria-hidden="true"></i><span>${on ? '使用中' : '停止中'}</span></label></div></div>`;
     }).join('')}</div>`;
   }
@@ -11826,7 +11835,7 @@ function rtPaneHtml(slot) {
   const stepH = (s, i) => `<li class="cm-step ${done(s) ? 'done' : ''}" id="cm-s${i}">
     <div class="cm-b"><div class="cm-hd"><button type="button" class="cm-n" data-action="cm-check" data-id="${esc(slot + '|' + s.k)}" aria-pressed="${done(s)}" aria-label="${esc(s.name)}を${done(s) ? '未完了にする' : 'やった'}">${done(s) ? icon('check') : i + 1}</button><div class="cm-hd-t"><span class="cm-ph ${phase(s)[1]}"><i>${phase(s)[0]}</i></span><b class="cm-t">${s.fixed && /^皮膚科の塗り薬（.+）$/.test(s.name) ? '皮膚科の塗り薬（' + s.name.slice(8, -1).split('・').map(rxIngLink).join('・') + '）' : esc(s.name)}</b></div></div>
       ${s.per ? `<span class="cm-per">${icon('clock')}${esc(s.per)}</span>` : ''}
-      <p class="cm-how no-ph">${ingLinkHtml(esc(letsTone(s.how)), s._lk = new Set())}</p>
+      <p class="cm-how no-ph">${flowHtml(ingLinkHtml(esc(letsTone(s.how)), s._lk = new Set()))}</p>
       ${s.drugs ? `<ul class="cm-drugs">${s.drugs.map(d => `<li${d.dup ? ' class="dup"' : ''}><b>${ingLinkHtml(esc(d.l), new Set())}${d.dup ? '<em>成分が重なっています</em>' : ''}</b><span>${icon('clock')}${esc(d.per)}${d.where ? `・${esc(d.where)}に` : ''}</span></li>`).join('')}</ul>` : ''}
       ${s.today.filter(x => !(s.fixed && x.src === '薬')).map(x => `<p class="cm-today no-ph ${x.src === '薬' || x.src === '確認' ? 'rx' : ''}"><i>${x.src === '確認' ? '医師・薬剤師に確認' : x.src === '天気' ? '天気から' : x.src === '薬' ? '薬の注意' : x.src === '成分' ? '成分の使い方' : '肌の記録から'}</i>${ingLinkHtml(ownLinkText(letsTone(x.t), s), s._lk)}${/[。！？]$/.test(x.t) ? '' : '。'}</p>`).join('')}
       ${s.good.length || s.own.length || s === drugStep ? `<div class="cm-ing"><small class="g">${icon('check')}${'おすすめ'}</small><div>${oChips(s)}${gChips(s)}${dChips(s)}</div></div>` : ''}
