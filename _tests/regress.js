@@ -3495,13 +3495,57 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         st.diag = {a:{trouble:['fragrance', 'paraben']}, r:null}; st.allergyFood = ['egg', 'shrimp'];
         const th = troubleHits({name:'テスト', ingredients:'水、BG、メチルパラベン、香料'}); if (!(th.includes('香料') && th.includes('パラベン'))) out.push('登録品の成分に気づかない ' + th.join());
         if (troubleHits({name:'テスト', ingredients:'水、BG、グリセリン'}).length) out.push('入っていないのに出る');
-        if (!ingAvoidKeys().includes(fnorm('パラベン'))) out.push('おすすめから外さない');
+        if (!hasAvoid('水、BG、メチルパラベン', ingAvoidKeys())) out.push('おすすめから外さない');
         if (foodAllergyHit('親子丼') !== '卵' || foodAllergyHit('エビチリ') !== 'えび' || foodAllergyHit('鮭の塩焼き')) out.push('食べ物の判定');
         const mi = menuInput(); if (!(mi.allergyNeverUse || []).includes('卵')) out.push('献立のAIに伝えていない');
       } catch (e) { out.push('エラー ' + e.message); }
       finally { const k = JSON.parse(keep); st.diag = k.d; st.allergyFood = k.f; }
       return out.length ? out.join(' / ') : true; });
     check('はじめの質問でアレルギー（化粧品・食べ物）を聞き、提案・登録品・献立に使う', r === true, r === true ? '' : String(r)); }
+  // 2026-12-21 Keiichiro「アレルギーがあったら、その成分が含まれていないかを正確に確かめて。30回以上テストして」：全成分の判定を、入っている・入っていない（見間違えやすい物）の両方で確かめる
+  { const r = await ev(() => { const bad = [], C = [
+      ['水、BG、グリセリン、香料', ['fragrance'], ['香料']], ['無香料タイプ　水、BG、グリセリン', ['fragrance'], []], ['合成香料不使用、水、天然香料', ['fragrance'], ['香料']], ['香料フリー　水、BG', ['fragrance'], []],
+      ['水、香料（リモネン、リナロール）', ['fragrance'], ['香料']], ['Water, Glycerin, Parfum, Linalool', ['fragrance'], ['香料']], ['Water, Glycerin, fragrance-free', ['fragrance'], []], ['水、リモネン', ['fragrance'], ['香料']],
+      ['水、エタノール、グリセリン', ['ethanol'], ['アルコール（エタノール）']], ['水、フェノキシエタノール、グリセリン', ['ethanol'], []], ['水、セテアリルアルコール、ベヘニルアルコール、ベンジルアルコール', ['ethanol'], []],
+      ['Water, Alcohol Denat., Glycerin', ['ethanol'], ['アルコール（エタノール）']], ['Water, Cetearyl Alcohol, Phenoxyethanol', ['ethanol'], []], ['アルコールフリー　水、BG', ['ethanol'], []], ['ノンアルコール　水、BG', ['ethanol'], []],
+      ['水、エタノール（植物由来）', ['ethanol'], ['アルコール（エタノール）']], ['無水エタノール、水', ['ethanol'], ['アルコール（エタノール）']], ['Water, SD Alcohol 40-B', ['ethanol'], ['アルコール（エタノール）']], ['変性アルコール、水', ['ethanol'], ['アルコール（エタノール）']],
+      ['水、メチルパラベン、プロピルパラベン', ['paraben'], ['パラベン']], ['パラベンフリー　水、BG、フェノキシエタノール', ['paraben'], []], ['有効成分：グリチルリチン酸2K　その他の成分：精製水、パラオキシ安息香酸メチル', ['paraben'], ['パラベン']], ['Water, Methylparaben', ['paraben'], ['パラベン']],
+      ['水、ラベンダー油、グリセリン', ['essentialoil'], ['精油']], ['水、オリーブ果実油、ホホバ種子油、ローズヒップ油、ヒマワリ種子油', ['essentialoil'], []], ['ティーツリー葉油', ['essentialoil'], ['精油']], ['ハッカ油、水', ['essentialoil'], ['精油']], ['水、ユーカリ葉エキス', ['essentialoil'], []], ['オレンジ果皮油', ['essentialoil'], ['精油']],
+      ['水、カミツレ花エキス', ['compositae'], ['キク科の植物']], ['水、ヒマワリ種子油、ベニバナ油', ['compositae'], []], ['カモミラエキス(1)、水', ['compositae'], ['キク科の植物']], ['ゴボウ根エキス', ['compositae'], ['キク科の植物']], ['トウキンセンカ花エキス', ['compositae'], ['キク科の植物']],
+      ['水、ラノリン、吸着精製ラノリン', ['lanolin'], ['ラノリン']], ['水、ラネス-10', ['lanolin'], ['ラノリン']], ['水、スクワラン', ['lanolin'], []],
+      ['パルミチン酸レチノール、水', ['retinoid'], ['レチノール']], ['水、BG、ナイアシンアミド', ['retinoid'], []], ['3-O-エチルアスコルビン酸', ['vitc'], ['ビタミンC']], ['アスコルビルグルコシド', ['vitc'], ['ビタミンC']], ['水、トコフェロール', ['vitc'], []],
+      ['水、グリコール酸、BG', ['acid'], ['角質ケア（ピーリング）の成分']], ['水、乳酸Na、BG、ペンチレングリコール', ['acid'], []], ['サリチル酸エチルヘキシル、メトキシケイヒ酸エチルヘキシル', ['acid'], []], ['サリチル酸、水', ['acid'], ['角質ケア（ピーリング）の成分']],
+      ['水、エタノール、香料、メチルパラベン', ['fragrance', 'ethanol', 'paraben'], ['香料', 'アルコール（エタノール）', 'パラベン']], ['', ['fragrance', 'ethanol'], []], ['水、BG、グリセリン', ['fragrance', 'ethanol', 'paraben', 'essentialoil', 'lanolin', 'compositae'], []]];
+      C.forEach(([t, k, want]) => { const got = troubleHitsText(t, k); if (got.join('|') !== want.join('|')) bad.push(`「${t}」→${got.join('・') || 'なし'}（正しくは ${want.join('・') || 'なし'}）`); });
+      const st = state.settings, keep = JSON.stringify({d:st.diag, f:st.allergyFood});
+      try {
+        st.diag = {a:{trouble:['retinoid', 'ethanol']}, r:null};
+        let c = troubleCheck({name:'レチノール美容液', ingredients:'', category:'美容液'}); if (!c.hits.includes('レチノール') || c.sure) bad.push('全成分がない時、商品名のレチノールに気づかない／確かと言ってしまう');
+        c = troubleCheck({name:'うるおい化粧水', ingredients:'', category:'化粧水・トナー'}); if (c.hits.length || c.sure) bad.push('全成分がない時に「確かめきれていない」にならない');
+        if (hasAvoid('水、フェノキシエタノール、グリセリン', [fnorm('エタノール')])) bad.push('フェノキシエタノールの商品をおすすめから外している');
+        if (!hasAvoid('水、エタノール、グリセリン', [])) bad.push('エタノールの商品をおすすめから外さない');
+        st.allergyFood = ['egg', 'wheat', 'buckwheat', 'shrimp', 'crab', 'soy', 'fish', 'sesame', 'milk', 'walnut', 'peanut'];
+        const F = [['卵焼き', '卵'], ['オムライス', '卵'], ['ハンバーグ', '卵'], ['えびフライ', '小麦'], ['焼きそば', '小麦'], ['ざるそば', 'そば'], ['冷奴', '大豆'], ['鮭の塩焼き', '魚'], ['ほうれん草のごま和え', 'ごま'], ['グラタン', '乳（牛乳・乳製品）'], ['かに玉', '卵'], ['くるみパン', '小麦'], ['白ごはん', ''], ['ほうれん草のおひたし', ''], ['冷たいトマトのサラダ', ''], ['豚のしょうが焼き', ''], ['パンプキンの煮物', ''], ['ほかに野菜炒め', '']];
+        F.forEach(([n, w]) => { const g = foodAllergyHit(n); if (w ? !g : g) bad.push(`食べ物「${n}」→${g || 'なし'}（正しくは ${w || 'なし'}）`); });
+        st.allergyFood = ['crab']; if (!foodAllergyHit('かにクリームコロッケ') || foodAllergyHit('ほかに')) bad.push('かにの判定');
+        st.allergyFood = ['buckwheat']; if (foodAllergyHit('焼きそば') || !foodAllergyHit('天ぷらそば')) bad.push('そばと焼きそばを見分けない');
+      } catch (e) { bad.push('エラー ' + e.message); } finally { const k = JSON.parse(keep); st.diag = k.d; st.allergyFood = k.f; }
+      return bad.length ? bad.join(' / ') : C.length + 22; });
+    check('アレルギー・かぶれた成分の判定が正確（入っている物・見間違えやすい物の両方で、30件以上）', typeof r === 'number' && r >= 30, typeof r === 'number' ? '' : String(r)); }
+  // 2026-12-21 Keiichiro：①顔の記録がない日の記録一覧に大きな空白が出る（バグ） ②ホームの太い数字が大きすぎる・運動の「あと○kcal」はいらない・文字の大きさをそろえる
+  check('顔の記録がない日に大きな空白を出さない・ホームの数字の大きさ・運動の「あと○kcal」なし', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state);
+    try {
+      const d = todayStr(); state.lifeLogs = [Object.assign(blankLife(addDays(d, -2)), {steps: 2000}), Object.assign(blankLife(d), {steps: 540, bed: '23:00', wake: '06:00'})]; save();
+      document.getElementById('modal-root').innerHTML = ''; ui.logTab = 'list'; location.hash = '#/log'; await w(400); const L = logDayList(), v = L.find((x) => x.virt); if (!v) bad.push('記録だけの日が一覧にない'); else { ui.logTab = 'list'; ui.logDay = v.date; render(); await w(600); if (!document.getElementById('log-day-card')) bad.push('記録一覧が出ない：' + location.hash + ' ' + ui.logTab);
+        const st = document.getElementById('ld-stage'), c = document.getElementById('log-day-card'); if (!c || !c.classList.contains('ld-virt')) bad.push('顔の記録がない日の表示にならない');
+        else { const sr = st.getBoundingClientRect(); if (sr.height > 120) bad.push('空白が大きい：' + Math.round(sr.height) + 'px'); const ar = [...document.querySelectorAll('#ld-prev:not([hidden]), #ld-next:not([hidden])')].map((a) => a.getBoundingClientRect()); if (ar.some((a) => a.top < sr.top - 2 || a.bottom > sr.bottom + 2)) bad.push('前・次の矢印が帯の外に離れている'); const m = document.getElementById('ld-nomsg'); if (!m || getComputedStyle(m).display === 'none' || !/記録されていません/.test(m.textContent)) bad.push('「記録されていません。」が出ない'); } }
+      location.hash = '#/'; await w(300); render(); await w(300);
+      const bigs = [...document.querySelectorAll('#main .kp-big')].map((x) => parseFloat(getComputedStyle(x).fontSize)); if (!bigs.length || bigs.some((x) => x > 24)) bad.push('ホームの数字が大きい：' + bigs.join(','));
+      const ex = document.querySelector('#main .kp-card[data-kp="ex"]'); if (!ex) bad.push('運動のカードがない'); else if (/あと[\d,]+kcal/.test(ex.textContent)) bad.push('運動に「あと○kcal」が出る');
+      const none = parseFloat(getComputedStyle(document.querySelector('#main .kp-big .kp-none') || document.body).fontSize); if (document.querySelector('#main .kp-big .kp-none') && none > 18) bad.push('「未記録」が大きい');
+      const s = document.createElement('div'); s.innerHTML = '<button class="ls-main"><b>80kcal</b><b class="none">未記録</b></button>'; document.getElementById('main').appendChild(s); const [b1, b2] = s.querySelectorAll('b'); if (getComputedStyle(b1).fontSize !== getComputedStyle(b2).fontSize) bad.push('記録の「80kcal」と「未記録」の大きさが違う'); s.remove();
+    } catch (e) { bad.push('エラー ' + e.message); } finally { state = normalize(JSON.parse(keep)); location.hash = '#/'; render(); }
+    return bad.length ? bad.join(' / ') : true; }).then((r) => { if (r !== true) console.log('  → ' + r); return r === true; }));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

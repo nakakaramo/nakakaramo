@@ -200,6 +200,7 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .pick-list{margin:-4px 0}
 .pick-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 4px;background:none;border:0;border-radius:0;font:inherit;font-size:16px;color:var(--ink);text-align:left;cursor:pointer}
 .pick-row+.pick-row{border-top:1px solid var(--line)}
+.mrow-al{display:flex;align-items:center;gap:4px;margin:3px 0 1px;font-size:12px;font-weight:600;color:var(--danger)}.mrow-al svg{width:14px;height:14px;flex:none}.al-unsure{margin:10px 2px 0;line-height:1.6}
 .preg-pick{margin:6px 0 4px;text-align:left}
 .pick-row span small.pick-sub{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.5;margin-top:3px}
 .pick-row:has(.pick-sub){padding:12px 4px;min-height:64px;gap:12px}.pick-row:has(.pick-sub)>span{flex:1;min-width:0} /* 2026-12-12 実機：説明が2行になると行が詰まって窮屈だった */
@@ -538,11 +539,11 @@ label.btn{position:relative}
 .ls-row+.ls-row{border-top:1px solid var(--line)}
 .ls-main{width:100%;display:grid;grid-template-columns:18px auto 1fr 10px;align-items:baseline;column-gap:8px;row-gap:2px;padding:10px 12px;border:0;background:none;color:var(--ink);font-family:inherit;text-align:left;cursor:pointer}
 .ls-main svg{width:16px;height:16px;color:var(--green-d)}
-.ls-l{font-size:12.5px;color:var(--muted)}
-.ls-main b{font-size:15px;font-weight:700;white-space:nowrap}
-.ls-main b.none{color:var(--muted);font-weight:500;font-size:13.5px}
+.ls-l{font-size:13px;color:var(--muted)}
+.ls-main b{font-size:14px;font-weight:700;white-space:nowrap}
+.ls-main b.none{color:var(--muted);font-weight:600;font-size:14px} /* 2026-12-21 Keiichiro：数字と「未記録」の大きさをそろえる */
 .ls-main b{grid-column:3}
-.ls-main em{grid-column:2 / span 2;grid-row:2;font-style:normal;font-size:13px;font-weight:600;color:var(--muted);min-width:0;line-height:1.45}
+.ls-main em{grid-column:2 / span 2;grid-row:2;font-style:normal;font-size:12.5px;font-weight:600;color:var(--muted);min-width:0;line-height:1.45}
 .ls-go{grid-column:4;grid-row:1 / span 2;align-self:center}
 .ls-main svg{align-self:center}
 .ls-head b{white-space:nowrap}.ls-head .link{white-space:nowrap;padding:8px 2px;margin:-8px -2px}
@@ -1601,6 +1602,8 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .rxc-list{margin-top:14px}.rxc-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}.rxc-row .rx-svg{width:56px;height:56px;border-radius:10px}.rxc-row.best{background:var(--green-p);border-color:transparent;box-shadow:0 0 0 2px var(--green-s)}.rxc-t{min-width:0}.rxc-t em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--green-d);margin-bottom:2px}.rxc-t b{display:block;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.rxc-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.rxc-row .btn{min-height:40px;padding:0 16px;white-space:nowrap;pointer-events:none}
 .lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
 .ld-nomsg{display:none}.ld-virt .ld-nomsg{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:15px;z-index:3;background:var(--surface)}.ld-virt .ld-vsw{visibility:hidden}/* 2026-12-19 顔の記録がない日 */
+/* 2026-12-21 Keiichiro「バグってる」：顔の記録がない日は、大きな空白を出さず、「記録されていません。」の帯を低くして、前・次の矢印をその帯の左右に置く */
+.ld-card.ld-virt .ld-stage{height:84px;max-width:none}.ld-card.ld-virt .ld-stage canvas,.ld-card.ld-virt .ld-stage .f3-load,.ld-card.ld-virt .ld-photo{display:none!important}.ld-card.ld-virt .ld-nomsg{font-size:14px;border-radius:12px;background:var(--surface-2,rgba(0,0,0,.03))}.ld-card.ld-virt .ld-condrow{height:0;margin-top:-59px;margin-bottom:59px}.ld-card.ld-virt .ld-condrow .ld-arrow{top:0}.ld-card.ld-virt .ld-swipe{display:none}
 .cm-did{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:3px;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--green);background:var(--surface);color:var(--green-d);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cm-did svg{width:15px;height:15px}.cm-did.on{background:var(--green-d);border-color:var(--green-d);color:#fff}
 .flow{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 4px;vertical-align:middle;margin:1px 2px}.flow b{font-weight:600;font-size:12.5px;line-height:1.5;background:var(--green-p);color:var(--green-d);border-radius:999px;padding:1px 9px;white-space:nowrap}.flow i{font-style:normal;color:var(--muted);font-size:13px;font-weight:700}
 .cam-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
@@ -3252,10 +3255,10 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 .life-sum .kp-tab.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
 .life-sum .kp-body{padding:12px 16px 12px}
 .kp-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}
-.kp-big{margin:0;font-size:30px;font-weight:800;line-height:1.1;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
-.kp-cap{display:block;font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:0 0 4px}
-.kp-big small{font-size:14px;font-weight:700;color:var(--muted);margin-left:4px}
-.kp-big .kp-none{font-size:20px;color:var(--muted);font-weight:700}
+.kp-big{margin:0;font-size:24px;font-weight:800;line-height:1.1;color:var(--ink);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kp-cap{display:block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em;margin:0 0 4px}
+.kp-big small{font-size:13px;font-weight:700;color:var(--muted);margin-left:4px}
+.kp-big .kp-none{font-size:17px;color:var(--muted);font-weight:700}
 .kp-chip{flex:none;font-size:12.5px;font-weight:700;border-radius:99px;padding:5px 11px;background:var(--surface2);color:var(--ink2)}
 .kp-chip.ok{background:var(--green-l,#E5F2EA);color:var(--green-d)}.kp-chip.lack{background:#FCEBDD;color:#B8622B}.kp-chip.rest{background:var(--surface2);color:var(--ink2)}
 .life-sum .kp-hero+.kp-bar{height:10px;border-radius:99px;margin:10px 0 6px;background:var(--surface2)}
@@ -3322,7 +3325,7 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 /* 2026-12-06 今日の記録：睡眠・運動・食事を、切り替えではなく縦に並んだ3つのカードに分ける */
 .kp-stack{display:grid;gap:10px;padding:6px 12px 12px;border-top:0!important}
 .kp-card{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
-.kp-card .kp-ttl{display:flex;align-items:center;gap:7px;margin:0;padding:12px 16px 0;font-size:14.5px;font-weight:700;color:var(--ink)}
+.kp-card .kp-ttl{display:flex;align-items:center;gap:7px;margin:0;padding:12px 16px 0;font-size:15px;font-weight:700;color:var(--ink)}
 .kp-card .kp-ttl svg{width:18px;height:18px;color:var(--green-d)}
 .life-sum .kp-card .kp-body{padding:8px 16px 12px}
 .kp-card .kp-more{display:block;padding:0 16px 12px}
@@ -3696,7 +3699,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261221074144'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261221090245'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3873,12 +3876,50 @@ function lockCard(title, desc) {
 }
 /* 肌悩みと、それに関係する「効果」（商品の登録時に選ぶ目的） */
 // 2026-12-21 Keiichiro：食べ物のアレルギー（特定原材料など）。選んだ物は、献立・食事の提案に使わない（名前に入っていたら外す）
-const FOOD_ALLERGY = [['egg', '卵', /卵|たまご|玉子|タマゴ|マヨネーズ|オムレツ|オムライス|親子丼|茶碗蒸し|カルボナーラ|天津飯|かに玉/], ['milk', '乳（牛乳・乳製品）', /牛乳|乳製品|ヨーグルト|チーズ|バター|生クリーム|ミルク|グラタン|クリームシチュー|ドリア|カフェラテ|ラテ/], ['wheat', '小麦', /小麦|パン|うどん|パスタ|スパゲッティ|ラーメン|そうめん|ひやむぎ|天ぷら|お好み焼き|たこ焼き|餃子|ギョーザ|ピザ|フライ|カツ|唐揚げ|からあげ|麩|ナン|ホットケーキ|パンケーキ|シリアル|クッキー|ケーキ/], ['buckwheat', 'そば', /そば|蕎麦/], ['peanut', '落花生（ピーナッツ）', /落花生|ピーナッツ|ピーナツ/], ['shrimp', 'えび', /えび|海老|エビ/], ['crab', 'かに', /かに|蟹|カニ/], ['walnut', 'くるみ・ナッツ', /くるみ|クルミ|胡桃|アーモンド|カシューナッツ|ナッツ/], ['soy', '大豆', /大豆|豆腐|納豆|豆乳|味噌|みそ|醤油|しょうゆ|厚揚げ|油揚げ|がんも|きな粉|枝豆/], ['fish', '魚', /魚|鮭|さけ|サーモン|サバ|さば|鯖|あじ|アジ|いわし|イワシ|まぐろ|マグロ|ツナ|しらす|かつお|カツオ|ぶり|ブリ|たら|タラ|刺身|寿司/], ['sesame', 'ごま', /ごま|胡麻|ゴマ/]];
-function foodAllergyHit(name) { const fa = (state.settings.allergyFood || []).filter(k => k !== 'none'); if (!fa.length) return ''; const t = String(name || ''); const h = FOOD_ALLERGY.find(x => fa.includes(x[0]) && x[2].test(t)); return h ? h[1] : ''; }
+const FOOD_ALLERGY = [['egg', '卵', /卵|たまご|玉子|タマゴ|エッグ|マヨネーズ|マヨ|オムレツ|オムライス|親子丼|他人丼|かつ丼|カツ丼|茶碗蒸し|カルボナーラ|天津飯|かに玉|カニ玉|ハンバーグ|フレンチトースト|プリン|カステラ|だし巻き|伊達巻|ピカタ|タルタル|すき焼き|月見|ニラ玉|スクランブル/], ['milk', '乳（牛乳・乳製品）', /牛乳|乳製品|ヨーグルト|チーズ|バター|生クリーム|クリーム|ミルク|グラタン|シチュー|ドリア|ラテ|パンナコッタ|プリン|アイス|カルボナーラ|ポタージュ|ホワイトソース|ベシャメル|ピザ/], ['wheat', '小麦', /小麦|パン(?!プキン)|トースト|サンドイッチ|ベーグル|うどん|パスタ|スパゲッティ|マカロニ|ペンネ|ラザニア|ラーメン|そうめん|ひやむぎ|焼きそば|焼そば|やきそば|中華そば|沖縄そば|ちゃんぽん|担々麺|冷やし中華|つけ麺|ちくわぶ|すいとん|天ぷら|天丼|お好み焼き|たこ焼き|もんじゃ|餃子|ギョーザ|ワンタン|春巻|肉まん|焼売|シュウマイ|しゅうまい|ピザ|フライ|カツ|コロッケ|唐揚げ|からあげ|竜田揚げ|ムニエル|シチュー|カレー|グラタン|ドリア|麩|ホットケーキ|パンケーキ|ワッフル|シリアル|クッキー|ケーキ|ドーナツ|カステラ|お麩|クレープ|ハンバーグ/], ['buckwheat', 'そば', /そば|蕎麦|ソバ|ガレット/, /焼きそば|焼そば|やきそば|中華そば|沖縄そば|そばめし/g], ['peanut', '落花生（ピーナッツ）', /落花生|ピーナッツ|ピーナツ|ピーナッツバター/], ['shrimp', 'えび', /えび|海老|エビ|シュリンプ|桜えび/], ['crab', 'かに', /かに|蟹|カニ/, /ほかに|なかに|しずかに|たしかに|ゆたかに/g], ['walnut', 'くるみ・ナッツ', /くるみ|クルミ|胡桃|アーモンド|カシュー|ピスタチオ|マカダミア|ヘーゼルナッツ|ペカン|ナッツ/], ['soy', '大豆', /大豆|豆腐|冷奴|冷や奴|湯豆腐|納豆|豆乳|味噌|みそ|ミソ|厚揚げ|油揚げ|がんも|きな粉|きなこ|枝豆|おから|湯葉|ゆば|いなり|大豆ミート|ソイ/], ['fish', '魚', /魚|鮭|さけ|しゃけ|サーモン|サバ|さば|鯖|あじの|あじフライ|アジ|鯵|いわし|イワシ|鰯|まぐろ|マグロ|鮪|ツナ|しらす|ちりめん|かつお|カツオ|鰹|おかか|ぶり|ブリ|鰤|たら|タラ|鱈|たらこ|明太|いくら|うなぎ|鰻|さんま|秋刀魚|ほっけ|鯛|かれい|ひらめ|さわら|ししゃも|刺身|寿司|海鮮|かまぼこ|ちくわ(?!ぶ)|はんぺん|さつま揚げ|かにかま|カニカマ|煮干し|アンチョビ/], ['sesame', 'ごま', /ごま|胡麻|ゴマ|セサミ|ナムル|担々/]];
+function foodAllergyHit(name) { const fa = (state.settings.allergyFood || []).filter(k => k !== 'none'); if (!fa.length) return ''; const t = String(name || ''); const h = FOOD_ALLERGY.find(x => fa.includes(x[0]) && x[2].test(x[3] ? t.replace(x[3], '') : t)); /* 4つめ：見間違えやすい言葉（焼きそば＝小麦、「ほかに」など）を先に消す（古いiPhoneは後ろ読みが使えない） */ return h ? h[1] : ''; }
 function v_fa_init(v) { if (!Array.isArray(v.foodAllergy)) v.foodAllergy = (state.settings.allergyFood || []).slice(); }
-// 2026-12-21 化粧品・薬で肌トラブルが起きた成分（肌質診断の trouble）が、登録した物に入っているか
-const TROUBLE_ING = {fragrance:['香料', /香料|Fragrance|Parfum/i], ethanol:['アルコール（エタノール）', /エタノール|変性アルコール|(^|[、,・\s])アルコール($|[、,・\s])/], essentialoil:['精油', /精油|ティーツリー|ティートリー|ラベンダー油|ローズマリー葉油|オレンジ果皮油|レモン果皮油|ユーカリ葉油|ペパーミント油|ハッカ油|ベルガモット果実油/], paraben:['パラベン', /パラベン|Paraben/i], lanolin:['ラノリン', /ラノリン|Lanolin/i], compositae:['キク科の植物', /カミツレ|カモミール|アルニカ|トウキンセンカ|カレンデュラ|ヤグルマギク|ノコギリソウ|ヨモギ|ゴボウ根/], retinoid:['レチノール', /レチノール|レチナール|パルミチン酸レチノール|Retinol/i], vitc:['ビタミンC', /アスコルビン酸|ビタミンC誘導体|Ascorb/i], acid:['角質ケア（ピーリング）の成分', /グリコール酸|乳酸|サリチル酸|マンデル酸|グルコノラクトン/]};
-function troubleHits(p) { const tr = ((state.settings.diag || {}).a || {}).trouble || []; if (!p || !tr.length) return []; let txt = ''; try { const L = ingsOfMy(p); txt = Array.isArray(L) ? L.join('、') : String(L || ''); } catch (e) { txt = ''; } txt = [txt, String(p.ingredients || '')].join('、'); if (!txt.replace(/[、\s]/g, '')) return []; return tr.filter(k => TROUBLE_ING[k] && TROUBLE_ING[k][1].test(txt) && !new RegExp(TROUBLE_ING[k][0] + '(フリー|不使用|無添加)').test(txt)).map(k => TROUBLE_ING[k][0]); }
+// 2026-12-21 Keiichiro「アレルギーの成分が含まれていないかを正確に確かめて」：全成分を1つずつに分けて、成分ごとに判定する
+// （「フェノキシエタノール」「セテアリルアルコール」をエタノール、「無香料」「アルコールフリー」を香料・アルコールと見間違えない）
+const TROUBLE_LABEL = {fragrance:'香料', ethanol:'アルコール（エタノール）', essentialoil:'精油', paraben:'パラベン', lanolin:'ラノリン', compositae:'キク科の植物', retinoid:'レチノール', vitc:'ビタミンC', acid:'角質ケア（ピーリング）の成分'};
+const ESS_PLANT = 'ラベンダー|ラバンジン|ティーツリー|ティートリー|ティーツリ|ローズマリー|マンネンロウ|ユーカリ|ペパーミント|セイヨウハッカ|スペアミント|ミドリハッカ|ハッカ|ニホンハッカ|オレンジ果皮|オレンジ花|ビターオレンジ|ダイダイ|ネロリ|レモン果皮|レモン|ベルガモット|グレープフルーツ果皮|グレープフルーツ|ゼラニウム|ニオイテンジクアオイ|ダマスクバラ花|ローズ花|バラ花|イランイラン|セージ|サルビア|クラリセージ|ユズ果皮|ユズ|ライム|マンダリン|パチョリ|サンダルウッド|ビャクダン|フランキンセンス|ニュウコウ|カミツレ花|カモミール花|ローマンカモミール|レモングラス|シダーウッド|ヒノキ|クスノキ|ローズウッド|プチグレン|ジュニパー|ネズ|シナモン|ケイヒ|クローブ|チョウジ|タイム|ジャコウソウ|バジル|メボウキ|ヒバ|スギ|モミ|トドマツ|ベチバー|ミルラ|ジャスミン|ヒソップ|ローレル|ゲッケイジュ|フェンネル|ウイキョウ|アニス|カユプテ|ニアウリ|マヌカ|パルマローザ|シトロネラ|リツェアクベバ|ホウショウ';
+const TR_TEST = {
+  fragrance:t => /香料|フレグランス|^fragrance$|^parfum$|^perfume$|^aroma$/i.test(t) && !/^(無|ノン)/.test(t) || /^(リモネン|リナロール|ゲラニオール|シトロネロール|オイゲノール|イソオイゲノール|クマリン|シトラール|ヘキシルシンナマル|ファルネソール|サリチル酸ベンジル|安息香酸ベンジル|ケイヒ酸ベンジル|ケイヒアルデヒド|ケイヒアルコール|アミルシンナマル|アミルケイヒアルコール|アニスアルコール|ヒドロキシシトロネラール|ブチルフェニルメチルプロピオナール|メチル２－オクチノエート|アルファ-イソメチルイオノン|limonene|linalool|geraniol|citronellol|eugenol|coumarin|citral|hexyl cinnamal|farnesol|benzyl salicylate|benzyl benzoate)$/i.test(t),
+  ethanol:t => /^(無水)?エタノール$|^(変性|合成)?アルコール$|^変性アルコール|^エタノール[（(]|^ethanol$|^alcohol$|^alcohol denat\.?$|^sd alcohol|^ethyl alcohol$/i.test(t),
+  essentialoil:t => /精油|エッセンシャルオイル|essential oil/i.test(t) || new RegExp('^(' + ESS_PLANT + ')(花|葉|果皮|果実|枝|木|根|茎|種子|樹脂|全草|葉/茎|枝/葉)?(油|オイル)$').test(t) || /(lavender|tea tree|rosemary|eucalyptus|peppermint|bergamot|ylang|geranium|orange peel|lemon peel|citrus).*oil$/i.test(t),
+  paraben:t => /パラベン|paraben|パラオキシ安息香酸/i.test(t),
+  lanolin:t => /ラノリン|lanolin|ラネス-?\d|羊毛脂|ラノステロール|ラノリン脂肪酸/i.test(t),
+  compositae:t => /カミツレ|カモミラ|カモミール|chamomil|アルニカ|arnica|トウキンセンカ|カレンデュラ|calendula|ヤグルマギク|ノコギリソウ|ヨモギ|ゴボウ|エキナセア|ムラサキバレンギク|キク花|^キクエキス|タンポポ|ナツシロギク|ヨモギギク|フキタンポポ|ベニバナ花|ヒナギク|デイジー|マトリカリア/i.test(t) && !/種子油$|ステロール/.test(t),
+  retinoid:t => /レチノール|レチナール|レチニル|レチノイン|retinol|retinal|retinyl|retinoate|ヒドロキシピナコロンレチノアート|ビタミンA油|^ビタミンA$/i.test(t),
+  vitc:t => /アスコルビ|ascorb|ビタミンC/i.test(t),
+  acid:t => /^(グリコール酸|乳酸|サリチル酸|マンデル酸|グルコノラクトン|ラクトビオン酸|カプリロイルサリチル酸|glycolic acid|lactic acid|salicylic acid|mandelic acid|gluconolactone|lactobionic acid|capryloyl salicylic acid)$/i.test(t)
+};
+// 全成分の文を、成分1つずつに分ける（「無香料」「アルコールフリー」などの“入っていない”書き方は先に消す）
+function ingTokens(text) {
+  let t = String(text || '').normalize('NFKC');
+  t = t.replace(/(無|ノン|non[\s-]?)(香料|アルコール|エタノール|パラベン|fragrance|alcohol|paraben)/gi, ' ').replace(/(香料|アルコール|エタノール|パラベン|防腐剤|精油|fragrance|alcohol|paraben)\s*(フリー|-?free|不使用|無添加|無配合|ゼロ|0|オフ|off|なし|未使用)/gi, ' ');
+  t = t.replace(/(有効成分|その他の成分|添加物|全成分|成分)\s*[:：]/g, '、').replace(/[[\]【】<>＜＞]/g, '、');
+  // かっこの中（「香料（リモネン、リナロール）」）も、外の成分も、両方を1つずつにする
+  const outer = t.replace(/[（(][^（）()]*[）)]/g, ''), inner = (t.match(/[（(]([^（）()]*)[）)]/g) || []).map(x => x.slice(1, -1));
+  return [outer].concat(inner).join('、').split(/[、，,\n\r;；/・　]+/).map(x => x.replace(/^[\s*※＊.。]+|[\s*※＊.。]+$/g, '').trim()).filter(x => x.length >= 2);
+}
+function troubleHitsText(text, keys) {
+  const tr = keys || (((state.settings.diag || {}).a || {}).trouble || []); if (!tr.length) return [];
+  const toks = ingTokens(text); if (!toks.length) return [];
+  return tr.filter(k => TR_TEST[k] && toks.some(TR_TEST[k])).map(k => TROUBLE_LABEL[k]);
+}
+// 登録した物：全成分があれば全成分で確かめる。全成分がわからないときは、主な成分・商品名でわかる分だけ（sure:false）
+function troubleCheck(p) {
+  const tr = ((state.settings.diag || {}).a || {}).trouble || [], keys = tr.filter(k => TR_TEST[k]); if (!p || !keys.length) return {hits:[], sure:true, keys};
+  const full = String(fullIngsOfMy(p) || '').trim();
+  if (full) return {hits:troubleHitsText(full, keys), sure:true, keys};
+  let kt = ''; try { kt = keyIngsOf(p); } catch (e) { kt = ''; }
+  const nameHits = keys.filter(k => k !== 'fragrance' && k !== 'ethanol' && k !== 'acid' && TR_TEST[k](String(p.name || '').normalize('NFKC'))).map(k => TROUBLE_LABEL[k]);
+  return {hits:[...new Set(troubleHitsText(kt, keys).concat(nameHits))], sure:false, keys};
+}
+function troubleHits(p) { return troubleCheck(p).hits; }
+// 登録したとき・全成分がわかったときに、かぶれた成分が入っていたら知らせる（同じ商品で同じ知らせは1回だけ）
+function troubleNotify(p) { if (!p || isMedCat(p.category)) return; const h = troubleHits(p); if (!h.length) return; const sig = h.join('・'); if (p.trNotified === sig) return; p.trNotified = sig; save(); setTimeout(() => toast(`「${truncate(p.name, 16)}」に、過去にかぶれた成分（${sig}）が入っています`), 1600); }
 const CONCERNS = ['ニキビ','乾燥','赤み','皮脂・テカリ','毛穴','くすみ','肌あれ','ハリ・エイジング'];
 const NUT_NOTE = '栄養の値は、日本食品標準成分表などを参考にした概算の目安です。量・調理法・商品によって大きく変わります。パッケージに「栄養成分表示」がある食品は、「自分で入力」を使うとより正確です。';
 /* 店舗検索（OpenStreetMapの地図データ。検索ボタンを押したときだけ通信します） */
@@ -4834,7 +4875,7 @@ function normalize(d) {
       purposes:strArr(p.purposes, PURPOSES), ingredients:String(p.ingredients||''), features:String(p.features||''), usage:String(p.usage||''), caution:String(p.caution||''),
       jan:/^(\d{8}|\d{13})$/.test(String(p.jan||'')) ? String(p.jan) : '',
       source:String(p.source||''), checkedAt:isValidYmd(p.checkedAt) ? p.checkedAt : '',
-      offChecked:isValidYmd(p.offChecked) ? p.offChecked : '', offTried:!!p.offTried, offErr:String(p.offErr || '').slice(0, 80), offErrAt:Number(p.offErrAt) || 0, /* 調べて失敗した時刻も残す（開き直すたびに調べ直さない。3時間たったら調べ直す） */ offUrl:/^https:\/\/[^\s"'<>]+$/.test(String(p.offUrl || '')) ? String(p.offUrl) : '', // 公式情報を調べた日・調べたページ
+      offChecked:isValidYmd(p.offChecked) ? p.offChecked : '', offTried:!!p.offTried, offErr:String(p.offErr || '').slice(0, 80), offErrAt:Number(p.offErrAt) || 0, trNotified:String(p.trNotified || '').slice(0, 80), /* 調べて失敗した時刻も残す（開き直すたびに調べ直さない。3時間たったら調べ直す） */ offUrl:/^https:\/\/[^\s"'<>]+$/.test(String(p.offUrl || '')) ? String(p.offUrl) : '', // 公式情報を調べた日・調べたページ
       keyIngs:String(p.keyIngs || '').slice(0, 300), // 主な成分（商品名・成分から探したときの成分）
       offV:Number(p.offV) || 0, ingUrl:/^https:\/\/[^\s"'<>]+$/.test(String(p.ingUrl || '')) ? String(p.ingUrl) : '', ingSite:String(p.ingSite || '').slice(0, 40), // 全成分を調べた方法の版・全成分が載っていたページ
       offers:Array.isArray(p.offers) ? p.offers.filter(o => o && o.shop && !o.isSample).map(normOffer) : []};
@@ -4848,7 +4889,7 @@ function normalize(d) {
     dose:doseClean(p.dose), status:STATUSES.includes(p.status) ? p.status : '使用中', endDate:isValidYmd(p.endDate) ? p.endDate : '', memo:String(p.memo||''), demo:!!p.demo, pao:[0, 3, 6, 12, 24].includes(Number(p.pao)) ? Number(p.pao) : 0, // 開封後の使用期限の目安（か月。0＝カテゴリの目安）
     purchases:Array.isArray(p.purchases) ? p.purchases.filter(x => x && isValidYmd(x.date)).map(x => ({id:String(x.id||uid()), date:x.date, price:Math.max(0, num(x.price)), memo:String(x.memo||'')})) : [],
     order:Number.isFinite(Number(p.order)) && p.order !== null && p.order !== '' ? Number(p.order) : null, // 長押しで並べ替えた順番
-    offChecked:isValidYmd(p.offChecked) ? p.offChecked : '', offTried:!!p.offTried, offErr:String(p.offErr || '').slice(0, 80), offErrAt:Number(p.offErrAt) || 0, /* 調べて失敗した時刻も残す（開き直すたびに調べ直さない。3時間たったら調べ直す） */ offUrl:/^https:\/\/[^\s"'<>]+$/.test(String(p.offUrl || '')) ? String(p.offUrl) : '', // 全成分をメーカー公式で調べた日・ページ
+    offChecked:isValidYmd(p.offChecked) ? p.offChecked : '', offTried:!!p.offTried, offErr:String(p.offErr || '').slice(0, 80), offErrAt:Number(p.offErrAt) || 0, trNotified:String(p.trNotified || '').slice(0, 80), /* 調べて失敗した時刻も残す（開き直すたびに調べ直さない。3時間たったら調べ直す） */ offUrl:/^https:\/\/[^\s"'<>]+$/.test(String(p.offUrl || '')) ? String(p.offUrl) : '', // 全成分をメーカー公式で調べた日・ページ
     offV:Number(p.offV) || 0, ingUrl:/^https:\/\/[^\s"'<>]+$/.test(String(p.ingUrl || '')) ? String(p.ingUrl) : '', ingSite:String(p.ingSite || '').slice(0, 40),
     ng:p.ng && isValidYmd(p.ng.date) ? {date:p.ng.date, sym:strArr(p.ng.sym, NG_SYMS), note:String(p.ng.note || '').slice(0, 300),
       when:NG_WHEN.includes(p.ng.when) ? p.ng.when : '', days:Number.isFinite(p.ng.days) && p.ng.days >= 0 ? Math.min(3650, Math.round(p.ng.days)) : null, freq:FREQS.includes(p.ng.freq) ? p.ng.freq : '', level:NG_LEVEL.includes(p.ng.level) ? p.ng.level : '', where:strArr(p.ng.where, NG_WHERE), newOther:!!p.ng.newOther, // 肌に合わなかったときのアンケート
@@ -5154,7 +5195,7 @@ function sleepMin(l, raw) {
 const fmtHM = m => m == null ? '記録なし' : `${Math.floor(m/60)}時間${Math.round(m%60)}分`;
 const nutTotals = foods => foods.reduce((a, x) => { ['kcal','p','f','c','veg','salt'].forEach(k => a[k] += (x[k] || 0) * x.qty); return a; }, {kcal:0, p:0, f:0, c:0, veg:0, salt:0});
 const nutLine = t => `${Math.round(t.kcal).toLocaleString()}kcal／たんぱく質 ${Math.round(t.p)}g／脂質 ${Math.round(t.f)}g／炭水化物 ${Math.round(t.c)}g／野菜 ${Math.round(t.veg)}g`;
-const exTotal = l => l.exercise.reduce((a, e) => a + e.minutes, 0);
+const exTotal = l => ((l && l.exercise) || []).reduce((a, e) => a + (Number(e.minutes) || 0), 0);
 const fmtMin = m => m >= 60 ? `${Math.floor(m/60)}時間${m % 60 ? (m % 60) + '分' : ''}` : `${m}分`;
 const qtyLabel = q => (QTYS.find(x => x.v === q) || {l:q + '倍'}).l;
 function foodOptions() {
@@ -6086,7 +6127,7 @@ function kcalOneHtml(lf, tab) {
       + (t ? (() => { const lack = Math.round(g.protein - t.p); return lack > 0 ? `<p class="kp-src">肌のために、たんぱく質をあと<b>${lack}g</b></p>` : ''; })() : '');
   } else { part = 'exercise';
     const bo = burnOf(lf, g), cur = bo ? bo.kcal : null, m = lf ? exTotal(lf) : 0, BG = burnGoal();
-    body = hero(cur != null ? fmt(cur) : '<span class="kp-none">未記録</span>', cur != null ? 'kcal' : '', cur != null && cur < BG ? `あと${fmt(BG - cur)}kcal` : '', 'rest') + bar(cur || 0, BG, 'out')
+    body = hero(cur != null ? fmt(cur) : '<span class="kp-none">未記録</span>', cur != null ? 'kcal' : '', '', '') /* 2026-12-21 Keiichiro：運動の「あと○kcal」はいらない */ + bar(cur || 0, BG, 'out')
       + meta(lf && lf.steps != null ? `歩数 ${lf.steps.toLocaleString()}歩${m ? '・運動 ' + esc(fmtMin(m)) : ''}` : m ? '運動 ' + esc(fmtMin(m)) : auto ? 'ヘルスケア・歩数計から自動で入ります' : '運動を記録すると出ます', `目安 ${fmt(BG)}kcal`)
       ; /* 2026-12-18 Keiichiro：「歩数から計算（身長・体重）」などの行はいらない */
   }
@@ -8211,7 +8252,7 @@ let ING_AVOID_CTX = [];
 // 控えたい成分（＋アンケートで答えた合わなかった成分）を、商品名・全成分の中で探す言葉にする
 function ingAvoidKeys() {
   const tr = new Set(((state.settings.diag || {}).a || {}).trouble || []);
-  const extra = [tr.has('fragrance') ? '香料' : '', tr.has('ethanol') ? 'エタノール' : '', tr.has('essentialoil') ? '精油' : '', tr.has('paraben') ? 'パラベン' : '', tr.has('lanolin') ? 'ラノリン' : '', tr.has('compositae') ? 'カミツレ' : ''].filter(Boolean); // 2026-12-21 アレルギー・かぶれた成分も、おすすめの商品から外す
+  const extra = []; // 2026-12-21 肌トラブル・アレルギーの成分は、hasAvoid の中で全成分を1つずつ確かめて外す（言葉の一部が同じだけの成分を外さないため）
   const words = ING_AVOID_CTX.concat(extra).map(v => String(v).replace(/（.*?）|\(.*?\)/g, '').replace(/(が)?(多く)?入った(商品|もの)$|の多い(商品|もの)$|入り$/, '').trim()).filter(v => v.length >= 2);
   const ks = []; words.forEach(w => { const e = ingEntryOf(w); ingWords(w, e).forEach(k => { if (k.length >= 2 && !ks.includes(k)) ks.push(k); }); });
   if (ks.some(k => /エタノール|アルコール/.test(k))) ['エタノール', 'アルコール'].map(fnorm).forEach(k => { if (!ks.includes(k)) ks.push(k); });
@@ -8219,8 +8260,11 @@ function ingAvoidKeys() {
 }
 // その言葉が入っているか（「アルコールフリー」「香料不使用」などの“入っていない”書き方は除く）
 function hasAvoid(text, ks) {
+  if (troubleHitsText(text).length) return true; // 2026-12-21 かぶれた・アレルギーの成分が入っている商品は、おすすめしない
   const t = fnorm(text); if (!t || !ks.length) return false;
-  return ks.some(k => { let i = t.indexOf(k); while (i >= 0) { const after = t.slice(i + k.length, i + k.length + 4); if (!/^(ふり|free|無添加|不使用|ぜろ|0|無配合|なし|おふ|off)/i.test(after) && !/(無|のん|non)$/i.test(t.slice(Math.max(0, i - 3), i))) return true; /* fnorm でカタカナはひらがなになっている */ i = t.indexOf(k, i + 1); } return false; });
+  const ETH = [fnorm('エタノール'), fnorm('アルコール')]; // エタノール・アルコールは、成分1つずつで確かめる（フェノキシエタノール・セテアリルアルコールは別の成分）
+  if (ks.some(k => ETH.includes(k)) && ingTokens(text).some(TR_TEST.ethanol)) return true;
+  return ks.filter(k => !ETH.includes(k)).some(k => { let i = t.indexOf(k); while (i >= 0) { const after = t.slice(i + k.length, i + k.length + 4); if (!/^(ふり|free|無添加|不使用|ぜろ|0|無配合|なし|おふ|off)/i.test(after) && !/(無|のん|non)$/i.test(t.slice(Math.max(0, i - 3), i))) return true; /* fnorm でカタカナはひらがなになっている */ i = t.indexOf(k, i + 1); } return false; });
 }
 // 注意点：本当に気をつけることがないとき（刺激は少ない、など）は「ポイント」として出す
 function cautionOrPoint(t) {
@@ -8620,6 +8664,7 @@ async function myOffFetch(p) {
     const m = getMy(p.id); if (m) { if (!String(m.ingredients || '').trim() && r.ingredients) { m.ingredients = String(r.ingredients).slice(0, 4000); if (r.ing_url) { m.ingUrl = String(r.ing_url); m.ingSite = String(r.ing_site || '').slice(0, 40); } } m.offChecked = todayStr(); m.offV = OFF_V; if (r.url) m.offUrl = r.url; save(); comboRefreshAfterIngs(); }
   } catch (e) { const m = getMy(p.id); if (m) { m.offErr = String(e.message || e).slice(0, 80); m.offErrAt = Date.now(); save(); } }
   delete offBusy[p.id];
+  troubleNotify(getMy(p.id)); // 2026-12-21 全成分がわかったら、かぶれた成分が入っていないか確かめる
   if (parseRoute().name === 'my') render();
 }
 function comboRefreshAfterIngs() { /* 成分が入ったら、組み合わせの判定などは次の描き直しで自動で反映される */ }
@@ -8975,7 +9020,7 @@ function viewMy() {
       const period = p.status === '使用終了' ? `${fmtShort(p.startDate)}〜${fmtShort(p.endDate)}（${days}日）` : p.status === STOCK ? `${fmtShort(p.startDate)} 購入` : (days > 0 ? `${days}日目` : `${fmtShort(p.startDate)}から`);
       const meta = p.dose ? [doseText(p), period].join('・') : [useN[p.id] ? `使用${useN[p.id]}回` : '', p.timing === '必要なときだけ' ? '必要な時だけ' : p.timing, p.timing === '必要なときだけ' ? '' : p.frequency, period].filter(Boolean).join('・'); // 飲み薬・サプリは、入れた飲む量で
       return `<div class="mrow-w ${on ? '' : 'off'}" data-mid="${esc(p.id)}"><button type="button" class="m-del" data-action="swipe-del" data-id="${esc(p.id)}" tabindex="-1">${icon('trash')}<span>削除</span></button><div class="mrow-in"><a class="mrow" draggable="false" href="#/my/${encodeURIComponent(p.id)}">${myThumb(p)}
-        <span class="mrow-t"><span class="mrow-b">${esc([p.brand, cat.category].filter(Boolean).join('・'))}</span><b>${esc(nameNoBrand(p.name, p.brand))}</b>${(cat.category || p.category) === '日焼け止め' ? uvChip(p.name + ' ' + (cat.name || ''), '', ((p.brand || '') + ' ' + p.name).trim()) : ''}<small>${meta.split('・').map((x, i, a) => `<span class="nw">${esc(x)}${i < a.length - 1 ? '・' : ''}</span>`).join('')}</small>${on && prodLifeChips(p) ? `<span class="mrow-life">${prodLifeChips(p)}</span>` : ''}</span></a>
+        <span class="mrow-t"><span class="mrow-b">${esc([p.brand, cat.category].filter(Boolean).join('・'))}</span><b>${esc(nameNoBrand(p.name, p.brand))}</b>${(() => { const th = isMedCat(p.category) ? [] : troubleHits(p); return th.length ? `<span class="mrow-al">${icon('alert')}${esc(th.join('・'))}が入っています</span>` : ''; })()}${(cat.category || p.category) === '日焼け止め' ? uvChip(p.name + ' ' + (cat.name || ''), '', ((p.brand || '') + ' ' + p.name).trim()) : ''}<small>${meta.split('・').map((x, i, a) => `<span class="nw">${esc(x)}${i < a.length - 1 ? '・' : ''}</span>`).join('')}</small>${on && prodLifeChips(p) ? `<span class="mrow-life">${prodLifeChips(p)}</span>` : ''}</span></a>
         <label class="m-sw ${on ? 'on' : ''}"><input type="checkbox" switch class="m-sw-in" data-id="${esc(p.id)}" ${on ? 'checked' : ''} aria-label="${esc(p.name)}を使用中にする"><i aria-hidden="true"></i><span>${on ? '使用中' : '停止中'}</span></label></div></div>`;
     }).join('')}</div>`;
   }
@@ -9281,7 +9326,7 @@ function viewMyDetail(id) {
       </div>
     </div>
     ${p.ng ? '' : (() => { const h = ngWarnFor(p); return h.length ? `<div class="card ngw-card mt">${ngWarnHtml(h, true)}</div>` : ''; })()}
-    ${(() => { const th = troubleHits(p); return th.length ? `<div class="card ng-banner mt al-banner">${icon('alert')}<span><b>過去にかぶれた・アレルギーが出た成分が入っています</b><small>${esc(th.join('・'))}（はじめの質問・肌質診断で答えた成分）。使う前に、腕の内側などで試すか、医師・薬剤師に相談してください。</small></span></div>` : ''; })()}
+    ${(() => { const tc = troubleCheck(p); if (!tc.keys.length || isMedCat(p.category)) return ''; return tc.hits.length ? `<div class="card ng-banner mt al-banner">${icon('alert')}<span><b>過去にかぶれた・アレルギーが出た成分が入っています</b><small>${esc(tc.hits.join('・'))}（はじめの質問・肌質診断で答えた成分）。使う前に、腕の内側などで試すか、医師・薬剤師に相談してください。</small></span></div>` : !tc.sure ? `<p class="small muted al-unsure mt">全成分がまだわからないため、かぶれた成分（${esc(tc.keys.map(k => TROUBLE_LABEL[k]).join('・'))}）が入っていないか、確かめきれていません。パッケージの全成分を確かめてください。</p>` : ''; })()}
     ${p.ng ? `<a class="card ng-banner mt" href="#/trouble">${icon('alert')}<span><b>肌に合わなかった（${fmtShort(p.ng.date)}）</b><small>${esc(p.ng.sym.join('・') || '症状は未記録')}</small></span><i>›</i></a>` : ''}
     <div class="mt"><div class="card"><div class="card-h"><h2>肌記録との比較（参考）</h2></div>${compareHtml}</div></div>
     <div class="card mt"><div class="card-h"><h2>使用感・肌状態のメモ</h2>${fEd('memo', 'メモ')}</div><p class="prose">${val(p.memo, 'メモはありません')}</p></div>`;
@@ -9428,7 +9473,7 @@ function quickAddMy(catId) {
   state.myProducts.push({id:uid(), demo:false, purchases:[], catalogId:c.id, name:c.name, brand:c.brand || g.brand || brandOrCompany(c.name, (String(c.source || '').match(/（(.+)）$/) || [])[1]) || '—',
     category:c.category && CATEGORIES.includes(c.category) ? c.category : (g.category || 'その他'), purposes:(c.purposes && c.purposes.length ? c.purposes : g.purposes || []).filter(v => PURPOSES.includes(v)), ingredients:'',
     timing:'朝・夜', frequency:'毎日', startDate:todayStr(), status:'使用中', endDate:'', memo:'', pao:0, order:null});
-  if (save()) { hapticSaved(); toast(`「${truncate(c.name, 20)}」を登録しました`); if (parseRoute().name !== 'my') location.hash = '#/my'; else render(); const nid = state.myProducts[state.myProducts.length - 1].id; if (getMy(nid).category === ORAL_CAT) { setTimeout(() => openMyField(nid, 'dose'), 380); return; } setTimeout(() => comboAfterAdd(nid), 450); }
+  if (save()) { hapticSaved(); toast(`「${truncate(c.name, 20)}」を登録しました`); troubleNotify(state.myProducts[state.myProducts.length - 1]); if (parseRoute().name !== 'my') location.hash = '#/my'; else render(); const nid = state.myProducts[state.myProducts.length - 1].id; if (getMy(nid).category === ORAL_CAT) { setTimeout(() => openMyField(nid, 'dose'), 380); return; } setTimeout(() => comboAfterAdd(nid), 450); }
 }
 function openMyForm(id, fromCatId) {
   if (!id && fromCatId && getCat(fromCatId)) return quickAddMy(fromCatId);
@@ -9525,7 +9570,7 @@ function openMyForm(id, fromCatId) {
       if (price > 0) target.purchases.push({id:uid(), date:v('purchaseDate'), price, memo:''});
       state.myProducts.push(target);
     }
-    if (save()) { closeModal(); toast(ex ? '保存しました' : 'Myアイテムに登録しました'); location.hash = '#/my/' + encodeURIComponent(target.id); render(); if (!ex) setTimeout(() => target.category === ORAL_CAT && !target.dose ? openMyField(target.id, 'dose') : comboAfterAdd(target.id), 450); }
+    if (save()) { closeModal(); toast(ex ? '保存しました' : 'Myアイテムに登録しました'); troubleNotify(target); location.hash = '#/my/' + encodeURIComponent(target.id); render(); if (!ex) setTimeout(() => target.category === ORAL_CAT && !target.dose ? openMyField(target.id, 'dose') : comboAfterAdd(target.id), 450); }
   };
 }
 
