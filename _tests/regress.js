@@ -1390,7 +1390,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       state.settings.onboarded = true; document.getElementById('modal-root').innerHTML = ''; document.querySelectorAll('.pm-ov').forEach((e) => e.remove());
       state.skinLogs.push({id: 'demo-x', date: todayStr(), demo: true, condition: 3}); // デモデータがあるときの「デモデータを削除」
       location.hash = '#/account'; await w(400); render(); await w(200);
-      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重', 'ふだんの活動量']], /* 2026-12-12 活動量を足した */ ['肌の情報', ['肌質', '肌悩み'].concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['バックアップ・データ']] /* 2026-12-16 名前を分かりやすく */, ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
+      const want = [['プロフィール', ['性別', '生年月日', '身長', '体重', 'ふだんの活動量']], /* 2026-12-12 活動量を足した */ ['肌の情報', ['肌質', '肌悩み', 'かぶれた・アレルギーの成分', '食べ物のアレルギー'] /* 2026-12-21 アレルギーを足した */.concat(state.settings.gender === '男性' ? [] : ['妊娠・授乳'])], ['アプリ設定', ['お知らせ', 'アクセス許可', '画面の表示', 'アプリとして使う']], ['データ', ['バックアップ・データ']] /* 2026-12-16 名前を分かりやすく */, ['サービス', ['ナカカラモについて', '研究への協力']], ['サポート', ['情報の出典', 'プライバシー', 'お問い合わせ']]];
       const hs = [...document.querySelectorAll('#main .acc-grp-h')].map((h) => h.textContent.trim());
       if (hs.join(',') !== want.map((x) => x[0]).join(',')) bad.push('区分の見出しが違う：' + hs.join(','));
       [...document.querySelectorAll('#main .acc-grp-h')].forEach((h, i) => { const rows = [...h.nextElementSibling.querySelectorAll('.acc-row b')].map((b) => b.textContent.trim()); if (want[i] && rows.join(',') !== want[i][1].join(',')) bad.push(`「${h.textContent}」の項目が違う：${rows.join(',')}`); });
@@ -3487,6 +3487,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await p.evaluate(() => document.documentElement.removeAttribute('data-theme')); await p.emulateMedia({ colorScheme: 'dark' }); const r1 = await autoCk(); await p.emulateMedia({ colorScheme: 'light' });
     await p.evaluate((t) => { if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }, th0);
     check('ダーク表示（自動）でも「ダーク」と同じ色になる・食べ物の「効果を高めるコツ」が読める', r1 === true, r1 === true ? '' : r1); }
+  { const r = await ev(() => { const st = state.settings, keep = JSON.stringify({d:st.diag, f:st.allergyFood}); const out = [];
+      try {
+        if (!(SW_ALL.includes('allergy') && SW_ALL.includes('foodAllergy'))) out.push('はじめの質問にアレルギーがない');
+        const sv = swState; swState = {v:{gender:'女性'}, mode:'first'}; const pgs = swPages(); swState = sv; if (!pgs.includes('allergy') || !pgs.includes('foodAllergy')) out.push('ページがない');
+        if (!ACC_GROUPS.some(g => g[1].includes('allergy') && g[1].includes('foodAllergy'))) out.push('アカウントで変えられない');
+        st.diag = {a:{trouble:['fragrance', 'paraben']}, r:null}; st.allergyFood = ['egg', 'shrimp'];
+        const th = troubleHits({name:'テスト', ingredients:'水、BG、メチルパラベン、香料'}); if (!(th.includes('香料') && th.includes('パラベン'))) out.push('登録品の成分に気づかない ' + th.join());
+        if (troubleHits({name:'テスト', ingredients:'水、BG、グリセリン'}).length) out.push('入っていないのに出る');
+        if (!ingAvoidKeys().includes(fnorm('パラベン'))) out.push('おすすめから外さない');
+        if (foodAllergyHit('親子丼') !== '卵' || foodAllergyHit('エビチリ') !== 'えび' || foodAllergyHit('鮭の塩焼き')) out.push('食べ物の判定');
+        const mi = menuInput(); if (!(mi.allergyNeverUse || []).includes('卵')) out.push('献立のAIに伝えていない');
+      } catch (e) { out.push('エラー ' + e.message); }
+      finally { const k = JSON.parse(keep); st.diag = k.d; st.allergyFood = k.f; }
+      return out.length ? out.join(' / ') : true; });
+    check('はじめの質問でアレルギー（化粧品・食べ物）を聞き、提案・登録品・献立に使う', r === true, r === true ? '' : String(r)); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

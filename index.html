@@ -3696,7 +3696,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261221051951'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261221074144'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3872,6 +3872,13 @@ function lockCard(title, desc) {
     <a class="btn btn-primary btn-sm" style="margin-top:12px" href="#/account/me" data-psheet="${esc(title)}">${PREMIUM_NAME}にする</a></div>`;
 }
 /* 肌悩みと、それに関係する「効果」（商品の登録時に選ぶ目的） */
+// 2026-12-21 Keiichiro：食べ物のアレルギー（特定原材料など）。選んだ物は、献立・食事の提案に使わない（名前に入っていたら外す）
+const FOOD_ALLERGY = [['egg', '卵', /卵|たまご|玉子|タマゴ|マヨネーズ|オムレツ|オムライス|親子丼|茶碗蒸し|カルボナーラ|天津飯|かに玉/], ['milk', '乳（牛乳・乳製品）', /牛乳|乳製品|ヨーグルト|チーズ|バター|生クリーム|ミルク|グラタン|クリームシチュー|ドリア|カフェラテ|ラテ/], ['wheat', '小麦', /小麦|パン|うどん|パスタ|スパゲッティ|ラーメン|そうめん|ひやむぎ|天ぷら|お好み焼き|たこ焼き|餃子|ギョーザ|ピザ|フライ|カツ|唐揚げ|からあげ|麩|ナン|ホットケーキ|パンケーキ|シリアル|クッキー|ケーキ/], ['buckwheat', 'そば', /そば|蕎麦/], ['peanut', '落花生（ピーナッツ）', /落花生|ピーナッツ|ピーナツ/], ['shrimp', 'えび', /えび|海老|エビ/], ['crab', 'かに', /かに|蟹|カニ/], ['walnut', 'くるみ・ナッツ', /くるみ|クルミ|胡桃|アーモンド|カシューナッツ|ナッツ/], ['soy', '大豆', /大豆|豆腐|納豆|豆乳|味噌|みそ|醤油|しょうゆ|厚揚げ|油揚げ|がんも|きな粉|枝豆/], ['fish', '魚', /魚|鮭|さけ|サーモン|サバ|さば|鯖|あじ|アジ|いわし|イワシ|まぐろ|マグロ|ツナ|しらす|かつお|カツオ|ぶり|ブリ|たら|タラ|刺身|寿司/], ['sesame', 'ごま', /ごま|胡麻|ゴマ/]];
+function foodAllergyHit(name) { const fa = (state.settings.allergyFood || []).filter(k => k !== 'none'); if (!fa.length) return ''; const t = String(name || ''); const h = FOOD_ALLERGY.find(x => fa.includes(x[0]) && x[2].test(t)); return h ? h[1] : ''; }
+function v_fa_init(v) { if (!Array.isArray(v.foodAllergy)) v.foodAllergy = (state.settings.allergyFood || []).slice(); }
+// 2026-12-21 化粧品・薬で肌トラブルが起きた成分（肌質診断の trouble）が、登録した物に入っているか
+const TROUBLE_ING = {fragrance:['香料', /香料|Fragrance|Parfum/i], ethanol:['アルコール（エタノール）', /エタノール|変性アルコール|(^|[、,・\s])アルコール($|[、,・\s])/], essentialoil:['精油', /精油|ティーツリー|ティートリー|ラベンダー油|ローズマリー葉油|オレンジ果皮油|レモン果皮油|ユーカリ葉油|ペパーミント油|ハッカ油|ベルガモット果実油/], paraben:['パラベン', /パラベン|Paraben/i], lanolin:['ラノリン', /ラノリン|Lanolin/i], compositae:['キク科の植物', /カミツレ|カモミール|アルニカ|トウキンセンカ|カレンデュラ|ヤグルマギク|ノコギリソウ|ヨモギ|ゴボウ根/], retinoid:['レチノール', /レチノール|レチナール|パルミチン酸レチノール|Retinol/i], vitc:['ビタミンC', /アスコルビン酸|ビタミンC誘導体|Ascorb/i], acid:['角質ケア（ピーリング）の成分', /グリコール酸|乳酸|サリチル酸|マンデル酸|グルコノラクトン/]};
+function troubleHits(p) { const tr = ((state.settings.diag || {}).a || {}).trouble || []; if (!p || !tr.length) return []; let txt = ''; try { const L = ingsOfMy(p); txt = Array.isArray(L) ? L.join('、') : String(L || ''); } catch (e) { txt = ''; } txt = [txt, String(p.ingredients || '')].join('、'); if (!txt.replace(/[、\s]/g, '')) return []; return tr.filter(k => TROUBLE_ING[k] && TROUBLE_ING[k][1].test(txt) && !new RegExp(TROUBLE_ING[k][0] + '(フリー|不使用|無添加)').test(txt)).map(k => TROUBLE_ING[k][0]); }
 const CONCERNS = ['ニキビ','乾燥','赤み','皮脂・テカリ','毛穴','くすみ','肌あれ','ハリ・エイジング'];
 const NUT_NOTE = '栄養の値は、日本食品標準成分表などを参考にした概算の目安です。量・調理法・商品によって大きく変わります。パッケージに「栄養成分表示」がある食品は、「自分で入力」を使うとより正確です。';
 /* 店舗検索（OpenStreetMapの地図データ。検索ボタンを押したときだけ通信します） */
@@ -4886,6 +4893,7 @@ function normalize(d) {
   })) : [];
   out.settings.monthlyBudget = Math.max(0, num(d.settings && d.settings.monthlyBudget));
   out.settings.concerns = strArr(d.settings && d.settings.concerns, CONCERNS);
+  { const fa = d.settings && d.settings.allergyFood; out.settings.allergyFood = Array.isArray(fa) ? fa.map(String).filter(k => k === 'none' || FOOD_ALLERGY.some(x => x[0] === k)) : []; out.settings.allergyAsked = !!(d.settings && d.settings.allergyAsked); }
   const ds = d.settings || {};
   out.settings.sleepNeed = clamp(Math.round(num(ds.sleepNeed) || 420), 240, 720); // 必要な睡眠時間（分）
   out.settings.weight = clamp(Math.round((num(ds.weight) || 0) * 10) / 10, 0, 250); // 体重（kg）。0は未設定
@@ -6938,7 +6946,7 @@ function openSetupWizard(mode) {
   if (LINE_ON === null) lineReady().catch(() => {}); if (NKDEV && !DEV_PERM) devPermRefresh().catch(() => {}); // 2026-12-12 実機：最後の登録の画面で「LINEで登録」があとから出て、ボタンの位置がずれていた。はじめの質問のあいだに調べておく
   const st = state.settings;
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
-  Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
+  Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); v_fa_init(swState.v); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
   swState.i = 0; swState.hello = swState.acct; // 2026-12-06 ようこそは、ログインしていない人にだけ（ログイン済みの人には出さない）
   if (swState.mode === 'first') { const d = swDraftLoad(); if (d) { Object.assign(swState.v, d.v); swState.i = d.i; } } // 途中でアプリを閉じた人は、続きの質問から
   swShell();
@@ -6955,7 +6963,7 @@ function swShell() {
   MODAL_REOPEN = () => swShell(); // 上に別の画面を重ねて開いたら、閉じたときにアンケートへ戻る
   swState.anim = 0; swPaint();
 }
-const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'preg', 'account', 'done']; // 2026-12-05 最後はあすけんのように、アカウントの作成（同意→メールアドレスで登録→メールの認証コード）。登録が済むと診断へ進む（2026-12-12 「登録せずに始める」も出す：Appleの決まり5.1.1(v)、Keiichiroの了承） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
+const SW_ALL = ['hello', 'gender', 'age', 'body', 'skin', 'concerns', 'allergy', 'foodAllergy', 'preg', 'account', 'done']; // 2026-12-21 Keiichiro：はじめの質問で、化粧品・薬のアレルギー（かぶれた成分）と食べ物のアレルギーも確かめる // 2026-12-05 最後はあすけんのように、アカウントの作成（同意→メールアドレスで登録→メールの認証コード）。登録が済むと診断へ進む（2026-12-12 「登録せずに始める」も出す：Appleの決まり5.1.1(v)、Keiichiroの了承） // 2026-11-21 いちばん最初：性別・生年月日・身長体重・肌質・肌悩み（＋妊娠・授乳）。やり直しは肌質の質問だけ（SW_REDO）
 const SW_REDO = ['skin']; // 妊娠・授乳は、アカウントの「肌の情報」の「妊娠・授乳」でいつでも変えられる // 質問は少なく：性別・年代・肌の5問・肌悩みだけ（身長・睡眠・予算・研究への協力などは設定から） // 肌質診断の質問を先に // アカウント作成は質問のあと（最初にやめてしまわないように）
 // 2026-12-05 はじめの質問の最後の「アカウントの作成」（あすけんと同じ流れ）：同意 → メールアドレス・パスワード → メールの6桁の認証コード → 診断へ
 async function swAcct(cmd, el) {
@@ -7514,6 +7522,8 @@ const SWP_ART = {
   height:'<rect class="ga" x="19" y="22" width="10" height="18" rx="1"/><rect x="19" y="8" width="10" height="32" rx="2"/><path d="M19 14h4M19 20h6M19 26h4M19 32h6"/><path d="M35 12v24M32 15l3-3 3 3M32 33l3 3 3-3"/>',
   weight:'<rect class="ga" x="15" y="12" width="18" height="8" rx="3"/><rect x="9" y="7" width="30" height="34" rx="7"/><path d="M19 30c0 3 1 6 2 6M29 30c0 3-1 6-2 6"/><path d="M21 16.5l3 0.5"/>',
   drop:'<path class="ga" d="M14 27c0 7 4.5 11 10 11s10-4 10-11z"/><path d="M24 7c5 6.5 10 12.6 10 19.5C34 33 29.5 38 24 38S14 33 14 26.5C14 19.6 19 13.5 24 7z"/><path d="M19 27c0 3 2 5 4 5.5"/>',
+  allergy:'<path class="ga" d="M24 8c7 8 11 14 11 20a11 11 0 01-22 0c0-6 4-12 11-20z"/><path d="M24 8c7 8 11 14 11 20a11 11 0 01-22 0c0-6 4-12 11-20z"/><path d="M18 30l12-8M18 22l12 8"/>',
+  foodAllergy:'<circle class="ga" cx="24" cy="26" r="12"/><circle cx="24" cy="26" r="14"/><path d="M14 16l20 20"/><path d="M20 8v6M28 8v6"/>',
   concerns:'<circle class="ga" cx="20" cy="20" r="9"/><circle cx="20" cy="20" r="11"/><path d="M28 28l10 10"/><path d="M37 8v6M34 11h6"/>',
   preg:'<path class="ga" d="M24 39s-12-7.2-12-16"/><path d="M24 39S10 30.6 10 20.5C10 15.3 13.6 12 17.8 12c2.8 0 4.9 1.5 6.2 3.6 1.3-2.1 3.4-3.6 6.2-3.6 4.2 0 7.8 3.3 7.8 8.5C38 30.6 24 39 24 39z"/>'
 };
@@ -7538,6 +7548,8 @@ function swPageHtml(pg) {
     <label class="swp-big"><span class="swp-lab">${H ? '身長' : '体重'}</span><span class="swp-ul"><input class="input" id="${H ? 'sw-h' : 'sw-w'}" type="text" inputmode="decimal" pattern="[0-9]*" enterkeyhint="next" autocomplete="off" placeholder="${H ? '170' : '60'}" value="${esc(H ? v.height : v.weight)}" aria-label="${H ? '身長（cm）' : '体重（kg）'}"><i>${H ? 'cm' : 'kg'}</i></span></label>`; }
   if (pg.startsWith('q:')) { const q = DIAG_Q.find(x => x.k === pg.slice(2)); return `<h2 class="swp-q">${esc(q.q)}</h2><p class="swp-sub">いちばん近いものを選んでください。</p>` + swOpts(q.k, q.o, v[q.k] || ''); }
   if (pg === 'concerns') return `<h2 class="swp-q">気になる肌の悩みは？</h2><p class="swp-sub">いくつでも選べます。なければ右上の「スキップ」で進めます。</p>` + swOpts('concerns', CONCERN_MASTER.map(c => [c.k, c.l]), v.concerns, true);
+  if (pg === 'allergy') return `<h2 class="swp-q">化粧品や薬で、かぶれたり<br>アレルギーが出たりした成分は？</h2><p class="swp-sub">いくつでも選べます。選んだ成分が入った商品は、おすすめから外し、登録したときに知らせます。</p>` + swOpts('trouble', DIAG_Q.find(x => x.k === 'trouble').o, Array.isArray(v.trouble) ? v.trouble : [], true);
+  if (pg === 'foodAllergy') return `<h2 class="swp-q">食べ物のアレルギーはありますか？</h2><p class="swp-sub">いくつでも選べます。選んだ食べ物は、献立や食事の提案に使いません。</p>` + swOpts('foodAllergy', FOOD_ALLERGY.map(x => [x[0], x[1]]).concat([['none', 'とくにない']]), Array.isArray(v.foodAllergy) ? v.foodAllergy : [], true);
   if (pg === 'preg') { const q = DIAG_Q.find(x => x.k === 'preg'); return `<h2 class="swp-q">今、妊娠中・授乳中ですか？</h2><p class="swp-sub">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p>` + swOpts('preg', q.o, v.preg || ''); }
   if (pg === 'account') { const ac = swState.ac || 'entry', ag = !!swState.agree, em = swState.email || '';
     if (ac === 'email') return `<div class="swa-form"><label class="fl"><input class="fl-in" id="sw-email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder=" " value="${esc(em)}"><span class="fl-l">メールアドレス</span></label>
@@ -7559,7 +7571,7 @@ function swPageHtml(pg) {
   return '';
 }
 // 2026-12-06 答えなくても進める質問（右上が「スキップ」になる）。性別・肌の質問は答えないと進めない
-const SW_OPT = {age:1, height:1, weight:1, concerns:1, preg:1};
+const SW_OPT = {age:1, height:1, weight:1, concerns:1, allergy:1, foodAllergy:1, preg:1};
 function swFilled(pg) {
   const s = swState, v = s.v;
   if (pg === 'gender') return !!v.gender || !!(s.none && s.none.gender);
@@ -7568,6 +7580,8 @@ function swFilled(pg) {
   if (pg === 'height' || pg === 'weight') { const e = document.getElementById(pg === 'height' ? 'sw-h' : 'sw-w'); return !!String(e ? e.value : (pg === 'height' ? v.height : v.weight) || '').trim(); }
   if (pg === 'concerns') return (v.concerns || []).length > 0;
   if (pg === 'preg') return !!v.preg;
+  if (pg === 'allergy') return Array.isArray(v.trouble) && v.trouble.length > 0;
+  if (pg === 'foodAllergy') return Array.isArray(v.foodAllergy) && v.foodAllergy.length > 0;
   if (pg === 'account') { const ac = s.ac || 'entry'; if (s.busy) return false;
     if (ac === 'email') { const em = ((document.getElementById('sw-email') || {}).value || '').trim(), pw = (document.getElementById('sw-pw') || {}).value || ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) && pw.length >= 8; }
     if (ac === 'code') return ((document.getElementById('sw-code') || {}).value || '').replace(/\D/g, '').length === 6; }
@@ -7739,6 +7753,7 @@ function swSave(done) {
     { const np = ['preg', 'nursing', 'no'].includes(v.preg) ? v.preg : st.preg || ''; if (np !== pregStatus() || !st.pregAt) st.pregAt = todayStr(); st.preg = np; }
     st.diag = {a, r:null}; setConcernKeys(v.concerns || []); st.diag.r = diagCompute(a, st.concernKeys);
     st.skinType = SKIN_TYPE_INFO[st.diag.r.main].old; st.sensitive = st.diag.r.sensitive;
+    st.allergyFood = (Array.isArray(v.foodAllergy) ? v.foodAllergy : []).filter(k => k === 'none' || FOOD_ALLERGY.some(x => x[0] === k)); st.allergyAsked = true;
     st.height = Number(v.height) || 0; st.weight = Number(v.weight) || 0; st.sleepNeed = v.sleepNeed || 420; st.monthlyBudget = Number(v.budget) || 0;
     // 研究への協力：はじめの質問で「協力する（18歳以上で同意）」を選んだときだけオンにする
     if (v.ageBand === '17歳以下' && researchState().on) setTimeout(() => researchWithdraw(), 0); // 17歳以下は協力しない（送ったデータも消す）
@@ -8196,7 +8211,7 @@ let ING_AVOID_CTX = [];
 // 控えたい成分（＋アンケートで答えた合わなかった成分）を、商品名・全成分の中で探す言葉にする
 function ingAvoidKeys() {
   const tr = new Set(((state.settings.diag || {}).a || {}).trouble || []);
-  const extra = [tr.has('fragrance') ? '香料' : '', tr.has('ethanol') ? 'エタノール' : ''].filter(Boolean);
+  const extra = [tr.has('fragrance') ? '香料' : '', tr.has('ethanol') ? 'エタノール' : '', tr.has('essentialoil') ? '精油' : '', tr.has('paraben') ? 'パラベン' : '', tr.has('lanolin') ? 'ラノリン' : '', tr.has('compositae') ? 'カミツレ' : ''].filter(Boolean); // 2026-12-21 アレルギー・かぶれた成分も、おすすめの商品から外す
   const words = ING_AVOID_CTX.concat(extra).map(v => String(v).replace(/（.*?）|\(.*?\)/g, '').replace(/(が)?(多く)?入った(商品|もの)$|の多い(商品|もの)$|入り$/, '').trim()).filter(v => v.length >= 2);
   const ks = []; words.forEach(w => { const e = ingEntryOf(w); ingWords(w, e).forEach(k => { if (k.length >= 2 && !ks.includes(k)) ks.push(k); }); });
   if (ks.some(k => /エタノール|アルコール/.test(k))) ['エタノール', 'アルコール'].map(fnorm).forEach(k => { if (!ks.includes(k)) ks.push(k); });
@@ -9266,6 +9281,7 @@ function viewMyDetail(id) {
       </div>
     </div>
     ${p.ng ? '' : (() => { const h = ngWarnFor(p); return h.length ? `<div class="card ngw-card mt">${ngWarnHtml(h, true)}</div>` : ''; })()}
+    ${(() => { const th = troubleHits(p); return th.length ? `<div class="card ng-banner mt al-banner">${icon('alert')}<span><b>過去にかぶれた・アレルギーが出た成分が入っています</b><small>${esc(th.join('・'))}（はじめの質問・肌質診断で答えた成分）。使う前に、腕の内側などで試すか、医師・薬剤師に相談してください。</small></span></div>` : ''; })()}
     ${p.ng ? `<a class="card ng-banner mt" href="#/trouble">${icon('alert')}<span><b>肌に合わなかった（${fmtShort(p.ng.date)}）</b><small>${esc(p.ng.sym.join('・') || '症状は未記録')}</small></span><i>›</i></a>` : ''}
     <div class="mt"><div class="card"><div class="card-h"><h2>肌記録との比較（参考）</h2></div>${compareHtml}</div></div>
     <div class="card mt"><div class="card-h"><h2>使用感・肌状態のメモ</h2>${fEd('memo', 'メモ')}</div><p class="prose">${val(p.memo, 'メモはありません')}</p></div>`;
@@ -10392,7 +10408,7 @@ const DIAG_Q = [
   {k:'acne', q:'ニキビはできやすいですか？', o:[['often','よくできる'],['some','ときどき'],['rare','ほとんどできない']]},
   {k:'pore', q:'毛穴は気になりますか？', o:[['yes','気になる'],['some','少し'],['no','気にならない']]},
   {k:'sens', q:'化粧品でしみたり、かゆくなったりしやすいですか？', o:[['yes','しやすい'],['some','たまに'],['no','ほとんどない']]},
-  {k:'trouble', q:'過去に肌トラブルが起きた成分は？', multi:true, o:[['ethanol','アルコール（エタノール）'],['fragrance','香料'],['essentialoil','精油'],['retinoid','レチノール'],['acid','角質ケア（ピーリング）'],['vitc','ビタミンC'],['other','ほかにある'],['none','特にない・わからない']]},
+  {k:'trouble', q:'過去に肌トラブルが起きた成分は？', multi:true, o:[['fragrance','香料'],['ethanol','アルコール（エタノール）'],['essentialoil','精油（ティーツリー・ラベンダーなど）'],['paraben','防腐剤（パラベン）'],['lanolin','ラノリン（羊毛の油）'],['compositae','キク科の植物（カモミールなど）'],['retinoid','レチノール'],['acid','角質ケア（ピーリング）'],['vitc','ビタミンC'],['other','ほかにある'],['none','特にない・わからない']]},
   {k:'preg', q:'今、妊娠中・授乳中ですか？', o:[['preg','妊娠中・その可能性がある'],['nursing','授乳中'],['no','どちらでもない']]},
   {k:'makeup', q:'ふだんのメイクは？', o:[['full','しっかりメイク'],['light','うすいメイク'],['sunonly','日焼け止めだけ'],['none','何もつけない']]},
   {k:'timeAm', q:'朝のスキンケアに使える時間は？', o:[['1','1分くらい'],['3','3分くらい'],['5','5分くらい'],['10','10分以上']]},
@@ -14198,6 +14214,7 @@ function adviceLocal(d) {
       : inst ? {title:'野菜とたんぱく質を足す', text:'麺類・揚げ物の日は、野菜とたんぱく質が少なくなりがちです。', good:['卵', '納豆', 'ブロッコリー', 'みそ汁'], avoid:['ラーメン単品', 'ポテトチップス']}
       : {title:'食事の記録を続ける', text:'1日に2食以上記録すると、たんぱく質や野菜の量がわかります。', good:['納豆', '鮭', 'ブロッコリー'], avoid:['菓子パン', '炭酸ジュース']}; }
   else meal = {title:'食事はいい調子', text:'たんぱく質も野菜もとれています。', good:['水・麦茶', '納豆', 'ほうれん草'], avoid:['炭酸ジュース']};
+  if (meal && Array.isArray(meal.good) && foodAllergyNames().length) { const g = meal.good.filter(v => !foodAllergyHit(chipText(v))); meal = Object.assign({}, meal, {good:g.length ? g : ['水・麦茶', '野菜']}); } // 2026-12-21 食べ物のアレルギーは、おすすめの食べ物に出さない
   return [skin, sleep, move, meal].map((x, i) => Object.assign({area:ADVICE_AREAS[i]}, x));
 }
 // おすすめ・控えたいもののラベル（角度ごと）
@@ -14307,6 +14324,7 @@ function lifeAltGood(area, g, a) {
   const add = []; a.forEach(w => { const r = LIFE_AVOID.find(([re]) => re.test(w)); (r && r[4] || []).forEach(v => { if (!has(v) && !add.includes(v)) add.push(v); }); });
   const base = out.splice(0, 5); out.length = 0; out.push(...base, ...add.slice(0, Math.max(2, 8 - base.length))); /* 2026-11-20 もとのおすすめ（納豆など）を先に、代わりにすることはそのあとに（もとのおすすめが消えていた） */
   if (!out.length && LIFE_ALT_DEF[area]) out.push(LIFE_ALT_DEF[area]);
+  if (area === '食事') return out.filter(v => !foodAllergyHit(chipText(v))).slice(0, 8);
   return out.slice(0, 8);
 }
 function advChips(x) {
@@ -14372,8 +14390,9 @@ function menuInput() {
   const targets = has('dinner') || h >= 21 ? [{meal:'朝', when:'明日'}] : has('lunch') || h >= 15 ? [{meal:'夜', when:'今日'}] : has('breakfast') || h >= 10 ? [{meal:'昼', when:'今日'}, {meal:'夜', when:'今日'}] : [{meal:'朝', when:'今日'}, {meal:'昼', when:'今日'}, {meal:'夜', when:'今日'}];
   const a = adviceInput(), tot = nutTotals(foods), g = lifeGoals();
   return {targets, eatenToday:eaten, todaySoFar:foods.length ? {proteinG:Math.round(tot.p), vegG:Math.round(tot.veg)} : null, goalsPerDay:{proteinG:g.protein, vegG:350},
-    skin:{skinType:a.profile.skinType, sensitive:a.profile.sensitive, concerns:a.profile.concerns, acneWeek:a.skin.acneTotal, redness:a.skin.redness, dryness:a.skin.dryness, oil:a.skin.oil}, recentFoods:(a.meal.foods || []).slice(0, 12)};
+    skin:{skinType:a.profile.skinType, sensitive:a.profile.sensitive, concerns:a.profile.concerns, acneWeek:a.skin.acneTotal, redness:a.skin.redness, dryness:a.skin.dryness, oil:a.skin.oil}, recentFoods:(a.meal.foods || []).slice(0, 12), ...(foodAllergyNames().length ? {allergyNeverUse:foodAllergyNames()} : {})}; // 2026-12-21 食べ物のアレルギーは、AIに「絶対に使わない」と伝える
 }
+function foodAllergyNames() { const fa = (state.settings.allergyFood || []).filter(k => k !== 'none'); return FOOD_ALLERGY.filter(x => fa.includes(x[0])).map(x => x[1]); }
 // 2026-12-11 コンビニの献立（セブン・ローソン・ファミマの商品の組み合わせ）は、画面に出さなくなっていたので、部品ごとなくした
 // 献立の写真は、全部そろってから一緒に出す（バラバラに出ないように。最大2.5秒待つ）
 const MN_SEEN = new Set();
@@ -14412,12 +14431,14 @@ function menuHtml() {
   // 料理名を押すと作り方が出る。よくある料理には写真を出す
   const plan = pl => `<ul class="mn-list">${pl.dishes.map(x => `<li>${x.role ? `<span class="mn-role ${ROLE_C[x.role] || ''}">${esc(x.role)}</span>` : ''}${(() => { const ph = dishPhotoOf(x.name); return ph ? `<img class="mn-img mn-ph" src="${esc(ph.src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<span class="mn-ic" aria-hidden="true">${({主食:'🍚', 主菜:'🍖', 副菜:'🥗', 汁物:'🍲', 果物:'🍎', 飲み物:'🥛'})[x.role] || '🍽️'}</span>`; })()}<button type="button" class="mn-dish" data-recipe="${esc(x.name)}">${esc(x.name)}<span aria-hidden="true">›</span></button></li>`).join('')}</ul>${pl.point ? `<p class="mn-point">${esc(pl.point)}</p>` : ''}`;
   // 和食・洋食の2つだけ（AIの結果にコンビニの組み合わせが入っていても出さない）
-  if (res) res = Object.assign({}, res, {meals:res.meals.map(m => Object.assign({}, m, {plans:m.plans.filter(pl => !pl.store).slice(0, 2).map((pl, i) => Object.assign({}, pl, {label:['和食', '洋食'][i]}))}))}); // コンビニの献立はやめた（朝・昼・夕の和食・洋食だけ）
-  const body = res ? res.meals.map((m, mi) => { const k = Math.min(ui.menuPick[mi] || 0, m.plans.length - 1);
+  if (res) res = Object.assign({}, res, {meals:res.meals.map(m => Object.assign({}, m, {plans:m.plans.filter(pl => !pl.store).slice(0, 2).map((pl, i) => Object.assign({}, pl, {label:['和食', '洋食'][i]}))}))});
+  // 2026-12-21 食べ物のアレルギー：アレルギーの食べ物が名前に入っている料理は出さない（AIにも伝えている）
+  if (res && foodAllergyNames().length) res = Object.assign({}, res, {meals:res.meals.map(m => Object.assign({}, m, {plans:m.plans.map(pl => Object.assign({}, pl, {dishes:(pl.dishes || []).filter(x => !foodAllergyHit(x.name))})).filter(pl => pl.dishes.length)})).filter(m => m.plans.length)}); // コンビニの献立はやめた（朝・昼・夕の和食・洋食だけ）
+  const body = res && res.meals.length ? res.meals.map((m, mi) => { const k = Math.min(ui.menuPick[mi] || 0, m.plans.length - 1);
     return `<div class="mn-meal" data-mi="${mi}"><b class="mn-h">${m.when === '明日' ? '明日の' : ''}${esc(({朝:'朝食', 昼:'昼食', 夜:'夕食'})[m.meal] || m.meal)}</b>${pickRow(m, mi, k)}<div class="mn-plans">${m.plans.map((pl, i) => `<div class="mn-plan ${i === k ? 'on' : ''}" ${i === k ? '' : 'aria-hidden="true"'}>${plan(pl)}</div>`).join('')}</div></div>`; }).join('') // パターンは全部重ねて置き、見えるものだけ切り替える（写真を作り直さないので、チカチカ・高さのずれが出ない）
-    : `<p class="small muted" style="margin:0">${menuErr ? esc(menuErr) : 'まだ献立がありません。'}</p>`;
+    : `<p class="small muted" style="margin:0">${menuErr ? esc(menuErr) : res ? 'アレルギーの食べ物が入らない献立を作れませんでした。もう一度作り直してください。' : 'まだ献立がありません。'}</p>`;
   // 下の説明は1つにまとめる
-  return head + body + `<ul class="mn-foot">${res ? '<li>料理名を押すと、作り方が出ます。</li>' : ''}<li>${eaten ? `今日食べたもの（${esc(Object.keys(d.eatenToday).join('・'))}）と肌の状態から作りました。` : '今日の食事の記録がまだないので、肌の状態から作りました。'}</li><li>カロリーなどの数字は出しません。</li></ul>`;
+  return head + body + `<ul class="mn-foot">${res ? '<li>料理名を押すと、作り方が出ます。</li>' : ''}<li>${eaten ? `今日食べたもの（${esc(Object.keys(d.eatenToday).join('・'))}）と肌の状態から作りました。` : '今日の食事の記録がまだないので、肌の状態から作りました。'}</li>${foodAllergyNames().length ? `<li>食べ物のアレルギー（${esc(foodAllergyNames().join('・'))}）は使わないように作りました。調味料などに入っていることがあるので、材料は必ず確かめてください。</li>` : ''}<li>カロリーなどの数字は出しません。</li></ul>`;
 }
 // 記録が変わったとき・食事の時間帯が変わったときだけ、自動で作り直す（同じなら前の献立を使う）
 const AI_AUTO_GAP = 6 * 3600 * 1000, ADVICE_GAP = 3 * 60 * 1000;
@@ -14452,7 +14473,7 @@ async function openRecipe(dish) {
   openModal({title:dish, body:`<div id="rc-body">${saved[dish] ? show(saved[dish]) : skelHtml(4, {dots:true, label:'作り方を調べています'})}</div>`, footer:'<button type="button" class="btn btn-primary" data-action="close-modal">閉じる</button>'});
   if (saved[dish]) return;
   try {
-    const r = (await callVision('recipe', null, {dish})).result;
+    const r = (await callVision('recipe', null, foodAllergyNames().length ? {dish, allergyNeverUse:foodAllergyNames()} : {dish})).result;
     if (!r || !r.steps || !r.steps.length) throw new Error('作り方を出せませんでした');
     saved[dish] = r; const ks = Object.keys(saved); if (ks.length > 40) delete saved[ks[0]];
     try { localStorage.setItem(RECIPE_KEY, JSON.stringify(saved)); } catch (e) { /* 何もしない */ }
@@ -16883,7 +16904,7 @@ function widgetPreviewCard() {
 }
 // からだと肌・設定・プライバシーの中身を、カードごとに分ける（名前はカードの見出し）
 // ===== アカウントの設定：6つの区分（プロフィール・肌の情報・アプリ設定・データ・サービス・サポート）に分けて、項目を一覧で並べる =====
-const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight', 'activity']], ['肌の情報', ['skintype', 'concerns', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['sources', 'privacy', 'support']]]; // 2026-12-05 「公式SNS」は「ナカカラモについて」のSNSと同じ内容なので、一覧からなくした
+const ACC_GROUPS = [['プロフィール', ['gender', 'age', 'height', 'weight', 'activity']], ['肌の情報', ['skintype', 'concerns', 'allergy', 'foodAllergy', 'preg']], ['アプリ設定', ['notify', 'perms', 'display', 'install', 'reminder', 'widget']], ['データ', ['data']], ['サービス', ['about', 'research']], ['サポート', ['sources', 'privacy', 'support']]]; // 2026-12-05 「公式SNS」は「ナカカラモについて」のSNSと同じ内容なので、一覧からなくした
 function accPool() { // 前からある設定の枠（タイトル → 中身）
   const m = {}; ['body', 'settings', 'privacy'].forEach(k => accItems(k).forEach(x => { m[x.t] = x.html; })); return m;
 }
@@ -16901,6 +16922,8 @@ function accItemDefs() {
       if (!diagNow()) return card('肌質', '<p class="muted" style="margin:0 0 12px">まだ肌質診断をしていません。1〜2分の質問に答えると、肌質と肌悩みに合わせたケアを提案します。</p><button type="button" class="btn btn-primary acc-save" data-action="setup">肌質診断をする</button>');
       let h = ''; try { h = '<div class="acc-multi">' + careDiagHtml({redoTop:true}) + '</div>'; } catch (e) { console.error(e); h = card('肌質', skinTypePartHtml()); }
       return h + '<p class="small muted rt-foot">自己申告からの推定で、医学的な診断ではありません。</p>'; }},
+    allergy: {t:'かぶれた・アレルギーの成分', icon:'alert', val:() => { const t = (((st.diag || {}).a || {}).trouble || []).filter(x => x !== 'none'); return t.length ? t.length + '件' : (((st.diag || {}).a || {}).trouble || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = ((st.diag || {}).a || {}).trouble || []; return card('かぶれた・アレルギーの成分', `<p class="small muted" style="margin:0 0 10px">選んだ成分が入った商品は、おすすめから外し、Myアイテムに登録したときに知らせます。</p><div class="pick-list" role="group" aria-label="かぶれた・アレルギーの成分">${DIAG_Q.find(q => q.k === 'trouble').o.map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`); }},
+    foodAllergy: {t:'食べ物のアレルギー', icon:'alert', val:() => { const f = (st.allergyFood || []).filter(x => x !== 'none'); return f.length ? f.length + '件' : (st.allergyFood || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = st.allergyFood || []; return card('食べ物のアレルギー', `<p class="small muted" style="margin:0 0 10px">選んだ食べ物は、献立や食事の提案に使いません。</p><div class="pick-list" role="group" aria-label="食べ物のアレルギー">${FOOD_ALLERGY.map(x => [x[0], x[1]]).concat([['none', 'とくにない']]).map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-food-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`); }},
     preg: {t:'妊娠・授乳', icon:'heart', hide:st.gender === '男性', val:() => ({preg:'妊娠中', nursing:'授乳中', no:'どちらでもない'})[pregStatus()] || '未設定', html:() => card('妊娠・授乳', `<p class="small muted" style="margin:0 0 10px">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p><div class="pick-list" role="radiogroup" aria-label="妊娠・授乳">${DIAG_Q.find(q => q.k === 'preg').o.map(([v, l]) => `<button type="button" class="pick-row${pregStatus() === v ? ' on' : ''}" role="radio" aria-checked="${pregStatus() === v}" data-action="acc-preg" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
     concerns: {t:'肌悩み', icon:'spark', val:() => ck.length ? ck.length + '件' : '未設定', html:() => card('肌悩み', concernsPartHtml())},
     notify: {t:'お知らせ', icon:'bell', hide:NATIVE_APP, html:pick(/^お知らせ$/)},
@@ -17506,6 +17529,8 @@ const actions = {
   'acc-month': v => { ui.accMonth = v; const c = document.getElementById('acc-money'); if (c) { c.innerHTML = moneyCardHtml(); const sm = document.getElementById('mb-sum'); if (sm) sm.classList.add('mb-flash'); } },
   'vision-diag': () => runVisionDiag(),
   'life-goal': () => openLifeGoal(),
+  'acc-allergy': (v) => { const st = state.settings; if (!DIAG_Q.find(q => q.k === 'trouble').o.some(o => o[0] === v)) return; st.diag = st.diag || {a:{}, r:null}; st.diag.a = st.diag.a || {}; const cur = Array.isArray(st.diag.a.trouble) ? st.diag.a.trouble : []; st.diag.a.trouble = v === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(v) ? cur.filter(x => x !== v) : cur.filter(x => x !== 'none').concat(v)); if (save()) { hapticSaved(); render(); } },
+  'acc-food-allergy': (v) => { const st = state.settings; if (v !== 'none' && !FOOD_ALLERGY.some(x => x[0] === v)) return; const cur = Array.isArray(st.allergyFood) ? st.allergyFood : []; st.allergyFood = v === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(v) ? cur.filter(x => x !== v) : cur.filter(x => x !== 'none').concat(v)); st.allergyAsked = true; try { localStorage.removeItem(MENU_KEY); } catch (e) { /* 何もしない */ } if (save()) { hapticSaved(); render(); } },
   'acc-preg': (v) => { const st = state.settings; st.preg = ['preg', 'nursing', 'no'].includes(v) ? v : ''; st.pregAt = todayStr(); if (st.diag && st.diag.a) st.diag.a.preg = st.preg; if (save()) { hapticSaved(); render(); setTimeout(() => { if (parseRoute().id === 's/preg') location.hash = '#/account'; }, 280); } },
   'acc-activity': (v) => { state.settings.activity = ['low', 'high'].includes(v) ? v : 'mid'; if (save()) { hapticSaved(); render(); setTimeout(() => { if (parseRoute().id === 's/activity') location.hash = '#/account'; }, 280); } },
   'acc-gender': (v) => { state.settings.gender = ['男性', '女性'].includes(v) ? v : ''; if (save()) { hapticSaved(); if (researchState().on) researchSend(); render(); setTimeout(() => { if (parseRoute().id === 's/gender') location.hash = '#/account'; }, 280); } },
