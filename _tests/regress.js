@@ -3475,6 +3475,18 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       q.value = 'アテニア'; q.dispatchEvent(new Event('input')); await w(50); o.push(L().querySelectorAll('.pop-item').length === 1 && /アテニア/.test(L().textContent));
       q.value = ''; q.dispatchEvent(new Event('input')); await w(50); o.push(!L().querySelector('.pop-item'));
       return o.every(Boolean); } finally { POPULAR = keep; try { closeModal(true); } catch (e) {} } })));
+  // 2026-12-21 見回り：ダーク表示（スマホの設定に合わせる「自動」）で、食べ物の説明の「効果を高めるコツ」が白っぽい地に薄い文字で読めなかった。ダークの色を「ダーク」を選んだときだけに決めていて、「自動」のときの分が抜けていた（同じ抜けがほかに16か所あった。マウスで乗せたときのボタンの色は、明るい表示でもダークの色になっていた）
+  { const autoCk = async () => ev(() => { const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); };
+      const dk = new Set(), au = new Set(), stray = []; const walk = (rules, inDark) => { for (const r of rules) { if (r.cssRules && r.media) walk(r.cssRules, inDark || /prefers-color-scheme:\s*dark/.test(r.media.mediaText)); else if (r.selectorText) r.selectorText.split(',').map((x) => x.trim()).forEach((x) => { if (x.startsWith(':root[data-theme="dark"]')) dk.add(x.slice(24).trim()); if (inDark && x.startsWith(':root:not([data-theme="light"])')) au.add(x.slice(31).trim()); if (!inDark && x.includes(':not([data-theme="light"])')) stray.push(x); }); } };
+      for (const sh of document.styleSheets) { try { walk(sh.cssRules, false); } catch (e) { /* よそのCSSは読めない */ } }
+      const miss = [...dk].filter((x) => x && !au.has(x));
+      const box = document.createElement('div'); box.innerHTML = '<div class="ing-b food-tip"><b>効果を高めるコツ</b><ul class="tip-l"><li>テスト</li></ul></div>'; document.body.appendChild(box); let bad = '';
+      try { const el = box.querySelector('li'), s = getComputedStyle(el), bgc = getComputedStyle(box.firstChild).backgroundColor; const bg = lum(getComputedStyle(document.body).backgroundColor); const a = /rgba\(.*,\s*0?\.\d+\)/.test(bgc) ? bg : lum(bgc), t = lum(s.color); const cr = (Math.max(a, t) + 0.05) / (Math.min(a, t) + 0.05); if (a > 0.3 || cr < 4) bad = 'コツ 地' + bgc + ' 字' + s.color; } finally { box.remove(); }
+      return miss.length || bad || stray.length ? ('自動の分がない：' + miss.join(' | ') + ' ' + bad + (stray.length ? ' ライトでもダークの色になる：' + stray.join(' | ') : '')) : true; });
+    const th0 = await p.evaluate(() => document.documentElement.getAttribute('data-theme'));
+    await p.evaluate(() => document.documentElement.removeAttribute('data-theme')); await p.emulateMedia({ colorScheme: 'dark' }); const r1 = await autoCk(); await p.emulateMedia({ colorScheme: 'light' });
+    await p.evaluate((t) => { if (t) document.documentElement.setAttribute('data-theme', t); else document.documentElement.removeAttribute('data-theme'); }, th0);
+    check('ダーク表示（自動）でも「ダーク」と同じ色になる・食べ物の「効果を高めるコツ」が読める', r1 === true, r1 === true ? '' : r1); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
