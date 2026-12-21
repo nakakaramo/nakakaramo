@@ -1604,7 +1604,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
 .ld-nomsg{display:none}.ld-virt .ld-nomsg{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:15px;z-index:3;background:var(--surface)}.ld-virt .ld-vsw{visibility:hidden}/* 2026-12-19 顔の記録がない日 */
 /* 2026-12-21 Keiichiro「バグってる」：顔の記録がない日は、大きな空白を出さず、「記録されていません。」の帯を低くして、前・次の矢印をその帯の左右に置く */
-.ld-vrow{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:10px 8px;border-radius:14px;background:var(--surface2)}.ld-vmsg{flex:1;margin:0;text-align:center;font-size:14px;color:var(--muted)}.ld-varr{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0;cursor:pointer}.ld-vrow .ld-varr[hidden]{display:flex!important;visibility:hidden}
+.ld-stage.ld-empty{background:radial-gradient(120% 90% at 50% 40%,var(--surface2) 0%,transparent 70%);border-radius:20px}.ld-stage.ld-empty .ld-nomsg{display:flex;flex-direction:column;gap:10px;position:absolute;inset:0;align-items:center;justify-content:center;font-size:14px;letter-spacing:.04em;color:var(--muted)}.ld-eface{width:64px;height:76px;fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;opacity:.9}.t3-tags .t-cond.ld-nochip{background:var(--surface2)!important;color:var(--muted)!important;opacity:1!important;box-shadow:inset 0 0 0 1px var(--line)}
 .cm-did{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:3px;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--green);background:var(--surface);color:var(--green-d);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cm-did svg{width:15px;height:15px}.cm-did.on{background:var(--green-d);border-color:var(--green-d);color:#fff}
 .flow{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 4px;vertical-align:middle;margin:1px 2px}.flow b{font-weight:600;font-size:12.5px;line-height:1.5;background:var(--green-p);color:var(--green-d);border-radius:999px;padding:1px 9px;white-space:nowrap}.flow i{font-style:normal;color:var(--muted);font-size:13px;font-weight:700}
 .cam-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
@@ -3700,7 +3700,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261221181740'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222045116'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6050,7 +6050,7 @@ function lifeSumHtml(lf, date) {
   // 記録一覧（date あり）では見出しを出さない
   // 2026-12-10 ホームでは「目安を変更」と外の大きな枠をなくす（目安は、睡眠の記録・推移のページから変えられる）
   return `<div class="life-sum${date ? '' : ' ls-home'}">
-    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${mealRadar}</div>`) : sleepQuickHtml() + homeExtraHtml() + kcalPanelHtml(lf)}</div>`;
+    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${fMain !== '未記録' ? mealRadar : ''}</div>`) /* 2026-12-21 食事が未記録の日に、全部0%のグラフを出さない */ : sleepQuickHtml() + homeExtraHtml() + kcalPanelHtml(lf)}</div>`;
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
 // 睡眠：眠った時間と必要な睡眠。食事：カロリーと栄養素（たんぱく質・脂質・炭水化物・野菜）。運動：消費カロリー（Apple ヘルスケアの活動カロリー、なければ運動の記録から計算）と目安（体重・年齢から。身体活動ガイド2023）
@@ -9180,7 +9180,7 @@ function swipeClose(except) { if (swOpen && swOpen !== except) { const r = swOpe
     blockClick = Date.now();
     const open = (s0.x2 || 0) < -W / 2;
     s0.inn.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; s0.inn.style.transform = open ? `translateX(${-W}px)` : '';
-    if (open) { swOpen = s0.inn; try { navigator.vibrate && navigator.vibrate(8); } catch (err) { /* 何もしない */ } } else { s0.inn.closest('.mrow-w').classList.remove('sw-open'); if (swOpen === s0.inn) swOpen = null; }
+    if (open) { swOpen = s0.inn; hapticTick(); /* 2026-12-21 iPhoneでも震える方法にそろえる */ } else { s0.inn.closest('.mrow-w').classList.remove('sw-open'); if (swOpen === s0.inn) swOpen = null; }
   });
   // スワイプした直後に、詳しい画面が開かないようにする／開いているときに行を押したら閉じる
   document.addEventListener('click', e => {
@@ -12448,7 +12448,7 @@ function logDayList() { const skin = logsDesc().slice().reverse(), have = new Se
   return extra.length ? skin.concat(extra).sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0) : skin; } // 古い順
 function logDayIdx(list) { let i = list.findIndex(l => l.date === ui.logDay); if (i < 0) i = list.length - 1; return i; }
 function logDayInfoHtml(list, i) {
-  const l = list[i]; if (!l || l.virt) return '';
+  const l = list[i]; if (!l) return ''; if (l.virt) return '<div class="t3-tags" style="justify-content:center;margin-top:0"><span class="t-cond ld-nochip">記録なし</span></div>'; /* 2026-12-21 Keiichiro「記録がない日も枠の大きさは変えないで」：記録がある日と同じ並び・同じ大きさ */
 
   return `<div class="t3-tags" style="justify-content:center;margin-top:0"><span class="t-cond" style="background:${COND_COLORS[l.condition] || '#999'};color:${COND_FG[l.condition] || '#fff'}">${esc(COND_LABELS[l.condition] || '—')}</span>${l.demo ? '<span class="badge-sample">デモ</span>' : ''}</div>`;
 }
@@ -12484,7 +12484,15 @@ function logDayCardHtml(logs) {
 <div role="button" tabindex="0" class="ld-vsw ${ui.ldView === 'photo' ? 'is-ph' : ''}" data-action="ld-view" aria-label="3Dの顔と顔写真を切り替える（今：${ui.ldView === 'photo' ? '写真' : '3D'}）"><span>3D</span><span>写真</span><label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></div>
     <div class="ld-date" id="ld-date"><b>${fmtMD(list[i].date)}</b></div>
     <div class="card-h ld-top"><button type="button" class="icon-btn ld-calbtn" id="ld-calbtn" aria-label="肌の調子カレンダー">${icon('calendar')}</button><div class="ld-cal" id="ld-cal" hidden></div></div></div>
-${list[i].virt ? `    <div class="ld-vrow"><button type="button" class="ld-varr" id="ld-prev" data-action="log-day-step" data-id="-1" aria-label="前の記録" ${i <= 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5l-7 7 7 7"/></svg></button><p class="ld-vmsg">記録されていません。</p><button type="button" class="ld-varr" id="ld-next" data-action="log-day-step" data-id="1" aria-label="次の記録" ${i >= list.length - 1 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5l7 7-7 7"/></svg></button></div>
+${list[i].virt ? `    <div class="ld-stwrap">
+    <div class="f3-stage ld-stage ld-empty" id="ld-stage"><div class="ld-nomsg" id="ld-nomsg"><svg class="ld-eface" viewBox="0 0 120 140" aria-hidden="true"><path d="M60 10c-27 0-44 19-44 48 0 33 21 64 44 64s44-31 44-64c0-29-17-48-44-48z"/><path d="M40 62h10M70 62h10M50 98c6 4 14 4 20 0"/></svg><span>記録されていません。</span></div></div>
+    </div>
+    <div class="ld-condrow">
+      <button class="ld-arrow ld-prev" id="ld-prev" data-action="log-day-step" data-id="-1" aria-label="前の記録" ${i <= 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5l-7 7 7 7"/></svg></button>
+      <button class="ld-arrow ld-next" id="ld-next" data-action="log-day-step" data-id="1" aria-label="次の記録" ${i >= list.length - 1 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5l7 7-7 7"/></svg></button>
+    <div class="ld-swipe" id="ld-swipe">
+      <div class="ld-info" id="ld-info">${logDayInfoHtml(list, i)}</div>
+    </div></div>
 ` : `    <div class="ld-stwrap">
     <div class="f3-stage ld-stage ${ui.ldView === 'photo' ? 'ld-ph-on' : ''}" id="ld-stage"><canvas id="face3d-log" aria-label="選んだ日の肌の記録を3Dの顔で表示"></canvas><div class="f3-load" id="ld-load"><span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span></div><div class="ld-nomsg" id="ld-nomsg">記録されていません。</div><div class="ld-photo" id="ld-photo">${ldPhotoHtml(list[i])}</div></div>
     </div>
@@ -12602,7 +12610,7 @@ function bindLogDaySwipe() {
   let sx = null, sy = 0;
   // 日付を左右にスワイプして変えるのは、日付の行だけ（ほかの場所の横スワイプは、上のタブの切り替えに使う）
   card.addEventListener('pointerdown', e => { if (!e.target.closest('#ld-swipe') || e.target.closest('canvas,button,label,input')) { sx = null; return; } sx = e.clientX; sy = e.clientY; });
-  card.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) logDayStep(dx < 0 ? 1 : -1); });
+  card.addEventListener('pointerup', e => { if (sx == null) return; const dx = e.clientX - sx, dy = e.clientY - sy; sx = null; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.3) { const L = logDayList(), j = logDayIdx(L) + (dx < 0 ? 1 : -1); if (j >= 0 && j < L.length) hapticTick(); /* 2026-12-21 Keiichiro「横にスワイプで切り替えるときはバイブを全部」 */ logDayStep(dx < 0 ? 1 : -1); } });
   card.addEventListener('pointercancel', () => { sx = null; });
 }
 // 肌写真：記録一覧と同じように、左右の矢印で日付を変え、右上のカレンダーで日付を選ぶ
@@ -16981,7 +16989,7 @@ function accItemDefs() {
       let h = ''; try { h = '<div class="acc-multi">' + careDiagHtml({redoTop:true}) + '</div>'; } catch (e) { console.error(e); h = card('肌質', skinTypePartHtml()); }
       return h + '<p class="small muted rt-foot">自己申告からの推定で、医学的な診断ではありません。</p>'; }},
     allergy: {t:'かぶれた・アレルギーの成分', icon:'alert', val:() => { const t = (((st.diag || {}).a || {}).trouble || []).filter(x => x !== 'none'); return t.length ? t.length + '件' : (((st.diag || {}).a || {}).trouble || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = ((st.diag || {}).a || {}).trouble || []; return card('かぶれた・アレルギーの成分', `<p class="small muted" style="margin:0 0 10px">選んだ成分が入った商品は、おすすめから外し、Myアイテムに登録したときに知らせます。</p><div class="pick-list" role="group" aria-label="かぶれた・アレルギーの成分">${DIAG_Q.find(q => q.k === 'trouble').o.map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`); }},
-    foodAllergy: {t:'食べ物のアレルギー', icon:'alert', val:() => { const f = (st.allergyFood || []).filter(x => x !== 'none'); return f.length ? f.length + '件' : (st.allergyFood || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = st.allergyFood || []; return card('食べ物のアレルギー', `<p class="small muted" style="margin:0 0 10px">選んだ食べ物は、献立や食事の提案に使いません。</p><div class="pick-list" role="group" aria-label="食べ物のアレルギー">${FOOD_ALLERGY.map(x => [x[0], x[1]]).concat([['none', 'とくにない']]).map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-food-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`); }},
+    foodAllergy: {t:'食べ物のアレルギー', icon:'meal', val:() => { const f = (st.allergyFood || []).filter(x => x !== 'none'); return f.length ? f.length + '件' : (st.allergyFood || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = st.allergyFood || []; return card('食べ物のアレルギー', `<p class="small muted" style="margin:0 0 10px">選んだ食べ物は、献立や食事の提案に使いません。</p><div class="pick-list" role="group" aria-label="食べ物のアレルギー">${FOOD_ALLERGY.map(x => [x[0], x[1]]).concat([['none', 'とくにない']]).map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-food-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`); }},
     preg: {t:'妊娠・授乳', icon:'heart', hide:st.gender === '男性', val:() => ({preg:'妊娠中', nursing:'授乳中', no:'どちらでもない'})[pregStatus()] || '未設定', html:() => card('妊娠・授乳', `<p class="small muted" style="margin:0 0 10px">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p><div class="pick-list" role="radiogroup" aria-label="妊娠・授乳">${DIAG_Q.find(q => q.k === 'preg').o.map(([v, l]) => `<button type="button" class="pick-row${pregStatus() === v ? ' on' : ''}" role="radio" aria-checked="${pregStatus() === v}" data-action="acc-preg" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
     concerns: {t:'肌悩み', icon:'spark', val:() => ck.length ? ck.length + '件' : '未設定', html:() => card('肌悩み', concernsPartHtml())},
     notify: {t:'お知らせ', icon:'bell', hide:NATIVE_APP, html:pick(/^お知らせ$/)},
@@ -18517,7 +18525,7 @@ if (IS_APP) {
     const giveBack = () => { if (s0.mm && s0.snap) { const fr = document.createDocumentFragment(); while (s0.mm.firstChild) fr.appendChild(s0.mm.firstChild); s0.snap.frag = fr; } }; // 取っておいた中身は、また使えるように戻す
     const go = s0.dx > w * 0.35 || (v > 0.45 && s0.dx > 40);
     pg.style.transition = 'transform .26s cubic-bezier(.2,.8,.2,1)'; s0.u.style.transition = 'transform .26s cubic-bezier(.2,.8,.2,1)';
-    if (go) { pg.style.transform = `translate3d(${w}px,0,0)`; s0.u.style.transform = 'translate3d(0,0,0)'; s0.u.lastChild.style.opacity = '0';
+    if (go) { hapticTick(); /* 2026-12-21 横にスワイプで戻るときもバイブ */ pg.style.transform = `translate3d(${w}px,0,0)`; s0.u.style.transform = 'translate3d(0,0,0)'; s0.u.lastChild.style.opacity = '0';
       // 2026-12-06 戻ったときに一瞬まっ白になっていた（録画）：前は、本物の画面ができる前に下の画面の中身を片づけていた。
       // 本物の画面ができて表示されてから、下の画面を片づける
       setTimeout(() => { NAV_SRC.back = Date.now(); NAV_SRC.swipe = Date.now(); let fin = false; const done = () => { if (fin) return; fin = true; removeEventListener('hashchange', done); requestAnimationFrame(() => requestAnimationFrame(() => { clean(); giveBack(); })); }; addEventListener('hashchange', done); setTimeout(done, 900); history.back(); }, 260); }
