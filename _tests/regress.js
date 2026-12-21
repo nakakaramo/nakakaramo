@@ -3567,6 +3567,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { closeModal(true); } catch (e) {} await w(200); const nx = document.getElementById('ld-prev'); if (nx && !nx.hidden) { nx.click(); await w(500); const cb2 = document.getElementById('ld-calbtn'); if (cb2) { cb2.click(); await w(400); if (!/肌の調子カレンダー/.test(document.getElementById('modal-root').textContent.replace(/\u200b/g, ''))) bad.push('前の日に移ってから押すと開かない'); } }
     } catch (e) { bad.push('エラー ' + e.message); } finally { try { closeModal(true); } catch (e) {} document.getElementById('modal-root').innerHTML = ''; state = normalize(JSON.parse(keep)); location.hash = '#/'; render(); }
     return bad.length ? bad.join(' / ') : true; }).then((r) => { if (r !== true) console.log('  → ' + r); return r === true; }));
+  // 2026-12-21 Keiichiro「写真読み取りは、ネットの写真で正確に読み取れているか確かめて」：実際の写真で確かめて見つかった並びのまちがいを、ここで毎回確かめる
+  check('写真の読み取り：使う場所・人（目元・唇・男性用など）がちがう商品を上に出さない／英語の成分名の塗り薬も見つける', await ev(() => { const bad = [];
+    const top = (brand, name, items) => { const Q = camQueries(brand, name, ''); return items.map((n) => ({ n, sc: camScore({ name: n }, Q).sc })).sort((a, b) => b.sc - a.sc)[0].n; };
+    let t = top('NIVEA', 'NIVEA Creme', ['NIVEA MEN Creme 5.3 oz', 'ニベア クリーム 大缶 169g NIVEA Creme']); if (/MEN/.test(t)) bad.push('ニベアのクリーム→' + t);
+    t = top('Eucerin', 'HYALURON-FILLER TAG LSF 15', ['ユーセリン ヒアルロンフィラー アイクリーム 15mL Eucerin HYALURON-FILLER', 'ユーセリン ヒアルロンフィラー デイクリーム 50mL Eucerin HYALURON-FILLER']); if (/アイ/.test(t)) bad.push('ユーセリンのデイクリーム→' + t);
+    t = top('MENTHOLATUM', 'MEDICATED LIP GEL', ['メンソレータム リフレア デオドラントジェル 48g MENTHOLATUM', 'メンソレータム 薬用リップ ジェル MENTHOLATUM MEDICATED LIP']); if (/デオドラント/.test(t)) bad.push('メンソレータムのリップ→' + t);
+    t = top('Biore', 'スキンケア洗顔料 モイスチャー', ['花王 ビオレ スキンケア洗顔料 モイスチャー 130g Biore', '花王 ビオレ メンズ 洗顔料 Biore MEN']); if (/メンズ|MEN/.test(t)) bad.push('ビオレの洗顔→' + t);
+    const m = rxMatch('Medi-Klin Clindamycin Phosphate Gel 1%', false); if (!m.length || !/ダラシン|クリンダマイシン/.test(m[0].d[1] + m[0].d[2])) bad.push('英語のクリンダマイシンのゲル→' + (m[0] ? m[0].d[1] : 'なし'));
+    const m2 = rxMatch('Hirudoid soft ointment 0.3%', false); if (!m2.length || !/ヒルドイドソフト軟膏/.test(m2[0].d[1])) bad.push('ヒルドイドソフト→' + (m2[0] ? m2[0].d[1] : 'なし'));
+    const m3 = rxMatch('Adapalene Gel 0.1% Differin', false); if (!m3.length || !/ディフェリン|アダパレン/.test(m3[0].d[1])) bad.push('ディフェリン→' + (m3[0] ? m3[0].d[1] : 'なし'));
+    return bad.length ? bad.join(' / ') : true; }).then((r) => { if (r !== true) console.log('  → ' + r); return r === true; }));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

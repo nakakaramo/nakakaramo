@@ -3700,7 +3700,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261221172252'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261221181740'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6778,6 +6778,7 @@ function camQueries(brand, name, kana) {
 }
 const CAM_TYPES = [['洗顔', /洗顔|ウォッシュ|フォーム|wash|foam/i], ['クレンジング', /クレンジング|メイク落とし|cleans/i], ['日焼け止め', /日焼け止め|サンスクリーン|sunscreen|\bUV\b|SPF/i], ['オールインワン', /オールインワン|all.?in.?one/i], ['乳液', /乳液|エマルジョン|エマルション|ミルク|emulsion|milk/i], ['美容液', /美容液|セラム|アンプル|エッセンス|serum|ampoule|essence|concentrate|コンセントレート/i], ['クリーム', /クリーム|cream|バーム|balm/i], ['化粧水', /化粧水|ローション|トナー|lotion|toner/i]];
 function camType(t) { const s = String(t || '').normalize('NFKC'); const h = CAM_TYPES.find(([, re]) => re.test(s)); return h ? h[0] : ''; }
+const CAM_USE = [[/\beyes?\b|augen|yeux|contorno/i, /アイクリーム|アイセラム|アイジェル|アイ美容液|目元|アイゾーン/], [/\blips?\b|lèvres|lippen|labial/i, /リップ|唇|くちびる/], [/\bhands?\b|hände|mains/i, /ハンド/], [/\bbody\b|körper|corps/i, /ボディ/], [/\bmen\b|homme|for men|männer/i, /メン(?!ソ|タ|ト)|男性/], [/\bkids?\b|\bbaby\b|enfants?|kinder/i, /キッズ|ベビー|子ども|子供|こども/], [/\bnight\b|nacht|nuit/i, /ナイト|夜用/], [/\bday\b|\btag\b|jour/i, /デイ(?!リー)|昼用|日中用/]];
 function camScore(x, Q) {
   const n = fnorm(cleanShopName(x.name) || x.name), raw = String(x.name || '').normalize('NFKC'); let sc = 0;
   const hasB = Q.brand.some(b => b && n.includes(fnorm(b))); if (hasB) sc += 4;
@@ -6786,7 +6787,11 @@ function camScore(x, Q) {
   const qAll = Q.qs.join(' ');
   if (/マスク|パック|シート|枚入|mask/i.test(raw) && !/mask|マスク|pack|パック|sheet|シート/i.test(qAll)) sc -= 6; // 美容液を撮ったのに、同じ名前のシートマスク
   if (/セット|詰め?替|つめかえ|リフィル|トライアル|サンプル|ミニ|お試し|\d+個|\d+本/.test(raw) && !/set|セット|refill|mini|ミニ/i.test(qAll)) sc -= 3;
-  { const qt = camType(qAll), xt = camType(raw); if (qt && xt && qt !== xt) sc -= 4; } // 2026-12-13 撮った物と種類（洗顔・クリーム・化粧水など）が違う商品は下に（実機：洗顔を撮ってクリームが出た）
+  { const qt = camType(qAll), xt = camType(raw); if (qt && xt && qt !== xt) sc -= 4; }
+  // 2026-12-21 写真の読み取りの確認（ニベアのクリームでニベアメン、ユーセリンのデイクリームでアイクリーム、メンソレータムのリップでデオドラントが上に出た）：
+  // 使う場所・使う人の言葉（目元・唇・手・体・男性用・子ども用・昼用・夜用）が、写真と商品で食い違うものは下にする
+  { const P = (qAll + ' ' + (Q.brandRaw || '')).normalize('NFKC'), X = raw;
+    CAM_USE.forEach(([en, ja]) => { const inP = en.test(P) || ja.test(P), inX = en.test(X) || ja.test(X); if (inX && !inP) sc -= 4; else if (inP && !inX) sc -= 3; }); } // 2026-12-13 撮った物と種類（洗顔・クリーム・化粧水など）が違う商品は下に（実機：洗顔を撮ってクリームが出た）
   return {sc, hasB};
 }
 async function camSearch(fs, r, q, msg) {
@@ -6889,10 +6894,12 @@ async function openCamLive(kind) {
 document.addEventListener('visibilitychange', () => { if (document.hidden && CL) clStop(); }); // 画面を離れたらカメラを止める
 // 塗り薬：写真から薬の名前を読んで、アプリに入っている塗り薬の一覧からいちばん近い物を出す（候補から選ぶ）
 // 2026-12-18 チューブ・箱に英語で書いてある薬の名前（Epiduo など）を、一覧の名前に直して探す
-const RX_LATIN = {epiduo:'エピデュオ', differin:'ディフェリン', bepio:'ベピオ', duac:'デュアック', dalacin:'ダラシン', aquatim:'アクアチム', zebiax:'ゼビアックス', dermovate:'デルモベート', antebate:'アンテベート', myser:'マイザー', fulmeta:'フルメタ', nerisona:'ネリゾナ', topsym:'トプシム', rinderon:'リンデロン', pandel:'パンデル', boara:'ボアラ', mesaderm:'メサデルム', eclar:'エクラー', locoid:'ロコイド', kindavate:'キンダベート', almeta:'アルメタ', protopic:'プロトピック', corectim:'コレクチム', moizerto:'モイゼルト', vtamar:'ブイタマー', hirudoid:'ヒルドイド', urepearl:'ウレパール', pastaron:'パスタロン', propeto:'プロペト', azunol:'アズノール', gentacin:'ゲンタシン', fucidin:'フシジン', lulicon:'ルリコン', nizoral:'ニゾラール', lamisil:'ラミシール', astat:'アスタット', mycospor:'マイコスポール', dovonex:'ドボネックス', oxarol:'オキサロール', bonalfa:'ボンアルファ', dovobet:'ドボベット', marduox:'マーデュオックス', restamin:'レスタミン', eurax:'オイラックス', rozex:'ロゼックス', ecclock:'エクロック', apohide:'アポハイド', arasena:'アラセナ', zovirax:'ゾビラックス', geben:'ゲーベン', betnevate:'ベトネベート', bisoften:'ビーソフテン', keratinamin:'ケラチナミン', gel:'ゲル', cream:'クリーム', ointment:'軟膏', lotion:'ローション'};
+const RX_LATIN = {epiduo:'エピデュオ', differin:'ディフェリン', bepio:'ベピオ', duac:'デュアック', dalacin:'ダラシン', aquatim:'アクアチム', zebiax:'ゼビアックス', dermovate:'デルモベート', antebate:'アンテベート', myser:'マイザー', fulmeta:'フルメタ', nerisona:'ネリゾナ', topsym:'トプシム', rinderon:'リンデロン', pandel:'パンデル', boara:'ボアラ', mesaderm:'メサデルム', eclar:'エクラー', locoid:'ロコイド', kindavate:'キンダベート', almeta:'アルメタ', protopic:'プロトピック', corectim:'コレクチム', moizerto:'モイゼルト', vtamar:'ブイタマー', hirudoid:'ヒルドイド', urepearl:'ウレパール', pastaron:'パスタロン', propeto:'プロペト', azunol:'アズノール', gentacin:'ゲンタシン', fucidin:'フシジン', lulicon:'ルリコン', nizoral:'ニゾラール', lamisil:'ラミシール', astat:'アスタット', mycospor:'マイコスポール', dovonex:'ドボネックス', oxarol:'オキサロール', bonalfa:'ボンアルファ', dovobet:'ドボベット', marduox:'マーデュオックス', restamin:'レスタミン', eurax:'オイラックス', rozex:'ロゼックス', ecclock:'エクロック', apohide:'アポハイド', arasena:'アラセナ', zovirax:'ゾビラックス', geben:'ゲーベン', betnevate:'ベトネベート', bisoften:'ビーソフテン', keratinamin:'ケラチナミン', gel:'ゲル', cream:'クリーム', ointment:'軟膏', lotion:'ローション', soft:'ソフト', spray:'スプレー', foam:'フォーム', /* 2026-12-21 写真の読み取りの確認：海外の箱（英語の成分名だけ）も、成分から近い薬を出す */ clindamycin:'クリンダマイシン', adapalene:'アダパレン', benzoyl:'過酸化ベンゾイル', heparinoid:'ヘパリン類似物質', heparin:'ヘパリン類似物質', betamethasone:'ベタメタゾン', clobetasol:'クロベタゾール', mometasone:'モメタゾン', hydrocortisone:'ヒドロコルチゾン', triamcinolone:'トリアムシノロン', tacrolimus:'タクロリムス', delgocitinib:'デルゴシチニブ', nadifloxacin:'ナジフロキサシン', ozenoxacin:'オゼノキサシン', gentamicin:'ゲンタマイシン', fusidic:'フシジン酸', ketoconazole:'ケトコナゾール', luliconazole:'ルリコナゾール', terbinafine:'テルビナフィン', calcipotriol:'カルシポトリオール', metronidazole:'メトロニダゾール', urea:'尿素', loxoprofen:'ロキソプロフェン', minocycline:'ミノサイクリン', doxycycline:'ドキシサイクリン', tranexamic:'トラネキサム酸', fexofenadine:'フェキソフェナジン', olopatadine:'オロパタジン', epinastine:'エピナスチン', levocetirizine:'レボセチリジン', bilastine:'ビラスチン', rupatadine:'ルパタジン', cetirizine:'セチリジン', loratadine:'ロラタジン', desloratadine:'デスロラタジン', ebastine:'エバスチン', bepotastine:'ベポタスチン', valacyclovir:'バラシクロビル', acyclovir:'アシクロビル', ibuprofen:'イブプロフェン', acetaminophen:'アセトアミノフェン', ascorbic:'アスコルビン酸', pyridoxine:'ピリドキシン', riboflavin:'リボフラビン'};
+const RX_FORMW = new Set(['gel', 'cream', 'ointment', 'lotion', 'soft', 'spray', 'foam']);
+const RX_LATIN_ING = new Set(['clindamycin', 'adapalene', 'benzoyl', 'heparinoid', 'heparin', 'betamethasone', 'clobetasol', 'mometasone', 'hydrocortisone', 'triamcinolone', 'tacrolimus', 'delgocitinib', 'nadifloxacin', 'ozenoxacin', 'gentamicin', 'fusidic', 'ketoconazole', 'luliconazole', 'terbinafine', 'calcipotriol', 'metronidazole', 'urea', 'loxoprofen', 'minocycline', 'doxycycline', 'tranexamic', 'fexofenadine', 'olopatadine', 'epinastine', 'levocetirizine', 'bilastine', 'rupatadine', 'cetirizine', 'loratadine', 'desloratadine', 'ebastine', 'bepotastine', 'valacyclovir', 'acyclovir', 'ibuprofen', 'acetaminophen', 'ascorbic', 'pyridoxine', 'riboflavin']);
 const RX_ACT = (() => { let L = null; return () => L || (L = [...new Set(RX_DRUGS.flatMap(d => String(d[2]).split(/[・、]/)).map(x => fnorm(x)).filter(x => x.length >= 3))]); })();
 function rxMatch(text, oral) {
-  let raw0 = String(text || '').normalize('NFKC'); raw0 = raw0 + ' ' + (raw0.toLowerCase().match(/[a-z]{4,}/g) || []).map(w => RX_LATIN[w] || '').filter(Boolean).join(' ');
+  let raw0 = String(text || '').normalize('NFKC'); { const ws = raw0.toLowerCase().match(/[a-z]{4,}/g) || [], brand = ws.some(w => RX_LATIN[w] && !RX_LATIN_ING.has(w) && !RX_FORMW.has(w)); raw0 = raw0 + ' ' + ws.filter(w => !(brand && RX_LATIN_ING.has(w))).map(w => RX_LATIN[w] || '').filter(Boolean).join(' '); } /* 2026-12-21 英語の成分名は、商品名（エピデュオなど）が読めなかったときだけ使う（商品名より成分だけの一致が上に来ないように） */
   const raw = raw0, t = fnorm(raw); if (t.length < 2) return [];
   const acts = RX_ACT().filter(x => t.includes(x)); /* 写真に書いてある有効成分（2つ以上なら配合の薬） */
   const FORM = /(軟膏|クリーム|ローション|ゲル|液|スプレー|フォーム|ソリューション|ゾル|テープ|油性クリーム|外用)/;
