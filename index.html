@@ -1603,7 +1603,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
 .ld-nomsg{display:none}.ld-virt .ld-nomsg{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:15px;z-index:3;background:var(--surface)}.ld-virt .ld-vsw{visibility:hidden}/* 2026-12-19 顔の記録がない日 */
 /* 2026-12-21 Keiichiro「バグってる」：顔の記録がない日は、大きな空白を出さず、「記録されていません。」の帯を低くして、前・次の矢印をその帯の左右に置く */
-.ld-card.ld-virt .ld-stage{height:84px;max-width:none}.ld-card.ld-virt .ld-stage canvas,.ld-card.ld-virt .ld-stage .f3-load,.ld-card.ld-virt .ld-photo{display:none!important}.ld-card.ld-virt .ld-nomsg{font-size:14px;border-radius:12px;background:var(--surface-2,rgba(0,0,0,.03))}.ld-card.ld-virt .ld-condrow{height:0;margin-top:-59px;margin-bottom:59px}.ld-card.ld-virt .ld-condrow .ld-arrow{top:0}.ld-card.ld-virt .ld-swipe{display:none}
+.ld-vrow{display:flex;align-items:center;gap:10px;margin:2px 0 14px;padding:10px 8px;border-radius:14px;background:var(--surface2)}.ld-vmsg{flex:1;margin:0;text-align:center;font-size:14px;color:var(--muted)}.ld-varr{flex:none;display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:0;cursor:pointer}.ld-vrow .ld-varr[hidden]{display:flex!important;visibility:hidden}
 .cm-did{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:3px;height:32px;padding:0 12px;border-radius:999px;border:1.5px solid var(--green);background:var(--surface);color:var(--green-d);font:inherit;font-size:13px;font-weight:700;cursor:pointer}.cm-did svg{width:15px;height:15px}.cm-did.on{background:var(--green-d);border-color:var(--green-d);color:#fff}
 .flow{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px 4px;vertical-align:middle;margin:1px 2px}.flow b{font-weight:600;font-size:12.5px;line-height:1.5;background:var(--green-p);color:var(--green-d);border-radius:999px;padding:1px 9px;white-space:nowrap}.flow i{font-style:normal;color:var(--muted);font-size:13px;font-weight:700}
 .cam-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
@@ -3699,7 +3699,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261221090245'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261221101100'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6470,10 +6470,8 @@ function popPaint() {
 }
 async function popularMount() {
   const sec = document.getElementById('pop-sec'); if (!sec) return;
-  popN = 20; await popularLoad(); if (!document.getElementById('pop-sec')) return;
-  const up = POPULAR.updatedAt ? new Date(POPULAR.updatedAt) : null;
-  void up;
-  popPaint();
+  popN = 20; popPaint(); // 2026-12-21 実機で「読み込み中…」のまま入力できなかった：人気の商品の読み込みを待たずに、すぐ入力できるようにする
+  popularLoad().then(() => { const qv = ((document.getElementById('pop-q') || {}).value || '').trim(); if (document.getElementById('pop-sec') && qv.length < 2) popPaint(); }).catch(() => { /* 読めなくても、お店の検索は使える */ });
   const q = document.getElementById('pop-q');
   // 入れた言葉で、楽天市場・Yahoo!ショッピングの実際の商品を探す（ランキングの中だけではない）。空にすると人気ランキングに戻る
   const popSearch = v => {
@@ -6495,7 +6493,7 @@ function openAddSheet(kind) {
   const camB = `<span role="button" tabindex="0" class="find-cam-b${isPremium() ? '' : ' is-locked'}" data-action="add-camera" data-id="${my ? 'my' : 'cat'}" aria-label="カメラで登録（バーコード・商品の写真）">${icon('camera')}<label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></span>`;
   if (my) {
     openModal({title:'化粧品を追加', size:'small tall', dismissable:true, body:`<div id="pop-sec" class="pop-sec"><div class="ac-wrap sbig find-bar find-cam">${icon('search')}<input type="search" class="input" id="pop-q" placeholder="ブランド名・商品名・バーコード" aria-label="ブランド名・商品名・バーコードの数字で探す" autocomplete="off" enterkeyhint="search">${camB}</div>
-      <div class="pop-h" style="margin-top:14px" hidden><b id="pop-title">候補</b></div><div id="pop-list" style="margin-top:10px"><p class="small muted" style="margin:6px 0">読み込み中…</p></div>
+      <div class="pop-h" style="margin-top:14px" hidden><b id="pop-title">候補</b></div><div id="pop-list" style="margin-top:10px"><p class="small muted pop-hint" style="margin:6px 0">ブランド名・商品名を入れると、すぐに候補が出ます。バーコードの数字でも探せます。</p></div>
       <button type="button" class="btn btn-ghost btn-sm" data-action="add-full" data-id="my" style="margin-top:12px;width:100%;justify-content:center">見つからない化粧品を入力</button>
       <p class="credit small muted" style="margin:10px 0 0">Supported by Rakuten Developers／Web Services by Yahoo! JAPAN</p></div>`});
     popularMount(); return;
@@ -11231,7 +11229,7 @@ function ingLinkHtml(html, seen) {
 }
 // ===== おすすめケア・ケア管理はプレミアムの機能（登録から3日間のお試し中は使える） =====
 // ログインの確認・契約の読み込み中は、ロックを出さない（プレミアムの人に一瞬ロックが見えないように）
-const careLockLoading = () => acct.status === 'loading' || (acct.status === 'idle' && hasSavedLogin()) || (!!acct.user && !acct.subLoaded);
+const careLockLoading = () => !premCacheOK() && (acct.status === 'loading' || (acct.status === 'idle' && hasSavedLogin()) || (!!acct.user && !acct.subLoaded));
 const careLocked = () => PREMIUM_LOCK && !isPremium() && !careLockLoading();
 function careLockHtml(what) {
   return `<div class="card care-lock">${icon('lock')}<h2><span>${esc(what)}は</span><span>${PREMIUM_NAME}の機能です</span></h2>
@@ -12478,7 +12476,8 @@ function logDayCardHtml(logs) {
 <div role="button" tabindex="0" class="ld-vsw ${ui.ldView === 'photo' ? 'is-ph' : ''}" data-action="ld-view" aria-label="3Dの顔と顔写真を切り替える（今：${ui.ldView === 'photo' ? '写真' : '3D'}）"><span>3D</span><span>写真</span><label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></div>
     <div class="ld-date" id="ld-date"><b>${fmtMD(list[i].date)}</b></div>
     <div class="card-h ld-top"><button type="button" class="icon-btn ld-calbtn" id="ld-calbtn" aria-label="肌の調子カレンダー">${icon('calendar')}</button><div class="ld-cal" id="ld-cal" hidden></div></div></div>
-    <div class="ld-stwrap">
+${list[i].virt ? `    <div class="ld-vrow"><button type="button" class="ld-varr" id="ld-prev" data-action="log-day-step" data-id="-1" aria-label="前の記録" ${i <= 0 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 5l-7 7 7 7"/></svg></button><p class="ld-vmsg">記録されていません。</p><button type="button" class="ld-varr" id="ld-next" data-action="log-day-step" data-id="1" aria-label="次の記録" ${i >= list.length - 1 ? 'hidden' : ''}><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5l7 7-7 7"/></svg></button></div>
+` : `    <div class="ld-stwrap">
     <div class="f3-stage ld-stage ${ui.ldView === 'photo' ? 'ld-ph-on' : ''}" id="ld-stage"><canvas id="face3d-log" aria-label="選んだ日の肌の記録を3Dの顔で表示"></canvas><div class="f3-load" id="ld-load"><span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span></div><div class="ld-nomsg" id="ld-nomsg">記録されていません。</div><div class="ld-photo" id="ld-photo">${ldPhotoHtml(list[i])}</div></div>
     </div>
     <div class="ld-condrow">
@@ -12487,7 +12486,7 @@ function logDayCardHtml(logs) {
     <div class="ld-swipe" id="ld-swipe">
       <div class="ld-info" id="ld-info">${logDayInfoHtml(list, i)}</div>
     </div></div>
-    <p class="small muted ld-miss" id="ld-miss" hidden></p>
+`}    <p class="small muted ld-miss" id="ld-miss" hidden></p>
     <div class="ld-detail" id="ld-detail">${logDayDetailHtml(list, i)}</div></div>`;
 }
 // 日付で探す：その日の記録がなければ、いちばん近い日の記録を出す
@@ -12536,7 +12535,7 @@ function logDaySet(date) {
   const dt = document.getElementById('ld-date'); if (dt) dt.innerHTML = `<b>${fmtMD(l.date)}</b>`;
   if (det) det.innerHTML = logDayDetailHtml(list, i);
   const ms = document.getElementById('ld-miss'); if (ms) ms.hidden = true;
-  const cd = document.getElementById('log-day-card'); if (cd) { cd.classList.remove('ld-none'); cd.classList.toggle('ld-virt', !!l.virt); }
+  const cd = document.getElementById('log-day-card'); if (cd && cd.classList.contains('ld-virt') !== !!l.virt) { render(); return; } /* 2026-12-21 顔の記録がない日と、ある日では、作りがちがうので作り直す */ if (cd) { cd.classList.remove('ld-none'); cd.classList.toggle('ld-virt', !!l.virt); }
   // 一番古い記録では「‹」、最新の記録では「›」を出さない
   const pv = document.getElementById('ld-prev'), nx = document.getElementById('ld-next');
   if (pv) pv.hidden = i <= 0; if (nx) nx.hidden = i >= list.length - 1;
@@ -15628,7 +15627,7 @@ async function logoutAndWipe() {
   const upTo = (pr, ms) => Promise.race([pr, waitMs(ms)]); // 電波が悪くても、止まらずに進む
   try { await upTo((async () => { const sub = pushSupported() ? await pushSub() : null; if (sub) await callPush('unsubscribe', {endpoint:sub.endpoint}); })(), 5000); } catch (e) { /* 何もしない */ } // このアカウントのお知らせを、この端末に送らない
   try { await upTo(acct.client.auth.signOut(), 5000); } catch (e) { /* 何もしない */ }
-  acct.user = null; acct.sub = null; acct.confirm = false;
+  acct.user = null; acct.sub = null; acct.confirm = false; try { localStorage.removeItem(PREM_KEY); } catch (e) { /* 何もしない */ }
   clearTimeout(SYNC.timer); SYNC.pending = false;
   try { LOGOUT_KEYS().forEach(k => localStorage.removeItem(k)); Object.keys(localStorage).filter(k => /^nk_trial_seen_/.test(k)).forEach(k => localStorage.removeItem(k)); localStorage.setItem('nk_relogin', '1'); localStorage.removeItem('nk_pol_ok'); } catch (e) { /* 何もしない */ }
   try { if (PH_DB.db) await new Promise(res => { const tx = PH_DB.db.transaction('p', 'readwrite'); tx.objectStore('p').clear(); tx.oncomplete = tx.onerror = tx.onabort = () => res(); }); } catch (e) { /* 何もしない */ }
@@ -16116,7 +16115,7 @@ async function refreshSub() {
     if (!g.error) acct.grant = g.data || null;
   } catch (e) { /* 読み込めなくても画面は動かす */ }
   try { refAutoRedeem(); } catch (e) { /* 何もしない */ }
-  acct.subLoaded = true; rerenderAcct();
+  acct.subLoaded = true; premCacheSave(); rerenderAcct();
 }
 const paidPremium = () => { const s = acct.sub; return !!(acct.user && s && ['active','trialing'].includes(s.status) && (!s.current_period_end || new Date(s.current_period_end) > new Date())); };
 // お試し（登録から3日間）・お友だち紹介の無料期間：今いちばん遅く終わるもの
@@ -16131,7 +16130,12 @@ function grantInfo() {
   return L[0] || null;
 }
 const grantActive = () => { const g = grantInfo(); return !!(g && g.end > new Date()); };
-function isPremium() { return paidPremium() || grantActive(); }
+function isPremium() { return paidPremium() || grantActive() || premCacheOK(); }
+// 2026-12-21 実機で、開いた直後のケア管理が「読み込み中」のまま長く待たされた（ログインの確認・プランの読み込みに時間がかかる）。
+// 前回プレミアムだった人は、確認が終わるまで前回の結果で画面を出す（AIなどの実際の利用は、サーバーが毎回確かめる）
+const PREM_KEY = 'nk_prem_cache';
+function premCacheOK() { if (acct.subLoaded || !hasSavedLogin()) return false; try { const c = JSON.parse(localStorage.getItem(PREM_KEY) || 'null'); return !!(c && c.p && Date.now() - c.t < 14 * 864e5); } catch (e) { return false; } }
+function premCacheSave() { try { if (!acct.user) localStorage.removeItem(PREM_KEY); else localStorage.setItem(PREM_KEY, JSON.stringify({p:paidPremium() || grantActive(), t:Date.now()})); } catch (e) { /* 何もしない */ } }
 const fmtEnd = d => `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 const daysLeft = d => Math.max(0, Math.ceil((d - new Date()) / 86400000));
 // 無料期間がもうすぐ終わる（2日以内）・終わったばかり（3日以内）のお知らせ（ホームの上）
@@ -16414,7 +16418,7 @@ function viewPlan(query) {
   let html = pageHead('プラン・アカウント', '有料プラン（プレミアム）の申し込み・管理と、アカウントの設定です。');
   let notes = ''; // アカウントの画面の中では、お知らせは下にまとめる
   if (CLOUD.testMode) notes += `<div class="notice warn"><b class="nt-h">現在はテスト中です。実際の請求は発生しません。</b>申し込みの確認には、テスト用のカード番号 <b>4242 4242 4242 4242</b>（有効期限は未来の日付、セキュリティコードは好きな3桁）を使ってください。</div>`;
-  notes += `<div class="notice green">ログインすると、肌の記録・化粧品・設定が、登録したメールアドレスのアカウントに自動でバックアップされます（機種変更しても戻せます）。写真もあなただけが見られる場所にバックアップされます。${IS_APP ? '有料プランの支払いはAppleが行い、カード情報はナカカラモには保存されません。' : '有料プランのカード情報はStripeの画面で入力し、ナカカラモには保存されません。'}</div>`;
+  if (!acct.user) notes += `<div class="notice green">ログインすると、肌の記録・化粧品・設定が、登録したメールアドレスのアカウントに自動でバックアップされます（機種変更しても戻せます）。写真もあなただけが見られる場所にバックアップされます。${IS_APP ? '有料プランの支払いはAppleが行い、カード情報はナカカラモには保存されません。' : '有料プランのカード情報はStripeの画面で入力し、ナカカラモには保存されません。'}</div>`;
   const cmpCard = `<div class="card"><div class="card-h"><h2>プランの比較</h2><span class="chip ${isPremium() ? 'beige' : 'green'}">現在：${isPremium() ? PREMIUM_NAME : '無料プラン'}</span></div>${planTable()}
     <p class="small muted" style="margin-top:10px">無料プランだけでも、すべての記録・管理機能を使えます。${PREMIUM_NAME}の写真読み取りは、自動で読み取った推定です。結果は必ず確認・修正してからお使いください（顔・食事の写真の読み取りは1日15回まで）。</p></div>`;
   // アカウントの画面の中では、プランの比較は一番下に、押すと開く形で出す
@@ -16880,6 +16884,7 @@ function accSectionHtml(k) { // 押すと、横から次のページが出る
 }
 function accMeHtml() {
   const nm = state.settings.nickname;
+  if (!acct.user && (acct.status === 'loading' || (acct.status === 'idle' && hasSavedLogin()))) return `<div class="card acc-me acc-login" aria-busy="true"><span class="am-t"><b>ログインを確認しています…</b></span></div>`; // 2026-12-21 開いた直後に、ログインしているのに「ログイン」と出ていた
   if (!acct.user) return `<button type="button" class="card acc-me acc-link acc-login" data-action="acc-login"><span class="am-t"><b>ログイン</b></span><i class="am-go" aria-hidden="true">›</i></button>`; // ログインしていないとき：アイコンと「ログイン」だけ
   return `<a class="card acc-me" href="#/account/me">
     <span class="am-t"><span class="am-row"><b class="${nm ? '' : 'muted'}">${nm ? esc(nm) : '名前を設定'}</b><span class="am-edit">編集</span></span><small>${isPremium() ? esc(PREMIUM_NAME) + 'プラン' : '無料プラン'}</small></span></a>`;
