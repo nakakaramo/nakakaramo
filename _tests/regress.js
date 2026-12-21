@@ -3579,6 +3579,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const m2 = rxMatch('Hirudoid soft ointment 0.3%', false); if (!m2.length || !/ヒルドイドソフト軟膏/.test(m2[0].d[1])) bad.push('ヒルドイドソフト→' + (m2[0] ? m2[0].d[1] : 'なし'));
     const m3 = rxMatch('Adapalene Gel 0.1% Differin', false); if (!m3.length || !/ディフェリン|アダパレン/.test(m3[0].d[1])) bad.push('ディフェリン→' + (m3[0] ? m3[0].d[1] : 'なし'));
     return bad.length ? bad.join(' / ') : true; }).then((r) => { if (r !== true) console.log('  → ' + r); return r === true; }));
+  // 2026-12-22 見回り（写真）：ダーク表示で、選ぶ欄（運動種目など）の右の「⌄」が消え、グラフの横線が白く光っていた（「ダーク」を選んだとき・端末に合わせる「自動」の両方で確かめる）
+  { const dk = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: 'dark' }), q = await dk.newPage(); await q.goto(URL0); await q.waitForTimeout(1000);
+    const r = await q.evaluate(() => { const bad = [], root = document.documentElement, old = root.getAttribute('data-theme'), box = document.createElement('div'); box.innerHTML = '<div class="field"><select class="select"><option>ウォーキング</option></select></div><div class="field has-error"><select class="select"><option>ウォーキング</option></select></div><svg class="chart"><line class="grid" x1="0" x2="9" y1="1" y2="1"/></svg>'; document.body.appendChild(box);
+      const lum = (c) => { const m = c.match(/[\d.]+/g).map(Number); return (m[0] + m[1] + m[2]) / 3; };
+      ['', 'dark', 'light'].forEach((t) => { if (t) root.setAttribute('data-theme', t); else root.removeAttribute('data-theme'); const n = t || '自動';
+        box.querySelectorAll('.select').forEach((e) => { const c = getComputedStyle(e); if (!/svg/.test(c.backgroundImage)) bad.push(n + '：選ぶ欄の「⌄」がない'); if (t !== 'light' && lum(c.backgroundColor) > 90) bad.push(n + '：選ぶ欄が明るいまま'); });
+        const g = lum(getComputedStyle(box.querySelector('.grid')).stroke); if (t !== 'light' && g > 90) bad.push(n + '：グラフの横線が明るいまま'); if (t === 'light' && g < 200) bad.push('ライト：グラフの横線が濃い'); });
+      box.remove(); if (old == null) root.removeAttribute('data-theme'); else root.setAttribute('data-theme', old); return bad; }).catch((e) => ['エラー ' + e.message]); await dk.close();
+    check('ダーク表示：選ぶ欄の「⌄」が消えない・グラフの横線が白く光らない', r.length === 0, r.join(' / ')); }
+  // 2026-12-22 見回り（写真）：記録一覧で3Dの顔を読み込めなかったとき、「もう一度読み込む」のボタンの下が枠で切れていた
+  { const cx = await b.newContext({ viewport: { width: 390, height: 844 } }), q = await cx.newPage(); await q.route(/^(?!http:\/\/localhost)/, (x) => x.abort()); await q.goto(URL0); await q.waitForTimeout(1000); const bad = [];
+    await q.evaluate(() => { state.settings.onboarded = true; state.settings.permAsked2 = true; state.skinLogs = [{ id: 'f3', date: todayStr(), condition: 3, acneCount: 1, redness: 1, dryness: 1, oil: 1, usedProducts: [], memo: '', photo: '' }]; state = normalize(JSON.parse(JSON.stringify(state))); try { closeModal(true); } catch (e) {} document.getElementById('modal-root').innerHTML = ''; ui.logTab = 'list'; ui.logDay = todayStr(); location.hash = '#/log'; render(); }).catch((e) => bad.push('エラー ' + e.message));
+    await q.waitForSelector('#ld-stage [data-f3retry]', { timeout: 15000 }).catch(() => bad.push('「もう一度読み込む」が出ない'));
+    for (const w of [390, 360, 320]) { await q.setViewportSize({ width: w, height: 844 }); await q.waitForTimeout(300); const o = await q.evaluate(() => { const s = document.getElementById('ld-stage'); if (!s) return '枠がない'; const f = s.getBoundingClientRect(), L = [...s.querySelectorAll('.f3-fb svg, .f3-fb p, .f3-fb button')]; if (L.length < 3) return '図・文・ボタンがそろわない'; return L.some((e) => { const r = e.getBoundingClientRect(); return r.top < f.top - 1 || r.bottom > f.bottom + 1 || r.left < f.left - 1 || r.right > f.right + 1; }) ? '枠からはみ出して切れる' : ''; }); if (o) bad.push('幅' + w + '：' + o); }
+    await cx.close(); check('記録一覧：3Dの顔を読み込めないとき、「もう一度読み込む」のボタンが切れない', bad.length === 0, bad.join(' / ')); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

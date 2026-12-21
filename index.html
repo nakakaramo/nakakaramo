@@ -50,8 +50,8 @@
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.25);color-scheme:dark}
 :root[data-theme="dark"] .topbar{background:#121614!important}
 :root[data-theme="dark"] .bottom-nav{background:rgba(27,32,29,.96)!important;border-color:var(--line)!important}
-:root[data-theme="dark"] .input,:root[data-theme="dark"] .select,:root[data-theme="dark"] .textarea,:root[data-theme="dark"] .checks .check,:root[data-theme="dark"] .used-list .check{background:var(--surface2);color:var(--ink)}
-:root[data-theme="dark"] .field.has-error .input,:root[data-theme="dark"] .field.has-error .select,:root[data-theme="dark"] .field.has-error .textarea{background:#2A1D1A}
+:root[data-theme="dark"] .input,:root[data-theme="dark"] .select,:root[data-theme="dark"] .textarea,:root[data-theme="dark"] .checks .check,:root[data-theme="dark"] .used-list .check{background-color:var(--surface2);color:var(--ink)}
+:root[data-theme="dark"] .field.has-error .input,:root[data-theme="dark"] .field.has-error .select,:root[data-theme="dark"] .field.has-error .textarea{background-color:#2A1D1A}
 :root[data-theme="dark"] .notice{border-color:#3D3528;color:#E2D3B8}
 :root[data-theme="dark"] .notice.green{border-color:#2F4535;color:#A9D3B4}
 :root[data-theme="dark"] .notice.warn{border-color:#4D3D20;color:#EBCB8E}
@@ -80,8 +80,8 @@
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.25);color-scheme:dark}
 :root:not([data-theme="light"]) .topbar{background:#121614!important}
 :root:not([data-theme="light"]) .bottom-nav{background:rgba(27,32,29,.96)!important;border-color:var(--line)!important}
-:root:not([data-theme="light"]) .input,:root:not([data-theme="light"]) .select,:root:not([data-theme="light"]) .textarea,:root:not([data-theme="light"]) .checks .check,:root:not([data-theme="light"]) .used-list .check{background:var(--surface2);color:var(--ink)}
-:root:not([data-theme="light"]) .field.has-error .input,:root:not([data-theme="light"]) .field.has-error .select,:root:not([data-theme="light"]) .field.has-error .textarea{background:#2A1D1A}
+:root:not([data-theme="light"]) .input,:root:not([data-theme="light"]) .select,:root:not([data-theme="light"]) .textarea,:root:not([data-theme="light"]) .checks .check,:root:not([data-theme="light"]) .used-list .check{background-color:var(--surface2);color:var(--ink)}
+:root:not([data-theme="light"]) .field.has-error .input,:root:not([data-theme="light"]) .field.has-error .select,:root:not([data-theme="light"]) .field.has-error .textarea{background-color:#2A1D1A}
 :root:not([data-theme="light"]) .notice{border-color:#3D3528;color:#E2D3B8}
 :root:not([data-theme="light"]) .notice.green{border-color:#2F4535;color:#A9D3B4}
 :root:not([data-theme="light"]) .notice.warn{border-color:#4D3D20;color:#EBCB8E}
@@ -481,7 +481,7 @@ label.btn{position:relative}
 .textarea{min-height:96px;resize:vertical;line-height:1.6}
 .select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23838B86' stroke-width='1.6' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
 .input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--green)}
-.field.has-error .input,.field.has-error .select,.field.has-error .textarea{border-color:var(--danger);background:#FFFBFA}
+.field.has-error .input,.field.has-error .select,.field.has-error .textarea{border-color:var(--danger);background-color:#FFFBFA}
 .field-error{color:var(--danger);font-size:12.5px;margin-top:5px}
 .field-error:empty{display:none}
 .hint{font-size:12px;color:var(--muted);margin-top:5px}
@@ -1860,6 +1860,8 @@ input[type="date"].input::-webkit-date-and-time-value,input[type="time"].input::
 .chart{width:100%;min-height:60px}
 .chart svg{display:block;overflow:visible}
 .chart .grid{stroke:#EEEAE3;stroke-width:1}
+:root[data-theme="dark"] .chart .grid{stroke:var(--line)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .chart .grid{stroke:var(--line)}} /* 2026-12-22 ダークで、グラフの横線が白く光り、記録の線より目立っていた */
 .chart .ax{font-size:11px;fill:#8F968F;font-family:var(--font)}
 .chart .rowlbl{font-size:11.5px;fill:#46524B;font-family:var(--font)}
 /* 2026-11-22 ダーク表示：グラフの商品名（使用商品と肌記録の時系列）が暗い色のままで読めなかった */
@@ -3080,6 +3082,7 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 @media (max-width:520px){.kv.kv-row{grid-template-columns:max-content minmax(0,1fr);gap:0}.kv.kv-row dt,.kv.kv-row dt:first-child{margin:0;font-size:13px;padding:9px 0;border-top:1px solid var(--line)}.kv.kv-row dd{padding:9px 0 9px 14px;border-top:1px solid var(--line);text-align:right;font-size:13.5px;font-weight:600}.kv.kv-row dt:first-of-type,.kv.kv-row dt:first-of-type+dd{border-top:0;padding-top:2px}}
 /* 3Dの顔を読めなかったときの説明：狭い場所でも文字が切れない・ボタンが隠れない */
 .f3-fb{max-width:100%;box-sizing:border-box;padding:0 6px;text-align:center}.f3-fb.sm{gap:6px}.f3-fb.sm svg{display:none}.f3-fb.sm p{font-size:12px;line-height:1.5}.f3-fb.sm .btn{min-height:30px;padding:4px 14px}
+.ld-stage .f3-fb{gap:6px}.ld-stage .f3-fb svg{width:36px;height:45px} /* 2026-12-22 記録一覧の枠（高さ190px）で、「もう一度読み込む」の下が切れていた */
 /* ボタンの文字は途中で折り返さない（「肌に合わなかった」が2行になっていた）。入りきらないときはボタンごと次の行へ */
 .page-actions>.btn,.my-acts>.btn{white-space:nowrap;padding-left:8px;padding-right:8px;letter-spacing:0}.my-acts>.btn{font-size:13px}
 .kv-sub{display:block;font-size:11.5px;font-weight:500;color:var(--muted)}
@@ -3700,7 +3703,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222045116'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222052606'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
