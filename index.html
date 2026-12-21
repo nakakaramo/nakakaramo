@@ -3703,7 +3703,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222052606'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222061051'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6777,10 +6777,12 @@ function camQueries(brand, name, kana) {
   const kn = String(kana || '').normalize('NFKC').replace(/\s+/g, ' ').trim(), kB = (kn.split(' ')[0] || '');
   if (kn) qs.splice(1, 0, kn);
   kn.split(' ').slice(1).forEach(w => { if (w.length >= 2 && !con.some(c => c[1] === w || fnorm(c[1] || '') === fnorm(w))) con.push(['', w]); }); // 2026-12-13 日本での呼び方の言葉も、合っているかの点に入れる（英語の「peel wash」が日本の「ピールウォッシュ」と合わなかった）
+  { /* 2026-12-21 写真の確認（メンソレータムの「LIP」でデオドラントばかり出た）：使う場所の言葉（リップ・アイ・ハンドなど）が写っていたら、ブランド＋その日本語でも探す（いちばん先に） */ const raw = [brand, name, kana].filter(Boolean).join(' ').normalize('NFKC'), bj = bJa || brand; const u = CAM_USE.map((g, i) => (g[0].test(raw) || g[1].test(raw)) ? CAM_USE_JA[i] : '').filter(Boolean)[0]; if (u && bj && !qs.some(q => q.includes(u))) qs.unshift(`${bj} ${u}`); }
   return {qs:[...new Set(qs.map(q => q.replace(/\s+/g, ' ').trim()).filter(q => q.length >= 2))].slice(0, 5), brand:[brand, bJa, /[ァ-ヶー]{2,}/.test(kB) ? kB : ''].filter(Boolean), nums, con, kana:kn, brandRaw:String(brand || '')};
 }
 const CAM_TYPES = [['洗顔', /洗顔|ウォッシュ|フォーム|wash|foam/i], ['クレンジング', /クレンジング|メイク落とし|cleans/i], ['日焼け止め', /日焼け止め|サンスクリーン|sunscreen|\bUV\b|SPF/i], ['オールインワン', /オールインワン|all.?in.?one/i], ['乳液', /乳液|エマルジョン|エマルション|ミルク|emulsion|milk/i], ['美容液', /美容液|セラム|アンプル|エッセンス|serum|ampoule|essence|concentrate|コンセントレート/i], ['クリーム', /クリーム|cream|バーム|balm/i], ['化粧水', /化粧水|ローション|トナー|lotion|toner/i]];
 function camType(t) { const s = String(t || '').normalize('NFKC'); const h = CAM_TYPES.find(([, re]) => re.test(s)); return h ? h[0] : ''; }
+const CAM_USE_JA = ['アイクリーム', 'リップ', 'ハンドクリーム', 'ボディ', 'メンズ', 'キッズ', 'ナイト', 'デイクリーム'];
 const CAM_USE = [[/\beyes?\b|augen|yeux|contorno/i, /アイクリーム|アイセラム|アイジェル|アイ美容液|目元|アイゾーン/], [/\blips?\b|lèvres|lippen|labial/i, /リップ|唇|くちびる/], [/\bhands?\b|hände|mains/i, /ハンド/], [/\bbody\b|körper|corps/i, /ボディ/], [/\bmen\b|homme|for men|männer/i, /メン(?!ソ|タ|ト)|男性/], [/\bkids?\b|\bbaby\b|enfants?|kinder/i, /キッズ|ベビー|子ども|子供|こども/], [/\bnight\b|nacht|nuit/i, /ナイト|夜用/], [/\bday\b|\btag\b|jour/i, /デイ(?!リー)|昼用|日中用/]];
 function camScore(x, Q) {
   const n = fnorm(cleanShopName(x.name) || x.name), raw = String(x.name || '').normalize('NFKC'); let sc = 0;
@@ -6794,7 +6796,7 @@ function camScore(x, Q) {
   // 2026-12-21 写真の読み取りの確認（ニベアのクリームでニベアメン、ユーセリンのデイクリームでアイクリーム、メンソレータムのリップでデオドラントが上に出た）：
   // 使う場所・使う人の言葉（目元・唇・手・体・男性用・子ども用・昼用・夜用）が、写真と商品で食い違うものは下にする
   { const P = (qAll + ' ' + (Q.brandRaw || '')).normalize('NFKC'), X = raw;
-    CAM_USE.forEach(([en, ja]) => { const inP = en.test(P) || ja.test(P), inX = en.test(X) || ja.test(X); if (inX && !inP) sc -= 4; else if (inP && !inX) sc -= 3; }); } // 2026-12-13 撮った物と種類（洗顔・クリーム・化粧水など）が違う商品は下に（実機：洗顔を撮ってクリームが出た）
+    CAM_USE.forEach(([en, ja]) => { const inP = en.test(P) || ja.test(P), inX = en.test(X) || ja.test(X); if (inX && !inP) sc -= 4; else if (inP && !inX) sc -= 5; }); } // 2026-12-13 撮った物と種類（洗顔・クリーム・化粧水など）が違う商品は下に（実機：洗顔を撮ってクリームが出た）
   return {sc, hasB};
 }
 async function camSearch(fs, r, q, msg) {

@@ -3594,6 +3594,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await q.waitForSelector('#ld-stage [data-f3retry]', { timeout: 15000 }).catch(() => bad.push('「もう一度読み込む」が出ない'));
     for (const w of [390, 360, 320]) { await q.setViewportSize({ width: w, height: 844 }); await q.waitForTimeout(300); const o = await q.evaluate(() => { const s = document.getElementById('ld-stage'); if (!s) return '枠がない'; const f = s.getBoundingClientRect(), L = [...s.querySelectorAll('.f3-fb svg, .f3-fb p, .f3-fb button')]; if (L.length < 3) return '図・文・ボタンがそろわない'; return L.some((e) => { const r = e.getBoundingClientRect(); return r.top < f.top - 1 || r.bottom > f.bottom + 1 || r.left < f.left - 1 || r.right > f.right + 1; }) ? '枠からはみ出して切れる' : ''; }); if (o) bad.push('幅' + w + '：' + o); }
     await cx.close(); check('記録一覧：3Dの顔を読み込めないとき、「もう一度読み込む」のボタンが切れない', bad.length === 0, bad.join(' / ')); }
+  // 2026-12-22 実物の写真で確かめ直し：メンソレータムの「MEDICATED LIP GEL」で、通販の検索にデオドラントしか出てこなかった → 写真の「LIP」などから「ブランド＋リップ」でも探す
+  check('写真の読み取り：リップ・アイ・ハンドなど使う場所が写っていたら、その言葉でも通販を探す', await ev(() => { const q = camQueries('MENTHOLATUM', 'MEDICATED LIP GEL', '').qs, q2 = camQueries('Eucerin', 'Hyaluron-Filler Eye Cream', '').qs, q3 = camQueries('Biore', 'スキンケア洗顔料 モイスチャー', '').qs; return q.some((x) => /リップ/.test(x)) && q2.some((x) => /アイクリーム/.test(x)) && !q3.some((x) => /リップ|アイクリーム|ハンド/.test(x)); }));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
