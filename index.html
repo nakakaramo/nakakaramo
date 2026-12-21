@@ -1600,6 +1600,7 @@ button.link{background:none;border:0;padding:0;font:inherit;color:var(--green-d)
 .cam-list .skel-row{grid-template-columns:72px 1fr;align-items:center;gap:12px;padding:12px 0}
 .cam-list .skel.dot{width:72px!important;height:72px!important;border-radius:12px!important}
 .rxc-list{margin-top:14px}.rxc-row{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;margin:0 0 10px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font:inherit;color:var(--ink);cursor:pointer}.rxc-row .rx-svg{width:56px;height:56px;border-radius:10px}.rxc-row.best{background:var(--green-p);border-color:transparent;box-shadow:0 0 0 2px var(--green-s)}.rxc-t{min-width:0}.rxc-t em{display:block;font-style:normal;font-size:11.5px;font-weight:700;color:var(--green-d);margin-bottom:2px}.rxc-t b{display:block;font-size:15px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}.rxc-t small{display:block;font-size:12px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}.rxc-row .btn{min-height:40px;padding:0 16px;white-space:nowrap;pointer-events:none}
+.lf-ro .lf-in{justify-content:flex-end;gap:6px}.lf-ro .lf-val{font-size:16px;font-weight:700;min-width:60px;text-align:right}
 .lf-lock{margin:0;padding:2px 14px 12px;font-size:12px}.lf-row input[readonly]{background:var(--bg2,#F4F2EC);color:var(--ink2);border-color:transparent}
 .ld-nomsg{display:none}.ld-virt .ld-nomsg{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:15px;z-index:3;background:var(--surface)}.ld-virt .ld-vsw{visibility:hidden}/* 2026-12-19 顔の記録がない日 */
 /* 2026-12-21 Keiichiro「バグってる」：顔の記録がない日は、大きな空白を出さず、「記録されていません。」の帯を低くして、前・次の矢印をその帯の左右に置く */
@@ -3699,7 +3700,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261221101100'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261221172252'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -13214,8 +13215,8 @@ function openLifeForm(id, part, forDate) {
     <div class="form-grid" data-part="sleep" ${show('sleep')}>${part ? '' : '<div class="section-title">SLEEP 睡眠</div>'}
     
     <div class="lf-rows">
-      <label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed || slDef.bed)}"${slLock ? ' readonly tabindex="-1"' : ''}></label>
-      <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake || slDef.wake)}"${slLock ? ' readonly tabindex="-1"' : ''}></label>
+      ${slLock ? `<div class="lf-row lf-ro"><span>就寝時間</span><span class="lf-in"><b class="lf-val">${esc(d.bed || '—')}</b></span><input type="hidden" id="f_bed" name="bed" value="${esc(d.bed || '')}"></div><div class="lf-row lf-ro"><span>起床時間</span><span class="lf-in"><b class="lf-val">${esc(d.wake || '—')}</b></span><input type="hidden" id="f_wake" name="wake" value="${esc(d.wake || '')}"></div>` /* 2026-12-21 ヘルスケアの睡眠も、押しても入力欄にならない表示にする */ : `<label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed || slDef.bed)}"></label>
+      <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake || slDef.wake)}"></label>`}
       <div class="lf-row"><span>睡眠時間</span><b id="sleep-calc">－</b></div>
     </div>
     ${slLock ? '<p class="small muted lf-lock">睡眠は、Apple ヘルスケアから自動で入ります（ここでは変えられません）</p>' : ''}<div class="field-error" data-err="bed"></div><div class="field-error" data-err="wake"></div>
@@ -13226,8 +13227,8 @@ function openLifeForm(id, part, forDate) {
       <label class="lf-row"${IS_APP ? ' style="display:none"' : ''}><span>運動種目</span><select class="select" id="ex-type" aria-label="運動種目">${EX_TYPES.map(x => `<option>${esc(x)}</option>`).join('')}</select></label>
       <div class="lf-row"${IS_APP ? ' style="display:none"' : ''}><span>時間</span><span class="lf-in"><input class="input" id="ex-min" inputmode="numeric" placeholder="30" aria-label="運動の時間（分）"><em>分</em><button type="button" class="btn btn-soft btn-sm" id="ex-add">追加</button></span></div>
       <div class="lf-row lf-list"${IS_APP ? ' style="display:none"' : ''}><div id="ex-list"></div></div>
-      <label class="lf-row"><span>歩数</span><span class="lf-in"><input class="input" id="f_steps" name="steps" inputmode="numeric" value="${d.steps == null ? '' : esc(d.steps)}" placeholder="${hkLock ? '' : '6500'}" aria-label="歩数"${hkLock ? ' readonly tabindex="-1"' : ''}><em>歩</em></span></label>
-      <label class="lf-row"><span>消費カロリー</span><span class="lf-in"><input class="input" id="f_burn" name="burn" inputmode="numeric" value="${d.burnA == null ? '' : esc(d.burnA)}" placeholder="${hkLock ? '' : '300'}" aria-label="運動・活動で消費したカロリー（kcal）"${hkLock ? ' readonly tabindex="-1"' : ''}><em>kcal</em></span></label>
+${(() => { /* 2026-12-21 Keiichiro「運動のカロリーを押したらバグる」：ヘルスケアから入る数字は、押しても入力欄にならない表示にする（iPhoneで押すとキーボードの帯が出て画面がずれていた） */ if (!hkLock) return `      <label class="lf-row"><span>歩数</span><span class="lf-in"><input class="input" id="f_steps" name="steps" inputmode="numeric" value="${d.steps == null ? '' : esc(d.steps)}" placeholder="${hkLock ? '' : '6500'}" aria-label="歩数"${hkLock ? ' readonly tabindex="-1"' : ''}><em>歩</em></span></label>
+      <label class="lf-row"><span>消費カロリー</span><span class="lf-in"><input class="input" id="f_burn" name="burn" inputmode="numeric" value="${d.burnA == null ? '' : esc(d.burnA)}" placeholder="${hkLock ? '' : '300'}" aria-label="運動・活動で消費したカロリー（kcal）"${hkLock ? ' readonly tabindex="-1"' : ''}><em>kcal</em></span></label>`; const bo = burnOf(Object.assign({}, d), lifeGoals()); return `<div class="lf-row lf-ro"><span>歩数</span><span class="lf-in"><b class="lf-val">${d.steps == null ? '—' : Number(d.steps).toLocaleString('ja-JP')}</b><em>歩</em></span><input type="hidden" id="f_steps" name="steps" value="${d.steps == null ? '' : esc(d.steps)}"></div><div class="lf-row lf-ro"><span>消費カロリー</span><span class="lf-in"><b class="lf-val">${bo ? Math.round(bo.kcal).toLocaleString('ja-JP') : '—'}</b><em>kcal</em></span><input type="hidden" id="f_burn" name="burn" value="${d.burnA == null ? '' : esc(d.burnA)}"></div>`; })()}
       ${hkLock ? '<p class="small muted lf-lock">歩数・消費カロリーは、Apple ヘルスケアから自動で入ります（ここでは変えられません）</p>' : ''}<p class="small muted lf-hint" style="margin:0;padding:0 14px 12px${IS_APP ? ';display:none' : ''}">運動・活動で消費したカロリー（任意。スマートウォッチなどの「アクティブカロリー」）。${healthOK() ? 'Apple ヘルスケアから自動で入ります。' : (typeof NKDEV !== 'undefined' && NKDEV) ? '「アクセス許可」でApple ヘルスケアをつなぐと、自動で入ります。' : ''}</p>
     </div>
     <div class="field-error" data-err="exercise"></div><div class="field-error" data-err="steps"></div><div class="field-error" data-err="burn"></div>
@@ -18399,7 +18400,8 @@ function render() {
     if (m) { m.classList.remove('pg-push', 'pg-pop', 'pg-in'); if (dir && navAnim(dir === 'pg-pop' ? 'pop' : 'push', navOut)) motionNow(m); else if (dir) { void m.offsetWidth; m.classList.add(dir); setTimeout(() => m.classList.remove(dir), 600); } }
   }
   fillAds();
-  if (r.name === 'log' && document.getElementById('face3d-log')) { ldAlignBtns(); const list = logDayList(), d = logFaceData(list[logDayIdx(list)]); bindLogDaySwipe(); drawFace3d({canvas:'face3d-log', load:'ld-load', tip:'', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, ready:st => { st.canvasId = 'face3d-log'; face3dShowLog(st, d); if (logDayIdx(list) < list.length - 1) { st.auto = false; st.yaw = 0; st.pitch = 0.05; st.dirty = true; } }}); }
+  if (r.name === 'log' && !document.getElementById('face3d-log') && document.getElementById('log-day-card')) { bindLogDaySwipe(); if (FACE3D.st) { face3dSaveView(); FACE3D.st.stop = true; FACE3D.st = null; } } // 2026-12-21 Keiichiro「カレンダーが開かない」：顔の記録がない日（3Dの顔がない日）にも、カレンダーのボタンなどをつなぐ
+  else if (r.name === 'log' && document.getElementById('face3d-log')) { ldAlignBtns(); const list = logDayList(), d = logFaceData(list[logDayIdx(list)]); bindLogDaySwipe(); drawFace3d({canvas:'face3d-log', load:'ld-load', tip:'', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, ready:st => { st.canvasId = 'face3d-log'; face3dShowLog(st, d); if (logDayIdx(list) < list.length - 1) { st.auto = false; st.yaw = 0; st.pitch = 0.05; st.dirty = true; } }}); }
   else if (r.name === 'home' && document.getElementById('face3d-home')) { const hd = homeFaceData(); drawFace3d({canvas:'face3d-home', load:'t3-load', tip:'t3-tip', camZ:55, yawOnly:true, noZoom:true, grid:true, gridLines:false, unit:hd.mode === 'spots' ? '個' : 'flag', ready:st => face3dShowLog(st, hd)}); if (isPremium()) runAdvice(false); }
   else if (FACE3D.st) { face3dSaveView(); FACE3D.st.stop = true; FACE3D.st = null; }
 }
