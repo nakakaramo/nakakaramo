@@ -200,6 +200,7 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .pick-list{margin:-4px 0}
 .pick-row{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0 4px;background:none;border:0;border-radius:0;font:inherit;font-size:16px;color:var(--ink);text-align:left;cursor:pointer}
 .pick-row+.pick-row{border-top:1px solid var(--line)}
+.al-ask-row{display:flex;gap:8px;flex-wrap:wrap}.al-ask-row .btn{flex:1;min-width:140px;justify-content:center;gap:6px}.al-ask-row svg{width:16px;height:16px}
 .mrow-al{display:flex;align-items:center;gap:4px;margin:3px 0 1px;font-size:12px;font-weight:600;color:var(--danger)}.mrow-al svg{width:14px;height:14px;flex:none}.al-unsure{margin:10px 2px 0;line-height:1.6}
 .preg-pick{margin:6px 0 4px;text-align:left}
 .pick-row span small.pick-sub{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.5;margin-top:3px}
@@ -3703,7 +3704,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222061051'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222084740'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4938,7 +4939,7 @@ function normalize(d) {
   })) : [];
   out.settings.monthlyBudget = Math.max(0, num(d.settings && d.settings.monthlyBudget));
   out.settings.concerns = strArr(d.settings && d.settings.concerns, CONCERNS);
-  { const fa = d.settings && d.settings.allergyFood; out.settings.allergyFood = Array.isArray(fa) ? fa.map(String).filter(k => k === 'none' || FOOD_ALLERGY.some(x => x[0] === k)) : []; out.settings.allergyAsked = !!(d.settings && d.settings.allergyAsked); }
+  { const fa = d.settings && d.settings.allergyFood; out.settings.allergyFood = Array.isArray(fa) ? fa.map(String).filter(k => k === 'none' || FOOD_ALLERGY.some(x => x[0] === k)) : []; out.settings.allergyAsked = !!(d.settings && d.settings.allergyAsked); out.settings.allergyCardOff = !!(d.settings && d.settings.allergyCardOff); }
   const ds = d.settings || {};
   out.settings.sleepNeed = clamp(Math.round(num(ds.sleepNeed) || 420), 240, 720); // 必要な睡眠時間（分）
   out.settings.weight = clamp(Math.round((num(ds.weight) || 0) * 10) / 10, 0, 250); // 体重（kg）。0は未設定
@@ -6246,7 +6247,7 @@ function viewHome() {
   const tabs = `<nav class="home-tabs hm-tabs" role="tablist" aria-label="ホームの表示">${HOME_TABS.map(x => `<button type="button" class="ht ${tab === x.k ? 'active' : ''}" role="tab" aria-selected="${tab === x.k}" data-action="home-tab" data-id="${x.k}"><span>${x.l}</span></button>`).join('')}<i class="ht-ind" aria-hidden="true"></i></nav>`;
   // 3つのタブ：画面の上にくっついたまま、押すと中身だけ切り替わる
   // 中身は .home-pane に入れる（横にスワイプしたとき、タブのバーは動かさずに中身だけ動かすため）
-  if (tab === 'today') { html = tabs + '<div class="home-pane">' + html + dermHintHtml() + periodHintHtml() + prodAlertHtml() + comboAlertHtml() + remindCardHtml() + onboard + policyNoticeHtml() + startHtml() + todayCard + '</div>'; setTimeout(() => { wxFetch(false); }, 0); }
+  if (tab === 'today') { html = tabs + '<div class="home-pane">' + html + dermHintHtml() + periodHintHtml() + prodAlertHtml() + comboAlertHtml() + remindCardHtml() + onboard + policyNoticeHtml() + startHtml() + allergyAskHtml() + todayCard + '</div>'; setTimeout(() => { wxFetch(false); }, 0); }
   else if (tab === 'care') { html = tabs + '<div class="home-pane">' + (loadWarning ? `<div class="notice warn">${esc(loadWarning)}</div>` : '') + (careLocked() ? careLockHtml('おすすめケア') : careLockLoading() && PREMIUM_LOCK ? careLoadingHtml() : careCard) + '</div>'; }
   else { html = tabs + '<div class="home-pane">' + (loadWarning ? `<div class="notice warn">${esc(loadWarning)}</div>` : '') + shortcuts + '</div>'; }
   // 広告と下の説明文も、スワイプで中身と一緒に動くように .home-pane の中に入れる
@@ -6640,6 +6641,7 @@ function findPaint() {
   if (fs.loading) { box.innerHTML = rxH + skelHtml(fs.cam ? 3 : 4, {dots:true, label:fs.reading || '商品を検索中'}); return; }
   if (fs.err) { box.innerHTML = rxH + `<p class="small muted">${esc(fs.err)}</p>`; return; }
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
+  if (!fs.items.length && fs.cam && !rxH && /見つかりませんでした/.test((document.getElementById('cam-msg') || {}).textContent || '')) { box.innerHTML = ''; return; } /* 2026-12-22 写真の確認：上の知らせ（「〜と読み取りましたが、通販では見つかりませんでした」）と同じことを2回出さない */
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
   if (fs.cam) fs.items = camDedupe(fs.items, fs.camBrands, fs.camQ); // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
   const dn2 = dispNames(fs.items.slice(0, fs.more ? 60 : 3));
@@ -12299,6 +12301,13 @@ function policyGate() {
       ov.classList.add('out'); setTimeout(() => ov.remove(), 200); try { render(); } catch (x) { /* 何もしない */ } });
   } catch (e) { /* 何もしない */ }
 }
+// 2026-12-22 前から使っている人（はじめの質問にアレルギーがなかったころに始めた人）に、アレルギーを1回だけたずねる
+function allergyAskHtml() {
+  const st = state.settings; if (!st.onboarded || st.allergyAsked || st.allergyCardOff) return '';
+  if ((((st.diag || {}).a || {}).trouble || []).length) return ''; // 肌質診断で答えている
+  if (!(state.skinLogs.length || state.myProducts.length)) return '';
+  return `<div class="card al-ask"><div class="st-head"><h2>アレルギーはありますか？</h2><button type="button" class="st-x" data-action="allergy-ask-off" aria-label="この案内を閉じる">×</button></div><p class="small muted" style="margin:0 0 12px">かぶれた成分や食べ物のアレルギーを登録すると、入っている化粧品・料理をおすすめから外し、Myアイテムでお知らせします。</p><div class="al-ask-row"><a class="btn btn-ghost btn-sm" href="#/account/s/allergy">${icon('alert')}化粧品・薬の成分</a><a class="btn btn-ghost btn-sm" href="#/account/s/foodAllergy">${icon('meal')}食べ物</a></div></div>`;
+}
 function startHtml() {
   if (state.settings.startHidden) return '';
   const it = startItems(); if (it.every(x => x.done)) return '';
@@ -17523,6 +17532,7 @@ const actions = {
   'policy-resume': async () => { if (!await confirmDialog('プライバシーポリシー（健康に関する情報の取り扱いを含む）に同意して、クラウドへのバックアップを再開しますか？', {ok:'同意して再開する', danger:false, title:'バックアップの再開'})) return; policyAgree(); toast('バックアップを再開しました'); render(); try { syncPull(); } catch (e) { /* 何もしない */ } },
   'policy-seen': () => { state.settings.policySeen = POLICY_VER; save(); render(); },
   'policy-open': () => { state.settings.policySeen = POLICY_VER; save(); location.hash = '#/privacy'; },
+  'allergy-ask-off': () => { state.settings.allergyCardOff = true; save(); render(); },
   'start-hide': () => { state.settings.startHidden = true; save(); render(); toast('「はじめにやること」を閉じました'); },
   'sw-auth': () => swAuth(),
   'google-login': () => googleLogin(),
@@ -17600,7 +17610,7 @@ const actions = {
   'acc-month': v => { ui.accMonth = v; const c = document.getElementById('acc-money'); if (c) { c.innerHTML = moneyCardHtml(); const sm = document.getElementById('mb-sum'); if (sm) sm.classList.add('mb-flash'); } },
   'vision-diag': () => runVisionDiag(),
   'life-goal': () => openLifeGoal(),
-  'acc-allergy': (v) => { const st = state.settings; if (!DIAG_Q.find(q => q.k === 'trouble').o.some(o => o[0] === v)) return; st.diag = st.diag || {a:{}, r:null}; st.diag.a = st.diag.a || {}; const cur = Array.isArray(st.diag.a.trouble) ? st.diag.a.trouble : []; st.diag.a.trouble = v === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(v) ? cur.filter(x => x !== v) : cur.filter(x => x !== 'none').concat(v)); if (save()) { hapticSaved(); render(); } },
+  'acc-allergy': (v) => { const st = state.settings; if (!DIAG_Q.find(q => q.k === 'trouble').o.some(o => o[0] === v)) return; st.diag = st.diag || {a:{}, r:null}; st.diag.a = st.diag.a || {}; const cur = Array.isArray(st.diag.a.trouble) ? st.diag.a.trouble : []; st.allergyAsked = true; st.diag.a.trouble = v === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(v) ? cur.filter(x => x !== v) : cur.filter(x => x !== 'none').concat(v)); if (save()) { hapticSaved(); render(); } },
   'acc-food-allergy': (v) => { const st = state.settings; if (v !== 'none' && !FOOD_ALLERGY.some(x => x[0] === v)) return; const cur = Array.isArray(st.allergyFood) ? st.allergyFood : []; st.allergyFood = v === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(v) ? cur.filter(x => x !== v) : cur.filter(x => x !== 'none').concat(v)); st.allergyAsked = true; try { localStorage.removeItem(MENU_KEY); } catch (e) { /* 何もしない */ } if (save()) { hapticSaved(); render(); } },
   'acc-preg': (v) => { const st = state.settings; st.preg = ['preg', 'nursing', 'no'].includes(v) ? v : ''; st.pregAt = todayStr(); if (st.diag && st.diag.a) st.diag.a.preg = st.preg; if (save()) { hapticSaved(); render(); setTimeout(() => { if (parseRoute().id === 's/preg') location.hash = '#/account'; }, 280); } },
   'acc-activity': (v) => { state.settings.activity = ['low', 'high'].includes(v) ? v : 'mid'; if (save()) { hapticSaved(); render(); setTimeout(() => { if (parseRoute().id === 's/activity') location.hash = '#/account'; }, 280); } },

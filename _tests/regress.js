@@ -3596,6 +3596,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await cx.close(); check('記録一覧：3Dの顔を読み込めないとき、「もう一度読み込む」のボタンが切れない', bad.length === 0, bad.join(' / ')); }
   // 2026-12-22 実物の写真で確かめ直し：メンソレータムの「MEDICATED LIP GEL」で、通販の検索にデオドラントしか出てこなかった → 写真の「LIP」などから「ブランド＋リップ」でも探す
   check('写真の読み取り：リップ・アイ・ハンドなど使う場所が写っていたら、その言葉でも通販を探す', await ev(() => { const q = camQueries('MENTHOLATUM', 'MEDICATED LIP GEL', '').qs, q2 = camQueries('Eucerin', 'Hyaluron-Filler Eye Cream', '').qs, q3 = camQueries('Biore', 'スキンケア洗顔料 モイスチャー', '').qs; return q.some((x) => /リップ/.test(x)) && q2.some((x) => /アイクリーム/.test(x)) && !q3.some((x) => /リップ|アイクリーム|ハンド/.test(x)); }));
+  // 2026-12-22 前から使っている人（はじめの質問にアレルギーがなかったころに始めた人）にも、ホームでアレルギーを1回たずねる
+  check('前から使っている人に、ホームでアレルギーの登録を1回だけたずねる（答える・閉じると出ない）', await ev(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)), keep = JSON.stringify(state), bad = [];
+    try { const st = state.settings; st.onboarded = true; st.allergyAsked = false; st.allergyCardOff = false; st.diag = {a: {}, r: null}; location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(300);
+      if (!document.querySelector('#main .al-ask')) bad.push('たずねる案内が出ない'); else if (!document.querySelector('#main .al-ask a[href="#/account/s/allergy"]')) bad.push('登録する場所へ行けない');
+      actions['acc-allergy']('fragrance'); location.hash = '#/home'; render(); await w(300); if (document.querySelector('#main .al-ask')) bad.push('答えたのにまだ出る');
+      st.allergyAsked = false; st.diag = {a: {}, r: null}; render(); await w(200); actions['allergy-ask-off'](); await w(200); if (document.querySelector('#main .al-ask')) bad.push('閉じても出る');
+      st.allergyCardOff = false; st.allergyAsked = true; render(); await w(200); if (document.querySelector('#main .al-ask')) bad.push('はじめの質問で答えた人にも出る');
+    } catch (e) { bad.push('エラー ' + e.message); } finally { state = normalize(JSON.parse(keep)); location.hash = '#/'; render(); }
+    return bad.length ? bad.join(' / ') : true; }).then((r) => { if (r !== true) console.log('  → ' + r); return r === true; }));
+  // 2026-12-22 写真の確認（日本で売っていない日焼け止め）：「〜と読み取りましたが、通販では見つかりませんでした」と「見つかりませんでした」が2回出ていた
+  check('カメラで登録：通販で見つからないとき、同じ知らせを2回出さない', await ev(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); try { closeModal(true); } catch (e) {} openCamSheet('my'); await w(400); const fs = findState; const m = document.getElementById('cam-msg'); if (m) m.textContent = '「daylogic sunscreen」と読み取りましたが、通販では見つかりませんでした。撮り直すか、下から自分で入力してください。'; fs.loading = false; fs.reading = ''; fs.items = []; findPaint(); await w(100); const t = (document.querySelector('#modal-root') || {}).textContent.replace(/\u200b/g, ''); const n = (t.match(/見つかりませんでした/g) || []).length; try { closeModal(true); } catch (e) {} return n === 1; }));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
