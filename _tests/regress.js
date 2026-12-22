@@ -3612,6 +3612,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try { const d = todayStr(); state.skinLogs = state.skinLogs.filter((l) => l.date !== addDays(d, -2)); state.lifeLogs = [Object.assign(blankLife(addDays(d, -2)), {steps: 3000})]; save(); document.getElementById('modal-root').innerHTML = ''; ui.logTab = 'list'; ui.logDay = addDays(d, -2); location.hash = '#/home'; await w(200); location.hash = '#/log'; await w(700);
       const st = document.querySelector('#ld-stage.ld-empty'); if (st) { const before = document.getElementById('ld-date').textContent, r = st.getBoundingClientRect(), y = r.top + r.height / 2; st.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, clientX: r.left + r.width * 0.3, clientY: y})); st.dispatchEvent(new PointerEvent('pointerup', {bubbles: true, clientX: r.left + r.width * 0.3 + 120, clientY: y})); await w(700); ok = document.getElementById('ld-date').textContent !== before; }
     } catch (e) { ok = false; } finally { state = normalize(JSON.parse(keep)); location.hash = '#/'; render(); } return ok; }));
+  // 2026-12-22 実機：ヘルスケアで1万歩以上歩いている日も、おすすめケアの運動が「運動を記録する」のままだった
+  check('おすすめケア：運動の記録がなくても、たくさん歩いた日は歩数に合わせた内容を出す', await ev(() => { const keep = JSON.stringify(state); let ok = false;
+    try { const d = todayStr(); state.lifeLogs = state.lifeLogs.filter((l) => l.date !== d).concat([Object.assign(blankLife(d), {steps: 13111})]); state.lifeLogs.forEach((l) => { l.exercise = []; }); const D = careTodayData(), t = D.items.map((x) => [x.t || x.title || '', ...(x.why || x.r || [])].join(' ')).join(' / ') + JSON.stringify(D.items); ok = /13,111歩/.test(t) && !/運動を記録する/.test(t); } catch (e) { ok = false; } finally { state = normalize(JSON.parse(keep)); } return ok; }));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
