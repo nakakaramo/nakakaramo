@@ -2327,7 +2327,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     { const ku = acct.user; acct.user = null; swState.i = 0; swPaint(); await w(100); if (swPages()[0] === 'hello' && !document.querySelector('#sw-foot [data-swauth="login"], #sw-body [data-swauth="login"]')) bad.push('ようこそに「ログイン」がない'); acct.user = ku; }
     try { closeModal(true); } catch (e) { /* 何もしない */ } swState = null; state.settings.onboarded = true; render(); await w(200);
     const nav = document.getElementById('bottom-nav').getBoundingClientRect(), cs = getComputedStyle(document.getElementById('bottom-nav'));
-    if (!(Math.round(nav.left) === 0 && Math.round(innerWidth - nav.right) === 0 && Math.round(innerHeight - nav.bottom) === 0 && parseFloat(cs.borderTopLeftRadius) === 0)) bad.push('下のバーが画面の下いっぱいの帯でない：' + JSON.stringify([nav.left, innerWidth - nav.right, innerHeight - nav.bottom, cs.borderTopLeftRadius])); /* 2026-12-06 浮いた丸いバー → Xのような下いっぱいの帯に変更（Keiichiroの希望） */
+    if (!(nav.left >= 8 && innerWidth - nav.right >= 8 && innerHeight - nav.bottom >= 6 && innerHeight - nav.bottom <= 40 && parseFloat(cs.borderTopLeftRadius) >= 20)) bad.push('下のバーが画面に浮かぶ丸いガラスでない：' + JSON.stringify([nav.left, innerWidth - nav.right, innerHeight - nav.bottom, cs.borderTopLeftRadius])); /* 2026-12-06 浮いた丸いバー → Xのような下いっぱいの帯に変更（Keiichiroの希望） */
     openPremiumSheet(); await w(400); const L = document.querySelector('#prem-sheet .ps-legal'), LL = document.querySelector('#prem-sheet .ps-legal-links');
     if (!L || parseFloat(getComputedStyle(L).fontSize) > 12.5) bad.push('料金の説明の文字が大きい'); if (!LL || LL.getBoundingClientRect().height > 26) bad.push('料金のリンクが1行でない');
     try { closeModal(true); } catch (e) { /* 何もしない */ } const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ } acct.user = keepU;
@@ -2357,17 +2357,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-06 下のバーはXのような形（Keiichiroの希望・4枚目の写真）：画面の下いっぱいの白い帯・上に細い線・アイコンだけ（文字は読み上げ用）・選んでいるアイコンだけ濃い色・等間隔・押せる高さ44px以上
-  check('下のバーは下いっぱいの白い帯・細い線・小さく細いアイコンと文字・選んでいるものだけオレンジ・等間隔', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('下のバーは画面に浮かぶ丸いガラス（後ろが透ける・選んでいるタブは黄緑のガラスの丸）・小さく細いアイコンと文字・選んでいるものだけ緑・等間隔', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(700);
     const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')];
-    if (Math.round(nb.left) !== 0 || Math.round(nb.width) !== innerWidth || Math.round(nb.bottom) !== innerHeight) bad.push('下いっぱいでない');
-    if (parseFloat(cs.borderTopLeftRadius) !== 0) bad.push('角が丸い'); if (cs.backgroundColor !== 'rgb(255, 255, 255)') bad.push('背景が白でない：' + cs.backgroundColor); if (!(parseFloat(cs.borderTopWidth) > 0)) bad.push('上の線がない'); if (cs.boxShadow !== 'none') bad.push('影がある');
+    /* 2026-12-22 Keiichiro：下のバーを Liquid Glass（画面に浮かぶ角の丸いガラス・選んでいるタブは黄緑のガラスの丸）に作り直した（12-06 の「下いっぱいの白い帯」から変更） */ if (nb.left < 8 || innerWidth - nb.right < 8 || innerHeight - nb.bottom < 6) bad.push('画面に浮いていない');
+    if (parseFloat(cs.borderTopLeftRadius) < 20) bad.push('角が丸くない'); if (!/blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || '')) bad.push('後ろがぼけて透けるガラスでない'); if (!/gradient/.test(cs.backgroundImage)) bad.push('ガラスの光沢がない'); if (cs.boxShadow === 'none') bad.push('浮いて見える影がない'); { const ind = nav.querySelector('.bn-ind'), ia = nav.querySelector('.bn-item.active'); if (!ind || getComputedStyle(ind).display === 'none' || !ia || Math.abs(ind.getBoundingClientRect().left - ia.getBoundingClientRect().left) > 2) bad.push('選んでいるタブの後ろにガラスの丸がない'); }
     const widths = [], sizes = new Set(), tops = new Set(); let dark = 0;
     for (const a of items) { const sv = a.querySelector('svg'), sp = a.querySelector('span'), r = a.getBoundingClientRect(), sr = sv.getBoundingClientRect(); widths.push(r.width); sizes.add(Math.round(sr.width)); tops.add(Math.round(sr.top));
       if (!sp || sp.getBoundingClientRect().width < 10 || !sp.textContent.trim()) bad.push('アイコンの下に文字がない'); else if (sr.bottom > sp.getBoundingClientRect().top + 1) bad.push('文字がアイコンの下にない'); if (r.height < 44) bad.push('押せる高さが44px未満');
-      const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (m[0] === 232 && m[1] === 120 && m[2] === 30) dark++; else bad.push('選んでいるアイコンがオレンジでない：' + m); } else if (Math.max(...m) > 110 || (m[0] > m[2] + 40)) bad.push('選んでいないアイコンが灰色でない：' + m);
+      const m = getComputedStyle(a).color.match(/\d+/g).map(Number); if (a.classList.contains('active')) { if (m[1] > m[0] && m[1] > m[2] && Math.max(...m) < 140) dark++; else bad.push('選んでいるアイコンが濃い緑でない：' + m); } else if (Math.max(...m) > 110 || (m[0] > m[2] + 40)) bad.push('選んでいないアイコンが灰色でない：' + m);
       if (sp && parseFloat(getComputedStyle(sp).fontSize) !== 9.5) bad.push('文字の大きさ：' + getComputedStyle(sp).fontSize); if (sv && parseFloat(getComputedStyle(sv.querySelector('path,rect,circle,line,polyline') || sv).strokeWidth) > 1.6) bad.push('アイコンの線が太い'); } /* 2026-12-07 小さく細く、選んでいるものだけオレンジ（Keiichiro） */
-    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (sizes.size !== 1 || [...sizes][0] !== 21) bad.push('アイコンの大きさ：' + [...sizes]); /* 2026-12-06 大きすぎた（26px）→ 2026-12-07 小さく21px */ if (tops.size !== 1) bad.push('アイコンの高さがずれる'); if (dark !== 1) bad.push('オレンジのアイコンが1つでない');
+    if (Math.max(...widths) - Math.min(...widths) > 1) bad.push('等間隔でない'); if (sizes.size !== 1 || [...sizes][0] !== 21) bad.push('アイコンの大きさ：' + [...sizes]); /* 2026-12-06 大きすぎた（26px）→ 2026-12-07 小さく21px */ if (tops.size !== 1) bad.push('アイコンの高さがずれる'); if (dark !== 1) bad.push('緑のアイコンが1つでない');
     document.documentElement.removeAttribute('data-theme'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-05 上の時計の帯は、シート・料金の画面・メニューが開いても一瞬でも暗くならない（アプリの録画：プレミアムの画面・はじめの質問で帯が灰色に）
   check('上の時計の帯は、シート・料金の画面・メニューを開いても一瞬でも暗くならない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
@@ -2723,8 +2723,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     for (let i = 0; i < 6; i++) { await pg.mouse.wheel(0, 80); await pg.waitForTimeout(60); } await pg.waitForTimeout(600);
     const rr = await pg.evaluate(async () => {
       const t = (s) => document.querySelector(s).getBoundingClientRect(), nav = t('#bottom-nav'), cs = getComputedStyle(document.getElementById('bottom-nav'));
-      const fixed = scrollY > 200 && t('.topbar').top === 0 && Math.round(nav.bottom) === innerHeight && !document.documentElement.classList.contains('bars-off');
-      const flat = Math.round(nav.left) === 0 && Math.round(nav.width) === innerWidth && cs.borderTopLeftRadius === '0px';
+      const fixed = scrollY > 200 && t('.topbar').top === 0 && innerHeight - nav.bottom >= 6 && innerHeight - nav.bottom <= 40 && !document.documentElement.classList.contains('bars-off'); /* 2026-12-22 Keiichiro：下のバーを Liquid Glass（画面に浮かぶ角の丸いガラス・選んでいるタブは黄緑のガラスの丸）に作り直した（12-06 の「下いっぱいの白い帯」から変更） */
+      const flat = nav.left >= 8 && innerWidth - nav.right >= 8 && parseFloat(cs.borderTopLeftRadius) >= 20; /* 浮かぶ丸いガラス */
       const lbl = document.querySelector('#bottom-nav .bn-item span'), hidden = !!lbl && lbl.getBoundingClientRect().width > 10 && parseFloat(getComputedStyle(lbl).fontSize) >= 9.5; /* 2026-12-06 文字は出す（Keiichiro） */
       /* 2026-12-06 上の帯とタブは画面に固定（position:fixed）：弾んでも動かない。タブは上の帯にぴったり（すき間・二重の線なし） */
       const tbE = document.querySelector('.topbar'), tbs = document.querySelector('#main > .home-tabs'), tr = tbE.getBoundingClientRect(), sr = tbs.getBoundingClientRect();
@@ -2938,11 +2938,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const web = await ev(() => !NKDEV && navigator.geolocation && /Geolocation/.test(Object.prototype.toString.call(navigator.geolocation)));
     check('iPhoneアプリの位置情報は、iPhoneから直接取る（「localhost」の2回目の確認を出さない）。ウェブ版は今までどおり', r && r.pos === '35.68,139.77' && r.wx === '35.68,139.77' && r.granted === true && (r.q === 'granted' || r.q === 'none') && r.native >= 2 && web === true && !eG.length, JSON.stringify(r) + ' web=' + web + ' ' + eG.join(' / ')); }
   // 2026-12-11 見回り：「画面の表示」でダークを選ぶと、下のバーの選んでいるアイコンがオレンジでなく白になっていた（端末のダーク設定のときはオレンジ）
-  check('ダークを選んだときも、下のバーの選んでいるアイコンだけオレンジ・ほかは読める灰色', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
+  check('ダークを選んだときも、下のバーの選んでいるアイコンだけ黄緑・ほかは読める灰色', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'dark'); location.hash = '#/home'; render(); await w(500);
       const items = [...document.querySelectorAll('#bottom-nav .bn-item')]; if (!items.length) bad.push('下のバーがない');
       for (const a of items) { const m = getComputedStyle(a).color.match(/\d+/g).map(Number);
-        if (a.classList.contains('active')) { if (!(m[0] === 232 && m[1] === 120 && m[2] === 30)) bad.push('選んでいるアイコンがオレンジでない：' + m); } else if (Math.min(...m) < 140) bad.push('選んでいないアイコンが暗くて読みにくい：' + m); }
+        if (a.classList.contains('active')) { if (!(m[1] > m[0] && m[1] > m[2] && Math.min(...m) >= 140)) bad.push('選んでいるアイコンが明るい黄緑でない：' + m); } else if (Math.min(...m) < 140) bad.push('選んでいないアイコンが暗くて読みにくい：' + m); } /* 2026-12-22 Keiichiro：下のバーを Liquid Glass（画面に浮かぶ角の丸いガラス・選んでいるタブは黄緑のガラスの丸）に作り直した（12-06 の「下いっぱいの白い帯」から変更） */
     } catch (e) { bad.push('エラー ' + e.message); } finally { if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep); }
     return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-12 見回り：睡眠の記録の「起床時間」が、午前／午後つきの表示（英語設定の端末）だと幅が足りず「07:00 AM」の右が切れていた
@@ -3606,7 +3606,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { state = normalize(JSON.parse(keep)); location.hash = '#/'; render(); }
     return bad.length ? bad.join(' / ') : true; }).then((r) => { if (r !== true) console.log('  → ' + r); return r === true; }));
   // 2026-12-22 写真の確認（日本で売っていない日焼け止め）：「〜と読み取りましたが、通販では見つかりませんでした」と「見つかりませんでした」が2回出ていた
-  check('カメラで登録：通販で見つからないとき、同じ知らせを2回出さない', await ev(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); try { closeModal(true); } catch (e) {} openCamSheet('my'); await w(400); const fs = findState; const m = document.getElementById('cam-msg'); if (m) m.textContent = '「daylogic sunscreen」と読み取りましたが、通販では見つかりませんでした。撮り直すか、下から自分で入力してください。'; fs.loading = false; fs.reading = ''; fs.items = []; findPaint(); await w(100); const t = (document.querySelector('#modal-root') || {}).textContent.replace(/\u200b/g, ''); const n = (t.match(/見つかりませんでした/g) || []).length; try { closeModal(true); } catch (e) {} return n === 1; }));
+  check('カメラで登録：通販で見つからないとき、同じ知らせを2回出さない', await ev(async () => { const w = (ms) => new Promise((r) => setTimeout(r, ms)); try { closeModal(true); } catch (e) {} document.getElementById('modal-root').innerHTML = ''; findState = null; await w(300); openCamSheet('my'); await w(500); const fs = findState; const m = document.getElementById('cam-msg'); if (m) m.textContent = '「daylogic sunscreen」と読み取りましたが、通販では見つかりませんでした。撮り直すか、下から自分で入力してください。'; fs.loading = false; fs.reading = ''; fs.items = []; findPaint(); await w(100); const t = (document.querySelector('#modal-root') || {}).textContent.replace(/\u200b/g, ''); const n = (t.match(/見つかりませんでした/g) || []).length; try { closeModal(true); } catch (e) {} if (n !== 1) console.log('  → 見つかりませんでした の数 ' + n + '：' + t.slice(0, 200)); return n === 1; }));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

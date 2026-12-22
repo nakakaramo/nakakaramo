@@ -3381,6 +3381,39 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 .hx{display:grid;gap:8px;margin:0 0 12px}
 .hx-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px;line-height:1.45}
 .hx-row svg{width:18px;height:18px;flex:none;color:var(--green-d)}.hx-row span{flex:1;min-width:0}.hx-row i{font-style:normal;color:var(--muted)}
+
+/* ===== 2026-12-22 Keiichiro：下のバーを「Liquid Glass（iOS 26）」の考え方で作り直す =====
+   ・画面に浮かぶ、角の丸いガラス（後ろが透けてぼける・上に光沢・ふちに細い光・ほんの少し黄緑が映る）
+   ・選んでいるタブの後ろに、黄緑のやわらかいガラスの丸（押したタブへすっと動く：bnIndMove を使う）
+   ・項目・順番・アイコン・文字の大きさは今までのまま。押したときだけ少し縮む
+   ・ぼかしが使えない環境は、ほぼ不透明な白（黒）にする。動きを減らす設定では動かさない */
+html body .bottom-nav{left:14px!important;right:14px!important;bottom:max(8px,calc(env(safe-area-inset-bottom) - 10px))!important;max-width:460px!important;margin:0 auto!important;padding:5px!important;border-radius:30px!important;border:.5px solid rgba(255,255,255,.75)!important;border-top:.5px solid rgba(255,255,255,.75)!important;
+  background:radial-gradient(130% 160% at 50% 125%,rgba(170,205,95,.13) 0%,rgba(170,205,95,0) 58%),linear-gradient(180deg,rgba(255,255,255,.66) 0%,rgba(250,252,248,.52) 100%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(185%) brightness(1.04)!important;backdrop-filter:blur(22px) saturate(185%) brightness(1.04)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(60,90,40,.06),inset 0 0 0 .5px rgba(255,255,255,.35),0 12px 32px rgba(28,48,28,.13),0 2px 6px rgba(0,0,0,.06)!important;isolation:isolate;overflow:hidden}
+html body .bottom-nav::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.12) 38%,rgba(255,255,255,0) 60%),linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.22) 48%,rgba(255,255,255,0) 66%)}
+html body .bottom-nav .bn-ind{display:block!important;top:5px!important;bottom:5px!important;border-radius:25px!important;z-index:0;
+  background:radial-gradient(120% 120% at 50% 0%,rgba(255,255,255,.75) 0%,rgba(255,255,255,0) 55%),linear-gradient(180deg,rgba(200,228,130,.42) 0%,rgba(165,205,90,.30) 100%)!important;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 2px rgba(90,130,40,.10),0 3px 10px rgba(110,160,50,.18)!important;
+  transition:transform .42s cubic-bezier(.25,1.15,.45,1),width .32s cubic-bezier(.25,1,.5,1),opacity .2s ease!important;will-change:transform}
+html body .bottom-nav .bn-item{position:relative;z-index:1;background:none!important;color:#4F5452!important;transition:transform .18s cubic-bezier(.3,1.3,.5,1),color .25s ease!important;-webkit-tap-highlight-color:transparent}
+html body .bottom-nav .bn-item.active{color:#2F5E2A!important}
+html body .bottom-nav .bn-item:active{transform:scale(.92)}
+:root[data-theme="dark"] body .bottom-nav{border-color:rgba(255,255,255,.14)!important;border-top-color:rgba(255,255,255,.14)!important;background:radial-gradient(130% 160% at 50% 125%,rgba(170,205,95,.12) 0%,rgba(170,205,95,0) 58%),linear-gradient(180deg,rgba(44,52,47,.62) 0%,rgba(26,31,28,.56) 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 .5px rgba(255,255,255,.06),0 12px 32px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)!important}
+:root[data-theme="dark"] body .bottom-nav::before{background:linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 45%)}
+:root[data-theme="dark"] body .bottom-nav .bn-ind{background:linear-gradient(180deg,rgba(185,225,110,.30) 0%,rgba(150,200,80,.20) 100%)!important;box-shadow:inset 0 0 0 .5px rgba(220,245,170,.30),inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(0,0,0,.25)!important}
+:root[data-theme="dark"] body .bottom-nav .bn-item{color:#BCC2BE!important}
+:root[data-theme="dark"] body .bottom-nav .bn-item.active{color:#CFEA9C!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .bottom-nav{border-color:rgba(255,255,255,.14)!important;border-top-color:rgba(255,255,255,.14)!important;background:radial-gradient(130% 160% at 50% 125%,rgba(170,205,95,.12) 0%,rgba(170,205,95,0) 58%),linear-gradient(180deg,rgba(44,52,47,.62) 0%,rgba(26,31,28,.56) 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 .5px rgba(255,255,255,.06),0 12px 32px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.3)!important}
+  :root:not([data-theme="light"]) body .bottom-nav::before{background:linear-gradient(180deg,rgba(255,255,255,.10) 0%,rgba(255,255,255,0) 45%)}
+  :root:not([data-theme="light"]) body .bottom-nav .bn-ind{background:linear-gradient(180deg,rgba(185,225,110,.30) 0%,rgba(150,200,80,.20) 100%)!important;box-shadow:inset 0 0 0 .5px rgba(220,245,170,.30),inset 0 1px 0 rgba(255,255,255,.18),0 3px 10px rgba(0,0,0,.25)!important}
+  :root:not([data-theme="light"]) body .bottom-nav .bn-item{color:#BCC2BE!important}
+  :root:not([data-theme="light"]) body .bottom-nav .bn-item.active{color:#CFEA9C!important}}
+@supports not ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){html body .bottom-nav{background:rgba(255,255,255,.95)!important}:root[data-theme="dark"] body .bottom-nav{background:rgba(30,36,32,.96)!important}}
+@media (prefers-reduced-motion:reduce){html body .bottom-nav .bn-ind,html body .bottom-nav .bn-item{transition:none!important}html body .bottom-nav .bn-item:active{transform:none}}
+@media (prefers-reduced-transparency:reduce){html body .bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.97)!important}}
+/* 文字を入力している間（キーボードが出ている間）は、下のバーを隠す（キーボードの上に浮いて残らないように） */
+html.kb-open body .bottom-nav{opacity:0;pointer-events:none;transition:opacity .15s ease}
 </style>
 </head>
 <body>
@@ -3704,7 +3737,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222084740'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222100515'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18330,7 +18363,7 @@ function fabPortal() {
   let host = document.querySelector('body > .fab-host'); const f = document.querySelector('#main > .my-fab, #main .my-fab');
   if (!f) { if (host) host.remove(); return; }
   if (!host) { host = document.createElement('div'); host.className = 'fab-host'; document.body.appendChild(host); }
-  const nav = document.getElementById('bottom-nav'); if (nav && nav.offsetHeight) document.documentElement.style.setProperty('--bnav-h', nav.offsetHeight + 'px');
+  const nav = document.getElementById('bottom-nav'); if (nav && nav.offsetHeight) { const r = nav.getBoundingClientRect(); document.documentElement.style.setProperty('--bnav-h', Math.round(Math.max(nav.offsetHeight, window.innerHeight - r.top)) + 'px'); } /* 2026-12-22 下のバーが浮いた形になったので、画面の下からバーの上までの高さにする */
   host.replaceChildren(f);
 }
 function render() {
@@ -18735,6 +18768,10 @@ function bnIndMove(r, instant) {
 }
 document.addEventListener('pointerdown', e => { const a = e.target.closest && e.target.closest('#bottom-nav .bn-item'); if (a) bnIndMove(a.dataset.r); }, true);
 window.addEventListener('resize', () => { const a = document.querySelector('#bottom-nav .bn-item.active'); if (a) bnIndMove(a.dataset.r, true); });
+// 2026-12-22 ページの中の入力欄で文字を入れている間は html に kb-open を付け、下のバーと＋ボタンを隠す（スマホだけ）
+(function kbOpenFlag() { const isTyping = (t) => !!(t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && !/^(checkbox|radio|button|file|range|submit|color|date|time|month|week)$/.test(t.type || '')) || !!(t && t.isContentEditable);
+  const set = () => { const on = isTyping(document.activeElement) && matchMedia('(pointer:coarse)').matches; document.documentElement.classList.toggle('kb-open', on); };
+  document.addEventListener('focusin', set); document.addEventListener('focusout', () => setTimeout(set, 50)); })();
 (function lockBottomNav() { const nav = document.getElementById('bottom-nav'); if (nav) nav.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault(); }, {passive:false}); })();
 // 2026-12-03 iPhoneアプリは、引っぱって更新をiPhone標準のくるくる（カチッと振動つき）でする。ページのくるくるは出さず、更新の中身だけここを呼ぶ
 // 2026-12-06 アプリ：一番上で下へ引っぱって更新。上の帯とタブは画面に固定してあるので、画面が弾むと、タブの下にすき間ができる。
