@@ -3662,11 +3662,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         pane.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [T(x - 96)], bubbles: true, cancelable: true })); await w(600);
         out.after = n; out.tab = ui.homeTab;
       }
+      n = 0; const bl = document.querySelector('#bottom-nav .bn-item[data-r="log"]'); if (bl) { bl.click(); await w(500); } out.tap = n;
+      n = 0; const ba = document.querySelector('#bottom-nav .bn-item.active'); if (ba) { ba.click(); await w(300); } out.tapSame = n;
       window.swipeTick = keep; window.hapticTick = keepH; ui.homeTab = 'today'; location.hash = '#/home'; await w(400);
       return out;
     });
-    check('下のバーの記号は塗りつぶさない・切り替えのタブの印は元の緑の細い線・横にスライドして切り替わるところで「カチッ」が1回',
-      r && r.line && r.line[0] === 2 && r.line[1] === 'rgb(63, 107, 78)' && (r.fill === 'none' || r.fill === '') && r.pane && r.during === 1 && r.after === 1 && r.tab === 'care', JSON.stringify(r));
+    check('下のバーの記号は塗りつぶさない・切り替えのタブの印は元の緑の細い線・横にスライドして指を離し、切り替わりが決まった瞬間に振動が1回（動かしている途中は鳴らさない）・下のタブを押して切り替えたときも同じ振動が1回（今の画面のタブを押しても鳴らない）',
+      r && r.line && r.line[0] === 2 && r.line[1] === 'rgb(63, 107, 78)' && (r.fill === 'none' || r.fill === '') && r.pane && r.during === 0 && r.after === 1 && r.tab === 'care' && r.tap === 1 && r.tapSame === 0, JSON.stringify(r));
   }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();

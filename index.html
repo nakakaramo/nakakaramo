@@ -3775,7 +3775,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222210529'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222214322'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18342,7 +18342,6 @@ function placeHomeTabInd() {
     const v = edge ? dx / 3 : dx; // 端のタブでは、ゴムのように重くする
     pane.style.transform = `translateX(${v.toFixed(1)}px)`; pane.style.opacity = '';
     ghostMove(v); indFollow(dx);
-    { const over = !edge && Math.abs(tot) > Math.min(32, window.innerWidth * 0.08); if (over && !swTk) { swTk = true; swipeTick(); } else if (!over && swTk) swTk = false; } /* 12-22 切り替わるところまで動かした瞬間に「カチッ」（Xと同じ） */
   }, {passive:false});
   const BACK = 'transform .3s cubic-bezier(.25,.8,.25,1)'; // 戻るときは、跳ねずに素直に元の位置へ
   const back = () => { setTimeout(() => { if (pane) pane.style.willChange = ''; }, 340); indBack('.3s cubic-bezier(.25,.8,.25,1)'); ghostMove(0, BACK); setTimeout(ghostClear, 340); if (!pane) return; pane.style.transition = BACK + ',opacity .3s'; pane.style.transform = ''; pane.style.opacity = ''; };
@@ -18356,9 +18355,9 @@ function placeHomeTabInd() {
     const j = (tot < 0 ? i + 1 : i - 1);
     const g = page();
     if ((Math.abs(tot) > Math.min(32, w * 0.08) || fast || (Math.abs(vel) > 0.35 && Math.abs(tot) > 10)) && !flickBack && j >= 0 && j < g.tabs.length) {
-      if (!swTk) swipeTick(); swTk = false; swAt = Date.now(); // 指を離したこの瞬間に「カチッ」（動かしている途中で、もう鳴らしていたら鳴らさない）
+      swipeTick(); swAt = Date.now(); // 12-22 Keiichiroの指示書：指を離して切り替えが決まった瞬間に、軽い振動を1回だけ（動かしている途中・元に戻るときは鳴らさない）
       // 今の中身は横へ出ていき、隣の中身が真ん中に入ってくる（そのあと本物の画面に切り替える）
-      const W = pane.offsetWidth + 16, sgn = tot < 0 ? -1 : 1, left = Math.max(0, W - Math.abs(dx)), ms = Math.round(Math.max(200, Math.min(380, left / Math.max(Math.abs(vel), 1.1))));
+      const W = pane.offsetWidth + 16, sgn = tot < 0 ? -1 : 1, left = Math.max(0, W - Math.abs(dx)), ms = Math.round(Math.max(250, Math.min(300, left / Math.max(Math.abs(vel), 1.1)))); /* 12-22 指示書：250〜300ms */
       const cb = `${ms}ms cubic-bezier(.2,.75,.25,1)`, ease = 'transform ' + cb;
       pane.style.transition = ease; pane.style.transform = `translateX(${sgn * W}px)`; ghostMove(sgn * W, ease);
       const ind = document.querySelector('.home-tabs .ht-ind'), tx = indAt(g.tabs[j].k); if (ind && tx != null) { ind.style.transition = ease; ind.style.transform = `translateX(${tx}px)`;
@@ -18848,7 +18847,8 @@ window.addEventListener('resize', () => { const a = document.querySelector('#bot
     if (!on('ag-haptic') || !e.target.closest) return;
     const t = e.target.closest('#bottom-nav .bn-item:not(.active), .home-tabs .ht:not(.active), .seg-opt'); if (!t) return;
     if (t.classList.contains('seg-opt')) { const ip = t.querySelector('input'); if (ip && ip.checked) return; }
-    if (Date.now() - hapticAt < 150) return; hapticTick();
+    if (Date.now() - hapticAt < 150) return;
+    if (t.classList.contains('seg-opt')) hapticTick(); else swipeTick(); /* 12-22 指示書：下のタブ・上のタブを押して切り替えたときも、スワイプと同じ軽い振動を1回 */
   }, true);
   // 商品の写真が、一覧の小さい絵から詳しい画面の大きい絵へ広がる（Matched Geometry に近い動き）
   let fly = null;
