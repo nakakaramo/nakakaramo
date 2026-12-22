@@ -3667,8 +3667,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       window.swipeTick = keep; window.hapticTick = keepH; ui.homeTab = 'today'; location.hash = '#/home'; await w(400);
       return out;
     });
-    check('下のバーの記号は塗りつぶさない・切り替えのタブの印は元の緑の細い線・横にスライドして指を離し、切り替わりが決まった瞬間に振動が1回（動かしている途中は鳴らさない）・下のタブを押して切り替えたときも同じ振動が1回（今の画面のタブを押しても鳴らない）',
-      r && r.line && r.line[0] === 2 && r.line[1] === 'rgb(63, 107, 78)' && (r.fill === 'none' || r.fill === '') && r.pane && r.during === 0 && r.after === 1 && r.tab === 'care' && r.tap === 1 && r.tapSame === 0, JSON.stringify(r));
+    check('下のバーの記号は塗りつぶさない・切り替えのタブの印は元の緑の細い線・横にスライドして指を離し、切り替わりが決まった瞬間に振動が1回（動かしている途中は鳴らさない）・下のバーを押して切り替えたときは鳴らさない（12-23 Keiichiroの指定）',
+      r && r.line && r.line[0] === 2 && r.line[1] === 'rgb(63, 107, 78)' && (r.fill === 'none' || r.fill === '') && r.pane && r.during === 0 && r.after === 1 && r.tab === 'care' && r.tap === 0 && r.tapSame === 0, JSON.stringify(r));
   }
   { /* 12-23 実機の録画：下へスクロールで下のバーが小さくなっている間に、選んだタブの丸がずれて小さくなっていた／ガラスの帯が後ろの緑で光っていた／時計のところだけ白かった */
     const r = await ev(async () => {
@@ -3687,6 +3687,27 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     });
     check('下のバーが小さくなっている間も、選んだタブの丸はタブにぴったり・ガラスの帯は色を強めない（緑に光らない）・時計のところも同じガラスで、一番上では元どおり',
       r && r.dw < 1.5 && r.dx < 1.5 && /blur/.test(r.bf) && !/saturate/.test(r.bf) && r.cover && !r.cover0, JSON.stringify(r));
+  }
+  { /* 12-23 Apple Native Design System 第1・第2段階（Keiichiro「アップルの基準で」）：文字の大きさ・角丸・色・背景・振動・読み上げ */
+    const r = await ev(async () => {
+      const out = {}; const css = [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n').split('\n').filter((l) => !/bottom-nav|bn-item|bn-ind|swp-|sw-|\.pg-foot|\.rt-foot|ld-vsw|kp-|rt-mode|rtm-|ls-main|\.lf-|rt-qsw|ps-/.test(l)).join('\n'); /* Keiichiroが前に大きさを決めた所（アンケート・注意書き・3D⇄写真・通常⇄時短・ホームの数字・下のバー）は除く */
+      const OKF = [11, 12, 13, 15, 16, 17, 20, 22, 28, 34];
+      out.badF = [...new Set([...css.matchAll(/font-size:([0-9.]+)px/g)].map((m) => +m[1]).filter((v) => v < 36 && !OKF.includes(v)))];
+      out.badR = [...new Set([...css.matchAll(/border-radius:(\d+)px/g)].map((m) => +m[1]).filter((v) => v > 5 && v < 30 && ![8, 12, 16, 24].includes(v)))];
+      const cs = getComputedStyle(document.documentElement); out.bg = cs.getPropertyValue('--bg').trim().toUpperCase(); out.danger = cs.getPropertyValue('--danger').trim().toUpperCase();
+      out.title = cs.getPropertyValue('--title-fs').trim();
+      out.err = /agNative\('error'\)/.test(String(toast)) && /agNative\('warning'\)/.test(String(toast));
+      out.contrast = /prefers-contrast:\s*more/.test(css);
+      const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const bad = [];
+      for (const h of ['#/home', '#/log', '#/care', '#/my', '#/account']) {
+        try { closeModal(true); } catch (e) { /* なし */ } location.hash = h; await w(500);
+        document.querySelectorAll('button, a[href], [role="button"], input:not([type="hidden"]), select, textarea').forEach((e) => { const st = getComputedStyle(e); if (st.display === 'none' || st.visibility === 'hidden' || e.getAttribute('aria-hidden') === 'true') return; if (!e.getBoundingClientRect().width) return; const name = (e.getAttribute('aria-label') || e.getAttribute('title') || e.innerText || e.value || e.getAttribute('placeholder') || (e.labels && e.labels[0] && e.labels[0].innerText) || '').trim(); if (!name) bad.push(h + ' ' + e.outerHTML.slice(0, 80)); });
+      }
+      out.noname = bad.slice(0, 5); location.hash = '#/home'; await w(300);
+      return out;
+    });
+    check('Appleの基準：文字の大きさは 11・12・13・15・16・17・20・22・28・34 だけ・角丸は 8・12・16・24 と丸い端だけ・背景は白のまま（12-05の指定）・意味の色はAppleの赤・上の見出しは17・エラーと注意の振動・コントラストを上げる設定に対応・読み上げの名前がないボタンがない',
+      r && !r.badF.length && !r.badR.length && r.bg === '#FFFFFF' && r.danger === '#D70015' && r.title === '17px' && r.err && r.contrast && !r.noname.length, JSON.stringify(r));
   }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
