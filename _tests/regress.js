@@ -3641,8 +3641,32 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       out.hap = /agNative\('select'\)/.test(String(hapticTick)) && /agNative\('success'\)/.test(String(hapticSaved));
       return out;
     });
-    check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールで下のバーが小さく上へ戻すと元どおり・タブの選択はガラスの丸・商品の写真が広がって詳しい画面へ・シートはバネ・アプリのバイブは本体の振動',
-      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && r.min && !r.min2 && r.indW > 60 && r.indC && r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
+    check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールで下のバーが小さく上へ戻すと元どおり・タブの選択は緑の線（12-22 Keiichiroの指定でガラスの丸から戻した）・商品の写真が広がって詳しい画面へ・シートはバネ・アプリのバイブは本体の振動',
+      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && r.min && !r.min2 && r.indW === 48 && r.indC && r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
+  }
+  { /* 12-22 Keiichiro：①下のバーの記号の塗りつぶしは前に戻す ②横にスライドで切り替えるタブの印は元の緑の線で少し細く ③横にスライドしたとき、切り替わるところまで動かした瞬間に「カチッ」（1回だけ） */
+    const r = await ev(async () => {
+      const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const out = {};
+      try { closeModal(true); } catch (e) { /* なし */ } document.getElementById('modal-root').innerHTML = ''; document.body.classList.remove('no-scroll'); try { unlockScroll(); } catch (e) { /* なし */ } document.querySelectorAll('.au-ov,.pm-ov,.fp-big,.f3-full').forEach((x) => x.remove()); /* 前の確かめで開いたままの窓を閉じる */
+      ui.homeTab = 'today'; location.hash = '#/home'; await w(700); window.scrollTo(0, 0);
+      const ind = document.querySelector('.home-tabs .ht-ind'); const ic = ind && getComputedStyle(ind); out.line = ic ? [Math.round(parseFloat(ic.height)), ic.backgroundColor] : null;
+      const a = document.querySelector('#bottom-nav .bn-item.active svg path'); out.fill = a ? getComputedStyle(a).fill : '';
+      let n = 0; const keep = window.swipeTick; window.swipeTick = () => { n++; }; const keepH = window.hapticTick; window.hapticTick = () => { n++; };
+      const pane = document.querySelector('.home-pane'); out.pane = !!pane;
+      if (pane) {
+        const R = pane.getBoundingClientRect(), x = R.left + R.width * 0.7, y = R.top + 60;
+        const T = (cx) => new Touch({ identifier: 1, target: pane, clientX: cx, clientY: y });
+        pane.dispatchEvent(new TouchEvent('touchstart', { touches: [T(x)], changedTouches: [T(x)], bubbles: true, cancelable: true }));
+        for (let k = 1; k <= 12; k++) { pane.dispatchEvent(new TouchEvent('touchmove', { touches: [T(x - k * 8)], changedTouches: [T(x - k * 8)], bubbles: true, cancelable: true })); await w(16); }
+        out.during = n;
+        pane.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [T(x - 96)], bubbles: true, cancelable: true })); await w(600);
+        out.after = n; out.tab = ui.homeTab;
+      }
+      window.swipeTick = keep; window.hapticTick = keepH; ui.homeTab = 'today'; location.hash = '#/home'; await w(400);
+      return out;
+    });
+    check('下のバーの記号は塗りつぶさない・切り替えのタブの印は元の緑の細い線・横にスライドして切り替わるところで「カチッ」が1回',
+      r && r.line && r.line[0] === 2 && r.line[1] === 'rgb(63, 107, 78)' && (r.fill === 'none' || r.fill === '') && r.pane && r.during === 1 && r.after === 1 && r.tab === 'care', JSON.stringify(r));
   }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
