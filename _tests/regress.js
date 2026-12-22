@@ -2883,7 +2883,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       window.dispatchEvent(new Event('touchend')); Y = 0; window.dispatchEvent(new Event('scroll')); await w(1500); if (window.__hap.length !== 1) bad.push('離したときに2回鳴る');
       if (document.querySelector('.psb')) bad.push('ページのスクロールバーが残っている'); /* 2026-12-07 ページのスクロールバー（長押しでつかむ）はやめた（Keiichiro） */
       const nv = document.querySelector('#bottom-nav .bn-item svg'), ns = document.querySelector('#bottom-nav .bn-item span'); /* 2026-12-07 アプリだけ、下のバーはもっと小さく細く */
-      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 21 || Math.abs(parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) - 1.4) > 0.05 || parseFloat(getComputedStyle(ns).fontSize) !== 10) bad.push('アプリの下のバーが「ちょうどよい」大きさ（アイコン21px・線1.4・文字10px）でない'); /* 2026-12-10 小さすぎて見にくい → ちょうどよく（Keiichiro） */
+      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 19 || Math.abs(parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) - 1.4) > 0.05 || parseFloat(getComputedStyle(ns).fontSize) !== 8.5) bad.push('アプリの下のバーが、LINEくらいの小ささ（アイコン19px・線1.4・文字8.5px）でない'); /* 2026-12-22 Keiichiroの指定：アプリ版だけ、LINEの写真のように小さく */ /* 2026-12-10 小さすぎて見にくい → ちょうどよく（Keiichiro） */
       return bad.length ? bad.join(' / ') : true; });
     await cx.close(); check('上の帯はどの画面も同じ高さで上に寄せた・タブも低め・ページのスクロールバーなし・アプリの下のバーはちょうどよい大きさ・引っぱって十分なところでアプリ本体の「カチッ」', r === true, r); }
   // 2026-12-10 App Store審査で却下（5.1.1(v)）：アカウントの削除が見つからなかった。ログインしているときは、アカウントのページにはっきり「アカウントを削除」を出す
@@ -3615,6 +3615,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-22 実機：ヘルスケアで1万歩以上歩いている日も、おすすめケアの運動が「運動を記録する」のままだった
   check('おすすめケア：運動の記録がなくても、たくさん歩いた日は歩数に合わせた内容を出す', await ev(() => { const keep = JSON.stringify(state); let ok = false;
     try { const d = todayStr(); state.lifeLogs = state.lifeLogs.filter((l) => l.date !== d).concat([Object.assign(blankLife(d), {steps: 13111})]); state.lifeLogs.forEach((l) => { l.exercise = []; }); const D = careTodayData(), t = D.items.map((x) => [x.t || x.title || '', ...(x.why || x.r || [])].join(' ')).join(' / ') + JSON.stringify(D.items); ok = /13,111歩/.test(t) && !/運動を記録する/.test(t); } catch (e) { ok = false; } finally { state = normalize(JSON.parse(keep)); } return ok; }));
+  { /* 2026-12-22 アプリ版だけ下のタブを小さくしたので、ウェブ版の大きさは変わっていないこと */
+    const w = await ev(() => { const v = document.querySelector('#bottom-nav .bn-item svg'), sp = document.querySelector('#bottom-nav .bn-item span'); return { app: document.documentElement.classList.contains('is-app'), svg: v ? Math.round(v.getBoundingClientRect().width) : 0, fs: sp ? parseFloat(getComputedStyle(sp).fontSize) : 0 }; });
+    check('下のタブ：ウェブ版の記号と文字の大きさは前のまま（小さくするのはアプリ版だけ）', w && !w.app && w.svg === 21 && w.fs === 9.5, JSON.stringify(w));
+  }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

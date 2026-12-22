@@ -3414,6 +3414,11 @@ html body .bottom-nav .bn-item:active{transform:scale(.92)}
 @media (prefers-reduced-transparency:reduce){html body .bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:rgba(255,255,255,.97)!important}}
 /* 文字を入力している間（キーボードが出ている間）は、下のバーを隠す（キーボードの上に浮いて残らないように） */
 html.kb-open body .bottom-nav{opacity:0;pointer-events:none;transition:opacity .15s ease}
+/* 2026-12-22 アプリだけ：下のタブの文字と記号を、LINEの下のバーくらいに小さく（記号19px・文字8.5px・少し太め、記号と文字の間を少しあける） */
+html.is-app body .bottom-nav .bn-item{gap:4px!important}
+html.is-app body .bottom-nav .bn-item svg{width:19px!important;height:19px!important}
+html.is-app body .bottom-nav .bn-item span{font-size:8.5px!important;font-weight:600!important;line-height:1.2!important}
+html.is-app body .bottom-nav .bn-item.active span{font-weight:700!important}
 </style>
 </head>
 <body>
@@ -3737,7 +3742,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222160222'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222173413'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
