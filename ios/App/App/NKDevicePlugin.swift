@@ -155,7 +155,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         let style = call.getString("style") ?? "medium"
         DispatchQueue.main.async {
             if style == "select" { let g = UISelectionFeedbackGenerator(); g.prepare(); g.selectionChanged() }
-            else if style == "success" || style == "warning" { let g = UINotificationFeedbackGenerator(); g.prepare(); g.notificationOccurred(style == "success" ? .success : .warning) }
+            else if style == "success" || style == "warning" || style == "error" { let g = UINotificationFeedbackGenerator(); g.prepare(); g.notificationOccurred(style == "success" ? .success : (style == "warning" ? .warning : .error)) }
             else { let g = UIImpactFeedbackGenerator(style: style == "light" ? .light : (style == "rigid" ? .rigid : .medium)); g.prepare(); g.impactOccurred() }
         }
         call.resolve()
