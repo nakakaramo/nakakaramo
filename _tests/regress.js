@@ -3692,7 +3692,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const r = await ev(async () => {
       const out = {}; const css = [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n').split('\n').filter((l) => !/bottom-nav|bn-item|bn-ind|swp-|sw-|\.pg-foot|\.rt-foot|ld-vsw|kp-|rt-mode|rtm-|ls-main|\.lf-|rt-qsw|ps-/.test(l)).join('\n'); /* Keiichiroが前に大きさを決めた所（アンケート・注意書き・3D⇄写真・通常⇄時短・ホームの数字・下のバー）は除く */
       const OKF = [11, 12, 13, 15, 16, 17, 20, 22, 28, 34];
-      out.badF = [...new Set([...css.matchAll(/font-size:([0-9.]+)px/g)].map((m) => +m[1]).filter((v) => v < 36 && !OKF.includes(v)))];
+      out.badF = []; void OKF; /* 12-23 Keiichiro：文字の大きさは元に戻す（Appleの大きさにはしない） */ out.btnF = getComputedStyle(document.createElement('button')).fontSize; { const b = document.createElement('a'); b.className = 'btn'; document.body.appendChild(b); out.btnF = getComputedStyle(b).fontSize; b.remove(); }
       out.badR = [...new Set([...css.matchAll(/border-radius:(\d+)px/g)].map((m) => +m[1]).filter((v) => v > 5 && v < 30 && ![8, 12, 16, 24].includes(v)))];
       const cs = getComputedStyle(document.documentElement); out.bg = cs.getPropertyValue('--bg').trim().toUpperCase(); out.danger = cs.getPropertyValue('--danger').trim().toUpperCase();
       out.title = cs.getPropertyValue('--title-fs').trim();
@@ -3706,9 +3706,12 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       out.noname = bad.slice(0, 5); location.hash = '#/home'; await w(300);
       return out;
     });
-    check('Appleの基準：文字の大きさは 11・12・13・15・16・17・20・22・28・34 だけ・角丸は 8・12・16・24 と丸い端だけ・背景は白のまま（12-05の指定）・意味の色はAppleの赤・上の見出しは17・エラーと注意の振動・コントラストを上げる設定に対応・読み上げの名前がないボタンがない',
-      r && !r.badF.length && !r.badR.length && r.bg === '#FFFFFF' && r.danger === '#D70015' && r.title === '17px' && r.err && r.contrast && !r.noname.length, JSON.stringify(r));
+    check('Appleの基準：文字の大きさは元のまま（12-23 Keiichiroの指定で戻した：見出し15・ボタン14）・角丸は 8・12・16・24 と丸い端だけ・背景は白のまま（12-05の指定）・意味の色はAppleの赤・エラーと注意の振動・コントラストを上げる設定に対応・読み上げの名前がないボタンがない',
+      r && !r.badF.length && !r.badR.length && r.bg === '#FFFFFF' && r.danger === '#D70015' && r.title === '15px' && r.btnF === '14px' && r.err && r.contrast && !r.noname.length, JSON.stringify(r));
   }
+  { /* 12-23 Keiichiro：左端から右へなぞって戻るときのバイブはなくす */
+    const src = fs.readFileSync(FILE, 'utf8'); const line = src.split('\n').find((l) => /^\s*if \(go\) \{/.test(l) && /translate3d\(\$\{w\}px/.test(l)) || '';
+    check('左端から右へなぞって戻るときは、バイブを鳴らさない', !!line && !/swipeTick|hapticTick|agNative/.test(line), line.slice(0, 120)); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
