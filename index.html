@@ -3434,9 +3434,13 @@ html.ag-flat .card{box-shadow:none;border:1px solid var(--line)}
 .home-tabs .ht-ind{height:2px;bottom:-1px;background:#3F6B4E}
 :root[data-theme="dark"] .home-tabs .ht-ind{background:#5E9E72}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .home-tabs .ht-ind{background:#5E9E72}}
-html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(255,255,255,.84)!important;-webkit-backdrop-filter:blur(24px) saturate(180%)!important;backdrop-filter:blur(24px) saturate(180%)!important;transition:background-color .2s ease}
-html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.84)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.84)!important}}
+html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(255,255,255,.9)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;transition:background-color .2s ease} /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
+html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.9)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.9)!important}}
+/* 12-23 実機：ガラスの帯の上（時計のところ）だけ白いままで、境目が見えていた → 時計のところも同じガラスに */
+html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgba(18,22,20,.9)}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgba(18,22,20,.9)}}
 html.ag-tabpill .home-tabs .ht-ind{top:50%;bottom:auto;height:28px;margin-top:-14px;border-radius:14px;z-index:0;background:linear-gradient(180deg,rgba(200,228,130,.40) 0%,rgba(165,205,90,.28) 100%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(110,160,50,.14)}
 html.ag-tabpill .home-tabs .ht{z-index:1}
 html.ag-tabpill[data-theme="dark"] .home-tabs .ht-ind{background:rgba(160,205,95,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
@@ -3775,7 +3779,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222214322'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261223054411'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18818,8 +18822,8 @@ if (IS_APP && NKDEV && typeof NKDEV.foot === 'function') { try { // このビル
 function bnIndMove(r, instant) {
   const nav = document.getElementById('bottom-nav'); if (!nav) return; const ind = nav.querySelector('.bn-ind'), a = nav.querySelector(`.bn-item[data-r="${r}"]`); if (!ind) return;
   if (!a) { ind.style.opacity = '0'; return; }
-  const place = () => { const nb = nav.getBoundingClientRect(), ab = a.getBoundingClientRect(); if (!nb.width) return; const first = !ind.dataset.on;
-    if (first || instant) ind.style.transition = 'none'; ind.style.width = ab.width + 'px'; ind.style.transform = `translateX(${ab.left - nb.left - nav.clientLeft}px)`; ind.style.opacity = '1'; ind.dataset.on = '1';
+  const place = () => { if (!nav.offsetWidth || !a.offsetWidth) return; const first = !ind.dataset.on; /* 12-23 下へスクロールでバーが小さくなっている間（拡大縮小中）に測ると、丸がずれて小さくなっていた（iPhone実機）。拡大縮小に左右されない offset で測る */
+    if (first || instant) ind.style.transition = 'none'; ind.style.width = a.offsetWidth + 'px'; ind.style.transform = `translateX(${a.offsetLeft}px)`; ind.style.opacity = '1'; ind.dataset.on = '1';
     if (first || instant) { void ind.offsetWidth; ind.style.transition = ''; } };
   place(); requestAnimationFrame(place);
 }
@@ -18833,7 +18837,7 @@ window.addEventListener('resize', () => { const a = document.querySelector('#bot
   let lastY = window.scrollY || 0, ticking = false;
   const upd = () => {
     ticking = false; const y = window.scrollY || 0, d = y - lastY; lastY = y;
-    if (on('ag-glass')) { const sc = y > 2; document.querySelectorAll('#page > .topbar, #main > .home-tabs').forEach(el => el.classList.toggle('ag-scr', sc)); }
+    if (on('ag-glass')) { const sc = y > 2; document.querySelectorAll('#page > .topbar, #main > .home-tabs').forEach(el => el.classList.toggle('ag-scr', sc)); document.body.classList.toggle('ag-scr-on', sc); }
     if (on('ag-shrink')) {
       const r = document.documentElement, bottom = y + innerHeight >= document.documentElement.scrollHeight - 4;
       if (y < 60 || d < -6) r.classList.remove('bn-min'); else if (d > 6 && !bottom && !document.body.classList.contains('no-scroll')) r.classList.add('bn-min');

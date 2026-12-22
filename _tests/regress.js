@@ -3670,6 +3670,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('下のバーの記号は塗りつぶさない・切り替えのタブの印は元の緑の細い線・横にスライドして指を離し、切り替わりが決まった瞬間に振動が1回（動かしている途中は鳴らさない）・下のタブを押して切り替えたときも同じ振動が1回（今の画面のタブを押しても鳴らない）',
       r && r.line && r.line[0] === 2 && r.line[1] === 'rgb(63, 107, 78)' && (r.fill === 'none' || r.fill === '') && r.pane && r.during === 0 && r.after === 1 && r.tab === 'care' && r.tap === 1 && r.tapSame === 0, JSON.stringify(r));
   }
+  { /* 12-23 実機の録画：下へスクロールで下のバーが小さくなっている間に、選んだタブの丸がずれて小さくなっていた／ガラスの帯が後ろの緑で光っていた／時計のところだけ白かった */
+    const r = await ev(async () => {
+      const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const out = {};
+      try { closeModal(true); } catch (e) { /* なし */ } location.hash = '#/home'; await w(600);
+      document.documentElement.classList.add('bn-min'); await w(450);
+      const act = document.querySelector('#bottom-nav .bn-item.active'); bnIndMove(act ? act.dataset.r : 'home', true); await w(80);
+      const ind = document.querySelector('#bottom-nav .bn-ind'), it = document.querySelector('#bottom-nav .bn-item.active');
+      if (ind && it) { const a = ind.getBoundingClientRect(), b = it.getBoundingClientRect(); out.dw = Math.round(Math.abs(a.width - b.width) * 10) / 10; out.dx = Math.round(Math.abs(a.left - b.left) * 10) / 10; }
+      document.documentElement.classList.remove('bn-min'); await w(450); bnIndMove('home', true);
+      window.scrollTo(0, 400); await w(150); window.scrollTo(0, 420); await w(150);
+      const tb = document.querySelector('#page > .topbar'); out.bf = tb ? (getComputedStyle(tb).backdropFilter || getComputedStyle(tb).webkitBackdropFilter || '') : '';
+      out.cover = document.body.classList.contains('ag-scr-on') && /blur/.test(getComputedStyle(document.body, '::before').backdropFilter || getComputedStyle(document.body, '::before').webkitBackdropFilter || '');
+      window.scrollTo(0, 0); await w(150); out.cover0 = document.body.classList.contains('ag-scr-on');
+      return out;
+    });
+    check('下のバーが小さくなっている間も、選んだタブの丸はタブにぴったり・ガラスの帯は色を強めない（緑に光らない）・時計のところも同じガラスで、一番上では元どおり',
+      r && r.dw < 1.5 && r.dx < 1.5 && /blur/.test(r.bf) && !/saturate/.test(r.bf) && r.cover && !r.cover0, JSON.stringify(r));
+  }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
