@@ -3619,6 +3619,31 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const w = await ev(() => { const v = document.querySelector('#bottom-nav .bn-item svg'), sp = document.querySelector('#bottom-nav .bn-item span'); return { app: document.documentElement.classList.contains('is-app'), svg: v ? Math.round(v.getBoundingClientRect().width) : 0, fs: sp ? parseFloat(getComputedStyle(sp).fontSize) : 0 }; });
     check('下のタブ：ウェブ版の記号と文字の大きさは前のまま（小さくするのはアプリ版だけ）', w && !w.app && w.svg === 21 && w.fs === 9.5, JSON.stringify(w));
   }
+  { /* 2026-12-22 Apple風デザイン（指示書）：黄緑の強調色・スクロールでガラスの帯・下のバーが小さくなる・タブのガラスの丸・写真が広がる・シートのバネ・バイブ */
+    const r = await ev(async () => {
+      const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const out = {};
+      const cs = getComputedStyle(document.documentElement); out.lime = cs.getPropertyValue('--green-d').trim().toUpperCase();
+      const keep = state.myProducts; state.myProducts = keep.concat(Array.from({ length: 30 }, (_, i) => ({ id: 'agp' + i, name: 'ガラス確認の化粧品 ' + i, brand: 'テスト', category: '化粧水・トナー', ingredients: '水', timing: '朝・夜', purposes: [], purchases: [], demo: false, catalogId: null, frequency: '毎日', startDate: addDays(todayStr(), -30), status: '使用中', endDate: '', memo: '', pao: 6, order: null })));
+      state = normalize(JSON.parse(JSON.stringify(state)));
+      location.hash = '#/my'; await w(700); try { closeModal(true); } catch (e) { /* なし */ } document.getElementById('modal-root').innerHTML = ''; document.body.classList.remove('no-scroll'); window.scrollTo(0, 0); await w(120);
+      const tb = document.querySelector('#page > .topbar'); out.top0 = !!(tb && tb.classList.contains('ag-scr'));
+      window.scrollTo(0, 300); await w(120); window.scrollTo(0, 700); await w(160);
+      out.top1 = !!(tb && tb.classList.contains('ag-scr')); out.blur = tb ? (getComputedStyle(tb).backdropFilter || getComputedStyle(tb).webkitBackdropFilter || '') : '';
+      out.min = document.documentElement.classList.contains('bn-min');
+      window.scrollTo(0, 500); await w(160); out.min2 = document.documentElement.classList.contains('bn-min');
+      window.scrollTo(0, 0); await w(120);
+      const ind = document.querySelector('.home-tabs .ht-ind'), act = document.querySelector('.home-tabs .ht.active');
+      if (ind && act) { const a = ind.getBoundingClientRect(), b = act.getBoundingClientRect(); out.indW = Math.round(a.width); out.indC = Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)) < 3; }
+      const row = document.querySelector('a.mrow[href^="#/my/"]');
+      if (row) { row.click(); await w(60); out.fly = !!document.querySelector('.ag-hero-fly'); await w(1600); out.flyGone = !document.querySelector('.ag-hero-fly'); const t = document.querySelector('#main .my-photo .thumb'); out.photoShown = !!t && t.style.visibility !== 'hidden'; }
+      state.myProducts = keep; state = normalize(JSON.parse(JSON.stringify(state))); location.hash = '#/home'; await w(500);
+      out.sheet = [...document.styleSheets].some((ss) => { try { return [...ss.cssRules].some((x) => x.name === 'agSheetUp'); } catch (e) { return false; } });
+      out.hap = /agNative\('select'\)/.test(String(hapticTick)) && /agNative\('success'\)/.test(String(hapticSaved));
+      return out;
+    });
+    check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールで下のバーが小さく上へ戻すと元どおり・タブの選択はガラスの丸・商品の写真が広がって詳しい画面へ・シートはバネ・アプリのバイブは本体の振動',
+      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && r.min && !r.min2 && r.indW > 60 && r.indC && r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
+  }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

@@ -3419,6 +3419,35 @@ html.is-app body .bottom-nav .bn-item{gap:4px!important}
 html.is-app body .bottom-nav .bn-item svg{width:19px!important;height:19px!important}
 html.is-app body .bottom-nav .bn-item span{font-size:8.5px!important;font-weight:600!important;line-height:1.2!important}
 html.is-app body .bottom-nav .bn-item.active span{font-weight:700!important}
+/* ===== 2026-12-22 Apple風デザイン（Keiichiroの指示書「Apple最新デザインシステム導入」）=====
+   1つずつ戻せるように、html の印（ag-…）ごとに分けてある。戻すときは AG_ON からその印を消すだけ
+   ag-lime：強調色を黄緑に ／ ag-press：押したときバネのように縮んで戻る ／ ag-flat：カードは影なし・細い線
+   ag-glass：上の帯（スクロールしたとき）と上のタブの選択をガラスに ／ ag-sheet：シートがバネの動きで出る
+   ag-fill：下のバーの選んだ記号を塗りつぶし ／ ag-shrink：下へスクロール中は下のバーを小さく ／ ag-hero：商品の写真が広がって詳しい画面へ */
+html.ag-lime{--green:#5E8E28;--green-d:#467520;--green-s:#E8F2DA;--green-p:#F4F9EC;--green-l:#E6F2D6}
+html.ag-lime[data-theme="dark"]{--green:#9CCB5E;--green-d:#6A9E34;--green-s:#27341C;--green-p:#1E2918;--green-l:#27341C}
+@media (prefers-color-scheme:dark){html.ag-lime:not([data-theme="light"]){--green:#9CCB5E;--green-d:#6A9E34;--green-s:#27341C;--green-p:#1E2918;--green-l:#27341C}}
+html.ag-press .btn,html.ag-press .ls-main,html.ag-press .acc-row,html.ag-press .ac-item,html.ag-press .tab,html.ag-press .seg-opt span,html.ag-press .used-tile,html.ag-press .mrow,html.ag-press .pcard,html.ag-press .sc-opt{transition:transform .38s cubic-bezier(.34,1.56,.64,1),background-color .2s ease,color .2s ease,opacity .2s ease}
+html.ag-press button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,html.ag-press .btn:active,html.ag-press a.btn:active,html.ag-press .tab:active,html.ag-press .seg-opt:active span,html.ag-press .used-tile:active,html.ag-press .mrow:active,html.ag-press .pcard:active,html.ag-press .sc-opt:active,html.ag-press .ls-main:active,html.ag-press .acc-row:active{transform:scale(.96);opacity:1;transition-duration:.09s;transition-timing-function:ease-out}
+html.ag-flat .card{box-shadow:none;border:1px solid var(--line)}
+html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(255,255,255,.84)!important;-webkit-backdrop-filter:blur(24px) saturate(180%)!important;backdrop-filter:blur(24px) saturate(180%)!important;transition:background-color .2s ease}
+html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.84)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.84)!important}}
+html.ag-glass .home-tabs .ht-ind{top:50%;bottom:auto;height:28px;margin-top:-14px;border-radius:14px;z-index:0;background:linear-gradient(180deg,rgba(200,228,130,.40) 0%,rgba(165,205,90,.28) 100%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(110,160,50,.14)}
+html.ag-glass .home-tabs .ht{z-index:1}
+html.ag-glass[data-theme="dark"] .home-tabs .ht-ind{background:rgba(160,205,95,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) .home-tabs .ht-ind{background:rgba(160,205,95,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}}
+html.ag-sheet .modal{animation:agSheetUp .5s cubic-bezier(.2,.9,.25,1)}
+@keyframes agSheetUp{0%{transform:translateY(100%)}62%{transform:translateY(-1.4%)}82%{transform:translateY(.35%)}100%{transform:none}}
+@media(min-width:640px){html.ag-sheet .modal{animation:up .2s ease-out}}
+html.ag-fill body .bottom-nav .bn-item.active svg path,html.ag-fill body .bottom-nav .bn-item.active svg circle,html.ag-fill body .bottom-nav .bn-item.active svg rect{fill:currentColor;fill-opacity:.2}
+html.ag-shrink body .bottom-nav{transition:transform .34s cubic-bezier(.3,1.2,.5,1),opacity .2s ease;transform-origin:50% 100%}
+html.ag-shrink.bn-min body .bottom-nav{transform:scale(.88)}
+html.ag-shrink.bn-min body .bottom-nav .bn-item span{opacity:0;transition:opacity .15s ease}
+html.ag-shrink body .bottom-nav .bn-item span{transition:opacity .2s ease .05s}
+.ag-hero-fly{position:fixed;z-index:60;pointer-events:none;overflow:hidden;border-radius:12px;transition:transform .42s cubic-bezier(.3,1.1,.45,1),border-radius .42s ease}
+@media (prefers-reduced-motion:reduce){html.ag-sheet .modal{animation:none}html.ag-shrink body .bottom-nav,html.ag-press .btn{transition:none!important}html.ag-shrink.bn-min body .bottom-nav{transform:none}html.ag-shrink.bn-min body .bottom-nav .bn-item span{opacity:1}}
+@media (prefers-reduced-transparency:reduce){html.ag-glass body .topbar.ag-scr,html.ag-glass body #main > .home-tabs.ag-scr{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--bg)!important}}
 </style>
 </head>
 <body>
@@ -3742,7 +3771,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261222173413'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261222200316'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3804,7 +3833,10 @@ window.addEventListener('unhandledrejection', e => { const r = e && e.reason; if
 // 2026-11-29 iPhoneアプリ（App Store版）として動いているか。アプリ版は広告なし・お支払いはAppleのアプリ内課金にする
 const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
 const HERE_JA = IS_APP ? 'この端末' : 'このブラウザ'; // 2026-12-10 アプリでは「このブラウザ」ではなく「この端末」と書く
-if (IS_APP) document.documentElement.classList.add('is-app'); // アプリ版だけの見た目（PRの印を出さない など）
+if (IS_APP) document.documentElement.classList.add('is-app');
+// 2026-12-22 Apple風デザイン（指示書）。戻すときは、ここから印を消すだけ（ag-haptic：アプリではiPhone本体の振動にそろえる）
+const AG_ON = ['ag-lime', 'ag-press', 'ag-flat', 'ag-glass', 'ag-sheet', 'ag-fill', 'ag-shrink', 'ag-hero', 'ag-haptic'];
+document.documentElement.classList.add(...AG_ON); // アプリ版だけの見た目（PRの印を出さない など）
 // 2026-12-03 アプリ版：「新しいタブで開く」画面内リンク（#/terms・#/privacy・#/law）は、アプリには新しいタブが無いため押しても何も起きなかった
 // （Apple審査 3.1.2 で「購入画面の利用規約・プライバシーポリシーが反応しない」と指摘）。アプリでは、今の画面の上に重ねて開く（閉じると元の画面に戻る）
 if (IS_APP) document.addEventListener('click', e => {
@@ -5338,9 +5370,12 @@ function hapticStrong(skipFirst) {
 }
 // 軽い「カチッ」1回（下に引っぱって更新が始まったとき）。Androidは短い振動、iPhoneはスイッチの触覚
 // iPhoneは、指を離した操作の中ですぐ（待たずに）鳴らさないと鳴らない
+/* 2026-12-22 アプリでは、バイブをiPhone本体の振動（Taptic）にそろえる。使えないとき（ウェブ版・古いアプリ）は false で今までの方法へ */
+function agNative(style) { try { if (!IS_APP || !AG_ON.includes('ag-haptic')) return false; const p = window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.NKDevice; if (!p || !p.haptic) return false; p.haptic({style}).catch(() => {}); return true; } catch (e) { return false; } }
 function hapticTick() {
   if (document.getElementById('sw-body')) return; // アンケートの中ではバイブしない
   hapticAt = Date.now();
+  if (agNative('select')) return; // アプリ：iPhone本体の「選んだ」振動
   try { if (typeof navigator.vibrate === 'function' && navigator.vibrate(12)) return; } catch (e) { /* 次の方法へ */ }
   switchTick();
 }
@@ -5349,6 +5384,7 @@ function hapticTick() {
 function hapticSaved() {
   if (document.getElementById('sw-body')) return; // アンケートの中ではバイブしない
   const now = Date.now(); if (now - hapticAt < 300) return; hapticAt = now;
+  if (agNative('success')) return; // アプリ：iPhone本体の「できた」振動
   try { if (typeof navigator.vibrate === 'function' && navigator.vibrate(15)) return; } catch (e) { /* 次の方法へ */ }
   switchTick();
 }
@@ -18162,7 +18198,9 @@ function htBadgeMove(on, off, t) {
 function placeHomeTabInd() {
   const badgeDone = ui.htBadgeDone; ui.htBadgeDone = false;
   const nav = document.querySelector('.home-tabs'), ind = nav && nav.querySelector('.ht-ind'); if (!ind) return;
-  const at = k => { const b = nav.querySelector(`.ht[data-id="${k}"]`); if (!b) return 0; return Math.round(b.offsetLeft + b.offsetWidth / 2 - 24); };
+  const agG = document.documentElement.classList.contains('ag-glass'), b0 = nav.querySelector('.ht'); if (agG && b0) ind.style.width = Math.max(48, b0.offsetWidth - 12) + 'px'; else ind.style.width = ''; /* 2026-12-22 ガラスの丸は、タブの幅に合わせる */
+  const hw = agG && b0 ? Math.max(48, b0.offsetWidth - 12) / 2 : 24;
+  const at = k => { const b = nav.querySelector(`.ht[data-id="${k}"]`); if (!b) return 0; return Math.round(b.offsetLeft + b.offsetWidth / 2 - hw); };
   const acc = nav.classList.contains('acc-tabs'), my = nav.classList.contains('my-tabs'), rt = nav.classList.contains('rt-tabs'), log = !acc && !my && !rt && nav.classList.contains('log-tabs'), cur = acc ? ui.accTab : my ? ui.myKind : rt ? ui.rtTab : log ? ui.logTab : ui.homeTab, prev = acc ? ui.atFrom : my ? ui.mtFrom : rt ? ui.rtFrom : log ? ui.ltFrom : ui.htFrom;
   const to = at(cur), from = ui.indFromX != null ? ui.indFromX : prev ? at(prev) : to; ui.indFromX = null; ui.htFrom = ''; ui.rtFrom = ''; ui.ltFrom = ''; ui.atFrom = ''; ui.mtFrom = '';
   ind.style.transition = 'none'; ind.style.transform = `translateX(${from}px)`; void ind.offsetWidth;
@@ -18439,6 +18477,7 @@ function render() {
   if (r.name === 'care') rtDragInit();
   if (r.name === 'my' && !r.id) slideHomePane();
   if (r.name === 'my' && !r.id) placeHomeTabInd();
+  if (r.name === 'my' && r.id && window.agHeroRun) agHeroRun(); if (window.agScrollUpd) agScrollUpd(); /* 2026-12-22 Apple風：写真が広がる動き・上の帯のガラス */
   if (r.name === 'product') { const pc = getCat(r.id); if (pc) setTimeout(() => offFetch(pc), 0); }
   if (r.name === 'my' && r.id) { const pm = getMy(r.id); if (pm) setTimeout(() => myOffFetch(pm), 0); }
   if (r.name === 'my' && !r.id) setTimeout(myOffFillAll, 800);
@@ -18775,6 +18814,61 @@ function bnIndMove(r, instant) {
 document.addEventListener('pointerdown', e => { const a = e.target.closest && e.target.closest('#bottom-nav .bn-item'); if (a) bnIndMove(a.dataset.r); }, true);
 window.addEventListener('resize', () => { const a = document.querySelector('#bottom-nav .bn-item.active'); if (a) bnIndMove(a.dataset.r, true); });
 // 2026-12-22 ページの中の入力欄で文字を入れている間は html に kb-open を付け、下のバーと＋ボタンを隠す（スマホだけ）
+// ===== 2026-12-22 Apple風デザイン：動き（印 ag-… があるときだけ。戻すときは AG_ON から消す） =====
+(function agMotion() {
+  const on = k => document.documentElement.classList.contains(k);
+  // 上の帯とタブ：一番上では今までどおり、スクロールしたらガラスに ／ 下へスクロール中は下のバーを小さく、上へ戻すと元に
+  let lastY = window.scrollY || 0, ticking = false;
+  const upd = () => {
+    ticking = false; const y = window.scrollY || 0, d = y - lastY; lastY = y;
+    if (on('ag-glass')) { const sc = y > 2; document.querySelectorAll('#page > .topbar, #main > .home-tabs').forEach(el => el.classList.toggle('ag-scr', sc)); }
+    if (on('ag-shrink')) {
+      const r = document.documentElement, bottom = y + innerHeight >= document.documentElement.scrollHeight - 4;
+      if (y < 60 || d < -6) r.classList.remove('bn-min'); else if (d > 6 && !bottom && !document.body.classList.contains('no-scroll')) r.classList.add('bn-min');
+    }
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, {passive:true});
+  addEventListener('hashchange', () => { document.documentElement.classList.remove('bn-min'); setTimeout(upd, 60); });
+  window.agScrollUpd = upd;
+  // 選ぶものが変わったときの軽いバイブ（下のバー・上のタブ・切り替えボタン）。同じものをもう一度押したときは鳴らさない
+  document.addEventListener('click', e => {
+    if (!on('ag-haptic') || !e.target.closest) return;
+    const t = e.target.closest('#bottom-nav .bn-item:not(.active), .home-tabs .ht:not(.active), .seg-opt'); if (!t) return;
+    if (t.classList.contains('seg-opt')) { const ip = t.querySelector('input'); if (ip && ip.checked) return; }
+    if (Date.now() - hapticAt < 150) return; hapticTick();
+  }, true);
+  // 商品の写真が、一覧の小さい絵から詳しい画面の大きい絵へ広がる（Matched Geometry に近い動き）
+  let fly = null;
+  document.addEventListener('click', e => {
+    if (!on('ag-hero') || !e.target.closest) return;
+    const a = e.target.closest('a.mrow[href^="#/my/"], a.used-tile[href^="#/my/"]'); if (!a) return;
+    const th = a.querySelector('.thumb'); if (!th) return;
+    const r = th.getBoundingClientRect(); if (!r.width) return;
+    fly = {r, html:th.outerHTML, at:Date.now(), href:a.getAttribute('href')};
+  }, true);
+  window.agHeroRun = () => {
+    const f = fly; fly = null;
+    if (!f || Date.now() - f.at > 1500 || location.hash !== f.href || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    const dst = document.querySelector('#main .my-photo .thumb'); if (!dst) return;
+    requestAnimationFrame(() => {
+      const d0 = dst.getBoundingClientRect(); if (!d0.width) return;
+      /* 画面が横から入ってくる途中でも、入り終わったときの位置へ向かって飛ぶ */
+      let ox = 0, oy = 0; ['page', 'main'].forEach(id => { const el = document.getElementById(id); if (!el) return; try { const m = new DOMMatrix(getComputedStyle(el).transform); ox += m.m41; oy += m.m42; } catch (e) { /* 何もしない */ } });
+      const d = {left:d0.left - ox, top:d0.top - oy, width:d0.width, height:d0.height}; if (d.top > innerHeight) return;
+      const c = document.createElement('div'); c.className = 'ag-hero-fly'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = f.html;
+      Object.assign(c.style, {left:d.left + 'px', top:d.top + 'px', width:d.width + 'px', height:d.height + 'px', borderRadius:getComputedStyle(dst).borderRadius});
+      const inner = c.firstElementChild; if (inner) { inner.style.width = '100%'; inner.style.height = '100%'; inner.style.margin = '0'; }
+      const sx = f.r.width / d.width, sy = f.r.height / d.height;
+      c.style.transformOrigin = '0 0'; c.style.transition = 'none'; c.style.transform = `translate(${f.r.left - d.left}px,${f.r.top - d.top}px) scale(${sx},${sy})`;
+      document.body.appendChild(c); dst.style.visibility = 'hidden'; void c.offsetWidth;
+      c.style.transition = ''; c.style.transform = 'none';
+      let fin = false; const t0 = Date.now(); const end = () => { if (fin) return; fin = true; dst.style.visibility = ''; c.remove(); };
+      /* 飛び終わったら、まだ横から入ってくる途中の画面に重ねて付いていき、止まったら本物の写真に入れかえる */
+      const follow = () => { if (fin) return; const q = dst.getBoundingClientRect(); c.style.transition = 'none'; c.style.left = q.left + 'px'; c.style.top = q.top + 'px'; let mv = 0; try { mv = Math.abs(new DOMMatrix(getComputedStyle(document.getElementById('page')).transform).m41); } catch (e) { mv = 0; } if (mv < 0.5 || Date.now() - t0 > 1200 || !dst.isConnected) end(); else requestAnimationFrame(follow); };
+      c.addEventListener('transitionend', follow, {once:true}); setTimeout(follow, 480);
+    });
+  };
+})();
 (function kbOpenFlag() { const isTyping = (t) => !!(t && /^(INPUT|TEXTAREA)$/.test(t.tagName) && !/^(checkbox|radio|button|file|range|submit|color|date|time|month|week)$/.test(t.type || '')) || !!(t && t.isContentEditable);
   const set = () => { const on = isTyping(document.activeElement) && matchMedia('(pointer:coarse)').matches; document.documentElement.classList.toggle('kb-open', on); };
   document.addEventListener('focusin', set); document.addEventListener('focusout', () => setTimeout(set, 50)); })();
