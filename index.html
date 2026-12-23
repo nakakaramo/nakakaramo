@@ -3516,6 +3516,23 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
 #confirm-root .modal-foot .btn + .btn{border-left:.5px solid var(--line2)!important;font-weight:600}
 #confirm-root .modal-foot .btn-danger{color:var(--danger)!important}
 @keyframes agAlertIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+/* 12-23 Keiichiro：成分の組み合わせが見づらい → iOSの一覧のように。左の色の帯と枠をやめ、組み合わせの名前を大きく、説明は読みやすい行の高さに、1件ずつ細い線で区切る */
+.cc-card{border:0!important;border-radius:0!important;background:none!important;padding:14px 0!important;margin:0!important;border-top:.5px solid var(--line2)!important}
+.card-h + .cc-card,.cc-card:first-child{border-top:0!important}
+.cc-card.imp{background:none!important}
+.cc-card .cc-top{display:flex;gap:6px;margin-bottom:6px}
+.cc-card .cc-ab{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;font-size:16px!important;font-weight:600!important;line-height:1.45;color:var(--ink)}
+.cc-card .cc-ab i{font-style:normal;color:var(--muted);font-weight:400}
+.cc-card .cc-sub{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.cc-card .cc-rule,.cc-card .cc-why{margin:8px 0 0;font-size:14px;line-height:1.7;color:var(--ink2)}
+.cc-card .rt-dl{margin-top:10px}.cc-card .rt-dl>b{display:block;font-size:12px;color:var(--muted);margin-bottom:2px}.cc-card .rt-dl>div{font-size:14px;line-height:1.7;color:var(--ink2)}
+.cc-card details summary{margin-top:8px;font-size:13px;color:var(--green-d);cursor:pointer}
+/* 戻るボタンは iOS 26 の丸いガラスのボタン（中の「＜」の大きさ・色はそのまま） */
+.topbar .tt-bk::before{content:'';position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:50%;background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(12px) saturate(160%);backdrop-filter:blur(12px) saturate(160%);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.06),0 1px 4px rgba(0,0,0,.08);z-index:-1}
+.topbar .tt-bk{z-index:1;isolation:isolate}
+:root[data-theme="dark"] .topbar .tt-bk::before{background:rgba(60,60,67,.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .topbar .tt-bk::before{background:rgba(60,60,67,.6);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.1)}}
+/* ＋の追加ボタン：iOSの強調ボタンと同じ「強調色の塗りの丸」。前に決めた「濃く・影なし・押しても沈まない」を守るため、これ以上は変えない */
 /* 12-23 追加：残っていたApple純正でない所 */
 /* ホームの一番上のカード：色が流れる背景と枠線をやめて、ほかと同じ白いカードに */
 .hero{background:var(--surface)!important;animation:none!important;border-color:transparent!important}
@@ -3854,7 +3871,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261223101559'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261223111220'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18476,7 +18493,7 @@ function topBack() {
   if (on) { h.setAttribute('role', 'button'); h.tabIndex = 0; h.setAttribute('aria-label', `戻る（${h.dataset.t || ''}）`); if (!c) tb.insertAdjacentHTML('beforeend', '<button type="button" class="tt-bk" aria-label="戻る"><span class="tt-chev" aria-hidden="true"></span></button>'); }
   else { h.removeAttribute('role'); h.removeAttribute('tabindex'); h.removeAttribute('aria-label'); if (c) c.remove(); }
 }
-document.addEventListener('click', e => { const h = e.target.closest && e.target.closest('.topbar .top-title.tt-back, .topbar .tt-bk'); if (!h) return; const bk = document.querySelector('#main .back'); if (bk) { hapticTick(); bk.click(); } });
+document.addEventListener('click', e => { const h = e.target.closest && e.target.closest('.topbar .top-title.tt-back, .topbar .tt-bk'); if (!h) return; const bk = document.querySelector('#main .back'); if (bk) { bk.click(); } }); /* 12-23 Keiichiro：戻るボタンのバイブはなくす */
 document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.topbar .top-title.tt-back')) { e.preventDefault(); e.target.click(); } });
 function setTopTitle(t) {
   const tb = $('.topbar'); if (!tb) return;
@@ -18701,7 +18718,8 @@ if (IS_APP) {
       const inner = document.createElement('div'); inner.className = 'bk-in'; inner.style.transform = `translateY(${-st.snap.y}px)`; inner.style.setProperty('--bk-y', st.snap.y + 'px'); document.documentElement.style.setProperty('--bk-sy', Math.max(0, window.scrollY) + 'px'); // 上に固定した帯・タブを、動く画面の中でも見えている位置に
       if (st.snap.top) inner.appendChild(st.snap.top.cloneNode(true)); const mm = document.createElement('main'); mm.id = 'main'; mm.className = 'bk-main' + (st.snap.frag.querySelector && st.snap.frag.querySelector('.home-tabs') ? ' has-tabs' : ''); mm.appendChild(st.snap.frag); inner.appendChild(mm); u.appendChild(inner);
       const sh = document.createElement('i'); sh.className = 'bk-shade'; u.appendChild(sh);
-      document.getElementById('app')?.appendChild(u) || document.body.appendChild(u); st.u = u; st.mm = mm; document.body.classList.add('bk-on'); }
+      document.getElementById('app')?.appendChild(u) || document.body.appendChild(u); st.u = u; st.mm = mm; document.body.classList.add('bk-on');
+      { const th = inner.querySelector('.home-tabs'); if (th && th.offsetHeight && mm.classList.contains('has-tabs')) mm.style.setProperty('padding-top', (th.offsetHeight + 14) + 'px', 'important'); } /* 12-23 実機：タブのある画面へなぞって戻ると、離したあと中身が3pxずれた（写しが、今の画面のタブの高さの代わりの値39pxで下げていた）→ 写しのタブの高さで下げる */ }
     e.preventDefault(); e.stopPropagation();
     st.dx = Math.max(0, dx); const w = W(), f = st.dx / w, pg = document.getElementById('page');
     pg.style.transition = 'none'; pg.style.transform = `translate3d(${st.dx}px,0,0)`; st.u.style.transform = `translate3d(${(-0.3 * w * (1 - f)).toFixed(1)}px,0,0)`; st.u.lastChild.style.opacity = String(0.12 * (1 - f));

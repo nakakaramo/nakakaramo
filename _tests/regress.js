@@ -3740,6 +3740,25 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const lb = document.createElement('label'); lb.className = 'check'; lb.innerHTML = '<input type="checkbox">'; document.body.appendChild(lb); out.chk = getComputedStyle(lb.querySelector('input')).borderTopLeftRadius; lb.remove(); return out; });
     check('Appleの純正：カードに枠線なし・一番上のカードは動く色の背景なし・「肌質診断をする」は強調色・チェックは丸', r && !r.border.length && r.heroAnim === 'none' && r.heroBg === 'none' && (r.go === 'none' || r.go === 'rgb(70, 117, 32)') && r.chk === '50%', JSON.stringify(r));
   }
+  { /* 12-23 Keiichiro：①戻るボタンのバイブなし ②成分の組み合わせを見やすく ③左はしからなぞって前の画面へ戻すと、離したあと少しずれる（タブのある画面で3px）④戻るボタン・＋ボタンをiOSの見た目に */
+    const src = fs.readFileSync(FILE, 'utf8'); const bkLine = src.split('\n').find((l) => /closest\('\.topbar \.top-title\.tt-back, \.topbar \.tt-bk'\)/.test(l)) || '';
+    const cx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }); const pg = await cx.newPage();
+    await pg.addInitScript(() => { try { localStorage.setItem('skinwise_data_v1', JSON.stringify({ settings: { permAsked2: true, onboarded: true } })); } catch (e) { /* なし */ } const o = { addListener: () => ({ remove() {} }), status: async () => ({ health: 'asked', notifications: 'granted', location: 'granted' }), haptic: async () => ({}), tick: async () => ({}), entitlements: async () => ({ jws: [] }) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
+    await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(900);
+    const r = await pg.evaluate(async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const out = {}; document.querySelectorAll('.pm-ov,.au-ov,.tw-ov,#prem-sheet,.ps-wrap').forEach((e) => e.remove()); try { closeModal(true); } catch (e) { /* なし */ }
+      state.myProducts = [{ id: 'k1', name: 'テストの化粧水', brand: 'テスト', category: '化粧水・トナー', ingredients: '水、グリセリン', timing: '朝・夜', purposes: [], purchases: [], demo: false, catalogId: null, frequency: '毎日', startDate: addDays(todayStr(), -5), status: '使用中', endDate: '', memo: '', pao: 6, order: null }]; state = normalize(JSON.parse(JSON.stringify(state)));
+      location.hash = '#/my'; await w(800); location.hash = '#/combo'; await w(900);
+      const fire = (type, x) => { const t = new Touch({ identifier: 1, target: document.body, clientX: x, clientY: 400 }); window.dispatchEvent(new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], bubbles: true, cancelable: true })); };
+      fire('touchstart', 5); for (let x = 20; x <= 300; x += 20) { fire('touchmove', x); await w(12); }
+      await w(30); const snapEl = document.querySelector('.bk-under .bk-main .mrow-w, .bk-under .bk-main .card'); out.snap = !!snapEl;
+      fire('touchend', 300); let last = null; for (let k = 0; k < 10; k++) { await w(60); const u = document.querySelector('.bk-under'); const el = (u ? u.querySelector('.bk-main') : document.getElementById('main'))?.querySelector('.mrow-w, .card'); if (u && el) last = el.getBoundingClientRect().top; }
+      const real = document.querySelector('#main .mrow-w, #main .card'); out.hash = location.hash; out.d = last != null && real ? Math.abs(real.getBoundingClientRect().top - last) : null;
+      location.hash = '#/combo'; await w(700); const bk = document.querySelector('.topbar .tt-bk'); out.circle = bk ? getComputedStyle(bk, '::before').width : 'none';
+      const cc = document.querySelector('#main .cc-card'); out.ccBorderL = cc ? getComputedStyle(cc).borderLeftWidth : 'none';
+      return out; }).catch((e) => ({ err: e.message }));
+    await cx.close();
+    check('戻るボタンはバイブなし・左はしからなぞって戻っても離したあとずれない・成分の組み合わせは左の色の帯なし・戻るボタンは丸いガラス', !/hapticTick|swipeTick|agNative/.test(bkLine) && r && r.snap && r.hash === '#/my' && r.d != null && r.d <= 1 && r.circle === '36px' && (r.ccBorderL === 'none' || r.ccBorderL === '0px'), JSON.stringify([r, bkLine.slice(0, 80)]));
+  }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
