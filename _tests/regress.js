@@ -3628,9 +3628,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const keep = state.myProducts; state.myProducts = keep.concat(Array.from({ length: 30 }, (_, i) => ({ id: 'agp' + i, name: 'ガラス確認の化粧品 ' + i, brand: 'テスト', category: '化粧水・トナー', ingredients: '水', timing: '朝・夜', purposes: [], purchases: [], demo: false, catalogId: null, frequency: '毎日', startDate: addDays(todayStr(), -30), status: '使用中', endDate: '', memo: '', pao: 6, order: null })));
       state = normalize(JSON.parse(JSON.stringify(state)));
       location.hash = '#/my'; await w(700); try { closeModal(true); } catch (e) { /* なし */ } document.getElementById('modal-root').innerHTML = ''; document.body.classList.remove('no-scroll'); window.scrollTo(0, 0); await w(120);
+      const nv = document.getElementById('bottom-nav'), nr = () => { const q = nv.getBoundingClientRect(), sp = nv.querySelector('.bn-item:not(.active) span'); return [Math.round(q.top), Math.round(q.height), sp ? Math.round(sp.getBoundingClientRect().height) : 0, getComputedStyle(nv).transform].join(','); }; out.nav0 = nr();
       const tb = document.querySelector('#page > .topbar'); out.top0 = !!(tb && tb.classList.contains('ag-scr'));
       window.scrollTo(0, 300); await w(120); window.scrollTo(0, 700); await w(160);
       out.top1 = !!(tb && tb.classList.contains('ag-scr')); out.blur = tb ? (getComputedStyle(tb).backdropFilter || getComputedStyle(tb).webkitBackdropFilter || '') : '';
+      await w(450); out.nav1 = nr(); /* 12-23 Keiichiro：下へスクロールしても下のバーは何も動かない */
       out.min = document.documentElement.classList.contains('bn-min');
       window.scrollTo(0, 500); await w(160); out.min2 = document.documentElement.classList.contains('bn-min');
       window.scrollTo(0, 0); await w(120);
@@ -3643,8 +3645,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       out.hap = /agNative\('select'\)/.test(String(hapticTick)) && /agNative\('success'\)/.test(String(hapticSaved));
       return out;
     });
-    check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールで下のバーが小さく上へ戻すと元どおり・タブの選択は緑の線（12-22 Keiichiroの指定でガラスの丸から戻した）・商品の写真が広がって詳しい画面へ・シートはバネ・アプリのバイブは本体の振動',
-      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && r.min && !r.min2 && r.indW === 48 && r.indC && r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
+    check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールしても下のバーは何も動かない（12-23 Keiichiro）・タブの選択は緑の線（12-22 Keiichiroの指定でガラスの丸から戻した）・商品の写真が広がって詳しい画面へ・シートはバネ・アプリのバイブは本体の振動',
+      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && !r.min && !r.min2 && r.nav0 === r.nav1 && r.indW === 48 && r.indC && r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
   }
   { /* 12-22 Keiichiro：①下のバーの記号の塗りつぶしは前に戻す ②横にスライドで切り替えるタブの印は元の緑の線で少し細く ③横にスライドしたとき、切り替わるところまで動かした瞬間に「カチッ」（1回だけ） */
     const r = await ev(async () => {
@@ -3726,14 +3728,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const nav = document.getElementById('bottom-nav'), it = nav.querySelector('.bn-item'); const h0 = nav.getBoundingClientRect().height;
       document.documentElement.classList.add('bn-min'); await w(450);
       const h1 = nav.getBoundingClientRect().height, ir = it.getBoundingClientRect(), sv = it.querySelector('svg').getBoundingClientRect();
-      out.shrink = h1 < h0 - 6; out.center = Math.abs((sv.top + sv.height / 2) - (ir.top + ir.height / 2)) < 2.5;
+      out.still = Math.abs(h1 - h0) < 1 && !!sv && !!ir; /* 12-23 Keiichiro：下のバーはスクロールしても何も動かない（小さくならない） */
       document.documentElement.classList.remove('bn-min'); await w(350);
       { const m = document.createElement('div'); m.className = 'modal'; document.body.appendChild(m); out.anim = getComputedStyle(m).animationName; m.remove(); }
       { const box = document.createElement('div'); box.innerHTML = wheelHtml('', false); document.body.appendChild(box); const wh = box.querySelector('.wh'); out.un = getComputedStyle(wh, '::after').content; wh.dataset.touched = '1'; out.un2 = getComputedStyle(wh, '::after').content; box.remove(); }
       return out;
     });
-    check('下から出る画面は行きすぎて戻らない・ホームは3Dの顔／睡眠／運動／食事が別々の同じ幅のカード・小さくなった下のバーは低くなり記号が真ん中・生年月日はさわるまで「未選択」',
-      r && r.kp === 3 && r.inside === 0 && r.sameW && r.shrink && r.center && r.anim !== 'agSheetUp' && /未選択/.test(r.un) && !/未選択/.test(r.un2), JSON.stringify(r));
+    check('下から出る画面は行きすぎて戻らない・ホームは3Dの顔／睡眠／運動／食事が別々の同じ幅のカード・下のバーはスクロールしても小さくならない・生年月日はさわるまで「未選択」',
+      r && r.kp === 3 && r.inside === 0 && r.sameW && r.still && r.anim !== 'agSheetUp' && /未選択/.test(r.un) && !/未選択/.test(r.un2), JSON.stringify(r));
   }
   { /* 12-23 Keiichiro「デザインシステムを全部Appleの純正に」：カードに枠線なし・一番上のカードは白・「肌質診断をする」は強調色・チェックは丸 */
     const r = await ev(async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); try { closeModal(true); } catch (e) { /* なし */ } location.hash = '#/home'; render(); await w(400);
