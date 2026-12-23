@@ -16,15 +16,17 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: ウェブ版（このビルドに入れる版）を取ってくる
-        run: |
-          WEB=$(cat web-commit.txt)
-          git clone --quiet --filter=blob:none https://github.com/${{ github.repository }}.git ../nakakaramo
-          git -C ../nakakaramo checkout --quiet "$WEB"
-          echo "ウェブ版：$WEB"
+        with: { path: nakakaramo-ios }
+      - name: このビルドに入れるウェブ版の番号
+        id: web
+        run: echo "sha=$(tr -d '[:space:]' < nakakaramo-ios/web-commit.txt)" >> "$GITHUB_OUTPUT"
+      - name: ウェブ版を取ってくる
+        uses: actions/checkout@v4
+        with: { ref: '${{ steps.web.outputs.sha }}', path: nakakaramo }
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - name: アプリにウェブ版を入れる
+        working-directory: nakakaramo-ios
         run: npm ci && WEB_SRC=../nakakaramo npm run sync
       - name: いちばん新しい Xcode を使う
         run: |
@@ -41,7 +43,7 @@ jobs:
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
           OUT="$RUNNER_TEMP/build"; mkdir -p "$OUT"
           /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' -c 'Add :teamID string HPCK7MD4X7' -c 'Add :signingStyle string automatic' -c 'Add :uploadSymbols bool true' "$OUT/ExportOptions.plist"
-          cd ios/App
+          cd nakakaramo-ios/ios/App
           echo "ビルド番号：$(grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*' App.xcodeproj/project.pbxproj)"
           xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$OUT/App.xcarchive" "${AUTH[@]}" archive | tail -40
           xcodebuild -exportArchive -archivePath "$OUT/App.xcarchive" -exportOptionsPlist "$OUT/ExportOptions.plist" -exportPath "$OUT/export" "${AUTH[@]}" | tail -30
