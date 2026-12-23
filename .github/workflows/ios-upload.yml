@@ -12,7 +12,7 @@ concurrency: { group: ios-upload, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   upload:
-    runs-on: macos-15
+    runs-on: macos-15-intel  # 12-23 arm64（macos-15）は混んでいて順番が回ってこなかったので、Intel のMacを使う
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
