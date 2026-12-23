@@ -31,6 +31,12 @@ jobs:
       - name: いちばん新しい Xcode を使う
         run: |
           X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+      - name: 前の自動送信が作った開発用の証明書を消す（上限に届かないように）
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: (python3 -m pip install --quiet --break-system-packages pyjwt cryptography || python3 -m pip install --quiet pyjwt cryptography) && python3 nakakaramo-ios/scripts/asc_clean_dev_certs.py
       - name: 作って送る
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
