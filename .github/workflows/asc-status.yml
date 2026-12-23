@@ -1,6 +1,8 @@
 # 審査の状況・TestFlightのビルドを見る（読むだけ）。手動か、Claude が gh で動かす
 name: 審査の状況を見る
-on: { workflow_dispatch: {} }
+on:
+  workflow_dispatch: {}
+  push: { branches: [ios-app], paths: ['.github/workflows/asc-status.yml', 'scripts/asc_status.py'] }
 permissions: { contents: read }
 jobs:
   status:
