@@ -3871,7 +3871,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261223111220'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261223124107'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -7051,7 +7051,7 @@ async function openCamLive(kind) {
   try {
     const st = (await appCamAsk(), await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:3840}, height:{ideal:2160}}, audio:false}));
     if (!CL || CL.ov !== ov) { st.getTracks().forEach(t => t.stop()); return; }
-    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const show = () => { if (v.videoWidth && v.videoHeight) { const on = () => v.classList.add('on'); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => requestAnimationFrame(on)); else requestAnimationFrame(() => requestAnimationFrame(on)); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
+    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const fit = () => { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return; const sc = Math.max(W / vw, H / vh), w = Math.ceil(vw * sc), h = Math.ceil(vh * sc); Object.assign(v.style, {width:w + 'px', height:h + 'px', left:Math.round((W - w) / 2) + 'px', top:Math.round((H - h) / 2) + 'px', right:'auto', bottom:'auto', objectFit:'fill'}); }; addEventListener('resize', fit); /* 12-23 実機の録画：カメラを開くと、映像が一瞬小さな縦長の箱で出てから広がった（iPhoneは最初の数コマで「画面いっぱいに切り取る」が効かない）→ 映像の大きさを自分で画面いっぱいに決めてから見せる */ const show = () => { if (v.videoWidth && v.videoHeight) { fit(); const on = () => setTimeout(() => { fit(); v.classList.add('on'); }, 120); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => requestAnimationFrame(on)); else requestAnimationFrame(() => requestAnimationFrame(on)); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
     try { const cap = CL.track.getCapabilities ? CL.track.getCapabilities() : {}; if (cap.torch) ov.querySelector('[data-cl="torch"]').hidden = false; if (cap.focusMode && cap.focusMode.includes('continuous')) CL.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(() => {}); } catch (e) { /* 何もしない */ }
   } catch (e) { msg('カメラを使えませんでした。設定でカメラを許可するか、左下の「写真」から選んでください。', true); }
   // 撮った写真・選んだ写真を、今までと同じ流れで探す
@@ -7073,8 +7073,8 @@ async function openCamLive(kind) {
   const setMode = m => { if (!CL) return; CL.mode = m; ov.classList.toggle('bar', m === 'bar'); ov.querySelector('.cl-frame').hidden = m !== 'bar'; ov.querySelector('.cl-sl').textContent = m === 'bar' ? 'バーコード' : 'カメラ';
     tip(m === 'bar' ? 'バーコードを枠の中に写すと、自動で読み取ります' : ''); /* 2026-11-20 写真のときの「写真を撮って〇〇を探す」は出さない（Keiichiroの指示） */ clearInterval(CL.scanT); if (m === 'bar') CL.scanT = setInterval(scan, 380); };
   ov.addEventListener('click', async e => {
-    const b = e.target.closest('[data-cl]'); if (!b || !CL) return; const a = b.dataset.cl; try { hapticTick(); } catch (er) { /* 何もしない */ }
-    if (a === 'back') { clStop(); setTimeout(() => (rx ? openRxSheet() : openAddSheet(kind)), 230); return; }
+    const b = e.target.closest('[data-cl]'); if (!b || !CL) return; const a = b.dataset.cl; if (a !== 'back') { try { hapticTick(); } catch (er) { /* 何もしない */ } } /* 12-23 戻るボタンはバイブなし */
+    if (a === 'back') { /* 12-23 実機の録画：戻ると、一度Myアイテムの画面が見えてから追加の画面が下から出直していた → 追加の画面をカメラの下にすぐ出してから、カメラを消す（飲み薬は飲み薬の画面へ） */ clStop(); if (oral) openRxSheet(true); else if (rx) openRxSheet(); else openAddSheet(kind); document.querySelectorAll('#modal-root .modal, #modal-root .modal-backdrop').forEach(m => { m.style.animation = 'none'; }); return; }
     if (a === 'help') { msg(rx ? '薬の名前（例：ヒルドイドソフト軟膏0.3%）が大きく、ピントが合うように撮ってください。チューブや箱の正面がおすすめです。市販の薬はバーコードでも探せます。' : '商品の正面を、名前が大きく写るように撮ってください。バーコードがあれば、右下の「バーコード」で写すと自動で読み取ります。', true); return; }
     if (a === 'torch') { try { CL.torch = !CL.torch; await CL.track.applyConstraints({advanced:[{torch:CL.torch}]}); b.classList.toggle('on', CL.torch); } catch (er) { msg('この端末ではライトを使えません。'); } return; }
     if (a === 'bar') { setMode(CL.mode === 'bar' ? 'photo' : 'bar'); return; }
@@ -17774,10 +17774,10 @@ const actions = {
   'find-more': () => { if (findState) { findState.more = true; findPaint(); } },
   'add-camera': kind => {
     if (!isPremium()) { closeModal(); openPremiumSheet('化粧品のカメラ登録'); const m = $('#modal-root .modal'); if (m) m._back = () => openAddSheet(kind || 'my'); return; }
-    closeModal(); setTimeout(() => openCamLive(kind || 'my'), 200); /* 2026-11-20 画面いっぱいのカメラにする */
+    openCamLive(kind || 'my'); setTimeout(() => { if (CL) closeModal(true); }, 260); /* 2026-11-20 画面いっぱいのカメラにする。12-23 先にカメラを出してから下の追加の画面を閉じる（いったんMyアイテムが見えないように） */
   },
-  'rx-camera': () => { if (!isPremium()) { closeModal(); openPremiumSheet('塗り薬のカメラ登録'); return; } closeModal(); setTimeout(() => openCamLive('rx'), 200); },
-  'oral-camera': () => { if (!isPremium()) { closeModal(); openPremiumSheet('飲み薬・サプリのカメラ登録'); return; } closeModal(); setTimeout(() => openCamLive('oral'), 200); },
+  'rx-camera': () => { if (!isPremium()) { closeModal(); openPremiumSheet('塗り薬のカメラ登録'); return; } openCamLive('rx'); setTimeout(() => { if (CL) closeModal(true); }, 260); },
+  'oral-camera': () => { if (!isPremium()) { closeModal(); openPremiumSheet('飲み薬・サプリのカメラ登録'); return; } openCamLive('oral'); setTimeout(() => { if (CL) closeModal(true); }, 260); },
   'oral-sheet': () => { if (document.querySelector('#modal-root').innerHTML) { closeModal(); setTimeout(() => openRxSheet(true), 200); } else openRxSheet(true); },
   'oral-manual': () => { closeModal(); ui.myKind = 'oral'; setTimeout(() => { openMyForm(); setTimeout(() => { const c = document.querySelector('#my-form [name=category]'); if (c) { c.value = ORAL_CAT; c.dispatchEvent(new Event('change', {bubbles:true})); } }, 60); }, 200); },
   'rx-sheet': () => { if (document.querySelector('#modal-root').innerHTML) { closeModal(); setTimeout(openRxSheet, 200); } else openRxSheet(); },

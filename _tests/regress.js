@@ -3759,6 +3759,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     await cx.close();
     check('戻るボタンはバイブなし・左はしからなぞって戻っても離したあとずれない・成分の組み合わせは左の色の帯なし・戻るボタンは丸いガラス', !/hapticTick|swipeTick|agNative/.test(bkLine) && r && r.snap && r.hash === '#/my' && r.d != null && r.d <= 1 && r.circle === '36px' && (r.ccBorderL === 'none' || r.ccBorderL === '0px'), JSON.stringify([r, bkLine.slice(0, 80)]));
   }
+  // 2026-12-23 実機の録画「カメラバグってる」：①映像が一瞬小さな箱で出てから広がった ②開くとき・戻るときに、いったんMyアイテムの画面が見えて追加の画面が出直した ③戻るボタンでバイブ
+  check('カメラ：映像は最初から画面いっぱい・開閉でMyアイテムが透けない・戻るはバイブなし', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keepP = window.isPremium, ht = [], keepH = window.hapticTick;
+    try { window.isPremium = () => true; location.hash = '#/my'; render(); await w(200); openAddSheet('my'); await w(400);
+      actions['add-camera']('my'); await w(60); if (!document.querySelector('.cl-ov')) bad.push('カメラがすぐ出ない'); if (!document.querySelector('#modal-root .modal')) bad.push('カメラが出る前に追加の画面が閉じてMyアイテムが見える');
+      await w(1500); const ov = document.querySelector('.cl-ov'), v = ov && ov.querySelector('video');
+      if (v && v.videoWidth) { const r = v.getBoundingClientRect(); if (!/px$/.test(v.style.width) || r.width < innerWidth - 1 || r.height < innerHeight - 1) bad.push('映像の大きさを画面いっぱいに決めていない ' + v.style.width + ' ' + Math.round(r.width) + 'x' + Math.round(r.height)); }
+      if (document.querySelector('#modal-root .modal')) bad.push('カメラの後ろに追加の画面が残ったまま');
+      window.hapticTick = () => ht.push(1); const bk = ov && ov.querySelector('[data-cl="back"]'); if (bk) { bk.click(); if (!document.querySelector('#modal-root .modal')) bad.push('戻るとMyアイテムの画面が見えてから追加の画面が出直す'); if (ht.length) bad.push('戻るボタンでバイブ'); }
+      await w(400); if (document.querySelector('.cl-ov')) bad.push('戻ってもカメラが消えない');
+    } catch (e) { bad.push('エラー ' + e.message); } finally { window.hapticTick = keepH; try { clStop(); } catch (e) {} try { closeModal(true); } catch (e) {} window.isPremium = keepP; }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
