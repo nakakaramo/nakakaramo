@@ -11,8 +11,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ナカカラモ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#121614" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem("skinwise_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <title>ナカカラモ（NAKAKARAMO）</title>
 <meta name="description" content="ナカカラモは、肌の記録・スキンケア・化粧品・食事と睡眠をまとめて記録して、自分の肌に合うケアを見つけるアプリです。肌質診断、成分の解説、成分の組み合わせの確認もできます。">
@@ -215,6 +215,9 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .wh-it{height:40px;line-height:40px;scroll-snap-align:center;text-align:center;font-size:20px;color:var(--muted);font-variant-numeric:tabular-nums;cursor:pointer;will-change:transform,opacity;backface-visibility:hidden;transform-origin:50% 50%}
 .wh-it.on{color:var(--ink)} /* 2026-11-21 まん中の数字も太字にしない（色だけ濃く） */
 .wh-it.wh-x{color:var(--line)!important}
+/* 12-23 Keiichiro：はじめの質問の生年月日は、さわるまでは「未選択」に見せる（2000年1月1日が選ばれているように見えて、そのまま次へを押すと止まっていた） */
+.wh:not([data-touched]) .wh-col{opacity:.28}
+.wh:not([data-touched])::after{content:'未選択（回して選んでください）';position:absolute;left:0;right:0;top:80px;height:40px;line-height:40px;border-radius:12px;text-align:center;font-size:15px;font-weight:600;color:var(--ink2);background:linear-gradient(rgba(127,127,127,.13),rgba(127,127,127,.13)),var(--surface);pointer-events:none;z-index:2}
 .acc-multi>.card{margin-bottom:12px}.acc-multi>.card>.card-h h2{display:block}
 .acc-num-u{display:flex;align-items:center;gap:8px}.acc-num-u .input{flex:1}
 .acc-sec.acc-grp .acc-row{grid-template-columns:22px 1fr auto 12px;min-height:52px;padding:0 18px;box-sizing:border-box}
@@ -3345,6 +3348,12 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 #main.ptr-anim > :not(.home-tabs){transition:translate .32s cubic-bezier(.2,.8,.2,1)}
 .life-sum.ls-home{border:0;border-radius:0;background:none;overflow:visible;margin-top:12px}
 .life-sum.ls-home .kp-stack{padding:0}
+/* 12-23 ホームの睡眠・運動・食事は、3Dの顔のカードの外で、1つずつ同じ幅のカードに */
+.life-sum.ls-out{margin-top:16px}
+.life-sum.ls-out + *{margin-top:16px}
+.life-sum.ls-out .kp-stack{display:flex;flex-direction:column;gap:16px}
+.life-sum.ls-out .kp-card{border-radius:var(--radius);border:1px solid var(--line)}
+.life-sum.ls-out > *:not(.kp){margin-bottom:16px}
 
 /* 2026-12-10 ホームの睡眠・運動・食事：「○○を記録する」と「目安クリア」をなくした（カードを押せば記録できる）。「睡眠の記録・推移を見る」は右にそろえる */
 .kp-card .kp-more{display:block!important;text-align:right!important;margin:0!important;padding:0 16px 14px!important;font-size:12.5px;font-weight:700;color:var(--green-d)}
@@ -3417,7 +3426,8 @@ html.kb-open body .bottom-nav{opacity:0;pointer-events:none;transition:opacity .
 /* 2026-12-22 アプリだけ：下のタブの文字と記号を、LINEの下のバーくらいに小さく（記号19px・文字8.5px・少し太め、記号と文字の間を少しあける） */
 html.is-app body .bottom-nav .bn-item{gap:4px!important}
 html.is-app body .bottom-nav .bn-item svg{width:19px!important;height:19px!important}
-html.is-app body .bottom-nav .bn-item span{font-size:8.5px!important;font-weight:600!important;line-height:1.2!important}
+html.is-app body .bottom-nav .bn-item span{font-size:8px!important;font-weight:600!important;line-height:1.2!important} /* 12-23 文字だけ少し小さく（8.5→8） */
+html.is-app body .bottom-nav .bn-item{padding-top:7px!important;padding-bottom:6px!important} /* 12-23 Keiichiro：アプリのふだんの下のバーを細く */
 html.is-app body .bottom-nav .bn-item.active span{font-weight:700!important}
 /* ===== 2026-12-22 Apple風デザイン（Keiichiroの指示書「Apple最新デザインシステム導入」）=====
    1つずつ戻せるように、html の印（ag-…）ごとに分けてある。戻すときは AG_ON からその印を消すだけ
@@ -3450,9 +3460,10 @@ html.ag-sheet .modal{animation:agSheetUp .5s cubic-bezier(.2,.9,.25,1)}
 @media(min-width:640px){html.ag-sheet .modal{animation:up .2s ease-out}}
 html.ag-fill body .bottom-nav .bn-item.active svg path,html.ag-fill body .bottom-nav .bn-item.active svg circle,html.ag-fill body .bottom-nav .bn-item.active svg rect{fill:currentColor;fill-opacity:.2}
 html.ag-shrink body .bottom-nav{transition:transform .34s cubic-bezier(.3,1.2,.5,1),opacity .2s ease;transform-origin:50% 100%}
-html.ag-shrink.bn-min body .bottom-nav{transform:scale(.88)}
-html.ag-shrink.bn-min body .bottom-nav .bn-item span{opacity:0;transition:opacity .15s ease}
-html.ag-shrink body .bottom-nav .bn-item span{transition:opacity .2s ease .05s}
+/* 12-23 実機：小さくなったとき、文字が見えなくなるだけで場所が残り、記号が上に寄ってバランスが悪かった → 文字の場所ごとたたんで、バーを低くし、記号を真ん中に */
+html.ag-shrink body .bottom-nav .bn-item span{max-height:16px;overflow:hidden;transition:max-height .28s cubic-bezier(.3,1,.5,1),opacity .2s ease}
+html.ag-shrink.bn-min body .bottom-nav .bn-item span{max-height:0;opacity:0}
+html.ag-shrink.bn-min body .bottom-nav .bn-item{gap:0!important;padding-top:8px!important;padding-bottom:8px!important;min-height:38px!important}
 .ag-hero-fly{position:fixed;z-index:60;pointer-events:none;overflow:hidden;border-radius:12px;transition:transform .42s cubic-bezier(.3,1.1,.45,1),border-radius .42s ease}
 @media (prefers-reduced-motion:reduce){html.ag-sheet .modal{animation:none}html.ag-shrink body .bottom-nav,html.ag-press .btn{transition:none!important}html.ag-shrink.bn-min body .bottom-nav{transform:none}html.ag-shrink.bn-min body .bottom-nav .bn-item span{opacity:1}}
 @media (prefers-reduced-transparency:reduce){html.ag-glass body .topbar.ag-scr,html.ag-glass body #main > .home-tabs.ag-scr{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--bg)!important}}
@@ -3477,6 +3488,35 @@ input[type="search"].input:focus{background:rgba(118,118,128,.16)}
   html body .bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--surface)!important}
   .modal-backdrop{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
+
+/* ===== 12-23 Keiichiro「全てのシステムデザインをアップルの純正にして。文字の大きさはそのまま」：iOSの標準の見た目（色・背景・区切り線・スイッチ・ボタン・確認の窓）===== */
+:root{--bg:#F2F2F7;--surface:#FFFFFF;--surface2:#F2F2F7;--bg2:#E5E5EA;--ink:#000000;--ink2:#3C3C43;--muted:#6C6C70;--line:#E5E5EA;--line2:#C6C6C8;--beige:#E5E5EA;--beige-s:#F2F2F7;--shadow:none}
+:root[data-theme="dark"]{--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C;--ink:#FFFFFF;--ink2:#EBEBF5;--muted:#98989F;--line:#38383A;--line2:#48484A;--beige:#3A3A3C;--beige-s:#2C2C2E;--shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C;--ink:#FFFFFF;--ink2:#EBEBF5;--muted:#98989F;--line:#38383A;--line2:#48484A;--beige:#3A3A3C;--beige-s:#2C2C2E;--shadow:none}}
+/* カードは iOS の「角丸の入れ物」：枠線も影もなし、灰色の背景の上の白 */
+.card,.life-sum.ls-out .kp-card{border-color:transparent;box-shadow:none}
+/* スイッチは iOS と同じ大きさと色（オン：システムの緑） */
+.m-sw i,.nt-sw{width:51px;height:31px;background:rgba(120,120,128,.16)}
+.m-sw i::after{top:2px;left:2px;width:27px;height:27px;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16)}
+.m-sw.on i{background:#34C759}.m-sw.on i::after{transform:translateX(20px)}
+.nt-sw:checked{background:#34C759}
+:root[data-theme="dark"] .m-sw.on i,:root[data-theme="dark"] .nt-sw:checked{background:#30D158}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .m-sw.on i,:root:not([data-theme="light"]) .nt-sw:checked{background:#30D158}}
+/* 2つ目のボタンは iOS の「灰色のボタン」（枠線なし） */
+.btn-ghost{background:rgba(118,118,128,.12);border-color:transparent;color:var(--ink)}
+/* 確認の窓は iOS のアラート：真ん中に小さく、文字は中央、ボタンは横に並んで細い線で区切る */
+#confirm-root .modal-backdrop{align-items:center!important;justify-content:center;padding:24px}
+#confirm-root .modal.small{width:min(300px,86vw);max-width:300px;border-radius:24px;padding:0;overflow:hidden;animation:agAlertIn .22s cubic-bezier(.2,.9,.3,1.2)}
+#confirm-root .modal.small::after{display:none}
+#confirm-root .modal-body{padding:20px 18px 16px;text-align:center}
+#confirm-root .confirm-title{font-weight:600;margin-bottom:4px}
+#confirm-root .confirm-msg{color:var(--ink)}
+#confirm-root .modal-foot{display:flex;gap:0;padding:0;border-top:.5px solid var(--line2)}
+#confirm-root .modal-foot .btn{flex:1;min-height:46px;border-radius:0;background:none!important;border:0!important;box-shadow:none!important;color:var(--green-d)}
+#confirm-root .modal-foot .btn + .btn{border-left:.5px solid var(--line2)!important;font-weight:600}
+#confirm-root .modal-foot .btn-danger{color:var(--danger)!important}
+@keyframes agAlertIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#confirm-root .modal.small{animation:none}}
 </style>
 </head>
 <body>
@@ -3800,7 +3840,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261223082012'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261223093211'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -3864,7 +3904,7 @@ const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform =
 const HERE_JA = IS_APP ? 'この端末' : 'このブラウザ'; // 2026-12-10 アプリでは「このブラウザ」ではなく「この端末」と書く
 if (IS_APP) document.documentElement.classList.add('is-app');
 // 2026-12-22 Apple風デザイン（指示書）。戻すときは、ここから印を消すだけ（ag-haptic：アプリではiPhone本体の振動にそろえる）
-const AG_ON = ['ag-lime', 'ag-press', 'ag-flat', 'ag-glass', 'ag-sheet', 'ag-shrink', 'ag-hero', 'ag-haptic']; /* 12-22 Keiichiro：下のバーの記号の塗りつぶし（ag-fill）は前に戻す・タブのガラスの丸（ag-tabpill）もやめて緑の線に */
+const AG_ON = ['ag-lime', 'ag-press', 'ag-flat', 'ag-glass', 'ag-shrink', 'ag-hero', 'ag-haptic']; /* 12-22 Keiichiro：下のバーの記号の塗りつぶし（ag-fill）は前に戻す・タブのガラスの丸（ag-tabpill）もやめて緑の線に */
 document.documentElement.classList.add(...AG_ON); // アプリ版だけの見た目（PRの印を出さない など）
 // 2026-12-03 アプリ版：「新しいタブで開く」画面内リンク（#/terms・#/privacy・#/law）は、アプリには新しいタブが無いため押しても何も起きなかった
 // （Apple審査 3.1.2 で「購入画面の利用規約・プライバシーポリシーが反応しない」と指摘）。アプリでは、今の画面の上に重ねて開く（閉じると元の画面に戻る）
@@ -6318,7 +6358,7 @@ function viewHome() {
     : `<div class="t3-side t3-empty"><p class="t3-none">まだ記録されていません。</p></div>`;
   const todayCard = `<div class="card t3-card"><button class="f3-expand t3-zoom" data-action="f3-full" data-id="home" aria-label="大きく見る">⤢</button>
       <div class="t3-grid">${side}<div class="t3-fc"><div class="f3-stage t3-stage"><canvas id="face3d-home" aria-label="今日の記録を3Dの顔で表示"></canvas><div class="f3-tip" id="t3-tip" hidden></div><div class="f3-load" id="t3-load"><span class="skel skel-face" aria-label="3Dの顔を読み込み中"></span></div></div></div></div>
-      ${lifeLine}</div>`;
+      </div>${lifeLine.replace('class="life-sum ls-home"', 'class="life-sum ls-home ls-out"')}`; /* 12-23 Keiichiro：3Dの顔・睡眠・運動・食事を、それぞれ別のカードに分ける（大きなカードの中に入れない） */
   const ctH = careTodayHtml(); // 「今の肌に合う成分」は、おすすめケアの「肌のケア」の中へ
   const careCard = mycareMiniHtml() + (ctH || `<div class="card"><div class="advice" id="advice-box">${adviceHtml()}</div></div>`) + `<div class="card"><div class="menu-box" id="menu-box">${menuHtml()}</div></div>`; // 2026-12-06 ホームの下の「このおすすめの出典」は出さない（出典は「アカウント」→「情報の出典」にある）
 

@@ -2372,7 +2372,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-05 上の時計の帯は、シート・料金の画面・メニューが開いても一瞬でも暗くならない（アプリの録画：プレミアムの画面・はじめの質問で帯が灰色に）
   check('上の時計の帯は、シート・料金の画面・メニューを開いても一瞬でも暗くならない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(300);
-    const band = () => getComputedStyle(document.body, '::before'), white = 'rgb(255, 255, 255)';
+    const band = () => getComputedStyle(document.body, '::before'), white = 'rgb(242, 242, 247)'; /* 12-23 Appleの灰色の背景に合わせる */
     const look = (name) => { const b = band(); if (b.backgroundColor !== white) bad.push(name + 'で帯の色が ' + b.backgroundColor); const h = getComputedStyle(document.documentElement).backgroundColor; if (h !== white) bad.push(name + 'でページの地が ' + h);
       for (const sel of ['.ps-wrap', '.otp-ov', '#modal-root .modal-backdrop', '#drawer-root']) { const el = document.querySelector(sel); if (el && getComputedStyle(el).display !== 'none' && (parseInt(getComputedStyle(el).zIndex) || 0) >= (parseInt(b.zIndex) || 0)) bad.push(name + 'で ' + sel + ' が帯より上'); } };
     openModal({ title: 'テスト', body: '<p>テスト</p>' }); look('シートを開いた直後'); await w(300); look('シート'); try { closeModal(true); } catch (e) { /* 何もしない */ } await w(100);
@@ -2782,11 +2782,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return bad; }).catch((e) => ['エラー ' + e.message]);
     await cx.close(); check('不具合の点検：お問い合わせのページで止まらない・「・その他」が出ない・SEでようこその説明が隠れない', !r.length && !errs.length, JSON.stringify([r, errs])); }
   // 2026-12-05 アプリ全体の背景を白に（前は少しクリーム色）。上の帯・ページの上の見出しのところも白。ダーク表示は暗いまま
-  check('アプリ全体の背景が白（上の帯・見出しのところも）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
+  check('アプリ全体の背景はAppleの灰色（上の帯・見出しのところも同じ色）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);
     const bg = getComputedStyle(document.documentElement).backgroundColor, band = getComputedStyle(document.body, '::before').backgroundColor, tb = document.querySelector('.topbar'), tbg = tb ? getComputedStyle(tb).backgroundColor : 'none', meta = (document.querySelector('meta[name="theme-color"][media*="light"]') || {}).content;
-    for (const [k, v] of [['ページ', bg], ['上の帯', band], ['見出し', tbg]]) if (v !== 'rgb(255, 255, 255)') bad.push(k + 'が白でない：' + v);
-    if (!/^(#FFFFFF|RGB\(255, 255, 255\))$/.test(String(meta).toUpperCase())) bad.push('theme-colorが白でない：' + meta);
+    for (const [k, v] of [['ページ', bg], ['上の帯', band], ['見出し', tbg]]) if (v !== 'rgb(242, 242, 247)') bad.push(k + 'がAppleの灰色の背景でない：' + v); /* 12-23 Keiichiro「全てのシステムデザインをアップルの純正に」：背景は白 → iOSの灰色（#F2F2F7） */
+    if (!/^(#F2F2F7)$/.test(String(meta).toUpperCase())) bad.push('theme-colorがAppleの灰色でない：' + meta);
     document.documentElement.setAttribute('data-theme', 'dark'); await w(50); if (getComputedStyle(document.documentElement).backgroundColor === 'rgb(255, 255, 255)') bad.push('ダーク表示まで白になった');
     if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep);
     return bad.length ? bad.join(' / ') : true; }) === true);
@@ -2883,7 +2883,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       window.dispatchEvent(new Event('touchend')); Y = 0; window.dispatchEvent(new Event('scroll')); await w(1500); if (window.__hap.length !== 1) bad.push('離したときに2回鳴る');
       if (document.querySelector('.psb')) bad.push('ページのスクロールバーが残っている'); /* 2026-12-07 ページのスクロールバー（長押しでつかむ）はやめた（Keiichiro） */
       const nv = document.querySelector('#bottom-nav .bn-item svg'), ns = document.querySelector('#bottom-nav .bn-item span'); /* 2026-12-07 アプリだけ、下のバーはもっと小さく細く */
-      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 19 || Math.abs(parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) - 1.4) > 0.05 || parseFloat(getComputedStyle(ns).fontSize) !== 8.5) bad.push('アプリの下のバーが、LINEくらいの小ささ（アイコン19px・線1.4・文字8.5px）でない'); /* 2026-12-22 Keiichiroの指定：アプリ版だけ、LINEの写真のように小さく */ /* 2026-12-10 小さすぎて見にくい → ちょうどよく（Keiichiro） */
+      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 19 || Math.abs(parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) - 1.4) > 0.05 || parseFloat(getComputedStyle(ns).fontSize) !== 8) bad.push('アプリの下のバーが、LINEくらいの小ささ（アイコン19px・線1.4・文字8px）でない'); /* 12-23 文字だけ少し小さく */ /* 2026-12-22 Keiichiroの指定：アプリ版だけ、LINEの写真のように小さく */ /* 2026-12-10 小さすぎて見にくい → ちょうどよく（Keiichiro） */
       return bad.length ? bad.join(' / ') : true; });
     await cx.close(); check('上の帯はどの画面も同じ高さで上に寄せた・タブも低め・ページのスクロールバーなし・アプリの下のバーはちょうどよい大きさ・引っぱって十分なところでアプリ本体の「カチッ」', r === true, r); }
   // 2026-12-10 App Store審査で却下（5.1.1(v)）：アカウントの削除が見つからなかった。ログインしているときは、アカウントのページにはっきり「アカウントを削除」を出す
@@ -3696,6 +3696,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       out.badR = [...new Set([...css.matchAll(/border-radius:(\d+)px/g)].map((m) => +m[1]).filter((v) => v > 5 && v < 30 && ![8, 12, 16, 24].includes(v)))];
       const cs = getComputedStyle(document.documentElement); out.bg = cs.getPropertyValue('--bg').trim().toUpperCase(); out.danger = cs.getPropertyValue('--danger').trim().toUpperCase();
       out.title = cs.getPropertyValue('--title-fs').trim();
+      { const m = document.createElement('div'); m.className = 'modal'; document.body.appendChild(m); out.sheetAnim = getComputedStyle(m).animationName; m.remove(); }
       out.err = /agNative\('error'\)/.test(String(toast)) && /agNative\('warning'\)/.test(String(toast));
       out.contrast = /prefers-contrast:\s*more/.test(css);
       const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const bad = [];
@@ -3706,12 +3707,31 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       out.noname = bad.slice(0, 5); location.hash = '#/home'; await w(300);
       return out;
     });
-    check('Appleの基準：文字の大きさは元のまま（12-23 Keiichiroの指定で戻した：見出し15・ボタン14）・角丸は 8・12・16・24 と丸い端だけ・背景は白のまま（12-05の指定）・意味の色はAppleの赤・エラーと注意の振動・コントラストを上げる設定に対応・読み上げの名前がないボタンがない',
-      r && !r.badF.length && !r.badR.length && r.bg === '#FFFFFF' && r.danger === '#D70015' && r.title === '15px' && r.btnF === '14px' && r.err && r.contrast && !r.noname.length, JSON.stringify(r));
+    check('Appleの基準：文字の大きさは元のまま（12-23 Keiichiroの指定で戻した：見出し15・ボタン14）・角丸は 8・12・16・24 と丸い端だけ・背景はAppleの灰色（12-23の指定）・シートは行きすぎない・意味の色はAppleの赤・エラーと注意の振動・コントラストを上げる設定に対応・読み上げの名前がないボタンがない',
+      r && !r.badF.length && !r.badR.length && r.bg === '#F2F2F7' && r.sheetAnim !== 'agSheetUp' && r.danger === '#D70015' && r.title === '15px' && r.btnF === '14px' && r.err && r.contrast && !r.noname.length, JSON.stringify(r));
   }
   { /* 12-23 Keiichiro：左端から右へなぞって戻るときのバイブはなくす */
     const src = fs.readFileSync(FILE, 'utf8'); const line = src.split('\n').find((l) => /^\s*if \(go\) \{/.test(l) && /translate3d\(\$\{w\}px/.test(l)) || '';
     check('左端から右へなぞって戻るときは、バイブを鳴らさない', !!line && !/swipeTick|hapticTick|agNative/.test(line), line.slice(0, 120)); }
+  { /* 12-23 Keiichiro：①下から出る画面が出るときにずれる（行きすぎて戻る動き）→やめる ②ホームの3Dの顔・睡眠・運動・食事を別々のカードに ③下へスクロールして小さくなった下のバーのバランス ④はじめの質問の生年月日は、さわるまで「未選択」 */
+    const r = await ev(async () => {
+      const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); const out = {};
+      try { closeModal(true); } catch (e) { /* なし */ } document.getElementById('modal-root').innerHTML = ''; document.body.classList.remove('no-scroll'); try { unlockScroll(); } catch (e) { /* なし */ }
+      location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(500);
+      const t3 = document.querySelector('#main .t3-card'), kps = [...document.querySelectorAll('#main .kp-card')];
+      out.kp = kps.length; out.inside = kps.filter((k) => t3 && t3.contains(k)).length; out.sameW = t3 && kps.length ? kps.every((k) => Math.abs(k.getBoundingClientRect().width - t3.getBoundingClientRect().width) < 2) : false;
+      const nav = document.getElementById('bottom-nav'), it = nav.querySelector('.bn-item'); const h0 = nav.getBoundingClientRect().height;
+      document.documentElement.classList.add('bn-min'); await w(450);
+      const h1 = nav.getBoundingClientRect().height, ir = it.getBoundingClientRect(), sv = it.querySelector('svg').getBoundingClientRect();
+      out.shrink = h1 < h0 - 6; out.center = Math.abs((sv.top + sv.height / 2) - (ir.top + ir.height / 2)) < 2.5;
+      document.documentElement.classList.remove('bn-min'); await w(350);
+      { const m = document.createElement('div'); m.className = 'modal'; document.body.appendChild(m); out.anim = getComputedStyle(m).animationName; m.remove(); }
+      { const box = document.createElement('div'); box.innerHTML = wheelHtml('', false); document.body.appendChild(box); const wh = box.querySelector('.wh'); out.un = getComputedStyle(wh, '::after').content; wh.dataset.touched = '1'; out.un2 = getComputedStyle(wh, '::after').content; box.remove(); }
+      return out;
+    });
+    check('下から出る画面は行きすぎて戻らない・ホームは3Dの顔／睡眠／運動／食事が別々の同じ幅のカード・小さくなった下のバーは低くなり記号が真ん中・生年月日はさわるまで「未選択」',
+      r && r.kp === 3 && r.inside === 0 && r.sameW && r.shrink && r.center && r.anim !== 'agSheetUp' && /未選択/.test(r.un) && !/未選択/.test(r.un2), JSON.stringify(r));
+  }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
