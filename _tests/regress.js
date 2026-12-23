@@ -3795,6 +3795,15 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase(); if (bg !== '#F6F3EE') bad.push('背景があたたかい色でない ' + bg);
     location.hash = '#/account/me'; await w(500); const bk = document.querySelector('.topbar .tt-bk'); if (!bk) bad.push('戻るボタンがない'); else { const b4 = getComputedStyle(bk, '::before'); if (b4.width !== '44px' || !/blur/.test(b4.backdropFilter || b4.webkitBackdropFilter || '')) bad.push('戻るボタンが44ptのガラスの丸でない ' + b4.width); }
     location.hash = '#/home'; await w(300); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-24 点検（Keiichiro「バグがないか全部調べて」）：12-23 の浮くシートの形・動きが、確認の窓（iOSのアラート）にまで付いていた／キャンセルに太い枠が出ていた
+  check('確認の窓はiOSのアラート：真ん中に小さく・ポンと出る（シートの動きでない）・ボタンに枠が出ない・後ろが透けすぎない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300); const pr = confirmDialog('テストの確認です。'); await w(40); const an = getComputedStyle(document.querySelector('#confirm-root .modal') || document.body).animationName; await w(400);
+    const m = document.querySelector('#confirm-root .modal'); if (!m) bad.push('確認の窓が出ない'); else { const r = m.getBoundingClientRect(), cs = getComputedStyle(m);
+      if (r.width > 310 || Math.abs((r.left + r.right) / 2 - innerWidth / 2) > 2 || (() => { const q = m.closest('.modal-backdrop').getBoundingClientRect(); return Math.abs((r.top + r.bottom) / 2 - (q.top + q.bottom) / 2) > 30; })()) bad.push('真ん中に小さくない ' + [r.left, r.right, r.top, r.bottom].map(Math.round));
+      if (!/agAlertIn/.test(an)) bad.push('出方がアラートでない ' + an);
+      const a = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] < 0.9) bad.push('後ろが透けすぎる ' + cs.backgroundColor);
+      for (const b of m.querySelectorAll('.modal-foot .btn')) { b.focus(); const o = getComputedStyle(b); if (o.outlineStyle !== 'none' && parseFloat(o.outlineWidth) > 0) { bad.push('ボタンに枠が出る'); break; } } }
+    document.querySelectorAll('#confirm-root .modal-foot .btn')[0]?.click(); await w(300); try { await pr; } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
