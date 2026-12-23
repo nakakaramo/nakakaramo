@@ -3102,11 +3102,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-12 Keiichiroの録画：①なぞって戻ったあと、下の画面がもう一度動いて少しずれた ②iPhoneの設定と同じページの出入りにする（開く：新しいページが右から全部・前のページは左へ下がって暗く／戻る：今のページが右へ出ていく）③追加ボタンは右下の丸いボタン
   { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { try { closeModal(true); } catch (e) { /* 何もしない */ } document.querySelectorAll('.tw-ov').forEach((x) => x.remove()); location.hash = '#/account'; await w(700);
-      LAST_TAP = Date.now(); location.hash = '#/account/s/height'; await w(80);
+      // 2026-12-23 見回り：混んでいると80msでは動きがまだ始まっておらず、たまに落ちたので、動き出すまで（最大350ms・動きは440ms）待つ
+      const tx = (el) => el ? new DOMMatrix(getComputedStyle(el).transform).e : 0, until = async (f) => { const t0 = Date.now(); while (!f() && Date.now() - t0 < 350) await w(16); };
+      LAST_TAP = Date.now(); location.hash = '#/account/s/height'; await w(30); await until(() => tx(document.querySelector('.bk-under:not(.nav-over)')) < 0);
       const u = document.querySelector('.bk-under:not(.nav-over)'), pg = document.getElementById('page');
       if (!u) bad.push('開くとき、前のページが下に残らない'); else { const tu = new DOMMatrix(getComputedStyle(u).transform).e, tp = new DOMMatrix(getComputedStyle(pg).transform).e; if (!(tu < 0)) bad.push('前のページが左へ下がらない'); if (!(tp > 0)) bad.push('新しいページが右から入らない'); if (!u.querySelector('.nav-shade')) bad.push('前のページが暗くならない'); }
       await w(600); if (document.querySelector('.bk-under')) bad.push('開き終わっても重ねた画面が残る'); if (pg.getAnimations().length) bad.push('開き終わっても動きが残る');
-      LAST_TAP = Date.now(); NAV_SRC.back = Date.now(); history.back(); await w(80);
+      LAST_TAP = Date.now(); NAV_SRC.back = Date.now(); history.back(); await w(30); await until(() => tx(document.querySelector('.bk-under.nav-over')) > 0);
       const o = document.querySelector('.bk-under.nav-over'); if (!o) bad.push('戻るとき、今のページが上に残らない'); else { if (!(new DOMMatrix(getComputedStyle(o).transform).e > 0)) bad.push('今のページが右へ出ていかない'); if (!(new DOMMatrix(getComputedStyle(pg).transform).e < 0)) bad.push('前のページが左から戻らない'); }
       await w(600); if (document.querySelector('.bk-under')) bad.push('戻り終わっても重ねた画面が残る');
       // ① なぞって戻った直後は動かさない
