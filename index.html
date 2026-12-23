@@ -3052,7 +3052,8 @@ body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before{heigh
 :root[data-theme="dark"] .bn-ind{background:rgba(255,255,255,.13)!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(32,38,35,.78)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}:root:not([data-theme="light"]) .bn-item{color:#8F9891!important}:root:not([data-theme="light"]) .bn-item.active{color:var(--ink)!important}:root:not([data-theme="light"]) .bn-ind{background:rgba(255,255,255,.13)!important}}
 /* 2026-12-05 上の時計の帯は、シート・確認・料金の画面などが開いても、一瞬でも暗くしない（いつもページと同じ色。暗くなるのは帯の下だけ） */
-body::before,body:has(#modal-root .modal-backdrop)::before,body:has(#drawer-root.open)::before,body:has(.ps-wrap)::before,body:has(.otp-ov)::before{background:var(--bg)!important;z-index:4250!important}
+body::before,body:has(#modal-root .modal-backdrop)::before,body:has(#drawer-root.open)::before,body:has(.ps-wrap)::before,body:has(.otp-ov)::before{background:var(--bg)!important;z-index:99!important}
+/* 12-23 Keiichiro「上だけ色が違う」：シートなどで画面が薄暗くなったのに、時計の帯だけ明るいままだった → 帯を薄暗い幕の下に置き、帯も幕と一緒に（同じ速さで）暗くなるようにする（iPhone標準と同じ）。帯は上のバー・タブ（z 20）よりは上 */
 html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){background:var(--bg)!important}
 /* 2026-12-05 各画面の下の注意書き（「ナカカラモは…診断や効果の保証は行いません」「…医学的な診断ではありません」など）は小さく（12px→ウェブ11px・アプリ10.5px） */
 .pg-foot,.rt-foot{font-size:11px!important;line-height:1.6!important} /* ウェブ版は読める最小の11px */
@@ -3429,6 +3430,9 @@ html.is-app body .bottom-nav .bn-item svg{width:19px!important;height:19px!impor
 html.is-app body .bottom-nav .bn-item span{font-size:8px!important;font-weight:600!important;line-height:1.2!important} /* 12-23 文字だけ少し小さく（8.5→8） */
 html.is-app body .bottom-nav .bn-item{padding-top:7px!important;padding-bottom:6px!important} /* 12-23 Keiichiro：アプリのふだんの下のバーを細く */
 html.is-app body .bottom-nav .bn-item.active span{font-weight:700!important}
+/* 12-23 Keiichiro：下のバーの文字と記号を細く（アプリ：文字600→400・選択中700→600、線1.4→1.15／ウェブ：文字500→400・選択中600→500、線1.5→1.25） */
+html body .bottom-nav .bn-item span{font-weight:400!important}html body .bottom-nav .bn-item.active span{font-weight:500!important}html body .bottom-nav .bn-item svg *{stroke-width:1.25!important}
+html.is-app body .bottom-nav .bn-item span{font-weight:400!important}html.is-app body .bottom-nav .bn-item.active span{font-weight:600!important}html.is-app body .bottom-nav .bn-item svg *{stroke-width:1.15!important}
 /* ===== 2026-12-22 Apple風デザイン（Keiichiroの指示書「Apple最新デザインシステム導入」）=====
    1つずつ戻せるように、html の印（ag-…）ごとに分けてある。戻すときは AG_ON からその印を消すだけ
    ag-lime：強調色を黄緑に ／ ag-press：押したときバネのように縮んで戻る ／ ag-flat：カードは影なし・細い線
@@ -3871,7 +3875,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261223124107'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261223151832'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -18455,7 +18459,7 @@ function placeHomeTabInd() {
     if ((Math.abs(tot) > Math.min(32, w * 0.08) || fast || (Math.abs(vel) > 0.35 && Math.abs(tot) > 10)) && !flickBack && j >= 0 && j < g.tabs.length) {
       swipeTick(); swAt = Date.now(); // 12-22 Keiichiroの指示書：指を離して切り替えが決まった瞬間に、軽い振動を1回だけ（動かしている途中・元に戻るときは鳴らさない）
       // 今の中身は横へ出ていき、隣の中身が真ん中に入ってくる（そのあと本物の画面に切り替える）
-      const W = pane.offsetWidth + 16, sgn = tot < 0 ? -1 : 1, left = Math.max(0, W - Math.abs(dx)), ms = Math.round(Math.max(250, Math.min(300, left / Math.max(Math.abs(vel), 1.1)))); /* 12-22 指示書：250〜300ms */
+      const W = pane.offsetWidth + 16, sgn = tot < 0 ? -1 : 1, left = Math.max(0, W - Math.abs(dx)), ms = Math.round(Math.max(340, Math.min(400, left / Math.max(Math.abs(vel), 0.9)))); /* 12-22 指示書：250〜300ms → 12-23 Keiichiro「少し遅く」：340〜400ms */
       const cb = `${ms}ms cubic-bezier(.2,.75,.25,1)`, ease = 'transform ' + cb;
       pane.style.transition = ease; pane.style.transform = `translateX(${sgn * W}px)`; ghostMove(sgn * W, ease);
       const ind = document.querySelector('.home-tabs .ht-ind'), tx = indAt(g.tabs[j].k); if (ind && tx != null) { ind.style.transition = ease; ind.style.transform = `translateX(${tx}px)`;
