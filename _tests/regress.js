@@ -3776,7 +3776,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { window.hapticTick = keepH; try { clStop(); } catch (e) {} try { closeModal(true); } catch (e) {} window.isPremium = keepP; }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-23 Keiichiro（Xの録画）「シートの大きさをこのくらいに・背景に温かみを・追加ボタンと下のバーをXのようにクリアに・戻るボタンを純正に・動きをApple純正に」
-  check('iOS 26純正：シートは画面の端から8px浮いて四隅が丸いあたたかいガラス・弾まないバネで出る・下のバーは色のつかない透明なガラス・戻るは44ptのガラスの丸', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('iOS 26純正：シート（検索のシートも）は画面の端から8px浮いて四隅が丸いあたたかいガラス・弾まないバネで出る・下のバーは色のつかない透明なガラス・戻るは44ptのガラスの丸', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(400);
     if (innerWidth < 640) { openModal({ title: 'テスト', body: '<p>テスト</p>' }); await w(60); const m = document.querySelector('#modal-root .modal'), cs = m && getComputedStyle(m);
       if (!m) bad.push('シートが出ない'); else { const r = m.getBoundingClientRect();
@@ -3785,6 +3785,10 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         if (!/blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || '')) bad.push('シートがガラスでない');
         if (cs.animationDuration !== '0.5s' || !/0\.32, 0\.72, 0, 1/.test(cs.animationTimingFunction)) bad.push('シートの動きがApple純正の弾まないバネでない ' + cs.animationDuration + ' ' + cs.animationTimingFunction);
         await w(700); const r2 = m.getBoundingClientRect(); if (Math.abs(innerHeight - r2.bottom - 8) > 1.5) bad.push('シートが下の端から8px浮いていない ' + Math.round(innerHeight - r2.bottom)); }
+      try { closeModal(true); } catch (e) { /* 何もしない */ }
+      /* 12-23 実機：検索のシート（化粧品を追加）も画面いっぱいの白でなく、端から浮いた小さめのガラス */
+      openAddSheet('my'); await w(700); const t = document.querySelector('#modal-root .modal.tall');
+      if (!t) bad.push('検索のシートが出ない'); else { const r = t.getBoundingClientRect(), tc = getComputedStyle(t); if (Math.abs(r.left - 8) > 1 || r.height > innerHeight * 0.73 || Math.abs(innerHeight - r.bottom - 8) > 1.5 || !/blur/.test(tc.backdropFilter || tc.webkitBackdropFilter || '')) bad.push('検索のシートが浮いた小さめのガラスでない ' + Math.round(r.left) + ',' + Math.round(r.height)); }
       try { closeModal(true); } catch (e) { /* 何もしない */ } }
     const nav = document.getElementById('bottom-nav'), ns = getComputedStyle(nav); if (/170, 205, 95|200, 228, 130/.test(ns.backgroundImage + getComputedStyle(nav.querySelector('.bn-ind')).backgroundImage)) bad.push('下のバーに緑のにじみが残る');
     if (!/blur/.test(ns.backdropFilter || ns.webkitBackdropFilter || '')) bad.push('下のバーが透けるガラスでない');
