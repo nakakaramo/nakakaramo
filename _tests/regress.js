@@ -3732,6 +3732,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     check('下から出る画面は行きすぎて戻らない・ホームは3Dの顔／睡眠／運動／食事が別々の同じ幅のカード・小さくなった下のバーは低くなり記号が真ん中・生年月日はさわるまで「未選択」',
       r && r.kp === 3 && r.inside === 0 && r.sameW && r.shrink && r.center && r.anim !== 'agSheetUp' && /未選択/.test(r.un) && !/未選択/.test(r.un2), JSON.stringify(r));
   }
+  { /* 12-23 Keiichiro「デザインシステムを全部Appleの純正に」：カードに枠線なし・一番上のカードは白・「肌質診断をする」は強調色・チェックは丸 */
+    const r = await ev(async () => { const w = (ms) => new Promise((ok) => setTimeout(ok, ms)); try { closeModal(true); } catch (e) { /* なし */ } location.hash = '#/home'; render(); await w(400);
+      const out = {}; out.border = [...document.querySelectorAll('#main .card, #main .hero')].filter((c) => { const cs = getComputedStyle(c); return parseFloat(cs.borderTopWidth) > 0 && cs.borderTopColor !== 'rgba(0, 0, 0, 0)'; }).map((c) => c.className).slice(0, 3);
+      const h = document.querySelector('#main .hero'); out.heroAnim = h ? getComputedStyle(h).animationName : 'none'; out.heroBg = h ? getComputedStyle(h).backgroundImage : 'none';
+      const g = document.querySelector('.st-go'); out.go = g ? getComputedStyle(g).backgroundColor : 'none'; out.green = getComputedStyle(document.documentElement).getPropertyValue('--green-d').trim();
+      const lb = document.createElement('label'); lb.className = 'check'; lb.innerHTML = '<input type="checkbox">'; document.body.appendChild(lb); out.chk = getComputedStyle(lb.querySelector('input')).borderTopLeftRadius; lb.remove(); return out; });
+    check('Appleの純正：カードに枠線なし・一番上のカードは動く色の背景なし・「肌質診断をする」は強調色・チェックは丸', r && !r.border.length && r.heroAnim === 'none' && r.heroBg === 'none' && (r.go === 'none' || r.go === 'rgb(70, 117, 32)') && r.chk === '50%', JSON.stringify(r));
+  }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

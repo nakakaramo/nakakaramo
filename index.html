@@ -3439,7 +3439,7 @@ html.ag-lime[data-theme="dark"]{--green:#9CCB5E;--green-d:#6A9E34;--green-s:#273
 @media (prefers-color-scheme:dark){html.ag-lime:not([data-theme="light"]){--green:#9CCB5E;--green-d:#6A9E34;--green-s:#27341C;--green-p:#1E2918;--green-l:#27341C}}
 html.ag-press .btn,html.ag-press .ls-main,html.ag-press .acc-row,html.ag-press .ac-item,html.ag-press .tab,html.ag-press .seg-opt span,html.ag-press .used-tile,html.ag-press .mrow,html.ag-press .pcard,html.ag-press .sc-opt{transition:transform .38s cubic-bezier(.34,1.56,.64,1),background-color .2s ease,color .2s ease,opacity .2s ease}
 html.ag-press button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,html.ag-press .btn:active,html.ag-press a.btn:active,html.ag-press .tab:active,html.ag-press .seg-opt:active span,html.ag-press .used-tile:active,html.ag-press .mrow:active,html.ag-press .pcard:active,html.ag-press .sc-opt:active,html.ag-press .ls-main:active,html.ag-press .acc-row:active{transform:scale(.96);opacity:1;transition-duration:.09s;transition-timing-function:ease-out}
-html.ag-flat .card{box-shadow:none;border:1px solid var(--line)}
+html.ag-flat .card{box-shadow:none;border:1px solid transparent} /* 12-23 Appleの純正：カードは枠線なし */
 /* 12-22 Keiichiro：横にスライドで切り替えるタブの印は、元の緑の線（黄緑にしない）で少し細く（3px→2px） */
 .home-tabs .ht-ind{height:2px;bottom:-1px;background:#3F6B4E}
 :root[data-theme="dark"] .home-tabs .ht-ind{background:#5E9E72}
@@ -3494,7 +3494,7 @@ input[type="search"].input:focus{background:rgba(118,118,128,.16)}
 :root[data-theme="dark"]{--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C;--ink:#FFFFFF;--ink2:#EBEBF5;--muted:#98989F;--line:#38383A;--line2:#48484A;--beige:#3A3A3C;--beige-s:#2C2C2E;--shadow:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C;--ink:#FFFFFF;--ink2:#EBEBF5;--muted:#98989F;--line:#38383A;--line2:#48484A;--beige:#3A3A3C;--beige-s:#2C2C2E;--shadow:none}}
 /* カードは iOS の「角丸の入れ物」：枠線も影もなし、灰色の背景の上の白 */
-.card,.life-sum.ls-out .kp-card{border-color:transparent;box-shadow:none}
+html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:none}
 /* スイッチは iOS と同じ大きさと色（オン：システムの緑） */
 .m-sw i,.nt-sw{width:51px;height:31px;background:rgba(120,120,128,.16)}
 .m-sw i::after{top:2px;left:2px;width:27px;height:27px;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16)}
@@ -3516,6 +3516,20 @@ input[type="search"].input:focus{background:rgba(118,118,128,.16)}
 #confirm-root .modal-foot .btn + .btn{border-left:.5px solid var(--line2)!important;font-weight:600}
 #confirm-root .modal-foot .btn-danger{color:var(--danger)!important}
 @keyframes agAlertIn{from{opacity:0;transform:scale(1.12)}to{opacity:1;transform:none}}
+/* 12-23 追加：残っていたApple純正でない所 */
+/* ホームの一番上のカード：色が流れる背景と枠線をやめて、ほかと同じ白いカードに */
+.hero{background:var(--surface)!important;animation:none!important;border-color:transparent!important}
+.hero-home .hero-wx{border-bottom:.5px solid var(--line2)}
+/* 「肌質診断をする」の茶色をやめて、アプリの強調色（黄緑）の塗りボタンに */
+.start-simple .st-go{background:var(--green-d)!important;border-color:var(--green-d)!important}
+.hero-home .life-btns .btn-sm{background:rgba(118,118,128,.12)!important;border-color:transparent!important}
+.start-simple .st-go:active{background:var(--green-d)!important;opacity:.85}
+/* チェックボックスは iOS の丸いチェック */
+.check input[type="checkbox"]{-webkit-appearance:none;appearance:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line2);background:var(--surface);display:inline-grid;place-items:center;margin:0;cursor:pointer;transition:background-color .15s,border-color .15s}
+.check input[type="checkbox"]:checked{background:var(--green-d);border-color:var(--green-d)}
+.check input[type="checkbox"]:checked::after{content:'';width:6px;height:11px;border:solid #fff;border-width:0 2.2px 2.2px 0;transform:translateY(-1px) rotate(45deg)}
+.check input[type="checkbox"]:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
 @media (prefers-reduced-motion:reduce){#confirm-root .modal.small{animation:none}}
 </style>
 </head>
@@ -3840,7 +3854,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261223093211'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261223101559'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
