@@ -1,0 +1,15 @@
+# 審査の状況・TestFlightのビルドを見る（読むだけ）。手動か、Claude が gh で動かす
+name: 審査の状況を見る
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 見る
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: pip install --quiet pyjwt cryptography && python3 scripts/asc_status.py
