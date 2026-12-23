@@ -139,8 +139,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-11-16 上の「<」の戻るボタンも、見出しの文字と同じ大きさ（押せる範囲は48pxのまま）
   check('上の「<」の戻るボタンは見出しの文字と同じ大きさ', await ev(async () => { location.hash = '#/account'; await new Promise((r) => setTimeout(r, 300)); location.hash = '#/account/me'; await new Promise((r) => setTimeout(r, 400));
     const c = document.querySelector('.topbar .tt-chev'), b = document.querySelector('.topbar .tt-bk'), t = document.querySelector('.topbar .top-title'); if (!c || !b || !t) return false;
-    const fs = parseFloat(getComputedStyle(t).fontSize), h = c.getBoundingClientRect().height * 14 / 24; const tb = document.querySelector('.topbar').getBoundingClientRect().height, thin = /stroke-width='1\.4'/.test(getComputedStyle(c).webkitMaskImage || getComputedStyle(c).maskImage || '');
-    return Math.abs(h - fs) < 1 && thin && b.getBoundingClientRect().height >= 44 && tb <= 50; })); // 2026-11-16 「<」は細く・文字と同じ高さ。上の帯は低く（カメラのすぐ下に見出し）
+    const fs = parseFloat(getComputedStyle(t).fontSize), h = c.getBoundingClientRect().height * 14 / 24; const tb = document.querySelector('.topbar').getBoundingClientRect().height, thin = /stroke-width='2\.3'/.test(getComputedStyle(c).webkitMaskImage || getComputedStyle(c).maskImage || '');
+    return Math.abs(h - fs) < 1 && thin && b.getBoundingClientRect().height >= 44 && tb <= 50; })); // 2026-11-16 「<」は細く・文字と同じ高さ。上の帯は低く（カメラのすぐ下に見出し） → 12-23 Keiichiro「戻るボタンが純正っぽくない」：iOS 26 純正の太さ（2.3）に
   // 2026-11-16 古いiPhone・ブラウザ（:has() が使えない）で、切り替えの動くしるしがエラーになっていた
   check(':has() が使えないブラウザでも、切り替えの動きでエラーが出ない', await ev(async () => {
     const q = Document.prototype.querySelectorAll, c = Element.prototype.closest, bad = (x) => { if (/:has\(/.test(String(x))) throw new SyntaxError('not a valid selector'); };
@@ -2357,7 +2357,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const ps = document.getElementById('prem-sheet'); if (ps) ps.remove(); try { unlockScroll(); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-06 下のバーはXのような形（Keiichiroの希望・4枚目の写真）：画面の下いっぱいの白い帯・上に細い線・アイコンだけ（文字は読み上げ用）・選んでいるアイコンだけ濃い色・等間隔・押せる高さ44px以上
-  check('下のバーは画面に浮かぶ丸いガラス（後ろが透ける・選んでいるタブは黄緑のガラスの丸）・小さく細いアイコンと文字・選んでいるものだけ緑・等間隔', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('下のバーは画面に浮かぶ丸いガラス（後ろが透ける・12-23 Xのように色のつかない透明なガラス・選んでいるタブは薄い灰色の丸）・小さく細いアイコンと文字・選んでいるものだけ緑・等間隔', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(700);
     const nav = document.getElementById('bottom-nav'), nb = nav.getBoundingClientRect(), cs = getComputedStyle(nav), items = [...nav.querySelectorAll('.bn-item')];
     /* 2026-12-22 Keiichiro：下のバーを Liquid Glass（画面に浮かぶ角の丸いガラス・選んでいるタブは黄緑のガラスの丸）に作り直した（12-06 の「下いっぱいの白い帯」から変更） */ if (nb.left < 8 || innerWidth - nb.right < 8 || innerHeight - nb.bottom < 6) bad.push('画面に浮いていない');
@@ -2372,7 +2372,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-05 上の時計の帯は、料金の画面などで帯だけ灰色にならない → 12-23 Keiichiro「上だけ色が違う」：シートで画面が薄暗いのに帯だけ明るかった。帯は薄暗い幕の下に置き、幕と一緒に暗くなる（帯だけ色が違わない）
   check('上の時計の帯は、シート・料金の画面を開くと幕と一緒に暗くなる（帯だけ色が違わない）・ふだんは地の色', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     document.documentElement.setAttribute('data-theme', 'light'); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); await w(300);
-    const band = () => getComputedStyle(document.body, '::before'), white = 'rgb(242, 242, 247)';
+    const band = () => getComputedStyle(document.body, '::before'), white = 'rgb(246, 243, 238)';
     if (band().backgroundColor !== white) bad.push('ふだんの帯の色が ' + band().backgroundColor); const bz = parseInt(band().zIndex) || 0, tz = parseInt(getComputedStyle(document.querySelector('.topbar')).zIndex) || 0; if (bz <= tz) bad.push('帯が上のバーより下');
     const look = (name, sel) => { const el = document.querySelector(sel); if (!el) { bad.push(name + 'が出ない'); return; } const z = parseInt(getComputedStyle(el).zIndex) || 0, r = el.getBoundingClientRect(); if (z <= bz) bad.push(name + 'の薄暗い幕が帯より下（帯だけ明るい）'); if (r.top > 0) bad.push(name + 'の幕が画面のいちばん上まで届かない'); };
     openModal({ title: 'テスト', body: '<p>テスト</p>' }); look('シートを開いた直後', '#modal-root .modal-backdrop'); await w(300); look('シート', '#modal-root .modal-backdrop'); try { closeModal(true); } catch (e) { /* 何もしない */ } await w(100);
@@ -2785,8 +2785,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('アプリ全体の背景はAppleの灰色（上の帯・見出しのところも同じ色）。ダーク表示は暗いまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], keep = document.documentElement.getAttribute('data-theme');
     try { closeModal(true); } catch (e) { /* 何もしない */ } document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(300);
     const bg = getComputedStyle(document.documentElement).backgroundColor, band = getComputedStyle(document.body, '::before').backgroundColor, tb = document.querySelector('.topbar'), tbg = tb ? getComputedStyle(tb).backgroundColor : 'none', meta = (document.querySelector('meta[name="theme-color"][media*="light"]') || {}).content;
-    for (const [k, v] of [['ページ', bg], ['上の帯', band], ['見出し', tbg]]) if (v !== 'rgb(242, 242, 247)') bad.push(k + 'がAppleの灰色の背景でない：' + v); /* 12-23 Keiichiro「全てのシステムデザインをアップルの純正に」：背景は白 → iOSの灰色（#F2F2F7） */
-    if (!/^(#F2F2F7)$/.test(String(meta).toUpperCase())) bad.push('theme-colorがAppleの灰色でない：' + meta);
+    for (const [k, v] of [['ページ', bg], ['上の帯', band], ['見出し', tbg]]) if (v !== 'rgb(246, 243, 238)') bad.push(k + 'があたたかい生成り色の背景でない：' + v); /* 12-23 Keiichiro「背景が殺伐、温かみを」 */ /* 12-23 Keiichiro「全てのシステムデザインをアップルの純正に」：背景は白 → iOSの灰色（#F2F2F7） */
+    if (!/^(#F6F3EE)$/.test(String(meta).toUpperCase())) bad.push('theme-colorが背景と同じ生成り色でない：' + meta);
     document.documentElement.setAttribute('data-theme', 'dark'); await w(50); if (getComputedStyle(document.documentElement).backgroundColor === 'rgb(255, 255, 255)') bad.push('ダーク表示まで白になった');
     if (keep == null) document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme', keep);
     return bad.length ? bad.join(' / ') : true; }) === true);
@@ -3246,8 +3246,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!box.querySelector('.pop-img.xim-ng svg')) bad.push('画像がない物が空の四角'); box.remove(); POPULAR = keep; findState = fk;
     } catch (e) { bad.push('エラー ' + e.message); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; })));
-  // 2026-12-13 Keiichiro（19:37）：商品の写真をAmazonのようにそろえる・候補の名前が長すぎる・追加ボタンは濃く影なし・読み取り中の画面が見づらい
-  check('商品の写真は商品だけを切り出して白い背景に・名前は短く・追加ボタンは濃く影なし・読み取り中は何をしているか出す', await ev((async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  // 2026-12-13 Keiichiro（19:37）：商品の写真をAmazonのようにそろえる・候補の名前が長すぎる・追加ボタンは濃い緑のガラス（12-23 X風）・読み取り中の画面が見づらい
+  check('商品の写真は商品だけを切り出して白い背景に・名前は短く・追加ボタンは濃い緑のガラス（12-23 X風）・読み取り中は何をしているか出す', await ev((async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { // 写真：白い背景に大きな商品と、すみの小さな文字 → 商品だけになる
       const cv = document.createElement('canvas'); cv.width = 300; cv.height = 300; const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, 300, 300); c.fillStyle = '#2a6'; c.fillRect(120, 60, 80, 200); c.fillStyle = '#d33'; c.fillRect(8, 8, 40, 14);
       const out = await imgCrop(cv.toDataURL('image/png'), 200);
@@ -3263,7 +3263,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (n1 !== 'TOUT VERT バランシングGAローション モイスト') bad.push('名前が短くならない：' + n1);
       // 追加ボタン
       ui.myKind = 'cos'; LAST_TAP = Date.now(); location.hash = '#/my'; await w(900); const fb = document.querySelector('.fab-host .my-fab .btn');
-      if (fb) { const cs = getComputedStyle(fb); if (cs.boxShadow !== 'none') bad.push('追加ボタンに影がある'); if (cs.backgroundColor !== getComputedStyle(document.querySelector('.btn-primary:not(.fab-host *)') || fb).backgroundColor && !/rgb\(63, 107, 78\)|rgb\(94, 158, 114\)/.test(cs.backgroundColor)) bad.push('追加ボタンが濃い緑でない：' + cs.backgroundColor); } else bad.push('追加ボタンがない');
+      if (fb) { const cs = getComputedStyle(fb); if (!/inset/.test(cs.boxShadow)) bad.push('追加ボタンがX風のガラス（ふちの光・やわらかい影）でない'); /* 12-23 Keiichiro「追加ボタンをXのようにクリアに」：影なし→ガラスの影 */ if (cs.backgroundColor !== getComputedStyle(document.querySelector('.btn-primary:not(.fab-host *)') || fb).backgroundColor && !/rgb\(63, 107, 78\)|rgb\(94, 158, 114\)/.test(cs.backgroundColor)) bad.push('追加ボタンが濃い緑でない：' + cs.backgroundColor); } else bad.push('追加ボタンがない');
       LAST_TAP = Date.now(); location.hash = '#/home'; await w(1200); document.querySelectorAll('.tw-ov,.pm-ov').forEach((x) => x.remove());
       // 読み取り中
       openCamSheet('my'); await w(500); if (!document.getElementById('cam-msg')) bad.push('（カメラの窓が開かない）'); findState.loading = true; findState.reading = '商品名を読み取っています'; findPaint(); await w(100);
@@ -3713,7 +3713,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return out;
     });
     check('Appleの基準：文字の大きさは元のまま（12-23 Keiichiroの指定で戻した：見出し15・ボタン14）・角丸は 8・12・16・24 と丸い端だけ・背景はAppleの灰色（12-23の指定）・シートは行きすぎない・意味の色はAppleの赤・エラーと注意の振動・コントラストを上げる設定に対応・読み上げの名前がないボタンがない',
-      r && !r.badF.length && !r.badR.length && r.bg === '#F2F2F7' && r.sheetAnim !== 'agSheetUp' && r.danger === '#D70015' && r.title === '15px' && r.btnF === '14px' && r.err && r.contrast && !r.noname.length, JSON.stringify(r));
+      r && !r.badF.length && !r.badR.length && r.bg === '#F6F3EE' && r.sheetAnim !== 'agSheetUp' && r.danger === '#D70015' && r.title === '15px' && r.btnF === '14px' && r.err && r.contrast && !r.noname.length, JSON.stringify(r));
   }
   { /* 12-23 Keiichiro：左端から右へなぞって戻るときのバイブはなくす */
     const src = fs.readFileSync(FILE, 'utf8'); const line = src.split('\n').find((l) => /^\s*if \(go\) \{/.test(l) && /translate3d\(\$\{w\}px/.test(l)) || '';
@@ -3762,7 +3762,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const cc = document.querySelector('#main .cc-card'); out.ccBorderL = cc ? getComputedStyle(cc).borderLeftWidth : 'none';
       return out; }).catch((e) => ({ err: e.message }));
     await cx.close();
-    check('戻るボタンはバイブなし・左はしからなぞって戻っても離したあとずれない・成分の組み合わせは左の色の帯なし・戻るボタンは丸いガラス', !/hapticTick|swipeTick|agNative/.test(bkLine) && r && r.snap && r.hash === '#/my' && r.d != null && r.d <= 1 && r.circle === '36px' && (r.ccBorderL === 'none' || r.ccBorderL === '0px'), JSON.stringify([r, bkLine.slice(0, 80)]));
+    check('戻るボタンはバイブなし・左はしからなぞって戻っても離したあとずれない・成分の組み合わせは左の色の帯なし・戻るボタンは丸いガラス（12-23 iOS 26 純正の44pt）', !/hapticTick|swipeTick|agNative/.test(bkLine) && r && r.snap && r.hash === '#/my' && r.d != null && r.d <= 1 && r.circle === '44px' && (r.ccBorderL === 'none' || r.ccBorderL === '0px'), JSON.stringify([r, bkLine.slice(0, 80)]));
   }
   // 2026-12-23 実機の録画「カメラバグってる」：①映像が一瞬小さな箱で出てから広がった ②開くとき・戻るときに、いったんMyアイテムの画面が見えて追加の画面が出直した ③戻るボタンでバイブ
   check('カメラ：映像は最初から画面いっぱい・開閉でMyアイテムが透けない・戻るはバイブなし', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keepP = window.isPremium, ht = [], keepH = window.hapticTick;
@@ -3775,6 +3775,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await w(400); if (document.querySelector('.cl-ov')) bad.push('戻ってもカメラが消えない');
     } catch (e) { bad.push('エラー ' + e.message); } finally { window.hapticTick = keepH; try { clStop(); } catch (e) {} try { closeModal(true); } catch (e) {} window.isPremium = keepP; }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
+  // 2026-12-23 Keiichiro（Xの録画）「シートの大きさをこのくらいに・背景に温かみを・追加ボタンと下のバーをXのようにクリアに・戻るボタンを純正に・動きをApple純正に」
+  check('iOS 26純正：シートは画面の端から8px浮いて四隅が丸いあたたかいガラス・弾まないバネで出る・下のバーは色のつかない透明なガラス・戻るは44ptのガラスの丸', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(400);
+    if (innerWidth < 640) { openModal({ title: 'テスト', body: '<p>テスト</p>' }); await w(60); const m = document.querySelector('#modal-root .modal'), cs = m && getComputedStyle(m);
+      if (!m) bad.push('シートが出ない'); else { const r = m.getBoundingClientRect();
+        if (Math.abs(r.left - 8) > 1 || Math.abs(innerWidth - r.right - 8) > 1) bad.push('シートが左右の端から8px浮いていない ' + Math.round(r.left));
+        if (parseFloat(cs.borderBottomLeftRadius) < 30 || parseFloat(cs.borderTopLeftRadius) < 30) bad.push('シートの四隅が大きく丸くない');
+        if (!/blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || '')) bad.push('シートがガラスでない');
+        if (cs.animationDuration !== '0.5s' || !/0\.32, 0\.72, 0, 1/.test(cs.animationTimingFunction)) bad.push('シートの動きがApple純正の弾まないバネでない ' + cs.animationDuration + ' ' + cs.animationTimingFunction);
+        await w(700); const r2 = m.getBoundingClientRect(); if (Math.abs(innerHeight - r2.bottom - 8) > 1.5) bad.push('シートが下の端から8px浮いていない ' + Math.round(innerHeight - r2.bottom)); }
+      try { closeModal(true); } catch (e) { /* 何もしない */ } }
+    const nav = document.getElementById('bottom-nav'), ns = getComputedStyle(nav); if (/170, 205, 95|200, 228, 130/.test(ns.backgroundImage + getComputedStyle(nav.querySelector('.bn-ind')).backgroundImage)) bad.push('下のバーに緑のにじみが残る');
+    if (!/blur/.test(ns.backdropFilter || ns.webkitBackdropFilter || '')) bad.push('下のバーが透けるガラスでない');
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase(); if (bg !== '#F6F3EE') bad.push('背景があたたかい色でない ' + bg);
+    location.hash = '#/account/me'; await w(500); const bk = document.querySelector('.topbar .tt-bk'); if (!bk) bad.push('戻るボタンがない'); else { const b4 = getComputedStyle(bk, '::before'); if (b4.width !== '44px' || !/blur/.test(b4.backdropFilter || b4.webkitBackdropFilter || '')) bad.push('戻るボタンが44ptのガラスの丸でない ' + b4.width); }
+    location.hash = '#/home'; await w(300); return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

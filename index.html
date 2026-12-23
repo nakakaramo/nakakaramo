@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="ナカカラモ">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#F6F3EE" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <script>try{var t=localStorage.getItem("skinwise_theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}</script>
 <title>ナカカラモ（NAKAKARAMO）</title>
@@ -3494,7 +3494,7 @@ input[type="search"].input:focus{background:rgba(118,118,128,.16)}
 }
 
 /* ===== 12-23 Keiichiro「全てのシステムデザインをアップルの純正にして。文字の大きさはそのまま」：iOSの標準の見た目（色・背景・区切り線・スイッチ・ボタン・確認の窓）===== */
-:root{--bg:#F2F2F7;--surface:#FFFFFF;--surface2:#F2F2F7;--bg2:#E5E5EA;--ink:#000000;--ink2:#3C3C43;--muted:#6C6C70;--line:#E5E5EA;--line2:#C6C6C8;--beige:#E5E5EA;--beige-s:#F2F2F7;--shadow:none}
+:root{--bg:#F6F3EE;--surface:#FFFFFF;--surface2:#F3EFE8;--bg2:#EAE5DC;--ink:#1D1B18;--ink2:#3E3A34;--muted:#6B655C;--line:#ECE7DF;--line2:#D5CFC5;--beige:#EAE5DC;--beige-s:#F6F3EE;--shadow:none} /* 12-23 Keiichiro「背景が殺伐としてる、温かみを」：Appleの冷たい灰色（#F2F2F7）から、少しあたたかい生成り色へ（明るい表示だけ） */
 :root[data-theme="dark"]{--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C;--ink:#FFFFFF;--ink2:#EBEBF5;--muted:#98989F;--line:#38383A;--line2:#48484A;--beige:#3A3A3C;--beige-s:#2C2C2E;--shadow:none}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C;--ink:#FFFFFF;--ink2:#EBEBF5;--muted:#98989F;--line:#38383A;--line2:#48484A;--beige:#3A3A3C;--beige-s:#2C2C2E;--shadow:none}}
 /* カードは iOS の「角丸の入れ物」：枠線も影もなし、灰色の背景の上の白 */
@@ -3552,6 +3552,50 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
 .check input[type="checkbox"]:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 
 @media (prefers-reduced-motion:reduce){#confirm-root .modal.small{animation:none}}
+/* ===== 2026-12-23 Keiichiro（Xの録画）：iOS 26 純正（Liquid Glass）に合わせる =====
+   調べたこと：Appleの「Adopting Liquid Glass」＝シートは角がより丸く、途中の高さのシートは画面の端から離れて浮く（後ろが少し見える）。
+   実装例・計測：浮くシートは画面の端から8px離して四隅とも丸く／タブバーは端から離れたガラスのカプセル／ナビの戻るはガラスの丸いボタン（44pt）。
+   動き：シートは弾まないバネ（cubic-bezier(.32,.72,0,1)・約0.5秒。ページの出入りと同じ曲線） */
+@media (max-width:639px){
+  .modal-backdrop{background:rgba(48,36,22,.22)}
+  .modal-backdrop>.modal:not(.tall):not(.sw-full){width:calc(100% - 16px);margin:0 8px 8px;border-radius:36px;max-height:calc(100vh - max(var(--sat),12px) - 24px);max-height:calc(100dvh - max(var(--sat),12px) - 24px);
+    background:linear-gradient(180deg,rgba(255,250,243,.90) 0%,rgba(255,252,248,.86) 100%);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.7),0 18px 50px rgba(48,36,22,.20),0 2px 8px rgba(0,0,0,.06);overflow:hidden;animation:sheetUpF .5s cubic-bezier(.32,.72,0,1)}
+  .modal-backdrop>.modal:not(.tall):not(.sw-full)::after{display:none}
+  .modal-backdrop>.modal:not(.tall):not(.sw-full) .modal-foot{background:transparent;padding-bottom:calc(14px + max(0px,env(safe-area-inset-bottom) - 14px))}
+  .modal-backdrop>.modal:not(.tall):not(.sw-full) .modal-head{border-bottom-color:rgba(60,50,40,.08)}
+  .modal-backdrop>.modal.tall{border-radius:36px 36px 0 0;animation:sheetUp .5s cubic-bezier(.32,.72,0,1)}
+  #modal-ghost .modal{animation:ghostDownF .34s cubic-bezier(.32,.72,0,1) forwards}
+  :root[data-theme="dark"] .modal-backdrop>.modal:not(.tall):not(.sw-full){background:linear-gradient(180deg,rgba(44,42,40,.92),rgba(30,30,32,.90));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10),0 18px 50px rgba(0,0,0,.5)}
+}
+@media (max-width:639px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .modal-backdrop>.modal:not(.tall):not(.sw-full){background:linear-gradient(180deg,rgba(44,42,40,.92),rgba(30,30,32,.90));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10),0 18px 50px rgba(0,0,0,.5)}}
+@keyframes sheetUpF{from{transform:translateY(calc(100% + 16px))}to{transform:none}}
+@keyframes ghostDownF{to{transform:translateY(calc(100% + 16px))}}
+@media (prefers-reduced-motion:reduce){.modal-backdrop>.modal{animation:none!important}}
+/* 下のバー：Xのような、色のつかない透明なガラスのカプセル（緑のにじみをやめる）。選んだところは薄い灰色の丸 */
+html body .bottom-nav{background:linear-gradient(180deg,rgba(255,255,255,.70) 0%,rgba(255,255,255,.56) 100%)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important;border:.5px solid rgba(255,255,255,.7)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 28px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.05)!important}
+html body .bottom-nav::before{background:linear-gradient(180deg,rgba(255,255,255,.35) 0%,rgba(255,255,255,0) 50%)!important}
+html body .bottom-nav .bn-ind{background:rgba(120,120,128,.14)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.6)!important}
+html body .bottom-nav .bn-item{color:#3A3631!important}
+:root[data-theme="dark"] body .bottom-nav{background:linear-gradient(180deg,rgba(44,44,46,.66) 0%,rgba(30,30,32,.60) 100%)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 28px rgba(0,0,0,.4)!important}
+:root[data-theme="dark"] body .bottom-nav .bn-ind{background:rgba(255,255,255,.14)!important;box-shadow:none!important}
+:root[data-theme="dark"] body .bottom-nav .bn-item{color:#D6D2CC!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .bottom-nav{background:linear-gradient(180deg,rgba(44,44,46,.66) 0%,rgba(30,30,32,.60) 100%)!important;border-color:rgba(255,255,255,.12)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 28px rgba(0,0,0,.4)!important}
+  :root:not([data-theme="light"]) body .bottom-nav .bn-ind{background:rgba(255,255,255,.14)!important;box-shadow:none!important}:root:not([data-theme="light"]) body .bottom-nav .bn-item{color:#D6D2CC!important}}
+/* 追加ボタン：Xのような、色のついたガラスの丸（少し透けて、ふちに光・やわらかい影）。押しても沈まない・48pxのまま */
+.fab-host .my-fab .btn,.fab-host .my-fab .btn.btn-primary,.fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{background-color:var(--green-d)!important;background-image:linear-gradient(180deg,rgba(255,255,255,.22) 0%,rgba(255,255,255,0) 55%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 0 0 .5px rgba(255,255,255,.28),0 6px 18px rgba(30,50,30,.24),0 1px 3px rgba(0,0,0,.10)!important}
+/* 戻るボタン：iOS 26 純正の、ガラスの丸いボタン（44pt）に、太めの黒い「＜」 */
+.topbar .tt-bk{left:8px!important}
+.topbar .tt-bk::before{width:44px!important;height:44px!important;margin:-22px 0 0 -22px!important;background:rgba(255,255,255,.80)!important;-webkit-backdrop-filter:blur(16px) saturate(180%)!important;backdrop-filter:blur(16px) saturate(180%)!important;
+  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),inset 0 1px 0 rgba(255,255,255,1),0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.08)!important}
+.topbar .tt-bk .tt-chev{background:var(--ink2)!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5l-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat!important;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5l-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat!important}
+:root[data-theme="dark"] .topbar .tt-bk::before{background:rgba(60,60,67,.62)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.3)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .topbar .tt-bk::before{background:rgba(60,60,67,.62)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.3)!important}}
+/* お知らせ（トースト）の出入りも、同じ弾まないバネで */
+.toast{transition:opacity .4s cubic-bezier(.32,.72,0,1),transform .5s cubic-bezier(.32,.72,0,1)!important}
+
 </style>
 </head>
 <body>
@@ -3875,7 +3919,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261223190546'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261223195255'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
