@@ -20,3 +20,5 @@ if (html.length === before) console.warn('広告の読み込みが見つかり�
 if (!/const IS_APP = /.test(html)) throw new Error('index.html が古い：アプリ版の判定（IS_APP）がありません');
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 console.log('www/ に写しました：' + SRC);
+// 2026-12-23 自動で送る仕組み（.github/workflows/ios-upload.yml）が、同じウェブ版を使えるように、写した版の番号を残す
+try { const c = require('child_process').execSync('git rev-parse HEAD', { cwd: SRC }).toString().trim(); if (/^[0-9a-f]{40}$/.test(c) && !process.env.GITHUB_ACTIONS) fs.writeFileSync(path.join(__dirname, '..', 'web-commit.txt'), c + '\n'); } catch (e) { /* git がないときは何もしない */ }

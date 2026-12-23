@@ -1,0 +1,49 @@
+# ナカカラモ iPhoneアプリ：ビルドを作って App Store Connect（TestFlight）へ自動で送る
+# 動くとき：ios-app ブランチに新しいビルド番号が入ったとき（Claudeが直してビルドを作ったとき）・手動（Actions の画面の「Run workflow」）
+# 必要な秘密の値（GitHub の Settings → Secrets and variables → Actions。Keiichiroが入れる）：
+#   ASC_KEY_ID（キーID）・ASC_ISSUER_ID（発行者ID）・ASC_KEY_P8（AuthKey_xxxx.p8 の中身をそのまま）
+name: iOS ビルドを送る
+on:
+  push:
+    branches: [ios-app]
+    paths: ['ios/App/App.xcodeproj/project.pbxproj', 'web-commit.txt']
+  workflow_dispatch:
+concurrency: { group: ios-upload, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  upload:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: ウェブ版（このビルドに入れる版）を取ってくる
+        run: |
+          WEB=$(cat web-commit.txt)
+          git clone --quiet --filter=blob:none https://github.com/${{ github.repository }}.git ../nakakaramo
+          git -C ../nakakaramo checkout --quiet "$WEB"
+          echo "ウェブ版：$WEB"
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - name: アプリにウェブ版を入れる
+        run: npm ci && WEB_SRC=../nakakaramo npm run sync
+      - name: いちばん新しい Xcode を使う
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+      - name: 作って送る
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          [ -n "$ASC_KEY_ID" ] && [ -n "$ASC_ISSUER_ID" ] && [ -n "$ASC_KEY_P8" ] || { echo "::error::秘密の値（ASC_KEY_ID・ASC_ISSUER_ID・ASC_KEY_P8）が入っていません"; exit 1; }
+          K="$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"; printf '%s\n' "$ASC_KEY_P8" > "$K"; chmod 600 "$K"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$K" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID")
+          OUT="$RUNNER_TEMP/build"; mkdir -p "$OUT"
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' -c 'Add :destination string upload' -c 'Add :teamID string HPCK7MD4X7' -c 'Add :signingStyle string automatic' -c 'Add :uploadSymbols bool true' "$OUT/ExportOptions.plist"
+          cd ios/App
+          echo "ビルド番号：$(grep -m1 -o 'CURRENT_PROJECT_VERSION = [0-9]*' App.xcodeproj/project.pbxproj)"
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release -destination 'generic/platform=iOS' -archivePath "$OUT/App.xcarchive" "${AUTH[@]}" archive | tail -40
+          xcodebuild -exportArchive -archivePath "$OUT/App.xcarchive" -exportOptionsPlist "$OUT/ExportOptions.plist" -exportPath "$OUT/export" "${AUTH[@]}" | tail -30
+          rm -f "$K"
+          echo "送りました（TestFlight に出るまで10〜30分ほど）"
