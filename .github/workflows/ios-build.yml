@@ -9,7 +9,7 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel  # 12-24 arm64 は混んでいて順番が回らず止まった（自動送信と同じ Intel にする）
     steps:
       - uses: actions/checkout@v4
         with: { path: nakakaramo-ios }
