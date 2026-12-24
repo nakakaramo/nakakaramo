@@ -3845,6 +3845,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const band = getComputedStyle(document.body, '::before').backgroundColor, tb = document.querySelector('#main > .home-tabs.ag-scr, #page > .topbar.ag-scr');
     if (tb) { const hc = getComputedStyle(tb).backgroundColor; if (band !== hc) bad.push('時計の帯と上の帯の色が違う ' + band + ' / ' + hc); } else bad.push('スクロールしても上の帯がガラスにならない');
     window.scrollTo(0, 0); rs.removeProperty('--sat'); document.documentElement.removeAttribute('data-theme'); await w(200); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-24 実機の録画「戻したときにバグってる」：×で閉じると、シートが下へ消えたあと、写しが元の位置からもう一度現れ、半分透けたまま途中で消えていた
+  check('シート（ふつう・肌の記録・食事の記録）を×で閉じると、下へ一度だけ消える（上へ戻らない・途中で透けない・途中で消えない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300);
+    for (const [nm, open] of [['ふつうのシート', () => openModal({ title: 'テスト', body: '<p>テスト</p><p>テスト</p>' })], ['肌の記録', () => { render(); document.querySelector('[data-action="new-log"]').click(); }], ['食事の記録', () => { render(); [...document.querySelectorAll('#main .life-btns button')].find((b) => /食事/.test(b.textContent)).click(); }]]) {
+    try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); open(); await w(800);
+    const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) { bad.push(nm + '：×がない'); continue; }
+    const tops = []; let fade = 1, vanished = -1; const t0 = performance.now();
+    x.click();
+    await new Promise((res) => { const tick = () => { const g = document.querySelector('#modal-ghost .modal'), m = document.querySelector('#modal-root .modal'), el = g || m, t = performance.now() - t0;
+      if (el) { const r = el.getBoundingClientRect(); if (r.top < innerHeight) { tops.push(Math.round(r.top)); let o = 1, n = el; while (n && n !== document.body) { o *= parseFloat(getComputedStyle(n).opacity); n = n.parentElement; } fade = Math.min(fade, o); } } else if (vanished < 0) vanished = t;
+      if (t < 700) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
+    for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 2) { bad.push(nm + '：一度下がったシートが上へ戻る ' + tops.slice(0, 12).join(',')); break; }
+    if (fade < 0.95) bad.push(nm + '：閉じる途中でシートが透ける ' + fade.toFixed(2));
+    const last = tops[tops.length - 1]; if (tops.length && last < innerHeight * 0.6 && vanished >= 0) bad.push(nm + '：下まで行く前に消える（最後の位置 ' + last + '）');
+    await w(300); }
+    try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

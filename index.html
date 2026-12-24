@@ -3568,12 +3568,14 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full) .modal-head{border-bottom-color:rgba(60,50,40,.08)}
   /* 12-23 実機：検索のシート（化粧品を追加など）も、画面いっぱいの白でなく、端から浮いた小さめのガラスに（高さは画面の7割・最大640px。文字を打つときはキーボードの上いっぱい） */
   :is(#modal-root,#modal-ghost)>.modal-backdrop:not(.kb)>.modal.tall{height:min(640px,72vh);height:min(640px,72dvh)}
-  #modal-ghost .modal{animation:ghostDownF .34s cubic-bezier(.32,.72,0,1) forwards}
+  #modal-ghost .modal,#modal-ghost>.modal-backdrop>.modal:not(.sw-full){animation:ghostDownF .34s cubic-bezier(.32,.72,0,1) forwards!important} /* 12-24 写しに「出てくる動き」が付いて、閉じたあとシートがもう一度上がってきていた（後ろの指定が強かった） */
+  #modal-ghost .modal-backdrop{animation:ghostBgF .34s ease forwards} /* 12-24 シートの写しは透けさせない（後ろの暗さだけ消える） */
   :root[data-theme="dark"] :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full){background:linear-gradient(180deg,rgba(44,42,40,.92),rgba(30,30,32,.90));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10),0 18px 50px rgba(0,0,0,.5)}
 }
 @media (max-width:639px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full){background:linear-gradient(180deg,rgba(44,42,40,.92),rgba(30,30,32,.90));box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10),0 18px 50px rgba(0,0,0,.5)}}
 @keyframes sheetUpF{from{transform:translateY(calc(100% + 16px))}to{transform:none}}
 @keyframes ghostDownF{to{transform:translateY(calc(100% + 16px))}}
+@keyframes ghostBgF{to{background-color:transparent}}
 @media (prefers-reduced-motion:reduce){:is(#modal-root,#modal-ghost)>.modal-backdrop>.modal{animation:none!important}}
 /* 12-24 点検：確認の窓（iOSのアラート）にまでシートの形・動きが付いていた → 浮くシートは #modal-root だけにした。写真を選んでいる間の描き直しで動き直さないように */
 #modal-root.fp-open .modal{animation:none!important}
@@ -3936,7 +3938,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261224215158'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261224223803'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5764,8 +5766,15 @@ function closeModal(now) { const r = $('#modal-root');
   // 閉じるときも、下にすっと消える（中身はすぐ消して、見た目だけ少し残す）。別の画面へ移るときは、すぐ消す（新しい画面の上に残って見えないように）
   const m0 = r.querySelector('.modal-backdrop');
   if (m0 && !now && !document.getElementById('modal-ghost') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-    const g = document.createElement('div'); g.id = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); g.appendChild(m0.cloneNode(true));
-    g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g); setTimeout(() => g.remove(), 240);
+    // 2026-12-24 実機の録画「戻したときにバグってる」：×で閉じると、シートが下へ消えたあとに、写し（ゴースト）が元の位置からもう一度現れて、半分透けたまま途中で消えていた
+    //   → 写しは、閉じる直前のシートの位置から続けて下へ動かす。もう画面の外へ出ているなら写しは作らない。動き終わるまで残す（透けさせない）
+    const lm = m0.querySelector('.modal'); let tr = 'none', gone = false;
+    if (lm) { try { tr = getComputedStyle(lm).transform || 'none'; const q = lm.getBoundingClientRect(); gone = q.height > 0 && q.top >= innerHeight - 4; } catch (e) { /* 何もしない */ } }
+    if (!gone) {
+      const g = document.createElement('div'); g.id = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); g.appendChild(m0.cloneNode(true));
+      const gm = g.querySelector('.modal'); if (gm) { gm.style.transition = 'none'; gm.style.transform = tr === 'none' ? '' : tr; }
+      g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g); setTimeout(() => g.remove(), 400);
+    }
   }
   r.innerHTML = ''; delete r.dataset.dirty; unlockScroll();
   const ff = document.body.querySelector(':scope > #fp-field'); if (ff) ff.remove(); // 全画面にした顔の編集が残っていたら消す

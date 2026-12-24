@@ -44,6 +44,12 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
         const f = [...m.querySelectorAll('.modal-foot')].find((x) => !x.closest('.modal-body')); if (f) { /* 中身の中で一緒に流れる下のボタンは除く */ const q = f.getBoundingClientRect(); if (q.bottom > r.bottom + 1 || q.bottom > H) bad.push('下のボタンが切れる'); for (const bt of f.querySelectorAll('button')) { const z = bt.getBoundingClientRect(); if (z.width && (z.bottom > r.bottom - 6)) { bad.push('下のボタンが丸い角にかかる'); break; } } }
         return { t: t.trim().slice(0, 20), bad }; });
       if (g && g.bad.length) dead.push(rt + ' ' + pre.slice(0, 20) + ' → ' + info.lbl + ' ［' + g.t + '］ ' + g.bad.join(' / '));
+      if (g) { /* 12-24 ×で閉じたときの動き：上へ戻らない・透けない */
+        const z = await p.evaluate(() => new Promise((res) => { const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return res(null); const tops = []; let fade = 1; const t0 = performance.now(); x.click();
+          const tick = () => { const el = document.querySelector('#modal-ghost .modal') || document.querySelector('#modal-root .modal'); if (el) { const r = el.getBoundingClientRect(); if (r.top < innerHeight) { tops.push(Math.round(r.top)); let o = 1, n = el; while (n && n !== document.body) { o *= parseFloat(getComputedStyle(n).opacity); n = n.parentElement; } fade = Math.min(fade, o); } }
+            if (performance.now() - t0 < 600) requestAnimationFrame(tick); else res({ up: tops.some((v, i) => i && v < tops[i - 1] - 2), fade }); }; requestAnimationFrame(tick); }));
+        if (z && (z.up || z.fade < 0.95)) dead.push(rt + ' ' + pre.slice(0, 20) + ' → ' + info.lbl + ' ［' + g.t + '］ ×で閉じる動きがおかしい' + (z.up ? '（上へ戻る）' : '') + (z.fade < 0.95 ? '（透ける ' + z.fade.toFixed(2) + '）' : ''));
+      }
     }
   }
   console.log('SHEET ' + dead.length); dead.forEach(d => console.log('  ' + d));
