@@ -3927,7 +3927,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261224081351'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261224121850'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -15077,9 +15077,17 @@ async function drawFace3d(opts) {
     }
     if (st.target && !st.drag) { st.yaw += (st.target.yaw - st.yaw) * 0.14; st.pitch += (st.target.pitch - st.pitch) * 0.14; if (Math.abs(st.target.yaw - st.yaw) < 0.002 && Math.abs(st.target.pitch - st.pitch) < 0.002) st.target = null; st.dirty = true; } // ボタンで選んだ向きへ回る
     if (st.zoomT && Math.abs(st.zoomT - cam.position.z) > 0.05) { cam.position.z += (st.zoomT - cam.position.z) * 0.18; if (st.panY && cam.position.z >= st.panAt && Math.abs(cam.position.y - 0.6) > 0.01) cam.position.y += (0.6 - cam.position.y) * 0.25; if (st.touchFix) st.touchFix(); st.dirty = true; }
-    if (st.dirty) { group.rotation.y = st.yaw; group.rotation.x = st.pitch; renderer.render(scene, cam); st.dirty = false; if (cv.dataset.snapBg) { delete cv.dataset.snapBg; cv.style.background = ''; } }
+    // 2026-12-24 iPhoneで描く仕組み（WebGL）が一時的に失われると、描くときにエラーになって顔が止まっていた。失われている間は描かずに待ち、戻ったら描き直す
+    if (st.dirty) {
+      let glLost = false; try { const gl = renderer.getContext(); glLost = !!(gl && gl.isContextLost && gl.isContextLost()); } catch (e) { glLost = true; }
+      if (!glLost) {
+        try { group.rotation.y = st.yaw; group.rotation.x = st.pitch; renderer.render(scene, cam); st.dirty = false; st.rErr = 0; if (cv.dataset.snapBg) { delete cv.dataset.snapBg; cv.style.background = ''; } }
+        catch (e) { st.rErr = (st.rErr || 0) + 1; if (st.rErr >= 3) { st.stop = true; if (!st.lost) { st.lost = true; try { renderer.dispose(); } catch (er) { /* 何もしない */ } } const l = document.getElementById(opts.load); if (l) f3LoadFail(l, opts); return; } }
+      }
+    }
     requestAnimationFrame(loop);
   };
+  cv.addEventListener('webglcontextrestored', () => { st.dirty = true; });
   loop();
 }
 // 顔の正面を、うすい格子（マス目）で区切る。マス目ごとに、どの部位（額・鼻…）かを決めておく

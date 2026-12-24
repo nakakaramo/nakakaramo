@@ -3804,6 +3804,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const a = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number); if (a.length === 4 && a[3] < 0.9) bad.push('後ろが透けすぎる ' + cs.backgroundColor);
       for (const b of m.querySelectorAll('.modal-foot .btn')) { b.focus(); const o = getComputedStyle(b); if (o.outlineStyle !== 'none' && parseFloat(o.outlineWidth) > 0) { bad.push('ボタンに枠が出る'); break; } } }
     document.querySelectorAll('#confirm-root .modal-foot .btn')[0]?.click(); await w(300); try { await pr; } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-24 実機（iPhoneアプリ）から届いた不具合「null is not an object（three の acquireProgram）」：描く仕組み（WebGL）が一時的に失われて描くときにエラーになると、3Dの顔が止まったまま動かなくなっていた
+  const T3RE = /\/(vendor\/three-r128\.min\.js|face3d\.json)/; await p.route(T3RE, (r) => { const js = /three/.test(r.request().url()); r.fulfill({ status: 200, contentType: js ? 'application/javascript' : 'application/json', body: fs.readFileSync(path.join(__dirname, '..', js ? 'vendor/three-r128.min.js' : 'face3d.json')) }); }); // この確かめだけ、3Dの部品と顔の形を読めるようにする
+  check('3Dの顔：描くときに一時的にエラーになっても止まらず描き直す・描く仕組みが失われて戻っても描き直す', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], es = [];
+    const oe = (e) => es.push(String(e.message || e)), orj = (e) => es.push(String(e.reason && e.reason.message || e.reason)); window.addEventListener('error', oe); window.addEventListener('unhandledrejection', orj);
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:300px;z-index:99999'; box.innerHTML = '<canvas id="nk-t3" style="width:300px;height:300px"></canvas><div id="nk-t3l"></div><div id="nk-t3t"></div>'; document.body.appendChild(box);
+    try { if (!window.THREE || !window.THREE.WebGLRenderer) { window.THREE = undefined; FACE3D.three = null; } if (!FACE3D.mesh || !FACE3D.three) { FACE3D.mesh = null; FACE3D.loading = null; }
+      if (FACE3D.st) { FACE3D.st.stop = true; FACE3D.st = null; }
+      await drawFace3d({ canvas: 'nk-t3', load: 'nk-t3l', tip: 'nk-t3t', ready: () => {} }).catch((e) => es.push('起動 ' + e.message)); await w(400); const st = FACE3D.st;
+      if (!st) bad.push('3Dの顔が出ない ' + es.join(' | ')); else {
+        const orig = st.renderer.render.bind(st.renderer); let n = 0; st.renderer.render = (...a) => { if (n++ < 2) throw new TypeError("null is not an object (evaluating 'a.getProgramInfoLog(b).trim')"); return orig(...a); };
+        st.dirty = true; await w(600); if (st.stop) bad.push('顔が止まった'); if (st.dirty) bad.push('エラーのあと描き直していない'); st.renderer.render = orig;
+        const ext = st.renderer.getContext().getExtension('WEBGL_lose_context');
+        if (ext) { ext.loseContext(); await w(300); st.dirty = true; await w(300); if (st.stop) bad.push('描く仕組みが失われたら止まった'); ext.restoreContext(); await w(800); if (st.stop || st.dirty) bad.push('描く仕組みが戻っても描き直さない'); }
+      }
+      if (es.length) bad.push('エラーが外に出る ' + es.join(' | '));
+    } catch (e) { bad.push('エラー ' + e.message); } finally { window.removeEventListener('error', oe); window.removeEventListener('unhandledrejection', orj); if (FACE3D.st) { FACE3D.st.stop = true; FACE3D.st = null; } box.remove(); }
+    if (bad.length) console.log('  ' + bad.join(' / ')); return bad.length ? bad.join(' / ') : true; }) === true);
+  await p.unroute(T3RE);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
