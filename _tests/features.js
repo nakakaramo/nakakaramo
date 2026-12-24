@@ -150,9 +150,10 @@ const ROUTES = ['#/home', '#/home?care', '#/log', '#/my', '#/combo', '#/combo/ok
     const logD = await ev(() => (state.skinLogs[0] || {}).date); if (logD) await go('#/log/' + logD, '記録の日の画面');
     // ⑯ 開き直しても消えていない
     where = '開き直し'; const before = await ev(() => JSON.stringify([state.myProducts.length, state.skinLogs.length, state.lifeLogs.length]));
+    const phD = pz.skip ? [] : await ev(() => state.skinLogs.filter((x) => String(safeImg(x.photo) || '').length > 100).map((x) => x.date)); /* 2026-12-25 見回り中に日付が変わっても、写真のある記録を開き直しの前に覚えておいて確かめる */
     await p.reload(); await W(1500); const after = await ev(() => JSON.stringify([state.myProducts.length, state.skinLogs.length, state.lifeLogs.length]));
     if (before !== after) note(`開き直すと記録が変わる ${before}→${after}`);
-    if (!pz.skip) { await W(1200); const ph = await ev(() => { const l = state.skinLogs.find((x) => x.date === todayStr()); return l ? String(safeImg(l.photo) || '').length : -1; }); if (!(ph > 100)) note('開き直すと、肌の記録の写真が消える ' + ph); } /* 2026-11-14 写真を端末の大きい保存場所へ移したときの確認 */
+    if (!pz.skip) { await W(1200); const ph = phD.length ? await ev((ds) => Math.min(...ds.map((d) => { const l = state.skinLogs.find((x) => x.date === d); return l ? String(safeImg(l.photo) || '').length : -1; })), phD) : -1; if (!(ph > 100)) note('開き直すと、肌の記録の写真が消える ' + ph); } /* 2026-11-14 写真を端末の大きい保存場所へ移したときの確認 */
     out.push([pz.k, bad, Math.round((Date.now() - t0) / 1000)]); await ctx.close();
   };
   const PAR = Math.max(1, Number(process.env.PAR) || 1); let next = 0;
