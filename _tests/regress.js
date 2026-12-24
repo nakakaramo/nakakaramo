@@ -3646,7 +3646,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       return out;
     });
     check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールしても下のバーは何も動かない（12-23 Keiichiro）・タブの選択は緑の線（12-22 Keiichiroの指定でガラスの丸から戻した）・商品の写真は飛ばずに画面と一緒に入る（12-24 実機で写真がずれて浮いた）・シートはバネ・アプリのバイブは本体の振動',
-      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && !r.min && !r.min2 && r.nav0 === r.nav1 && r.indW === 48 && r.indC && !r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
+      r && r.lime === '#467520' && !r.top0 && r.top1 && !/blur/.test(r.blur) && !r.min && !r.min2 && r.nav0 === r.nav1 && r.indW === 48 && r.indC && !r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
   }
   { /* 12-22 Keiichiro：①下のバーの記号の塗りつぶしは前に戻す ②横にスライドで切り替えるタブの印は元の緑の線で少し細く ③横にスライドしたとき、切り替わるところまで動かした瞬間に「カチッ」（1回だけ） */
     const r = await ev(async () => {
@@ -3686,12 +3686,12 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       document.documentElement.classList.remove('bn-min'); await w(450); bnIndMove('home', true);
       window.scrollTo(0, 400); await w(150); window.scrollTo(0, 420); await w(150);
       const tb = document.querySelector('#page > .topbar'); out.bf = tb ? (getComputedStyle(tb).backdropFilter || getComputedStyle(tb).webkitBackdropFilter || '') : '';
-      out.cover = document.body.classList.contains('ag-scr-on') && /blur/.test(getComputedStyle(document.body, '::before').backdropFilter || getComputedStyle(document.body, '::before').webkitBackdropFilter || '');
+      out.cover = document.body.classList.contains('ag-scr-on') && getComputedStyle(document.body, '::before').backgroundColor === (tb ? getComputedStyle(tb).backgroundColor : ''); /* 12-25 ぼかしは付け外しすると帯がずれる（実機）ので、時計の帯と上の帯が同じ色かで確かめる */
       window.scrollTo(0, 0); await w(150); out.cover0 = document.body.classList.contains('ag-scr-on');
       return out;
     });
     check('下のバーが小さくなっている間も、選んだタブの丸はタブにぴったり・ガラスの帯は色を強めない（緑に光らない）・時計のところも同じガラスで、一番上では元どおり',
-      r && r.dw < 1.5 && r.dx < 1.5 && /blur/.test(r.bf) && !/saturate/.test(r.bf) && r.cover && !r.cover0, JSON.stringify(r));
+      r && r.dw < 1.5 && r.dx < 1.5 && !/blur|saturate/.test(r.bf) && r.cover && !r.cover0, JSON.stringify(r));
   }
   { /* 12-23 Apple Native Design System 第1・第2段階（Keiichiro「アップルの基準で」）：文字の大きさ・角丸・色・背景・振動・読み上げ */
     const r = await ev(async () => {
@@ -3861,6 +3861,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const last = tops[tops.length - 1]; if (tops.length && last < innerHeight * 0.6 && vanished >= 0) bad.push(nm + '：下まで行く前に消える（最後の位置 ' + last + '）');
     await w(300); }
     try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-25 Keiichiro（実機の録画）「トーストの右上の×押して戻る時変な影が出てる」：×で閉じたあと、iPhoneでは写しにCSSの「出てくる動き」が付き、下から上がってきて透けて消えていた
+  check('×で閉じると、すぐ写しが閉じる前の位置から下へだけ動く（CSSの動きを使わない・透けない・上がらない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    location.hash = '#/my'; await w(500); openRxSheet(false); await w(800); const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return 'no-x'; x.click(); const t0 = performance.now(); let g = null;
+    while (!g && performance.now() - t0 < 400) { await w(10); g = document.querySelector('#modal-ghost .modal'); } if (!g) return 'no-ghost'; const dt = performance.now() - t0; if (dt > 90) bad.push('写しが出るまで遅い ' + Math.round(dt));
+    const gb = document.querySelector('#modal-ghost .modal-backdrop'); const css = [g, gb].filter(Boolean).some((e) => e.getAnimations().some((a) => a instanceof CSSAnimation)); if (css) bad.push('写しにCSSの動きが付いている');
+    const tops = []; let fade = 1; for (let i = 0; i < 14; i++) { const e = document.querySelector('#modal-ghost .modal'); if (!e) break; tops.push(Math.round(e.getBoundingClientRect().top)); fade = Math.min(fade, +getComputedStyle(e).opacity); await w(20); }
+    for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 1) { bad.push('写しが上へ動く ' + tops.join(',')); break; } if (fade < 0.95) bad.push('写しが透ける ' + fade);
+    await w(400); if (document.getElementById('modal-ghost')) bad.push('写しが残る'); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-25 Keiichiro（実機の録画）「カメラつけたら一瞬上下が黒くなる」：iPhoneは動き始めのコマを、知らせている大きさと違う形で送るので、映像が縮んで上下が黒い帯になっていた
+  check('カメラ：届いたコマの形が知らせている大きさと違う間は映像を見せない（上下が黒い帯にならない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); const P = HTMLVideoElement.prototype, dW = Object.getOwnPropertyDescriptor(P, 'videoWidth'), dH = Object.getOwnPropertyDescriptor(P, 'videoHeight');
+    Object.defineProperty(P, 'videoWidth', {configurable:true, get() { return dW.get.call(this) ? 1000 : 0; }}); Object.defineProperty(P, 'videoHeight', {configurable:true, get() { return dH.get.call(this) ? 1000 : 0; }});
+    let early, later; try { openCamLive('my'); await w(800); const v = document.querySelector('.cl-ov .cl-v'); early = v && v.classList.contains('on'); await w(2200); later = v && v.classList.contains('on'); } finally { Object.defineProperty(P, 'videoWidth', dW); Object.defineProperty(P, 'videoHeight', dH); clStop(); await w(300); }
+    if (early) return '形が違うのに見せた'; if (!later) return '1.8秒たっても見せない'; return true; }) === true);
+  // 2026-12-25 Keiichiro（実機の録画）「下にスクロールした時に上のバーが若干ズレる」：スクロールした瞬間にぼかしを付け外ししていて、iPhoneで帯と文字が1pxほど上下に動いていた
+  check('スクロールしても上の帯・タブ・時計の帯のぼかし（描き方）が変わらない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; location.hash = '#/my'; await w(600); window.scrollTo(0, 0); await w(200);
+    const read = () => { const o = {}; const tb = document.querySelector('#page > .topbar'), ht = document.querySelector('#main > .home-tabs'); if (tb) o.tb = getComputedStyle(tb).backdropFilter; if (ht) o.ht = getComputedStyle(ht).backdropFilter; o.band = getComputedStyle(document.body, '::before').backdropFilter; return o; };
+    document.body.style.minHeight = '3000px'; const a = read(); window.scrollTo(0, 400); window.dispatchEvent(new Event('scroll')); await w(400); const c = read(); window.scrollTo(0, 0); document.body.style.minHeight = ''; await w(200);
+    if (!document.querySelector('#page > .topbar.ag-scr, .topbar') ) return 'no-topbar'; for (const k of Object.keys(a)) if (a[k] !== c[k]) bad.push(k + '：' + a[k] + ' → ' + c[k]); return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

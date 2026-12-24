@@ -3448,13 +3448,13 @@ html.ag-flat .card{box-shadow:none;border:1px solid transparent} /* 12-23 Apple�
 .home-tabs .ht-ind{height:2px;bottom:-1px;background:#3F6B4E}
 :root[data-theme="dark"] .home-tabs .ht-ind{background:#5E9E72}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .home-tabs .ht-ind{background:#5E9E72}}
-html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(246,243,238,.9)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;transition:background-color .2s ease} /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
-html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.9)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.9)!important}}
+html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(246,243,238,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:background-color .2s ease} /* 12-25 実機「下にスクロールしたとき上のバーが若干ズレる」：スクロールした瞬間にぼかし（backdrop-filter）を付け外ししていたため、iPhoneが上の帯を別の層に描き直し、帯と文字が1pxほど上下に動いていた → ぼかしは付けず、ほぼ不透明の同じ色にする */ /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
+html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.97)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.97)!important}}
 /* 12-23 実機：ガラスの帯の上（時計のところ）だけ白いままで、境目が見えていた → 時計のところも同じガラスに */
-html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgba(246,243,238,.9)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)} /* 12-24 実機「下にスクロールしたとき上のところがおかしい」：背景をあたたかい色にしたあと、上の帯のガラスだけ白で、時計の帯（生成り色）と2色に分かれていた → どちらも同じ生成り色のガラスに */
-html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.9)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.9)!important}}
+html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgba(246,243,238,.97)!important;-webkit-backdrop-filter:none;backdrop-filter:none} /* 12-24 実機「下にスクロールしたとき上のところがおかしい」：背景をあたたかい色にしたあと、上の帯のガラスだけ白で、時計の帯（生成り色）と2色に分かれていた → どちらも同じ生成り色のガラスに */
+html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.97)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.97)!important}}
 html.ag-tabpill .home-tabs .ht-ind{top:50%;bottom:auto;height:28px;margin-top:-14px;border-radius:16px;z-index:0;background:linear-gradient(180deg,rgba(200,228,130,.40) 0%,rgba(165,205,90,.28) 100%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(110,160,50,.14)}
 html.ag-tabpill .home-tabs .ht{z-index:1}
 html.ag-tabpill[data-theme="dark"] .home-tabs .ht-ind{background:rgba(160,205,95,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
@@ -3938,7 +3938,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261224223803'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261225074054'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5772,8 +5772,13 @@ function closeModal(now) { const r = $('#modal-root');
     if (lm) { try { tr = getComputedStyle(lm).transform || 'none'; const q = lm.getBoundingClientRect(); gone = q.height > 0 && q.top >= innerHeight - 4; } catch (e) { /* 何もしない */ } }
     if (!gone) {
       const g = document.createElement('div'); g.id = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); g.appendChild(m0.cloneNode(true));
-      const gm = g.querySelector('.modal'); if (gm) { gm.style.transition = 'none'; gm.style.transform = tr === 'none' ? '' : tr; }
-      g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g); setTimeout(() => g.remove(), 400);
+      const gm = g.querySelector('.modal'), gb = g.querySelector('.modal-backdrop'); if (gm) { gm.style.transition = 'none'; gm.style.transform = tr === 'none' ? '' : tr; }
+      g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g);
+      // 2026-12-25 実機「×で戻るとき変な影」：iPhoneでは写しにCSSの「出てくる動き」が付いて、閉じたあとにシートが下から上がってきて透けて消えていた。
+      //   → 写しのCSSの動きは全部止め、動きはこの場で直接付ける（どのブラウザでも、閉じる直前の位置から下へ一度だけ。透けない）
+      let ga = null; if (gm && gm.animate) { gm.style.setProperty('animation', 'none', 'important'); ga = gm.animate([{transform:tr === 'none' ? 'none' : tr}, {transform:'translateY(calc(100% + 120px))'}], {duration:300, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards'}); }
+      if (gb && gb.animate) { gb.style.setProperty('animation', 'none', 'important'); gb.animate([{backgroundColor:getComputedStyle(m0).backgroundColor}, {backgroundColor:'rgba(0,0,0,0)'}], {duration:300, easing:'ease', fill:'forwards'}); }
+      const rm = () => g.remove(); if (ga && ga.finished) { ga.finished.then(rm, rm); setTimeout(rm, 900); } else setTimeout(rm, 360); /* 重いときも、下まで動き終わってから消す */
     }
   }
   r.innerHTML = ''; delete r.dataset.dirty; unlockScroll();
@@ -5784,9 +5789,8 @@ async function dismissModal(fromDrag) {
   const r = $('#modal-root'), m = r.querySelector('.modal'); if (!m) return;
   if (r.dataset.dirty && !(await confirmDialog('入力した内容は保存されません。閉じますか？', {ok:'閉じる', title:'入力内容の破棄'}))) { if (fromDrag) { m.style.transition = ''; m.style.transform = ''; } return; }
   const bg = r.querySelector('.modal-backdrop');
-  m.style.transition = 'transform .17s cubic-bezier(.4,0,1,1)'; m.style.transform = 'translateY(105%)';
-  if (bg) bg.classList.add('closing');
-  setTimeout(() => { if (r.querySelector('.modal') === m) { const back = m._back || (MODAL_STACK.length ? MODAL_STACK.pop() : null); closeModal(); if (typeof back === 'function') { MODAL_BACKING = true; setTimeout(() => { back(); MODAL_BACKING = false; }, 60); } } }, 170); // ×で閉じたときは、1つ前の画面（化粧品を追加など）に戻る
+  // 2026-12-25 ×で閉じるときは、ここでは動かさず closeModal の写しにまかせる（ここで先に下げると、iPhoneでは「出てくる動き」に負けて止まったり、写しと二重に動いたりしていた）
+  if (r.querySelector('.modal') === m) { const back = m._back || (MODAL_STACK.length ? MODAL_STACK.pop() : null); closeModal(); if (typeof back === 'function') { MODAL_BACKING = true; setTimeout(() => { back(); MODAL_BACKING = false; }, 60); } } // ×で閉じたときは、1つ前の画面（化粧品を追加など）に戻る
 }
 // 入力したら「途中」の印を付ける
 document.addEventListener('input', e => { if (e.target.closest && e.target.closest('#modal-root form')) $('#modal-root').dataset.dirty = '1'; });
@@ -7125,7 +7129,7 @@ async function openCamLive(kind) {
   try {
     const st = (await appCamAsk(), await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:3840}, height:{ideal:2160}}, audio:false}));
     if (!CL || CL.ov !== ov) { st.getTracks().forEach(t => t.stop()); return; }
-    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const fit = () => { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return; const sc = Math.max(W / vw, H / vh), w = Math.ceil(vw * sc), h = Math.ceil(vh * sc); Object.assign(v.style, {width:w + 'px', height:h + 'px', left:Math.round((W - w) / 2) + 'px', top:Math.round((H - h) / 2) + 'px', right:'auto', bottom:'auto', objectFit:'fill'}); }; addEventListener('resize', fit); /* 12-23 実機の録画：カメラを開くと、映像が一瞬小さな縦長の箱で出てから広がった（iPhoneは最初の数コマで「画面いっぱいに切り取る」が効かない）→ 映像の大きさを自分で画面いっぱいに決めてから見せる */ const show = () => { if (v.videoWidth && v.videoHeight) { fit(); const on = () => setTimeout(() => { fit(); v.classList.add('on'); }, 120); if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(() => requestAnimationFrame(on)); else requestAnimationFrame(() => requestAnimationFrame(on)); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
+    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const fit = () => { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return; const sc = Math.max(W / vw, H / vh), w = Math.ceil(vw * sc), h = Math.ceil(vh * sc); Object.assign(v.style, {width:w + 'px', height:h + 'px', left:Math.round((W - w) / 2) + 'px', top:Math.round((H - h) / 2) + 'px', right:'auto', bottom:'auto', objectFit:'fill'}); }; addEventListener('resize', fit); /* 12-23 実機の録画：カメラを開くと、映像が一瞬小さな縦長の箱で出てから広がった（iPhoneは最初の数コマで「画面いっぱいに切り取る」が効かない）→ 映像の大きさを自分で画面いっぱいに決めてから見せる */ const t0 = performance.now(), late = () => performance.now() - t0 > 1800; /* 12-25 実機の録画：カメラを開いた瞬間、上下が黒い帯になった。iPhoneは動き始めの数コマを、知らせている大きさと違う形（4:3など）で送ってくるので、その間は映像が縮んで上下が黒くなる → 実際に届いたコマの形が、知らせている大きさと3コマ続けて同じになってから見せる（1.8秒たったら、そのまま見せる） */ let good = 0; const show = () => { if (v.classList.contains('on')) { fit(); return; } if (!v.videoWidth || !v.videoHeight || show.wait) return; show.wait = true; const done = () => { show.wait = false; fit(); v.classList.add('on'); }; if (v.requestVideoFrameCallback) { const tick = (now, md) => { if (!CL || CL.ov !== ov) return; const same = md && md.width && md.height ? (Math.abs(md.width / md.height - v.videoWidth / v.videoHeight) < 0.02 || Math.abs(md.height / md.width - v.videoWidth / v.videoHeight) < 0.02) : true; good = same ? good + 1 : 0; if (good >= 3 || late()) requestAnimationFrame(done); else v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else { const w = () => { if (performance.now() - t0 > 400 || late()) done(); else setTimeout(w, 60); }; setTimeout(w, 120); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
     try { const cap = CL.track.getCapabilities ? CL.track.getCapabilities() : {}; if (cap.torch) ov.querySelector('[data-cl="torch"]').hidden = false; if (cap.focusMode && cap.focusMode.includes('continuous')) CL.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(() => {}); } catch (e) { /* 何もしない */ }
   } catch (e) { msg('カメラを使えませんでした。設定でカメラを許可するか、左下の「写真」から選んでください。', true); }
   // 撮った写真・選んだ写真を、今までと同じ流れで探す
