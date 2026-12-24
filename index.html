@@ -3448,13 +3448,13 @@ html.ag-flat .card{box-shadow:none;border:1px solid transparent} /* 12-23 Apple�
 .home-tabs .ht-ind{height:2px;bottom:-1px;background:#3F6B4E}
 :root[data-theme="dark"] .home-tabs .ht-ind{background:#5E9E72}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .home-tabs .ht-ind{background:#5E9E72}}
-html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(255,255,255,.9)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;transition:background-color .2s ease} /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
-html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.9)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,22,20,.9)!important}}
+html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(246,243,238,.9)!important;-webkit-backdrop-filter:blur(20px)!important;backdrop-filter:blur(20px)!important;transition:background-color .2s ease} /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
+html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.9)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.9)!important}}
 /* 12-23 実機：ガラスの帯の上（時計のところ）だけ白いままで、境目が見えていた → 時計のところも同じガラスに */
-html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgba(255,255,255,.9);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
-html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgba(18,22,20,.9)}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgba(18,22,20,.9)}}
+html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgba(246,243,238,.9)!important;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)} /* 12-24 実機「下にスクロールしたとき上のところがおかしい」：背景をあたたかい色にしたあと、上の帯のガラスだけ白で、時計の帯（生成り色）と2色に分かれていた → どちらも同じ生成り色のガラスに */
+html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.9)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.9)!important}}
 html.ag-tabpill .home-tabs .ht-ind{top:50%;bottom:auto;height:28px;margin-top:-14px;border-radius:16px;z-index:0;background:linear-gradient(180deg,rgba(200,228,130,.40) 0%,rgba(165,205,90,.28) 100%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(110,160,50,.14)}
 html.ag-tabpill .home-tabs .ht{z-index:1}
 html.ag-tabpill[data-theme="dark"] .home-tabs .ht-ind{background:rgba(160,205,95,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
@@ -3485,7 +3485,9 @@ input[type="search"].input:focus{background:rgba(118,118,128,.16)}
 @media (prefers-contrast:more){
   :root{--muted:#5E6661;--line:#C9C3B8;--line2:#A9A296}
   :root[data-theme="dark"]{--muted:#C2C8C4;--line:#5A615D;--line2:#7A817D}
-  html body .bottom-nav,html.ag-glass body .topbar.ag-scr,html.ag-glass body #main > .home-tabs.ag-scr{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--surface)!important}
+  html.ag-glass body.ag-scr-on:not(.bk-on)::before{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--bg)!important} /* 12-24 上の帯と時計の帯を同じ色に */
+  html.ag-glass body .topbar.ag-scr,html.ag-glass body #main > .home-tabs.ag-scr{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--bg)!important}
+  html body .bottom-nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--surface)!important}
 }
 /* 透明度を下げる設定：下のバー・シートの後ろも不透明に */
 @media (prefers-reduced-transparency:reduce){
@@ -3604,6 +3606,12 @@ html body .bottom-nav .bn-item{color:#3A3631!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .topbar .tt-bk::before{background:rgba(60,60,67,.62)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.3)!important}}
 /* お知らせ（トースト）の出入りも、同じ弾まないバネで */
 .toast{transition:opacity .4s cubic-bezier(.32,.72,0,1),transform .5s cubic-bezier(.32,.72,0,1)!important}
+
+/* 12-24 実機「記録の睡眠・運動・食事のボタンの色が変わってる」：Apple純正にしたとき灰色の塗りに変わっていた → 前と同じ白に細い枠へ戻す */
+html body .life-btns .btn.btn-ghost{background:var(--surface)!important;border:1px solid var(--line2)!important;color:var(--ink2)!important}
+/* 12-24 Keiichiro「下のバーのアイコンと文字を少し太く」：アプリ 文字400→500・選択中600→700・線1.15→1.4／ウェブ 文字400→500・選択中500→600・線1.25→1.45 */
+html body .bottom-nav .bn-item span{font-weight:500!important}html body .bottom-nav .bn-item.active span{font-weight:600!important}html body .bottom-nav .bn-item svg *{stroke-width:1.45!important}
+html.is-app body .bottom-nav .bn-item span{font-weight:500!important}html.is-app body .bottom-nav .bn-item.active span{font-weight:700!important}html.is-app body .bottom-nav .bn-item svg *{stroke-width:1.4!important}
 
 </style>
 </head>
@@ -3928,7 +3936,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261224174600'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261224205325'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {

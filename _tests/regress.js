@@ -2883,7 +2883,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       window.dispatchEvent(new Event('touchend')); Y = 0; window.dispatchEvent(new Event('scroll')); await w(1500); if (window.__hap.length !== 1) bad.push('離したときに2回鳴る');
       if (document.querySelector('.psb')) bad.push('ページのスクロールバーが残っている'); /* 2026-12-07 ページのスクロールバー（長押しでつかむ）はやめた（Keiichiro） */
       const nv = document.querySelector('#bottom-nav .bn-item svg'), ns = document.querySelector('#bottom-nav .bn-item span'); /* 2026-12-07 アプリだけ、下のバーはもっと小さく細く */
-      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 19 || Math.abs(parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) - 1.15) > 0.05 || parseFloat(getComputedStyle(ns).fontSize) !== 8 || parseInt(getComputedStyle(document.querySelector('#bottom-nav .bn-item:not(.active) span') || ns).fontWeight) > 400) bad.push('アプリの下のバーが、LINEくらいの小ささ（アイコン19px・線1.15・文字8px・細字）でない'); /* 12-23 Keiichiro：文字と記号を細く */ /* 12-23 文字だけ少し小さく */ /* 2026-12-22 Keiichiroの指定：アプリ版だけ、LINEの写真のように小さく */ /* 2026-12-10 小さすぎて見にくい → ちょうどよく（Keiichiro） */
+      if (!nv || Math.round(nv.getBoundingClientRect().width) !== 19 || Math.abs(parseFloat(getComputedStyle(nv.querySelector('path,rect,circle,line,polyline')).strokeWidth) - 1.4) > 0.05 || parseFloat(getComputedStyle(ns).fontSize) !== 8 || parseInt(getComputedStyle(document.querySelector('#bottom-nav .bn-item:not(.active) span') || ns).fontWeight) !== 500) bad.push('アプリの下のバーが、LINEくらいの小ささ（アイコン19px・線1.4・文字8px・少し太め）でない'); /* 12-24 Keiichiro「少し太く」 */ /* 12-23 Keiichiro：文字と記号を細く */ /* 12-23 文字だけ少し小さく */ /* 2026-12-22 Keiichiroの指定：アプリ版だけ、LINEの写真のように小さく */ /* 2026-12-10 小さすぎて見にくい → ちょうどよく（Keiichiro） */
       return bad.length ? bad.join(' / ') : true; });
     await cx.close(); check('上の帯はどの画面も同じ高さで上に寄せた・タブも低め・ページのスクロールバーなし・アプリの下のバーはちょうどよい大きさ・引っぱって十分なところでアプリ本体の「カチッ」', r === true, r); }
   // 2026-12-10 App Store審査で却下（5.1.1(v)）：アカウントの削除が見つからなかった。ログインしているときは、アカウントのページにはっきり「アカウントを削除」を出す
@@ -3837,6 +3837,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const bk = document.querySelector('.topbar .tt-bk'); if (!bk) bad.push('戻るボタンがない'); else { const r = bk.getBoundingClientRect(), b4 = getComputedStyle(bk, '::before'), top = r.top + parseFloat(b4.top) + parseFloat(b4.marginTop), h = parseFloat(b4.height), band = parseFloat(getComputedStyle(document.body, '::before').height), tb = document.querySelector('.topbar').getBoundingClientRect();
       if (top < band - 0.5) bad.push('丸の上が時計の帯に隠れる ' + top.toFixed(1) + '<' + band); if (top + h > tb.bottom + 1) bad.push('丸が上の帯からはみ出る'); }
     if (keep) rs.setProperty('--sat', keep); else rs.removeProperty('--sat'); location.hash = '#/home'; await w(300); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-24 実機：①記録の睡眠・運動・食事のボタンが灰色の塗りに変わっていた（元は白に細い枠） ②下にスクロールすると、上の帯のガラス（白）と時計の帯（生成り色）が2色に分かれていた
+  check('ホームの睡眠・運動・食事は白に細い枠・下にスクロールしても時計の帯と上の帯が同じ色', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    document.documentElement.setAttribute('data-theme', 'light'); location.hash = '#/home'; render(); await w(500);
+    const bt = [...document.querySelectorAll('#main .life-btns .btn-ghost')]; if (bt.length < 3) bad.push('ボタンがない'); for (const b of bt) { const cs = getComputedStyle(b); if (cs.backgroundColor !== 'rgb(255, 255, 255)' || parseFloat(cs.borderTopWidth) < 1 || cs.borderTopColor === 'rgba(0, 0, 0, 0)') { bad.push('白に細い枠でない ' + cs.backgroundColor + ' ' + cs.borderTopWidth); break; } }
+    const rs = document.documentElement.style; rs.setProperty('--sat', '47px'); window.scrollTo(0, 600); window.dispatchEvent(new Event('scroll')); await w(500);
+    const band = getComputedStyle(document.body, '::before').backgroundColor, tb = document.querySelector('#main > .home-tabs.ag-scr, #page > .topbar.ag-scr');
+    if (tb) { const hc = getComputedStyle(tb).backgroundColor; if (band !== hc) bad.push('時計の帯と上の帯の色が違う ' + band + ' / ' + hc); } else bad.push('スクロールしても上の帯がガラスにならない');
+    window.scrollTo(0, 0); rs.removeProperty('--sat'); document.documentElement.removeAttribute('data-theme'); await w(200); return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
