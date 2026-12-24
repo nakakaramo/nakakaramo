@@ -3596,7 +3596,8 @@ html body .bottom-nav .bn-item{color:#3A3631!important}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 0 0 .5px rgba(255,255,255,.28),0 6px 18px rgba(30,50,30,.24),0 1px 3px rgba(0,0,0,.10)!important}
 /* 戻るボタン：iOS 26 純正の、ガラスの丸いボタン（44pt）に、太めの黒い「＜」 */
 .topbar .tt-bk{left:8px!important}
-.topbar .tt-bk::before{width:44px!important;height:44px!important;margin:-22px 0 0 -22px!important;background:rgba(255,255,255,.80)!important;-webkit-backdrop-filter:blur(16px) saturate(180%)!important;backdrop-filter:blur(16px) saturate(180%)!important;
+/* 12-24 実機の録画「戻るボタンが欠けてる」：44pxの丸が上の帯（高さ38px）より大きく、上が時計の帯に隠れて欠けていた → 丸は帯の高さに収める（最大44px）・帯の真ん中に */
+.topbar .tt-bk::before{width:min(44px,var(--tb-h,38px))!important;height:min(44px,var(--tb-h,38px))!important;margin:calc(min(44px,var(--tb-h,38px)) / -2 + 1px) 0 0 calc(min(44px,var(--tb-h,38px)) / -2)!important;background:rgba(255,255,255,.80)!important;-webkit-backdrop-filter:blur(16px) saturate(180%)!important;backdrop-filter:blur(16px) saturate(180%)!important;
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.9),inset 0 1px 0 rgba(255,255,255,1),0 1px 2px rgba(0,0,0,.06),0 4px 14px rgba(0,0,0,.08)!important}
 .topbar .tt-bk .tt-chev{background:var(--ink2)!important;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5l-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat!important;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 5l-7 7 7 7'/%3E%3C/svg%3E") center/contain no-repeat!important}
 :root[data-theme="dark"] .topbar .tt-bk::before{background:rgba(60,60,67,.62)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12),0 4px 14px rgba(0,0,0,.3)!important}
@@ -3927,7 +3928,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261224121850'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261224174600'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -14953,6 +14954,9 @@ async function drawFace3d(opts) {
   const cv = document.getElementById(opts.canvas);
   face3dSaveView(opts && opts.canvas); // 今の向きを覚える
   { const snap = FACE3D.snap && FACE3D.snap[opts.canvas]; if (cv && snap) { cv.style.background = `center / 100% 100% no-repeat url(${snap})`; cv.dataset.snapBg = '1'; const l = document.getElementById(opts.load); if (l) l.hidden = true; } } // 前に写しておいた絵を、読み込むまで出しておく
+  // 2026-12-24 実機の録画「戻ったときの3Dがカチカチする」：肌の記録のシートを開くと、ホームの顔の描画をやめて（真っ白になって）いた。シートを閉じる動きの間、真っ白な顔の枠が見えてから描き直されていた
+  //   → 描画をやめる顔には、やめる直前の絵（写し）を背景として残す。閉じる間も同じ顔が見えたまま、描き直しにつながる
+  if (FACE3D.st) { const ost = FACE3D.st, oc = ost.renderer && ost.renderer.domElement, osn = FACE3D.snap && ost.viewKey && FACE3D.snap[ost.viewKey]; if (oc && oc !== cv && osn) { oc.style.background = `center / 100% 100% no-repeat url(${osn})`; oc.dataset.snapBg = '1'; } }
   if (FACE3D.st) { FACE3D.st.stop = true; if (!FACE3D.st.lost) { FACE3D.st.lost = true; try { FACE3D.st.renderer.dispose(); FACE3D.st.renderer.forceContextLoss(); } catch (e) { /* 何もしない */ } } FACE3D.st = null; }
   if (!cv) return;
   try { await face3dLoad(); } catch (e) { const l = document.getElementById(opts.load); if (l) f3LoadFail(l, opts); return; }

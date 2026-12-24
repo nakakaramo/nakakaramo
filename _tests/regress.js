@@ -3762,7 +3762,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const cc = document.querySelector('#main .cc-card'); out.ccBorderL = cc ? getComputedStyle(cc).borderLeftWidth : 'none';
       return out; }).catch((e) => ({ err: e.message }));
     await cx.close();
-    check('戻るボタンはバイブなし・左はしからなぞって戻っても離したあとずれない・成分の組み合わせは左の色の帯なし・戻るボタンは丸いガラス（12-23 iOS 26 純正の44pt）', !/hapticTick|swipeTick|agNative/.test(bkLine) && r && r.snap && r.hash === '#/my' && r.d != null && r.d <= 1 && r.circle === '44px' && (r.ccBorderL === 'none' || r.ccBorderL === '0px'), JSON.stringify([r, bkLine.slice(0, 80)]));
+    check('戻るボタンはバイブなし・左はしからなぞって戻っても離したあとずれない・成分の組み合わせは左の色の帯なし・戻るボタンは丸いガラス（12-23 iOS 26 純正の44pt）', !/hapticTick|swipeTick|agNative/.test(bkLine) && r && r.snap && r.hash === '#/my' && r.d != null && r.d <= 1 && parseFloat(r.circle) >= 36 && (r.ccBorderL === 'none' || r.ccBorderL === '0px'), JSON.stringify([r, bkLine.slice(0, 80)]));
   }
   // 2026-12-23 実機の録画「カメラバグってる」：①映像が一瞬小さな箱で出てから広がった ②開くとき・戻るときに、いったんMyアイテムの画面が見えて追加の画面が出直した ③戻るボタンでバイブ
   check('カメラ：映像は最初から画面いっぱい・開閉でMyアイテムが透けない・戻るはバイブなし', await ev(async () => { const bad = [], w = (ms) => new Promise((r) => setTimeout(r, ms)), keepP = window.isPremium, ht = [], keepH = window.hapticTick;
@@ -3776,7 +3776,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { window.hapticTick = keepH; try { clStop(); } catch (e) {} try { closeModal(true); } catch (e) {} window.isPremium = keepP; }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-23 Keiichiro（Xの録画）「シートの大きさをこのくらいに・背景に温かみを・追加ボタンと下のバーをXのようにクリアに・戻るボタンを純正に・動きをApple純正に」
-  check('iOS 26純正：シート（検索のシートも）は画面の端から8px浮いて四隅が丸いあたたかいガラス・弾まないバネで出る・下のバーは色のつかない透明なガラス・戻るは44ptのガラスの丸', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('iOS 26純正：シート（検索のシートも）は画面の端から8px浮いて四隅が丸いあたたかいガラス・弾まないバネで出る・下のバーは色のつかない透明なガラス・戻るはガラスの丸（上の帯に収まる大きさ）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(400);
     if (innerWidth < 640) { openModal({ title: 'テスト', body: '<p>テスト</p>' }); await w(60); const m = document.querySelector('#modal-root .modal'), cs = m && getComputedStyle(m);
       if (!m) bad.push('シートが出ない'); else { const r = m.getBoundingClientRect();
@@ -3793,7 +3793,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const nav = document.getElementById('bottom-nav'), ns = getComputedStyle(nav); if (/170, 205, 95|200, 228, 130/.test(ns.backgroundImage + getComputedStyle(nav.querySelector('.bn-ind')).backgroundImage)) bad.push('下のバーに緑のにじみが残る');
     if (!/blur/.test(ns.backdropFilter || ns.webkitBackdropFilter || '')) bad.push('下のバーが透けるガラスでない');
     const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim().toUpperCase(); if (bg !== '#F6F3EE') bad.push('背景があたたかい色でない ' + bg);
-    location.hash = '#/account/me'; await w(500); const bk = document.querySelector('.topbar .tt-bk'); if (!bk) bad.push('戻るボタンがない'); else { const b4 = getComputedStyle(bk, '::before'); if (b4.width !== '44px' || !/blur/.test(b4.backdropFilter || b4.webkitBackdropFilter || '')) bad.push('戻るボタンが44ptのガラスの丸でない ' + b4.width); }
+    location.hash = '#/account/me'; await w(500); const bk = document.querySelector('.topbar .tt-bk'); if (!bk) bad.push('戻るボタンがない'); else { const b4 = getComputedStyle(bk, '::before'); if (parseFloat(b4.width) < 36 || !/blur/.test(b4.backdropFilter || b4.webkitBackdropFilter || '')) bad.push('戻るボタンがガラスの丸でない ' + b4.width); /* 12-24 丸は上の帯の高さ（38px）に収める */ }
     location.hash = '#/home'; await w(300); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-24 点検（Keiichiro「バグがないか全部調べて」）：12-23 の浮くシートの形・動きが、確認の窓（iOSのアラート）にまで付いていた／キャンセルに太い枠が出ていた
   check('確認の窓はiOSのアラート：真ん中に小さく・ポンと出る（シートの動きでない）・ボタンに枠が出ない・後ろが透けすぎない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
@@ -3822,6 +3822,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { window.removeEventListener('error', oe); window.removeEventListener('unhandledrejection', orj); if (FACE3D.st) { FACE3D.st.stop = true; FACE3D.st = null; } box.remove(); }
     if (bad.length) console.log('  ' + bad.join(' / ')); return bad.length ? bad.join(' / ') : true; }) === true);
   await p.unroute(T3RE);
+  // 2026-12-24 実機の録画「戻ったときの3Dがカチカチする」：肌の記録のシートを開くとホームの顔の描画をやめて真っ白にしていたので、閉じる間に白い枠が見えてから描き直されていた
+  check('3Dの顔：別の顔（記録のシートなど）に描画を移すとき、前の顔は直前の絵を残す（閉じる間に真っ白にならない）', await ev(async () => { const bad = [];
+    const home = document.createElement('canvas'); home.id = 'f3t-home'; home.width = home.height = 40; document.body.appendChild(home);
+    const form = document.createElement('canvas'); form.id = 'f3t-form'; document.body.appendChild(form);
+    const keep = FACE3D.st; FACE3D.snap = FACE3D.snap || {};
+    FACE3D.st = { viewKey: 'f3t-home', auto: false, yaw: 0, pitch: 0, cam: { position: { z: 50 } }, scene: {}, renderer: { domElement: home, render() {}, dispose() {}, forceContextLoss() {} } };
+    try { const pr = drawFace3d({ canvas: 'f3t-form', load: 'none', tip: '', ready: () => {} }); if (!/url\(/.test(home.style.background || home.style.backgroundImage)) bad.push('前の顔に絵が残らない（真っ白になる）'); try { await pr; } catch (e) { /* 何もしない */ } }
+    catch (e) { bad.push('エラー ' + e.message); } finally { home.remove(); form.remove(); if (FACE3D.st && FACE3D.st.viewKey === 'f3t-home') FACE3D.st = keep; delete FACE3D.snap['f3t-home']; }
+    return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-24 実機の録画「戻るボタンが欠けてる」：44pxの丸が上の帯（38px）より大きく、上の時計の帯に隠れて丸の上が欠けていた
+  check('戻るボタンの丸は上の時計の帯に隠れない（欠けない）・上の帯の高さに収まる', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    const rs = document.documentElement.style, keep = rs.getPropertyValue('--sat'); rs.setProperty('--sat', '47px'); location.hash = '#/account/me'; await w(500);
+    const bk = document.querySelector('.topbar .tt-bk'); if (!bk) bad.push('戻るボタンがない'); else { const r = bk.getBoundingClientRect(), b4 = getComputedStyle(bk, '::before'), top = r.top + parseFloat(b4.top) + parseFloat(b4.marginTop), h = parseFloat(b4.height), band = parseFloat(getComputedStyle(document.body, '::before').height), tb = document.querySelector('.topbar').getBoundingClientRect();
+      if (top < band - 0.5) bad.push('丸の上が時計の帯に隠れる ' + top.toFixed(1) + '<' + band); if (top + h > tb.bottom + 1) bad.push('丸が上の帯からはみ出る'); }
+    if (keep) rs.setProperty('--sat', keep); else rs.removeProperty('--sat'); location.hash = '#/home'; await w(300); return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
