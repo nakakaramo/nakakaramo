@@ -1,4 +1,14 @@
 {
-  "rows": [],
-  "fetched_at": "2026-12-02T04:16:55Z"
+  "rows": [
+    {
+      "msg": "null is not an object (evaluating '…')",
+      "src": "promise",
+      "page": "#/",
+      "ver": "2026.11.15.20261224081351-ios",
+      "n": 1,
+      "last": "2026-12-23T23:26:27.139011+00:00",
+      "stack": "Jr@capacitor://localhost/vendor/three-r128.min.js:6:275392\nacquireProgram@capacitor://localhost/vendor/three-r128.min.js:6:282934\nPt@capacitor://localhost/vendor/three-r128.min.js:6:346672\nIt@capacitor://localhost/vendor/three-r128.min.js:6:348983\n@capacitor://localhost/vendor/three-r128.min.js:6:342877\nCt@capacitor://localhost/vendor/three-r128.min.js:6:346065\nRt@capacitor://localhost/vendor/three-r128.min.js:6:345697\n@capacitor://localhost/vendor/three-r128.min.js:6:352887\nloop@capacitor://localhost:15079:92\n@capacitor://localhost:15082:7"
+    }
+  ],
+  "fetched_at": "2026-12-24T02:23:56Z"
 }
