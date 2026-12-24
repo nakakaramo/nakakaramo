@@ -3645,8 +3645,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       out.hap = /agNative\('select'\)/.test(String(hapticTick)) && /agNative\('success'\)/.test(String(hapticSaved));
       return out;
     });
-    check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールしても下のバーは何も動かない（12-23 Keiichiro）・タブの選択は緑の線（12-22 Keiichiroの指定でガラスの丸から戻した）・商品の写真が広がって詳しい画面へ・シートはバネ・アプリのバイブは本体の振動',
-      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && !r.min && !r.min2 && r.nav0 === r.nav1 && r.indW === 48 && r.indC && r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
+    check('Apple風：強調色は黄緑・スクロールすると上の帯がガラスに・下へスクロールしても下のバーは何も動かない（12-23 Keiichiro）・タブの選択は緑の線（12-22 Keiichiroの指定でガラスの丸から戻した）・商品の写真は飛ばずに画面と一緒に入る（12-24 実機で写真がずれて浮いた）・シートはバネ・アプリのバイブは本体の振動',
+      r && r.lime === '#467520' && !r.top0 && r.top1 && /blur/.test(r.blur) && !r.min && !r.min2 && r.nav0 === r.nav1 && r.indW === 48 && r.indC && !r.fly && r.flyGone && r.photoShown && r.sheet && r.hap, JSON.stringify(r));
   }
   { /* 12-22 Keiichiro：①下のバーの記号の塗りつぶしは前に戻す ②横にスライドで切り替えるタブの印は元の緑の線で少し細く ③横にスライドしたとき、切り替わるところまで動かした瞬間に「カチッ」（1回だけ） */
     const r = await ev(async () => {

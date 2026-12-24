@@ -3936,7 +3936,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261224205325'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261224215158'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4000,7 +4000,7 @@ const IS_APP = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform =
 const HERE_JA = IS_APP ? 'この端末' : 'このブラウザ'; // 2026-12-10 アプリでは「このブラウザ」ではなく「この端末」と書く
 if (IS_APP) document.documentElement.classList.add('is-app');
 // 2026-12-22 Apple風デザイン（指示書）。戻すときは、ここから印を消すだけ（ag-haptic：アプリではiPhone本体の振動にそろえる）
-const AG_ON = ['ag-lime', 'ag-press', 'ag-flat', 'ag-glass', 'ag-hero', 'ag-haptic']; /* 12-23 Keiichiro「下のバーは下にスクロールしても何も動かないように」→ ag-shrink（小さくなる）をやめた */ /* 12-22 Keiichiro：下のバーの記号の塗りつぶし（ag-fill）は前に戻す・タブのガラスの丸（ag-tabpill）もやめて緑の線に */
+const AG_ON = ['ag-lime', 'ag-press', 'ag-flat', 'ag-glass', 'ag-haptic']; /* 12-24 実機「Myアイテムを押したあとの写真がおかしい」：商品の写真が一覧から飛んで広がる動き（ag-hero）が、横から入る画面とずれて、別の商品の上に浮いたり、ペンのボタンを隠したりしていた → やめて、写真は画面と一緒に入る（iPhone純正と同じ） */ /* 12-23 Keiichiro「下のバーは下にスクロールしても何も動かないように」→ ag-shrink（小さくなる）をやめた */ /* 12-22 Keiichiro：下のバーの記号の塗りつぶし（ag-fill）は前に戻す・タブのガラスの丸（ag-tabpill）もやめて緑の線に */
 document.documentElement.classList.add(...AG_ON); // アプリ版だけの見た目（PRの印を出さない など）
 // 2026-12-03 アプリ版：「新しいタブで開く」画面内リンク（#/terms・#/privacy・#/law）は、アプリには新しいタブが無いため押しても何も起きなかった
 // （Apple審査 3.1.2 で「購入画面の利用規約・プライバシーポリシーが反応しない」と指摘）。アプリでは、今の画面の上に重ねて開く（閉じると元の画面に戻る）
