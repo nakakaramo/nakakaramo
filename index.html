@@ -796,6 +796,7 @@ details.acc-cmp{margin-top:14px}
 #main .my-fab{display:none!important}
 .fab-host{position:fixed;right:16px;bottom:calc(var(--bnav-h,64px) + 14px);z-index:25;pointer-events:none}
 .fab-host .my-fab{pointer-events:auto;margin:0;width:auto;display:block}
+.fab-host.fab-in .my-fab{animation:fabIn .28s ease .26s both}@keyframes fabIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.fab-host.fab-in .my-fab{animation:none}}
 .fab-host .my-fab .btn,.fab-host .my-fab .btn.btn-primary,.fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:none!important;border-radius:50%!important;padding:0!important;display:grid!important;place-items:center;background:var(--green-d)!important;color:#fff!important;border:0!important;box-shadow:none!important;transform:none!important;opacity:1!important}/* 2026-12-19 Keiichiro：Myアイテムの追加ボタンを少し小さく（56→48px） */
 .fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{filter:brightness(.92)}
 .fab-host .my-fab .btn svg{width:24px;height:24px;stroke-width:2.4;margin:0}
@@ -1903,6 +1904,8 @@ input[type="date"].input::-webkit-date-and-time-value,input[type="time"].input::
 .legal-table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
 .legal-table th,.legal-table td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
 .legal-table th{background:var(--surface-2,rgba(0,0,0,.03))}
+/* 12-25 点検：スマホでは3列の表が細く、送信先が1行2〜3文字で折り返して読みにくかった → スマホは送信先ごとのカードにして、項目名を上に添える */
+@media (max-width:639px){.legal-table{min-width:0;border:0}.legal-table thead{display:none}.legal-table tr{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}.legal-table td{display:block;border:0;padding:3px 0}.legal-table td:first-child{font-weight:700;font-size:14px;padding-bottom:4px}.legal-table td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:4px}}
 .legal-kv dd{line-height:1.7}
 .rpc-head{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 8px}.rpc-head h2{font-size:17px;margin:0;color:var(--muted)}.rpc-now{font-size:14px;font-weight:600;background:none;border:0;padding:0;color:var(--green-d);cursor:pointer}
 .rpc-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.rpc-car::-webkit-scrollbar{display:none}
@@ -3075,6 +3078,9 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 .sl-big b{font-size:30px;font-weight:700;color:var(--ink);letter-spacing:.01em}
 .sl-goal{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px}
 .sl-goal.good{background:#E6F1E8;color:var(--green-d)}.sl-goal.bad{background:#FBEDE3;color:#A65A2A}
+/* 12-25 点検：暗い表示では、明るい札の上の緑の文字が明るくなって読みにくかった（色の差 2.8）→ 暗い表示用の札の色に */
+:root[data-theme="dark"] .sl-goal.good{background:rgba(207,234,156,.16);color:#CFEA9C}:root[data-theme="dark"] .sl-goal.bad{background:rgba(240,160,110,.16);color:#F2B48C}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sl-goal.good{background:rgba(207,234,156,.16);color:#CFEA9C}:root:not([data-theme="light"]) .sl-goal.bad{background:rgba(240,160,110,.16);color:#F2B48C}}
 .sl-bar{height:8px;border-radius:999px;background:var(--surface2);overflow:hidden;margin:10px 0 12px}.sl-bar i{display:block;height:100%;border-radius:999px;background:var(--green)}
 .sl-times{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0}.sl-times div{background:var(--surface2);border-radius:12px;padding:8px 10px}.sl-times dt{font-size:11.5px;color:var(--muted)}.sl-times dd{margin:0;font-size:17px;font-weight:700}
 .sl-stg{display:flex;height:12px;border-radius:999px;overflow:hidden;margin:14px 0 8px;gap:2px}.sl-stg i{display:block;min-width:3px}
@@ -3955,7 +3961,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261225083149'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261225105611'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -9378,7 +9384,7 @@ function myMenuOpen() {
     ${it('#/combo', 'flask', '成分の組み合わせ')}${it('#/trouble', 'alert', '注意アイテム', n ? `<em class="mt-n">${n}</em>` : '')}</nav>`;
   document.body.appendChild(m); b.classList.add('x'); b.setAttribute('aria-expanded', 'true');
   m.querySelector('.my-pop-bg').addEventListener('click', myMenuClose);
-  m.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setTimeout(myMenuClose, 0)));
+  m.querySelectorAll('a').forEach(a => a.addEventListener('click', (e) => { e.preventDefault(); const h = a.getAttribute('href'); m.remove(); const bb = document.getElementById('my-menu'); if (bb) { bb.classList.remove('x'); bb.setAttribute('aria-expanded', 'false'); } requestAnimationFrame(() => requestAnimationFrame(() => { location.hash = h; })); })); // 2026-12-25 実機の録画：項目を押してから0.5秒ほどメニューが残ったまま止まり、そのあと画面が移っていた（次の画面を作り終えるまで消えなかった）→ 押したらすぐ消して、消えた画面を一度見せてから移る
   requestAnimationFrame(() => m.classList.add('in'));
 }
 window.addEventListener('hashchange', () => { const m = document.querySelector('.my-pop'); if (m) m.remove(); const b = document.getElementById('my-menu'); if (b) b.classList.remove('x'); });
@@ -17007,7 +17013,7 @@ function viewTerms() {
 }
 function viewPrivacy() {
   const S = esc(SERVICE), C = esc(COMPANY), P = esc(PREMIUM_NAME);
-  const row = (to, what, why) => `<tr><td>${to}</td><td>${what}</td><td>${why}</td></tr>`;
+  const row = (to, what, why) => `<tr><td data-l="送信先">${to}</td><td data-l="送信される情報">${what}</td><td data-l="目的・タイミング">${why}</td></tr>`;
   return legalWrap('プライバシーポリシー', `
 <p>${C}（以下「運営者」）は、「${S}」（以下「本サービス」）における利用者の情報の取り扱いについて、次のとおり定めます。</p>
 <h3>1. 基本の考え方</h3>
@@ -17244,7 +17250,7 @@ function viewAccount() {
   if (sec === 's') { const it = accItemDefs()[idx]; if (!it || it.hide || typeof it.html !== 'function') { redirectTo('#/account'); if (it && typeof it.action === 'string' && actions[it.action]) setTimeout(() => actions[it.action](), 0); return ''; } // 2026-12-06 押すと動く項目（お問い合わせ）は、ページがないので開かない（前は画面が出ず止まった）
     if (idx === 'age') setTimeout(whInit, 0);
     return `<a class="back" href="#/account">← アカウント</a><div class="acc-page acc-item">${it.html()}</div>`; }
-  if (['body', 'settings', 'privacy'].includes(sec)) { redirectTo(sec === 'body' ? '#/account/s/concerns' : '#/account'); return ''; } // 前の区分（からだと肌・設定・プライバシー）へのリンクは、新しい区分へ
+  if (sub && sec) { redirectTo(sec === 'body' ? '#/account/s/concerns' : '#/account'); return ''; } // 2026-12-25 点検：前の区分（支出・プラン・アカウントなど）へのリンクを開くと、上の題が「支出」のままアカウントの一覧が出ていた → どの古い区分も新しいページへ移す // 前の区分（からだと肌・設定・プライバシー）へのリンクは、新しい区分へ
   if (false) {
     const items = accItems(sec);
     if (idx != null && idx !== '') { const it = items[Number(idx)]; if (!it) { redirectTo('#/account/' + sec); return ''; }
@@ -18623,7 +18629,7 @@ function redirectTo(h) { try { history.replaceState({d:isRootHash(h) ? 0 : 1}, '
 function fabPortal() {
   let host = document.querySelector('body > .fab-host'); const f = document.querySelector('#main > .my-fab, #main .my-fab');
   if (!f) { if (host) host.remove(); return; }
-  if (!host) { host = document.createElement('div'); host.className = 'fab-host'; document.body.appendChild(host); }
+  if (!host) { host = document.createElement('div'); host.className = 'fab-host fab-in'; document.body.appendChild(host); setTimeout(() => host.classList.remove('fab-in'), 700); } // 2026-12-25 点検：前の画面から戻るとき、すべって入ってくる途中のページより先に＋ボタンだけが出て、出ていくページの上に重なっていた → 入ってきてから出す
   const nav = document.getElementById('bottom-nav'); if (nav && nav.offsetHeight) { const r = nav.getBoundingClientRect(); document.documentElement.style.setProperty('--bnav-h', Math.round(Math.max(nav.offsetHeight, window.innerHeight - r.top)) + 'px'); } /* 2026-12-22 下のバーが浮いた形になったので、画面の下からバーの上までの高さにする */
   host.replaceChildren(f);
 }

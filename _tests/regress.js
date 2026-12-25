@@ -3848,7 +3848,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (tb) { const hc = getComputedStyle(tb).backgroundColor; if (band !== hc) bad.push('時計の帯と上の帯の色が違う ' + band + ' / ' + hc); } else bad.push('スクロールしても上の帯がガラスにならない');
     window.scrollTo(0, 0); rs.removeProperty('--sat'); document.documentElement.removeAttribute('data-theme'); await w(200); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-24 実機の録画「戻したときにバグってる」：×で閉じると、シートが下へ消えたあと、写しが元の位置からもう一度現れ、半分透けたまま途中で消えていた
-  check('シート（ふつう・肌の記録・食事の記録）を×で閉じると、下へ一度だけ消える（上へ戻らない・途中で透けない・途中で消えない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300);
     for (const [nm, open] of [['ふつうのシート', () => openModal({ title: 'テスト', body: '<p>テスト</p><p>テスト</p>' })], ['肌の記録', () => { render(); document.querySelector('[data-action="new-log"]').click(); }], ['食事の記録', () => { render(); [...document.querySelectorAll('#main .life-btns button')].find((b) => /食事/.test(b.textContent)).click(); }]]) {
     try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); open(); await w(800);
@@ -3862,15 +3862,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (fade < 0.95) bad.push(nm + '：閉じる途中でシートが透ける ' + fade.toFixed(2));
     const last = tops[tops.length - 1]; if (tops.length && last < innerHeight * 0.6 && vanished >= 0) bad.push(nm + '：下まで行く前に消える（最後の位置 ' + last + '）');
     await w(300); }
-    try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
+    try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }); check('シート（ふつう・肌の記録・食事の記録）を×で閉じると、下へ一度だけ消える（上へ戻らない・途中で透けない・途中で消えない）', rr === true, rr); }
   // 2026-12-25 Keiichiro（実機の録画）「トーストの右上の×押して戻る時変な影が出てる」：×で閉じたあと、iPhoneでは写しにCSSの「出てくる動き」が付き、下から上がってきて透けて消えていた
   check('×で閉じると、すぐ写しが閉じる前の位置から下へだけ動く（CSSの動きを使わない・透けない・上がらない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
-    location.hash = '#/my'; await w(500); openRxSheet(false); await w(800); const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return 'no-x'; x.click(); const t0 = performance.now(); let g = null;
-    while (!g && performance.now() - t0 < 400) { await w(10); g = document.querySelector('#modal-ghost .modal'); } if (!g) return 'no-ghost'; const dt = performance.now() - t0; if (dt > 90) bad.push('写しが出るまで遅い ' + Math.round(dt));
+    location.hash = '#/my'; await w(500); openRxSheet(false); await w(800); const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return 'no-x'; x.click(); const g = document.querySelector('#modal-ghost .modal'); if (!g) return '押してすぐ写しが出ない'; /* 写しは押した瞬間に作る（待たずに確かめる・重いときに時間で落ちないように） */
     const gb = document.querySelector('#modal-ghost .modal-backdrop'); const css = [g, gb].filter(Boolean).some((e) => e.getAnimations().some((a) => a instanceof CSSAnimation)); if (css) bad.push('写しにCSSの動きが付いている');
     const tops = []; let fade = 1; for (let i = 0; i < 14; i++) { const e = document.querySelector('#modal-ghost .modal'); if (!e) break; tops.push(Math.round(e.getBoundingClientRect().top)); fade = Math.min(fade, +getComputedStyle(e).opacity); await w(20); }
     for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 1) { bad.push('写しが上へ動く ' + tops.join(',')); break; } if (fade < 0.95) bad.push('写しが透ける ' + fade);
-    await w(400); if (document.getElementById('modal-ghost')) bad.push('写しが残る'); return bad.length ? bad.join(' / ') : true; }) === true);
+    for (let i = 0; i < 40 && document.getElementById('modal-ghost'); i++) await w(50); if (document.getElementById('modal-ghost')) bad.push('写しが残る'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-25 Keiichiro（実機の録画）「カメラつけたら一瞬上下が黒くなる」：iPhoneは動き始めのコマを、知らせている大きさと違う形で送るので、映像が縮んで上下が黒い帯になっていた
   check('カメラ：届いたコマの形が知らせている大きさと違う間は映像を見せない（上下が黒い帯にならない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); const P = HTMLVideoElement.prototype, dW = Object.getOwnPropertyDescriptor(P, 'videoWidth'), dH = Object.getOwnPropertyDescriptor(P, 'videoHeight');
     Object.defineProperty(P, 'videoWidth', {configurable:true, get() { return dW.get.call(this) ? 1000 : 0; }}); Object.defineProperty(P, 'videoHeight', {configurable:true, get() { return dH.get.call(this) ? 1000 : 0; }});
@@ -3900,6 +3899,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       for (const li of lis) { const pr = li.querySelector('.cs-pair'); if (!pr) continue; const a = pr.getBoundingClientRect(), L = li.getBoundingClientRect(); if (a.width < L.width * 0.75) { bad.push('商品名の列が細い ' + Math.round(a.width) + '/' + Math.round(L.width)); break; } const ln = pr.querySelector('.pn-link'); if (ln && parseFloat(getComputedStyle(ln).textDecorationThickness) > 1.5) { bad.push('商品名の下線が太い'); break; } }
       return bad.length ? bad.join(' / ') : true; });
     await cx.close(); check('アプリでヘルスケア許可→運動・睡眠の「記録する」なし・使用中の切り替えは細め・メニューは透けず三本線は形が崩れない・成分の組み合わせの商品名は横いっぱい', rr === true, rr); }
+  // 2026-12-25 全画面の点検で見つけたもの：①古い区分（支出・プラン）のアドレスで、題が「支出」のままアカウントの一覧が出ていた ②メニューの項目を押すと、次の画面ができるまでメニューが残って止まって見えた ③戻るとき、入ってくるページより先に＋ボタンだけが出ていた
+  check('古い区分のアドレスはアカウントへ移る・メニューの項目を押したらすぐ消える・＋ボタンはページが入ってから出る・外部送信の表はスマホでカード・暗い表示の睡眠の札が読める', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; try { closeModal(true); } catch (e) { /* 何もしない */ }
+    for (const h of ['#/account/spend', '#/account/plan']) { location.hash = h; await w(500); const t = (document.querySelector('#page > .topbar .top-title, #page > .topbar h1, .topbar .tt') || {}).textContent || ''; if (location.hash !== '#/account' || /支出|プラン/.test(t)) bad.push(h + '：' + location.hash + '・題「' + t.trim() + '」'); }
+    location.hash = '#/my'; await w(500); render(); await w(200); myMenuOpen(); await w(300); const it = document.querySelector('.my-pop-i[href="#/trouble"]'); if (!it) bad.push('メニューの項目がない'); else { it.click(); if (document.querySelector('.my-pop')) bad.push('押してもメニューがすぐ消えない'); await w(400); if (location.hash !== '#/trouble') bad.push('注意アイテムへ移らない ' + location.hash); }
+    location.hash = '#/privacy'; await w(500); const td = document.querySelector('.legal-table td'); if (!td) bad.push('外部送信の表がない'); else if (td.getBoundingClientRect().width < 200) bad.push('外部送信の表の送信先が細い列 ' + Math.round(td.getBoundingClientRect().width)); /* ④スマホでは送信先ごとのカードに */
+    { const el = document.createElement('span'); el.className = 'sl-goal good'; el.textContent = '目標達成'; document.documentElement.setAttribute('data-theme', 'dark'); document.body.appendChild(el); const L = (c) => { const m = c.match(/[\d.]+/g).map(Number); const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(m[0]) + 0.7152 * f(m[1]) + 0.0722 * f(m[2]); }; const cs = getComputedStyle(el), bgm = cs.backgroundColor.match(/[\d.]+/g).map(Number), a = bgm[3] == null ? 1 : bgm[3], bgL = a * L(cs.backgroundColor) + (1 - a) * L('rgb(28,28,30)'), fgL = L(cs.color), r = (Math.max(bgL, fgL) + 0.05) / (Math.min(bgL, fgL) + 0.05); el.remove(); document.documentElement.removeAttribute('data-theme'); if (r < 4) bad.push('暗い表示の「目標達成」の札が読みにくい ' + r.toFixed(2)); } /* ⑤ */
+    location.hash = '#/my'; await w(60); const host = document.querySelector('body > .fab-host'); if (!host) bad.push('＋ボタンがない'); else { if (!host.classList.contains('fab-in')) bad.push('戻ったとき＋ボタンがすぐ出る'); await w(900); const b = host.querySelector('.my-fab'); if (!b || +getComputedStyle(b).opacity < 0.99 || host.classList.contains('fab-in')) bad.push('＋ボタンが出てこない'); }
+    return bad.length ? bad.join(' / ') : true; }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
