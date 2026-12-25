@@ -20,6 +20,8 @@ echo "== いろいろな人";       node "$T/persona.js" "$F"
 echo "== 安全テスト";         node "$T/safety.js" "$F"
 echo "== ていねいな点検";     node "$T/audit.js" "$F"
 echo "== 指の動き";           node "$T/gestures.js" "$F"
+# 2026-12-25 目で見る点検（アプリ版の全部の画面とボタンで開く窓）：文字が画面の横へはみ出す・箱で切れる・細い列で何行にも折り返す、が1つでもあれば止める（重なり・色の差は一覧に出すだけ）
+echo "== 目で見る点検";       EYED="$(mktemp -d)"; APP=1 EYE=1 node "$T/shots.js" "$F" "$EYED" >/dev/null; cat "$EYED/eye.txt" 2>/dev/null | head -40; if grep -E "画面の横へはみ出す|文字が切れている|細い列で折り返し|点検できない" "$EYED/eye.txt" >/dev/null 2>&1; then echo "目で見る点検：直すところがあります"; exit 1; fi; echo "目で見る点検：問題なし"
 if [ "$MODE" = full ]; then echo "== 全部の機能（8人）"; node "$T/features.js" "$F"
 else echo "== 全部の機能（4人）"; SET=A,D,F,G node "$T/features.js" "$F"; fi
 echo "ALL_TESTS_PASSED"
