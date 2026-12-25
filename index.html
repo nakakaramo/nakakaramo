@@ -277,11 +277,11 @@ label.btn{position:relative}
 .btn:active,.bn-item:active,.ls-main:active,.acc-row:active,.mb-col:active,.tab:active,.icon-btn:active,.ac-item:active{opacity:.82}
 /* ハンバーガー（三本線→×に変わる） */
 .hb{position:relative;width:20px;height:14px;display:block}
-.hb i{position:absolute;left:0;right:0;height:2px;border-radius:2px;background:currentColor;transition:transform .25s ease,opacity .2s ease,top .25s ease}
+.hb i{position:absolute;left:0;right:0;height:2px;border-radius:2px;background:currentColor;transition:transform .25s ease,opacity .2s ease} /* 12-25 実機：×に変わる途中で「>」の形で止まって見えた（位置 top の動きだけ遅れていた）→ 動きは transform だけにする */
 .hb i:nth-child(1){top:0}.hb i:nth-child(2){top:6px}.hb i:nth-child(3){top:12px}
-#top-menu.x .hb i:nth-child(1){top:6px;transform:rotate(45deg)}
+#top-menu.x .hb i:nth-child(1){transform:translateY(6px) rotate(45deg)}
 #top-menu.x .hb i:nth-child(2){opacity:0;transform:scaleX(.3)}
-#top-menu.x .hb i:nth-child(3){top:6px;transform:rotate(-45deg)}
+#top-menu.x .hb i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 #top-menu.x{background:var(--surface)}
 #drawer-root{position:fixed;inset:0;z-index:310;pointer-events:none}
 #drawer-root.open{pointer-events:auto}
@@ -290,10 +290,10 @@ label.btn{position:relative}
 .drawer{position:absolute;top:0;right:0;bottom:0;width:min(320px,84vw);background:var(--surface);box-shadow:-12px 0 32px rgba(0,0,0,.16);transform:translateX(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);overflow-y:auto;overscroll-behavior:contain;padding:calc(14px + var(--sat)) 20px calc(24px + env(safe-area-inset-bottom))}
 #drawer-root.open .drawer{transform:none}
 .drawer-h{height:44px;display:flex;align-items:center;justify-content:space-between;font-size:17px}
-.hb-close .hb i{transition:transform .3s ease .05s,opacity .2s ease,top .3s ease .05s}
-#drawer-root.open .hb-close .hb i:nth-child(1){top:6px;transform:rotate(45deg)}
+.hb-close .hb i{transition:transform .3s ease .05s,opacity .2s ease}
+#drawer-root.open .hb-close .hb i:nth-child(1){transform:translateY(6px) rotate(45deg)}
 #drawer-root.open .hb-close .hb i:nth-child(2){opacity:0;transform:scaleX(.3)}
-#drawer-root.open .hb-close .hb i:nth-child(3){top:6px;transform:rotate(-45deg)}
+#drawer-root.open .hb-close .hb i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 @media (prefers-reduced-motion:reduce){.drawer,.drawer-bg,.hb i{transition:none}}
 .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-size:12px;background:var(--surface2);color:var(--ink2);border:1px solid var(--line);white-space:nowrap;text-decoration:none}
 .chip.green{background:var(--green-s);color:var(--green-d);border-color:transparent}
@@ -1570,6 +1570,13 @@ a.used-tile{color:inherit;text-decoration:none}
 .cs-list li .cl-b{grid-row:span 2;margin-top:1px}
 .cs-pair{font-size:14px;line-height:1.5}.cs-pair b{font-weight:700}.cs-pair i{font-style:normal;color:var(--muted);margin:0 4px;font-size:12.5px}
 .cs-list small{grid-column:2;color:var(--muted);font-size:12px;line-height:1.5}
+/* 12-25 実機「成分の組み合わせの文字が見づらい」：注意の札（併用を避ける・医師に確認）が横幅をとって、商品名が細い列に1〜3文字ずつ折り返していた
+   → 札を上の段にして、商品名と説明は下の段に横いっぱい。商品名のリンクは太い緑の下線をやめて、読みやすい濃い文字に細い下線 */
+.cs-list li{grid-template-columns:1fr;row-gap:6px}
+.cs-list li .cl-b{grid-row:auto;justify-self:start;margin:0}
+.cs-list small{grid-column:1}
+.cs-pair{font-size:14.5px;line-height:1.55}
+.cs-pair .pn-link{color:var(--ink)!important;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(70,117,32,.45);text-underline-offset:3px;word-break:normal;overflow-wrap:anywhere}
 .combo-sum .cs-big{display:flex;flex-direction:column;gap:2px}
 .combo-sum .cs-big b{font-size:20px}
 .combo-sum .cs-big span{font-size:12.5px;color:var(--muted)}
@@ -2755,10 +2762,10 @@ a,img,button,label{-webkit-touch-callout:none!important}
 .my-hb-btn{position:absolute;right:14px;bottom:calc((var(--tb-h) - 40px) / 2);width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 .my-hb-btn[hidden]{display:none!important}
 .my-hb-btn:active{background:var(--surface2)}
-.my-hb-btn.x .hb i:nth-child(1){top:6px;transform:rotate(45deg)}.my-hb-btn.x .hb i:nth-child(2){opacity:0;transform:scaleX(.3)}.my-hb-btn.x .hb i:nth-child(3){top:6px;transform:rotate(-45deg)}
+.my-hb-btn.x .hb i:nth-child(1){transform:translateY(6px) rotate(45deg)}.my-hb-btn.x .hb i:nth-child(2){opacity:0;transform:scaleX(.3)}.my-hb-btn.x .hb i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 .my-pop{position:fixed;inset:0;z-index:3000}
 .my-pop-bg{position:absolute;inset:0}
-.my-pop-m{position:fixed;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;transform-origin:top right;transform:scale(.92);opacity:0;transition:transform .18s ease,opacity .18s ease}
+.my-pop-m{position:fixed;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;transform-origin:top right;transform:scale(.6);opacity:0;transition:transform .32s cubic-bezier(.32,.72,0,1),opacity .08s linear} /* 12-25 実機：開く間ずっと半透明で、後ろのタブや切り替えボタンが透けて見えた → すぐ不透明になり、右上のボタンから広がる（iOSのメニューと同じ） */
 .my-pop.in .my-pop-m{transform:none;opacity:1}
 .my-pop-i{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:12px;color:var(--ink);text-decoration:none!important;font-size:15px}
 .my-pop-i:active{background:var(--surface2)}
@@ -3505,6 +3512,8 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
 .m-sw i,.nt-sw{width:51px;height:31px;background:rgba(120,120,128,.16)}
 .m-sw i::after{top:2px;left:2px;width:27px;height:27px;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16)}
 .m-sw.on i{background:#34C759}.m-sw.on i::after{transform:translateX(20px)}
+/* 12-25 Keiichiro「Myアイテムの使用中の切り替えボタンを少し細く」：51×31 → 46×26（つまみも小さく） */
+.m-sw i{width:46px;height:26px}.m-sw i::after{top:2px;left:2px;width:22px;height:22px}.m-sw.on i::after{transform:translateX(20px)}
 .nt-sw:checked{background:#34C759}
 :root[data-theme="dark"] .m-sw.on i,:root[data-theme="dark"] .nt-sw:checked{background:#30D158}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .m-sw.on i,:root:not([data-theme="light"]) .nt-sw:checked{background:#30D158}}
@@ -3614,6 +3623,14 @@ html body .life-btns .btn.btn-ghost{background:var(--surface)!important;border:1
 /* 12-24 Keiichiro「下のバーのアイコンと文字を少し太く」：アプリ 文字400→500・選択中600→700・線1.15→1.4／ウェブ 文字400→500・選択中500→600・線1.25→1.45 */
 html body .bottom-nav .bn-item span{font-weight:500!important}html body .bottom-nav .bn-item.active span{font-weight:600!important}html body .bottom-nav .bn-item svg *{stroke-width:1.45!important}
 html.is-app body .bottom-nav .bn-item span{font-weight:500!important}html.is-app body .bottom-nav .bn-item.active span{font-weight:700!important}html.is-app body .bottom-nav .bn-item svg *{stroke-width:1.4!important}
+/* 12-25 Keiichiro「下のバーは全部緑色で、選択したら太くなるように」：記号と文字は全部緑。選んでいる項目だけ、文字も線も太くする */
+html body .bottom-nav .bn-item,html body .bottom-nav .bn-item.active{color:#2F5E2A!important}
+:root[data-theme="dark"] body .bottom-nav .bn-item,:root[data-theme="dark"] body .bottom-nav .bn-item.active{color:#CFEA9C!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .bottom-nav .bn-item,:root:not([data-theme="light"]) body .bottom-nav .bn-item.active{color:#CFEA9C!important}}
+html body .bottom-nav .bn-item span{font-weight:400!important}html body .bottom-nav .bn-item.active span{font-weight:700!important}
+html body .bottom-nav .bn-item svg *{stroke-width:1.3!important}html body .bottom-nav .bn-item.active svg *{stroke-width:2.1!important}
+html.is-app body .bottom-nav .bn-item span{font-weight:400!important}html.is-app body .bottom-nav .bn-item.active span{font-weight:800!important}
+html.is-app body .bottom-nav .bn-item svg *{stroke-width:1.3!important}html.is-app body .bottom-nav .bn-item.active svg *{stroke-width:2.1!important}
 
 </style>
 </head>
@@ -3938,7 +3955,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261225074054'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261225083149'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -14372,7 +14389,7 @@ function careTodayData() {
     if (short || late) { const bt = (() => { const [h, m] = (late ? bedT : '23:30').split(':').map(Number); let x = h * 60 + m - (late ? 30 : 0); if (x < 0) x += 1440; return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; })();
       add('生活', late ? `今夜は${bt}までに寝る` : '今夜はいつもより30分早く寝る', [`昨夜の睡眠は${fmtH(slH)}（目安${need}時間）${late ? `で、寝た時刻は${bedT}です` : 'です'}`, dry >= 3 || acne ? `寝不足は${acne ? 'ニキビ' : ''}${acne && dry >= 3 ? 'や' : ''}${dry >= 3 ? '乾燥' : ''}を悪くしやすくなります` : '肌は寝ている間に回復します'], ['睡眠', dry >= 3 || acne ? '肌' : '']); }
     else add('生活', '今の睡眠を続ける', [`昨夜は${fmtH(slH)}眠れています（目安${need}時間）`, '肌は寝ている間に回復します'], ['睡眠']);
-  } else add('生活', '睡眠を記録する', ['寝た時刻と起きた時刻を入れると、昨夜の睡眠に合わせた内容に変わります'], ['睡眠']);
+  } else add('生活', '睡眠を記録する', [typeof NKDEV !== 'undefined' && NKDEV && state.settings.hkSync ? 'Apple ヘルスケアに昨夜の睡眠が入ると、睡眠に合わせた内容に変わります' : '寝た時刻と起きた時刻を入れると、昨夜の睡眠に合わせた内容に変わります'], ['睡眠']);
   if (hasMeal) {
     if ((acne || oil >= 3) && snack) { const salty = /ポテト|スナック|チップス|せんべい|揚げ/.test(sweetT[0].name); add('生活', salty ? '間食をアーモンド・ヨーグルトに替える' : '甘い間食をアーモンド・ヨーグルトに替える', [`今日の間食に「${sweetT[0].name}」があります`, salty ? '油で揚げたスナック菓子が多いと、皮脂やニキビが増えることがあります' : '甘い物が多いと、皮脂やニキビが増えることがあります'], ['食事', '肌']); } /* 2026-11-26 ポテトチップスを「甘い間食」と書いていた */
     if (pregNow() && foodsT.some(f => /まぐろ|マグロ|鮪|めかじき|メカジキ|きんめ|キンメ|金目/.test(f.name))) add('生活', 'まぐろ・めかじき・金目鯛は週80gまで', ['妊娠中は、本まぐろ・めばちまぐろ・めかじき・金目鯛などは、食べる量の目安が週80gくらいです（厚生労働省「妊婦への魚介類の摂食と水銀に関する注意事項」）', '鮭・あじ・さば・いわし・ツナ缶は気にせず食べられます'], ['食事']); /* 2026-11-26 妊娠中にまぐろを食べた日も、何も言っていなかった */
@@ -14393,7 +14410,7 @@ function careTodayData() {
     else add('生活', '運動のあとは、水分と保湿を', [`今日は${exMinT}分運動しています`, uvMid ? '外で運動したときは、汗をふいて日焼け止めを塗り直しましょう' : '汗で肌の水分も失われます'], ['運動', uvMid ? '天気' : '']);
   } else if (ex.activeDays > 0) add('生活', ex.activeDays >= 2 ? '週2日以上の運動を続ける' : '10分の散歩を1回入れる', [`この1週間で運動した日は${ex.activeDays}日です`, '血のめぐりが良くなり、顔色も明るく見えます'], ['運動']);
   else if (LF && Number(LF.steps) >= 6000) add('生活', acne || oil >= 3 ? '汗をかいたら、すぐ洗顔と保湿' : '歩いたあとは、水分と保湿を', [`今日は${Number(LF.steps).toLocaleString('ja-JP')}歩 歩いています`, acne || oil >= 3 ? '汗や皮脂をそのままにすると、ニキビができやすくなります' : (uvMid ? '外を歩いたときは、日焼け止めを塗り直しましょう' : '汗で肌の水分も失われます')], ['運動', '肌']); // 2026-12-22 実機：ヘルスケアで1万歩以上でも「運動を記録する」と出ていた
-  else add('生活', '運動を記録する', ['運動した日を入れると、あなたの運動に合わせた内容に変わります'], ['運動']);
+  else add('生活', '運動を記録する', [typeof NKDEV !== 'undefined' && NKDEV && state.settings.hkSync ? 'Apple ヘルスケアに運動の記録が入ると、あなたの運動に合わせた内容に変わります' : '運動した日を入れると、あなたの運動に合わせた内容に変わります'], ['運動']);
   items.forEach(x => { x.src = [...new Set(x.src.filter(Boolean))]; x.cat = x.when !== '生活' ? '肌' : ['睡眠', '食事', '運動'].find(c => x.src[0] === c) || ['睡眠', '食事', '運動'].find(c => x.src.includes(c)) || '肌'; });
   // ひとことのまとめ
   // 気になることを名詞でそろえて並べる（1つなら「〜が気になります」、2つ以上なら「〜と〜が重なっています」）
@@ -14440,7 +14457,8 @@ function careTodayHtml() {
   const ptOf = a => AP.pts.find(x => x && x.area === a) || AP.pts[ADVICE_AREAS.indexOf(a)];
   const w = D.w, wxLine = w ? `湿度${Math.round(w.hum)}%・${Math.round(w.tmin)}〜${Math.round(w.tmax)}℃・UV${w.uv == null ? '－' : Math.round(w.uv)}` : '';
   // 見出しの右の「記録する」ボタン（肌・運動・睡眠・食事）
-  const recBtn = c => c === '肌' ? `<button type="button" class="btn btn-ghost btn-sm ct2-rec" data-action="new-log">${icon('plus')}記録する</button>`
+  const hkAuto = typeof NKDEV !== 'undefined' && !!NKDEV && !!state.settings.hkSync; // 2026-12-25 Keiichiro：アプリでヘルスケアを許可している人は、運動・睡眠は自動で入るので「記録する」を出さない
+  const recBtn = c => hkAuto && (c === '運動' || c === '睡眠') ? '' : c === '肌' ? `<button type="button" class="btn btn-ghost btn-sm ct2-rec" data-action="new-log">${icon('plus')}記録する</button>`
     : `<button type="button" class="btn btn-ghost btn-sm ct2-rec" data-action="life-part" data-id="${({睡眠:'sleep', 食事:'meal', 運動:'exercise'})[c] || 'sleep'}">${icon('plus')}記録する</button>`;
   const sec = ([c, ic, label, area]) => {
     let pt = ptOf(area);
