@@ -796,7 +796,6 @@ details.acc-cmp{margin-top:14px}
 #main .my-fab{display:none!important}
 .fab-host{position:fixed;right:16px;bottom:calc(var(--bnav-h,64px) + 14px);z-index:25;pointer-events:none}
 .fab-host .my-fab{pointer-events:auto;margin:0;width:auto;display:block}
-.fab-host.fab-in .my-fab{animation:fabIn .28s ease .26s both}@keyframes fabIn{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){.fab-host.fab-in .my-fab{animation:none}}
 .fab-host .my-fab .btn,.fab-host .my-fab .btn.btn-primary,.fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:none!important;border-radius:50%!important;padding:0!important;display:grid!important;place-items:center;background:var(--green-d)!important;color:#fff!important;border:0!important;box-shadow:none!important;transform:none!important;opacity:1!important}/* 2026-12-19 Keiichiro：Myアイテムの追加ボタンを少し小さく（56→48px） */
 .fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{filter:brightness(.92)}
 .fab-host .my-fab .btn svg{width:24px;height:24px;stroke-width:2.4;margin:0}
@@ -1576,8 +1575,10 @@ a.used-tile{color:inherit;text-decoration:none}
 .cs-list li{grid-template-columns:1fr;row-gap:6px}
 .cs-list li .cl-b{grid-row:auto;justify-self:start;margin:0}
 .cs-list small{grid-column:1}
-.cs-pair{font-size:14.5px;line-height:1.55}
-.cs-pair .pn-link{color:var(--ink)!important;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(70,117,32,.45);text-underline-offset:3px;word-break:normal;overflow-wrap:anywhere}
+.cc-ab.cc-ing{display:block}.cc-prods{margin:2px 0 0;font-size:13px;color:var(--muted);line-height:1.55}.cc-prods i{font-style:normal;margin:0 4px}
+.cs-list .cs-ing{display:block;font-size:15px;font-weight:700;line-height:1.5;color:var(--ink)}
+.cs-pair{font-size:13px;line-height:1.55;color:var(--muted)}.cs-pair i{margin:0 4px}
+.cs-pair .pn-link{color:var(--ink2,var(--ink))!important;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-decoration-color:rgba(70,117,32,.45);text-underline-offset:3px;word-break:normal;overflow-wrap:anywhere}
 .combo-sum .cs-big{display:flex;flex-direction:column;gap:2px}
 .combo-sum .cs-big b{font-size:20px}
 .combo-sum .cs-big span{font-size:12.5px;color:var(--muted)}
@@ -2572,7 +2573,7 @@ img{image-rendering:auto}
 .plan-table td:first-child{line-height:1.55}
 
 /* 成分の組み合わせ：文字を太くしすぎない（見出しだけ少し太く、ほかは普通の太さ） */
-.cc-card .cc-ab{font-weight:500!important;font-size:14.5px}
+.cc-card .cc-ab{font-weight:500!important;font-size:14.5px}.cc-card .cc-ab.cc-ing{font-weight:700!important;font-size:15px}
 .cc-card .cl-b{font-weight:500!important}
 .cc-card .cc-more summary,.cc-card .cc-ev summary,.cc-card summary{font-weight:400!important}
 .cc-card .rt-dl>b{font-weight:500!important}
@@ -3577,7 +3578,7 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
   .modal-backdrop{background:rgba(48,36,22,.22)}
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full){width:calc(100% - 16px);margin:0 8px 8px;border-radius:36px;max-height:calc(100vh - max(var(--sat),12px) - 24px);max-height:calc(100dvh - max(var(--sat),12px) - 24px);
     background:linear-gradient(180deg,rgba(255,250,243,.90) 0%,rgba(255,252,248,.86) 100%);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
-    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.7),0 18px 50px rgba(48,36,22,.20),0 2px 8px rgba(0,0,0,.06);overflow:hidden;animation:sheetUpF .5s cubic-bezier(.32,.72,0,1)}
+    box-shadow:inset 0 0 0 .5px rgba(255,255,255,.7),0 18px 50px rgba(48,36,22,.20),0 2px 8px rgba(0,0,0,.06);overflow:hidden;animation:sheetUpF .4s cubic-bezier(.32,.72,0,1)} /* 12-25 Keiichiro「少し早く」：.5秒 → .4秒（閉じるのは .24秒） */
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full)::after{display:none}
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full) .modal-foot{background:transparent;padding-bottom:calc(14px + max(0px,env(safe-area-inset-bottom) - 14px))}
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full) .modal-head{border-bottom-color:rgba(60,50,40,.08)}
@@ -3961,7 +3962,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261225105611'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261226043817'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5799,8 +5800,8 @@ function closeModal(now) { const r = $('#modal-root');
       g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g);
       // 2026-12-25 実機「×で戻るとき変な影」：iPhoneでは写しにCSSの「出てくる動き」が付いて、閉じたあとにシートが下から上がってきて透けて消えていた。
       //   → 写しのCSSの動きは全部止め、動きはこの場で直接付ける（どのブラウザでも、閉じる直前の位置から下へ一度だけ。透けない）
-      let ga = null; if (gm && gm.animate) { gm.style.setProperty('animation', 'none', 'important'); ga = gm.animate([{transform:tr === 'none' ? 'none' : tr}, {transform:'translateY(calc(100% + 120px))'}], {duration:300, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards'}); }
-      if (gb && gb.animate) { gb.style.setProperty('animation', 'none', 'important'); gb.animate([{backgroundColor:getComputedStyle(m0).backgroundColor}, {backgroundColor:'rgba(0,0,0,0)'}], {duration:300, easing:'ease', fill:'forwards'}); }
+      let ga = null; if (gm && gm.animate) { gm.style.setProperty('animation', 'none', 'important'); ga = gm.animate([{transform:tr === 'none' ? 'none' : tr}, {transform:'translateY(calc(100% + 120px))'}], {duration:240, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards'}); }
+      if (gb && gb.animate) { gb.style.setProperty('animation', 'none', 'important'); gb.animate([{backgroundColor:getComputedStyle(m0).backgroundColor}, {backgroundColor:'rgba(0,0,0,0)'}], {duration:240, easing:'ease', fill:'forwards'}); }
       const rm = () => g.remove(); if (ga && ga.finished) { ga.finished.then(rm, rm); setTimeout(rm, 900); } else setTimeout(rm, 360); /* 重いときも、下まで動き終わってから消す */
     }
   }
@@ -9967,9 +9968,10 @@ function viewCombo() {
     // 何と何が注意なのかを、最初にまとめて出す
     const PA = prodAnalysis(), uvN = uvLackNote(PA.infos);
     const nChk = PA.pairs.filter(p => p.r.chk).length, nAl = r.alerts.length + (uvN ? 1 : 0) + PA.pairs.length - nChk;
-    const rows = PA.pairs.map(p => `<li>${lvChip(p.r.chk ? 'check' : p.r.lv)}<span class="cs-pair"><b>${pnLink(p.x.p)}</b><i>と</i><b>${pnLink(p.y.p)}</b></span><small>${esc(p.r.rule || '')}</small></li>`)
-      .concat(uvN ? [`<li>${lvChip(uvN.lv)}<span class="cs-pair"><b>${uvN.products.map(p => pnLink(p)).join('、')}</b></span><small>${esc(uvN.label)}が入っていますが、日焼け止めが登録されていません</small></li>`] : [])
-      .concat(r.alerts.map(al => `<li>${lvChip(al.rule.lv || 2)}<span class="cs-pair"><b>${al.products.map(p => pnLink(p)).join('、')}</b></span><small>${esc(al.rule.title)}</small></li>`));
+    // 2026-12-25 Keiichiro「成分の組み合わせが商品名になってる」：大きく出すのは成分の組み合わせ（例：市販のレチノール類 × 処方のレチノイド）。商品名はその下に小さく
+    const rows = PA.pairs.map(p => `<li>${lvChip(p.r.chk ? 'check' : p.r.lv)}<b class="cs-ing">${esc(p.r.rule || '')}</b><span class="cs-pair">${pnLink(p.x.p)}<i>と</i>${pnLink(p.y.p)}</span></li>`)
+      .concat(uvN ? [`<li>${lvChip(uvN.lv)}<b class="cs-ing">${esc(uvN.label)}が入っていますが、日焼け止めが登録されていません</b><span class="cs-pair">${uvN.products.map(p => pnLink(p)).join('、')}</span></li>`] : [])
+      .concat(r.alerts.map(al => `<li>${lvChip(al.rule.lv || 2)}<b class="cs-ing">${esc(al.rule.title)}</b><span class="cs-pair">${al.products.map(p => pnLink(p)).join('、')}</span></li>`));
     html += `<div class="card combo-sum ${nAl ? 'warn' : nChk ? 'chk' : 'ok'}"><div class="cs-big"><b>${nAl ? `注意 ${nAl}件` : '注意はありません'}${nChk ? `<small class="cs-chk">確認 ${nChk}件</small>` : ''}</b><span>使用中のアイテム ${active.length}件を確認しました</span></div>
       ${rows.length ? `<ul class="cs-list">${rows.join('')}</ul>` : ''}
       ${r.missing.length ? `<div class="cs-miss"><p class="small"><b>全成分がまだの商品（${r.missing.length}件）</b>：入れると、もっと正しく確かめられます</p>${r.missing.map(x => x.p).map(p => `<button type="button" class="btn btn-soft btn-sm" data-action="edit-my" data-id="${esc(p.id)}">${esc(truncate(shortName(p.name), 16))}の全成分を入れる</button>`).join('')}</div>` : ''}</div>`;
@@ -12363,9 +12365,9 @@ function comboCardHtml(r, opts) {
   const skin = r.skinNote || [r.skin && r.skin.sens ? `敏感肌・乾燥肌：${r.skin.sens}` : '', r.skin && r.skin.state ? `赤み・皮むけがあるとき：${r.skin.state}` : ''].filter(Boolean).join('<br>');
   return `<div class="cc-card lv${r.lv} ${r.imp ? 'imp' : ''}">
     <div class="cc-top">${lvChip(r.chk ? 'check' : r.lv)}${r.imp ? '<span class="chip red">重要</span>' : ''}</div>
-    <div class="cc-ab"><span>${esc(A)}</span><i>×</i><span>${esc(B)}</span></div>
+    ${opts.prods && r.rule ? `<div class="cc-ab cc-ing">${esc(r.rule)}</div><p class="cc-prods">${esc(A)}<i>と</i>${esc(B)}</p>` /* 12-26 Keiichiro「成分の組み合わせが商品名になってる」：使っている商品どうしのときも、大きく出すのは成分の組み合わせ。商品名はその下に小さく */ : `<div class="cc-ab"><span>${esc(A)}</span><i>×</i><span>${esc(B)}</span></div>`}
     ${opts.sub ? `<p class="small muted cc-sub">${opts.sub}</p>` : ''}
-    ${r.rule && r.rule !== `${A} × ${B}` ? `<p class="cc-rule">${esc(r.rule)}</p>` : ''}
+    ${r.rule && r.rule !== `${A} × ${B}` && !(opts.prods && r.rule) ? `<p class="cc-rule">${esc(r.rule)}</p>` : ''}
     ${opts.compact ? `<p class="cc-why">${esc(r.why)}</p><details class="cc-more"><summary>くわしく（使い方・頻度・根拠）</summary>` : row(r.lv === 1 ? '理由' : '注意する理由', esc(r.why))}
     ${skin ? row('肌質別の注意', `<span class="${r.skinNote ? 'cc-skin' : ''}">${r.skinNote ? esc(r.skinNote) : skin}</span>`) : ''}
     ${r.trouble ? row('過去のトラブル', `<span class="cc-skin">${esc(r.trouble)}</span>`) : ''}
@@ -12459,7 +12461,7 @@ function comboLevelsHtml() {
     ${uv ? comboCardHtml(uv, {compact:true, a:uv.label, b:'日焼け止めなし', sub:`${uv.products.map(p => `「${pnLink(p)}」`).join('、')}に入っています`}) : ''}
     ${(() => { /* 2026-11-20 同じ注意（同じ説明）の組み合わせは、1枚にまとめる（同じ文を何回も出さない） */ const G = new Map(); A.pairs.forEach(p => { const k = (p.r.lv || 0) + '|' + (p.r.rule || p.r.t || '') + '|' + (p.r.why || p.r.note || ''); if (!G.has(k)) G.set(k, []); G.get(k).push(p); });
       return [...G.values()].map(L => { const p = L[0], more = L.slice(1).map(q => `「${pnLink(q.x.p)}」と「${pnLink(q.y.p)}」`);
-        return comboCardHtml(p.r, {compact:true, a:p.x.p.name, b:p.y.p.name, sub:`${p.shared.length ? `どちらも${esc(p.shared.join('・'))}に使っています` : '使う時間は別です'}${more.length ? `<br>同じ注意：${more.join('、')}` : ''}`}); }).join(''); })()}</div>`;
+        return comboCardHtml(p.r, {compact:true, prods:true, a:p.x.p.name, b:p.y.p.name, sub:`${p.shared.length ? `どちらも${esc(p.shared.join('・'))}に使っています` : '使う時間は別です'}${more.length ? `<br>同じ注意：${more.join('、')}` : ''}`}); }).join(''); })()}</div>`;
 }
 // 商品名に書かれた濃度（例：「ナイアシンアミド10%」）。書かれていなければ空
 function concOf(name) { return [...String(name || '').normalize('NFKC').matchAll(/([぀-ヿ一-鿿A-Za-z\-]{2,}?)\s*([0-9]+(?:\.[0-9]+)?)\s*%/g)].map(m => `${m[1].replace(/^.*[ 　]/, '')} ${m[2]}%`).slice(0, 3); }
@@ -12495,7 +12497,7 @@ function comboAfterAdd(pid) {
     <div class="rt-dl"><b>見つけた成分</b><div>${me.src === 'none' ? '<span class="chip warn">成分情報未確認</span><p class="small muted">全成分が登録されていないため、推測はしていません。商品ページで全成分を入れると、くわしく調べられます。</p>' : me.ings.length ? me.ings.map(e => `<a class="chip ${e.act >= 2 ? 'warn' : 'green'}" href="#/ingredients/${e.k}">${esc(e.ja)}</a>`).join('') + `<small class="muted rt-src">${me.src === 'verified' ? '成分表示（確認済み）から' : me.src === 'rx' ? '処方薬の有効成分から' : '登録された成分表示から（未確認）'}</small>` : '<span class="muted">データベースにある注意が必要な成分は見つかりませんでした</span>'}</div></div>
     <div class="rt-dl"><b>濃度</b><div>${cs.length ? `商品名に書かれた濃度：${esc(cs.join('、'))}` : '<span class="muted">不明（成分表示には濃度が書かれていないため、一般的な濃度を想定して判定します）</span>'}</div></div>
   </div>
-  ${pairs.length ? `<h3 class="ca-h">使っている商品・薬との組み合わせ（${pairs.length}件）</h3>${pairs.map(({r, x}) => comboCardHtml(r, {a:truncate(p.name, 20), b:truncate(x.p.name, 20)})).join('')}` : `<p class="ca-ok">${me.src === 'none' ? '成分がわからないため、組み合わせはまだ判断できません。' : '使っている商品・薬との組み合わせで、注意が必要なものは見つかりませんでした。'}</p>`}`;
+  ${pairs.length ? `<h3 class="ca-h">使っている商品・薬との組み合わせ（${pairs.length}件）</h3>${pairs.map(({r, x}) => comboCardHtml(r, {prods:true, a:truncate(p.name, 20), b:truncate(x.p.name, 20)})).join('')}` : `<p class="ca-ok">${me.src === 'none' ? '成分がわからないため、組み合わせはまだ判断できません。' : '使っている商品・薬との組み合わせで、注意が必要なものは見つかりませんでした。'}</p>`}`;
   openModal({title:'成分の自動チェック', size:'small', dismissable:true, body, footer:`<button type="button" class="btn btn-ghost" data-action="care-go">朝・夜のケアを見る</button><button type="button" class="btn btn-primary" data-action="close-modal">OK</button>`});
 }
 
@@ -18629,7 +18631,7 @@ function redirectTo(h) { try { history.replaceState({d:isRootHash(h) ? 0 : 1}, '
 function fabPortal() {
   let host = document.querySelector('body > .fab-host'); const f = document.querySelector('#main > .my-fab, #main .my-fab');
   if (!f) { if (host) host.remove(); return; }
-  if (!host) { host = document.createElement('div'); host.className = 'fab-host fab-in'; document.body.appendChild(host); setTimeout(() => host.classList.remove('fab-in'), 700); } // 2026-12-25 点検：前の画面から戻るとき、すべって入ってくる途中のページより先に＋ボタンだけが出て、出ていくページの上に重なっていた → 入ってきてから出す
+  if (!host) { host = document.createElement('div'); host.className = 'fab-host'; document.body.appendChild(host); } // 12-26 Keiichiro「追加ボタンが出るのが遅い」：下のバーで切り替えたときは画面と同時に出す。横にすべる移動のときは navAnim で画面と一緒に動かす // 2026-12-25 点検：前の画面から戻るとき、すべって入ってくる途中のページより先に＋ボタンだけが出て、出ていくページの上に重なっていた → 入ってきてから出す
   const nav = document.getElementById('bottom-nav'); if (nav && nav.offsetHeight) { const r = nav.getBoundingClientRect(); document.documentElement.style.setProperty('--bnav-h', Math.round(Math.max(nav.offsetHeight, window.innerHeight - r.top)) + 'px'); } /* 2026-12-22 下のバーが浮いた形になったので、画面の下からバーの上までの高さにする */
   host.replaceChildren(f);
 }
@@ -18795,6 +18797,8 @@ function navAnim(kind, outKey) {
   const an = push
     ? [pg.animate([{transform:`translate3d(${w}px,0,0)`}, {transform:'translate3d(0,0,0)'}], o), L.u.animate([{transform:'translate3d(0,0,0)'}, {transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`}], o), sh.animate([{opacity:0}, {opacity:.12}], o)]
     : [pg.animate([{transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`}, {transform:'translate3d(0,0,0)'}], o), L.u.animate([{transform:'translate3d(0,0,0)'}, {transform:`translate3d(${w}px,0,0)`}], o), sh.animate([{opacity:.12}, {opacity:0}], o)];
+  // 12-26 ＋ボタン（画面に固定）も、入ってくるページと同じ動き・同じ時間で入れる（戻るときは出ていくページの下から、着いた時に出そろう）
+  const fh = document.querySelector('body > .fab-host'); if (fh && fh.animate && fh.firstElementChild) an.push(fh.animate(push ? [{transform:`translate3d(${w}px,0,0)`}, {transform:'translate3d(0,0,0)'}] : [{transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`, opacity:0}, {opacity:0, offset:.5}, {transform:'translate3d(0,0,0)', opacity:1}], o));
   let done = false;
   // 動いている間、上の帯（固定）を、いま見えている位置に合わせ続ける（開いた先でいちばん上に戻る・戻った先で位置を戻す、の両方に合わせる。前は帯が消えたりずれたりした）
   const sync = () => { if (done) return; document.documentElement.style.setProperty('--bk-sy', Math.max(0, window.scrollY) + 'px'); requestAnimationFrame(sync); }; sync();
