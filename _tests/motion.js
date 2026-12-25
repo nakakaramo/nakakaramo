@@ -2,7 +2,7 @@
 const pw = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const FILE = path.resolve(process.argv[2]), OUT = process.argv[3]; fs.mkdirSync(OUT, { recursive: true });
 (async () => { const srv = http.createServer((q, r) => { if (/^\/vendor\//.test(q.url)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(FILE)); }).listen(0);
-  const b = await pw.chromium.launch(); const dark = process.env.DARK === '1';
+  const b = await pw[process.env.BR || 'chromium'].launch(); /* BR=webkit：iPhoneと同じ仕組み */ const dark = process.env.DARK === '1';
   const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: dark ? 'dark' : 'light', recordVideo: { dir: OUT, size: { width: 390, height: 844 } } }); const p = await c.newPage();
   await p.addInitScript(() => { const o = { addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}), health: async () => ({ days: [] }), permissions: async () => ({}), request: async () => ({}) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
   await p.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await p.goto('http://localhost:' + srv.address().port + '/'); await p.waitForTimeout(1500);
