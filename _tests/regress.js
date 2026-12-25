@@ -3851,21 +3851,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('シート（ふつう・肌の記録・食事の記録）を×で閉じると、下へ一度だけ消える（上へ戻らない・途中で透けない・途中で消えない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300);
     for (const [nm, open] of [['ふつうのシート', () => openModal({ title: 'テスト', body: '<p>テスト</p><p>テスト</p>' })], ['肌の記録', () => { render(); document.querySelector('[data-action="new-log"]').click(); }], ['食事の記録', () => { render(); [...document.querySelectorAll('#main .life-btns button')].find((b) => /食事/.test(b.textContent)).click(); }]]) {
-    try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); open(); await w(800);
+    try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); open(); await w(800); for (let i = 0; i < 80; i++) { const m = document.querySelector('#modal-root .modal'); if (m && !m.getAnimations().some((a) => a.playState === 'running') && m.getBoundingClientRect().top < innerHeight - 4) break; await w(50); } /* 2026-12-25 見回り：重い環境ではシートが出きる前に×を押していた（出る動きが終わるまで待つ） */
     const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) { bad.push(nm + '：×がない'); continue; }
-    const tops = []; let fade = 1, vanished = -1; const t0 = performance.now();
+    const tops = []; let fade = 1, vanished = -1, ga = null, doneAtVanish = false; const t0 = performance.now();
     x.click();
     await new Promise((res) => { const tick = () => { const g = document.querySelector('#modal-ghost .modal'), m = document.querySelector('#modal-root .modal'), el = g || m, t = performance.now() - t0;
-      if (el) { const r = el.getBoundingClientRect(); if (r.top < innerHeight) { tops.push(Math.round(r.top)); let o = 1, n = el; while (n && n !== document.body) { o *= parseFloat(getComputedStyle(n).opacity); n = n.parentElement; } fade = Math.min(fade, o); } } else if (vanished < 0) vanished = t;
+      if (el) { const r = el.getBoundingClientRect(); if (r.top < innerHeight) { tops.push(Math.round(r.top)); let o = 1, n = el; while (n && n !== document.body) { o *= parseFloat(getComputedStyle(n).opacity); n = n.parentElement; } fade = Math.min(fade, o); } if (g) ga = g.getAnimations()[0] || ga; } else if (vanished < 0) { vanished = t; doneAtVanish = !!ga && ga.playState === 'finished'; }
       if (t < 700) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
     for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 2) { bad.push(nm + '：一度下がったシートが上へ戻る ' + tops.slice(0, 12).join(',')); break; }
     if (fade < 0.95) bad.push(nm + '：閉じる途中でシートが透ける ' + fade.toFixed(2));
-    const last = tops[tops.length - 1]; if (tops.length && last < innerHeight * 0.6 && vanished >= 0) bad.push(nm + '：下まで行く前に消える（最後の位置 ' + last + '）');
+    const last = tops[tops.length - 1]; if (tops.length && last < innerHeight * 0.6 && vanished >= 0 && !doneAtVanish) bad.push(nm + '：下まで行く前に消える（最後の位置 ' + last + '）'); /* 2026-12-25 見回り：重い環境で絵が1秒ほど止まると、動き終わって消えた写しも「途中で消えた」に見えていた → 写しの動きが終わる前に消えたときだけ失敗にする */
     await w(300); }
     try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-25 Keiichiro（実機の録画）「トーストの右上の×押して戻る時変な影が出てる」：×で閉じたあと、iPhoneでは写しにCSSの「出てくる動き」が付き、下から上がってきて透けて消えていた
   check('×で閉じると、すぐ写しが閉じる前の位置から下へだけ動く（CSSの動きを使わない・透けない・上がらない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
-    location.hash = '#/my'; await w(500); openRxSheet(false); await w(800); const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return 'no-x'; x.click(); const t0 = performance.now(); let g = null;
+    location.hash = '#/my'; await w(500); openRxSheet(false); await w(800); for (let i = 0; i < 80; i++) { const m = document.querySelector('#modal-root .modal'); if (m && !m.getAnimations().some((a) => a.playState === 'running') && m.getBoundingClientRect().top < innerHeight - 4) break; await w(50); } /* 2026-12-25 見回り：重い環境ではシートが出きる前に×を押していた（出る動きが終わるまで待つ） */ const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return 'no-x'; x.click(); const t0 = performance.now(); let g = document.querySelector('#modal-ghost .modal'); /* 押した直後にもう写しがあるか先に見る（重い環境で最初の10ms待ちが遅れても、出るまでの時間を正しく測る） */
     while (!g && performance.now() - t0 < 400) { await w(10); g = document.querySelector('#modal-ghost .modal'); } if (!g) return 'no-ghost'; const dt = performance.now() - t0; if (dt > 90) bad.push('写しが出るまで遅い ' + Math.round(dt));
     const gb = document.querySelector('#modal-ghost .modal-backdrop'); const css = [g, gb].filter(Boolean).some((e) => e.getAnimations().some((a) => a instanceof CSSAnimation)); if (css) bad.push('写しにCSSの動きが付いている');
     const tops = []; let fade = 1; for (let i = 0; i < 14; i++) { const e = document.querySelector('#modal-ghost .modal'); if (!e) break; tops.push(Math.round(e.getBoundingClientRect().top)); fade = Math.min(fade, +getComputedStyle(e).opacity); await w(20); }
