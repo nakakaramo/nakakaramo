@@ -3851,21 +3851,21 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   { const rr = await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300);
     for (const [nm, open] of [['ふつうのシート', () => openModal({ title: 'テスト', body: '<p>テスト</p><p>テスト</p>' })], ['肌の記録', () => { render(); document.querySelector('[data-action="new-log"]').click(); }], ['食事の記録', () => { render(); [...document.querySelectorAll('#main .life-btns button')].find((b) => /食事/.test(b.textContent)).click(); }]]) {
-    try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); open(); await w(800);
+    try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); open(); await w(800); for (let i = 0; i < 50; i++) { const mo = document.querySelector('#modal-root .modal'); if (mo && !mo.getAnimations().some((a) => a.playState === 'running' || a.playState === 'pending')) break; await w(100); } /* 2026-12-25 見回り：重いと開く動きが始まるまで0.8秒かかることがあり、開ききる前に×を押していた（たまに落ちる）ので、開ききるまで待つ */ 
     const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) { bad.push(nm + '：×がない'); continue; }
-    const tops = []; let fade = 1, vanished = -1; const t0 = performance.now();
+    const tops = []; let fade = 1, vanished = -1, gAnim = null; const t0 = performance.now();
     x.click();
     await new Promise((res) => { const tick = () => { const g = document.querySelector('#modal-ghost .modal'), m = document.querySelector('#modal-root .modal'), el = g || m, t = performance.now() - t0;
-      if (el) { const r = el.getBoundingClientRect(); if (r.top < innerHeight) { tops.push(Math.round(r.top)); let o = 1, n = el; while (n && n !== document.body) { o *= parseFloat(getComputedStyle(n).opacity); n = n.parentElement; } fade = Math.min(fade, o); } } else if (vanished < 0) vanished = t;
+      if (g && !gAnim) gAnim = g.getAnimations()[0] || null; /* 2026-12-25 見回り：重くてコマが少ないと動きの途中を測れないので、写しの動きが最後まで終わったかも見る */ if (el) { const r = el.getBoundingClientRect(); if (r.top < innerHeight) { tops.push(Math.round(r.top)); let o = 1, n = el; while (n && n !== document.body) { o *= parseFloat(getComputedStyle(n).opacity); n = n.parentElement; } fade = Math.min(fade, o); } } else if (vanished < 0) vanished = t;
       if (t < 700) requestAnimationFrame(tick); else res(); }; requestAnimationFrame(tick); });
     for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 2) { bad.push(nm + '：一度下がったシートが上へ戻る ' + tops.slice(0, 12).join(',')); break; }
     if (fade < 0.95) bad.push(nm + '：閉じる途中でシートが透ける ' + fade.toFixed(2));
-    const last = tops[tops.length - 1]; if (tops.length && last < innerHeight * 0.6 && vanished >= 0) bad.push(nm + '：下まで行く前に消える（最後の位置 ' + last + '）');
+    const last = tops[tops.length - 1]; if (tops.length && last < innerHeight * 0.6 && vanished >= 0 && !(gAnim && gAnim.playState === 'finished')) bad.push(nm + '：下まで行く前に消える（最後の位置 ' + last + '）');
     await w(300); }
     try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }); check('シート（ふつう・肌の記録・食事の記録）を×で閉じると、下へ一度だけ消える（上へ戻らない・途中で透けない・途中で消えない）', rr === true, rr); }
   // 2026-12-25 Keiichiro（実機の録画）「トーストの右上の×押して戻る時変な影が出てる」：×で閉じたあと、iPhoneでは写しにCSSの「出てくる動き」が付き、下から上がってきて透けて消えていた
   check('×で閉じると、すぐ写しが閉じる前の位置から下へだけ動く（CSSの動きを使わない・透けない・上がらない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
-    location.hash = '#/my'; await w(500); openRxSheet(false); await w(800); const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return 'no-x'; x.click(); const g = document.querySelector('#modal-ghost .modal'); if (!g) return '押してすぐ写しが出ない'; /* 写しは押した瞬間に作る（待たずに確かめる・重いときに時間で落ちないように） */
+    location.hash = '#/my'; await w(500); openRxSheet(false); await w(800); for (let i = 0; i < 50; i++) { const mo = document.querySelector('#modal-root .modal'); if (mo && !mo.getAnimations().some((a) => a.playState === 'running' || a.playState === 'pending')) break; await w(100); } /* 2026-12-25 見回り：重いと開く動きが始まるまで0.8秒かかることがあり、開ききる前に×を押していた（たまに落ちる）ので、開ききるまで待つ */ const x = document.querySelector('#modal-root [data-action="close-modal"]'); if (!x) return 'no-x'; x.click(); const g = document.querySelector('#modal-ghost .modal'); if (!g) return '押してすぐ写しが出ない'; /* 写しは押した瞬間に作る（待たずに確かめる・重いときに時間で落ちないように） */
     const gb = document.querySelector('#modal-ghost .modal-backdrop'); const css = [g, gb].filter(Boolean).some((e) => e.getAnimations().some((a) => a instanceof CSSAnimation)); if (css) bad.push('写しにCSSの動きが付いている');
     const tops = []; let fade = 1; for (let i = 0; i < 14; i++) { const e = document.querySelector('#modal-ghost .modal'); if (!e) break; tops.push(Math.round(e.getBoundingClientRect().top)); fade = Math.min(fade, +getComputedStyle(e).opacity); await w(20); }
     for (let i = 1; i < tops.length; i++) if (tops[i] < tops[i - 1] - 1) { bad.push('写しが上へ動く ' + tops.join(',')); break; } if (fade < 0.95) bad.push('写しが透ける ' + fade);
