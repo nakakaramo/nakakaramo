@@ -1,6 +1,6 @@
 // 2026-12-17 ページの切り替えの点検（Keiichiro「一回で全部見つけて」）：下のタブ・戻る・進む・左からなぞる・画面の中のリンク・続けて押すを120回まぜて、空の画面・はみ出し・止まったスクロール・タブの印・エラーを見る。毎晩の見回りで使う
 // 画面写真をまとめて撮る（目で見て点検するため）：全部の画面と、そこで押せるボタンで開く窓
-const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
+const chromium = require('playwright')[process.env.BR || 'chromium']; /* BR=webkit：iPhoneと同じ仕組み */ const http = require('http'), fs = require('fs'), path = require('path');
 const FILE = path.resolve(process.argv[2] || '/home/claude/skinwise.html'), OUT = process.argv[3], DARK = process.env.DARK === '1';
 const srv = http.createServer((q, r) => { if (/^\/vendor\//.test(q.url)) { r.writeHead(404); r.end(); return; } /* 2026-12-11 外の部品の写し（vendor）は、前のCDNと同じく読めない扱いにして、今までと同じ条件で確かめる */ if (/^\/fooddb\.json/.test(q.url)) { r.writeHead(200, { 'Content-Type': 'application/json' }); r.end(fs.readFileSync(require('path').join(__dirname, '..', 'fooddb.json'))); return; } r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(fs.readFileSync(FILE)); }).listen(0);
 const URL0 = `http://localhost:${srv.address().port}/`;
@@ -8,7 +8,7 @@ const ROUTES = ['#/home', '#/home?care', '#/log', '#/log?life', '#/my', '#/my?rx
 const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し込|支払|購入|退会|共有|ダウンロード|書き出|読み込む|復元|送信|ログイン|新規登録|印刷|通知を(オン|許可)/;
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, colorScheme: DARK ? 'dark' : 'light', locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.dismiss());
+  const p = await ctx.newPage(); if (process.env.APP === '1') await p.addInitScript(() => { const o = { addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}), health: async () => ({ days: [] }), permissions: async () => ({}), request: async () => ({}) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; }); /* APP=1：アプリ版として */ const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.dismiss());
   await p.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await p.goto(URL0); await p.waitForTimeout(1200);
   await p.evaluate(() => { window.isPremium = () => true; window.open = () => null; const d = todayStr(); state.settings.onboarded = true; state.settings.permAsked2 = true; state.settings.concernKeys = ['acne', 'dry', 'spot']; state.settings.ageBand = '20代'; state.settings.gender = '女性';
     const P = (id, name, cat, ing, x) => Object.assign({ id, demo: false, purchases: [], catalogId: null, name, brand: 'テスト', category: cat, purposes: [], ingredients: ing, timing: '朝・夜', frequency: '毎日', startDate: addDays(d, -30), status: '使用中', endDate: '', memo: '', pao: 6, order: null }, x || {});
@@ -23,7 +23,7 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
   let rnd = 7; const R = (n) => { rnd = (rnd * 1103515245 + 12345) & 0x7fffffff; return rnd % n; };
   const bad = [];
   let lastStep = '';
-  const ev2 = async (fn, arg) => { try { return await p.evaluate(fn, arg); } catch (e) { bad.push(`${lastStep} の直後 → ページが読み込み直された／外に出た（${location0()}）`); await p.waitForTimeout(1500); if (!p.url().startsWith('http://localhost')) { await p.goto(URL0); await p.waitForTimeout(1500); } return null; } };
+  const ev2 = async (fn, arg) => { try { return await p.evaluate(fn, arg); } catch (e) { bad.push(`${lastStep} の直後 → ページが読み込み直された／外に出た（${location0()}）` + (process.env.WHY ? " " + String(e.message).slice(0, 160) : "")); await p.waitForTimeout(1500); if (!p.url().startsWith('http://localhost')) { await p.goto(URL0); await p.waitForTimeout(1500); } return null; } };
   const location0 = () => p.url().replace(URL0, '/');
   const tops = ['home', 'log', 'routine', 'my', 'account'];
   const check = async (step, what) => { lastStep = `${step} ${what}`;
@@ -49,7 +49,7 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
     else if (k === 3) { await ev2(() => history.forward()); await check(i, '進む'); }
     else if (k === 4) { const a = tops[R(5)], c = tops[R(5)]; await p.click(`.bn-item[data-r="${a}"]`).catch(() => {}); await p.waitForTimeout(40); await p.click(`.bn-item[data-r="${c}"]`).catch(() => {}); await check(i, '続けて押す ' + a + '→' + c); }
     else if (k === 5) { // 左端から右へなぞる（戻る）
-      await ev2(async () => { const el = document.elementFromPoint(4, 400) || document.body; const T = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 });
+      await ev2(async () => { const el = document.elementFromPoint(4, 400) || document.body; try { new Touch({ identifier: 0, target: el }); } catch (e) { return; } /* WebKit（パソコン用）は指の動きを作れないので、なぞる操作は飛ばす */ const T = (x) => new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 });
         el.dispatchEvent(new TouchEvent('touchstart', { touches: [T(4)], changedTouches: [T(4)], bubbles: true, cancelable: true }));
         for (let x = 30; x <= 300; x += 30) { el.dispatchEvent(new TouchEvent('touchmove', { touches: [T(x)], changedTouches: [T(x)], bubbles: true, cancelable: true })); await new Promise((r) => setTimeout(r, 12)); }
         el.dispatchEvent(new TouchEvent('touchend', { touches: [], changedTouches: [T(300)], bubbles: true, cancelable: true })); });

@@ -3419,7 +3419,7 @@ html body .bottom-nav::before{content:"";position:absolute;inset:0;border-radius
 html body .bottom-nav .bn-ind{display:block!important;top:5px!important;bottom:5px!important;border-radius:25px!important;z-index:0;
   background:radial-gradient(120% 120% at 50% 0%,rgba(255,255,255,.75) 0%,rgba(255,255,255,0) 55%),linear-gradient(180deg,rgba(200,228,130,.42) 0%,rgba(165,205,90,.30) 100%)!important;
   box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 2px rgba(90,130,40,.10),0 3px 10px rgba(110,160,50,.18)!important;
-  transition:transform .42s cubic-bezier(.25,1.15,.45,1),width .32s cubic-bezier(.25,1,.5,1),opacity .2s ease!important;will-change:transform}
+  transition:transform .3s cubic-bezier(.32,.72,0,1),width .3s cubic-bezier(.32,.72,0,1),opacity .2s ease!important;will-change:transform} /* 12-26 Keiichiro「タイミングを正確に」：行き過ぎて戻る動きをやめ、0.3秒で着く */
 html body .bottom-nav .bn-item{position:relative;z-index:1;background:none!important;color:#4F5452!important;transition:transform .18s cubic-bezier(.3,1.3,.5,1),color .25s ease!important;-webkit-tap-highlight-color:transparent}
 html body .bottom-nav .bn-item.active{color:#2F5E2A!important}
 html body .bottom-nav .bn-item:active{transform:scale(.92)}
@@ -3630,13 +3630,13 @@ html body .life-btns .btn.btn-ghost{background:var(--surface)!important;border:1
 /* 12-24 Keiichiro「下のバーのアイコンと文字を少し太く」：アプリ 文字400→500・選択中600→700・線1.15→1.4／ウェブ 文字400→500・選択中500→600・線1.25→1.45 */
 html body .bottom-nav .bn-item span{font-weight:500!important}html body .bottom-nav .bn-item.active span{font-weight:600!important}html body .bottom-nav .bn-item svg *{stroke-width:1.45!important}
 html.is-app body .bottom-nav .bn-item span{font-weight:500!important}html.is-app body .bottom-nav .bn-item.active span{font-weight:700!important}html.is-app body .bottom-nav .bn-item svg *{stroke-width:1.4!important}
-/* 12-25 Keiichiro「下のバーは全部緑色で、選択したら太くなるように」：記号と文字は全部緑。選んでいる項目だけ、文字も線も太くする */
+/* 12-25 Keiichiro「下のバーは全部緑色で、選択したら太くなるように」→ 12-26「記号だけ太く」：記号と文字は全部緑。選んでいる項目だけ、記号の線を太くする（文字はそのまま） */
 html body .bottom-nav .bn-item,html body .bottom-nav .bn-item.active{color:#2F5E2A!important}
 :root[data-theme="dark"] body .bottom-nav .bn-item,:root[data-theme="dark"] body .bottom-nav .bn-item.active{color:#CFEA9C!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .bottom-nav .bn-item,:root:not([data-theme="light"]) body .bottom-nav .bn-item.active{color:#CFEA9C!important}}
-html body .bottom-nav .bn-item span{font-weight:400!important}html body .bottom-nav .bn-item.active span{font-weight:700!important}
+html body .bottom-nav .bn-item span,html body .bottom-nav .bn-item.active span{font-weight:400!important} /* 12-26 Keiichiro「選択した時、記号だけ太く」：文字は太くしない */
 html body .bottom-nav .bn-item svg *{stroke-width:1.3!important}html body .bottom-nav .bn-item.active svg *{stroke-width:2.1!important}
-html.is-app body .bottom-nav .bn-item span{font-weight:400!important}html.is-app body .bottom-nav .bn-item.active span{font-weight:800!important}
+html.is-app body .bottom-nav .bn-item span,html.is-app body .bottom-nav .bn-item.active span{font-weight:400!important}
 html.is-app body .bottom-nav .bn-item svg *{stroke-width:1.3!important}html.is-app body .bottom-nav .bn-item.active svg *{stroke-width:2.1!important}
 
 </style>
@@ -3962,7 +3962,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261226043817'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261226084308'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -13497,7 +13497,7 @@ function openLifeForm(id, part, forDate) {
   const slot0 = mealByTime(nowHM());
   const mealBlock = m => `<details class="meal-block meal-acc" data-meal="${m.k}" ${part === 'meal' && m.k === slot0 ? 'open' : ''}>
     <summary class="meal-sum"><b>${m.l}</b><span class="meal-now">今の食事</span><span class="meal-sumtx" data-msum="${m.k}"></span><i class="meal-chev" aria-hidden="true">›</i></summary>
-    <div class="meal-head">${m.k === 'snack' ? '' : `<label class="check"><input type="checkbox" name="ate_${m.k}" ${d.meals[m.k].ate ? 'checked' : ''}><b>食べた</b></label><input type="time" class="input" style="width:130px;min-height:40px;font-size:16px;padding:6px 10px" name="time_${m.k}" value="${esc(d.meals[m.k].time)}" aria-label="${m.l}の時刻">`}
+    <div class="meal-head">${m.k === 'snack' ? '' : `<label class="check"><input type="checkbox" name="ate_${m.k}" ${d.meals[m.k].ate ? 'checked' : ''}><b>食べた</b></label><input type="time" step="60" class="input" style="width:130px;min-height:40px;font-size:16px;padding:6px 10px" name="time_${m.k}" value="${esc(d.meals[m.k].time)}" aria-label="${m.l}の時刻">`}
 </div>
     ${part === 'meal' && m.k === slot0 ? '' : `<div class="meal-photo-top mpt-blk mpt-even">${isPremium()
       ? `<label class="btn mpt-btn mpt-mid">${icon('image')}選ぶ<input type="file" aria-label="写真を選ぶ" accept="image/*" data-mphoto="${m.k}" class="vh"></label><label class="btn mpt-btn mpt-mid">${icon('camera')}撮る<input type="file" aria-label="写真を選ぶ" accept="image/*" capture="environment" data-mphoto="${m.k}" class="vh"></label>`
@@ -13531,8 +13531,8 @@ function openLifeForm(id, part, forDate) {
     <div class="form-grid" data-part="sleep" ${show('sleep')}>${part ? '' : '<div class="section-title">SLEEP 睡眠</div>'}
     
     <div class="lf-rows">
-      ${slLock ? `<div class="lf-row lf-ro"><span>就寝時間</span><span class="lf-in"><b class="lf-val">${esc(d.bed || '—')}</b></span><input type="hidden" id="f_bed" name="bed" value="${esc(d.bed || '')}"></div><div class="lf-row lf-ro"><span>起床時間</span><span class="lf-in"><b class="lf-val">${esc(d.wake || '—')}</b></span><input type="hidden" id="f_wake" name="wake" value="${esc(d.wake || '')}"></div>` /* 2026-12-21 ヘルスケアの睡眠も、押しても入力欄にならない表示にする */ : `<label class="lf-row"><span>就寝時間</span><input type="time" class="input" id="f_bed" name="bed" value="${esc(d.bed || slDef.bed)}"></label>
-      <label class="lf-row"><span>起床時間</span><input type="time" class="input" id="f_wake" name="wake" value="${esc(d.wake || slDef.wake)}"></label>`}
+      ${slLock ? `<div class="lf-row lf-ro"><span>就寝時間</span><span class="lf-in"><b class="lf-val">${esc(d.bed || '—')}</b></span><input type="hidden" id="f_bed" name="bed" value="${esc(d.bed || '')}"></div><div class="lf-row lf-ro"><span>起床時間</span><span class="lf-in"><b class="lf-val">${esc(d.wake || '—')}</b></span><input type="hidden" id="f_wake" name="wake" value="${esc(d.wake || '')}"></div>` /* 2026-12-21 ヘルスケアの睡眠も、押しても入力欄にならない表示にする */ : `<label class="lf-row"><span>就寝時間</span><input type="time" step="60" class="input" id="f_bed" name="bed" value="${esc(d.bed || slDef.bed)}"></label>
+      <label class="lf-row"><span>起床時間</span><input type="time" step="60" class="input" id="f_wake" name="wake" value="${esc(d.wake || slDef.wake)}"></label>`}
       <div class="lf-row"><span>睡眠時間</span><b id="sleep-calc">－</b></div>
     </div>
     ${slLock ? '<p class="small muted lf-lock">睡眠は、Apple ヘルスケアから自動で入ります（ここでは変えられません）</p>' : ''}<div class="field-error" data-err="bed"></div><div class="field-error" data-err="wake"></div>
@@ -14953,6 +14953,8 @@ let LAST_TAP = 0, HIST_NAV = 0;
 document.addEventListener('click', () => { LAST_TAP = Date.now(); }, true);
 window.addEventListener('popstate', () => { if (Date.now() - LAST_TAP > 400) HIST_NAV = Date.now(); });
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('#bottom-nav a.bn-item, .sidebar a.sn-item')) NAV_SRC.bar = Date.now(); }, true);
+// 2026-12-26 Keiichiro「下のバーは選択した時、記号だけ太く・タイミングも正確に」：押した瞬間に、太い記号と丸を押した項目へ移す（前は次の画面を作り終えてから太くなり、丸とずれていた）
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('#bottom-nav a.bn-item'); if (!a) return; const nav = a.parentElement; nav.querySelectorAll('.bn-item').forEach(x => x.classList.toggle('active', x === a)); bnIndMove(a.dataset.r); }, true);
 const NAV_STACK = []; // 開いた画面の順番（ひとつ前の画面に戻ったかを見分ける）
 document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.back, [data-action="back"], a[aria-label="戻る"]')) NAV_SRC.back = Date.now(); }, true);
 // 下のバーで、今いる画面をもう一度押したら一番上に戻る（「押しても反応しない」と感じないように）
