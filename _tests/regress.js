@@ -3778,19 +3778,19 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     } catch (e) { bad.push('エラー ' + e.message); } finally { window.hapticTick = keepH; try { clStop(); } catch (e) {} try { closeModal(true); } catch (e) {} window.isPremium = keepP; }
     if (bad.length) console.log('  ' + bad.join(' / ')); return !bad.length; }));
   // 2026-12-23 Keiichiro（Xの録画）「シートの大きさをこのくらいに・背景に温かみを・追加ボタンと下のバーをXのようにクリアに・戻るボタンを純正に・動きをApple純正に」
-  check('iOS 26純正：シート（検索のシートも）は画面の端から8px浮いて四隅が丸いあたたかいガラス・弾まないバネで出る・下のバーは色のつかない透明なガラス・戻るはガラスの丸（上の帯に収まる大きさ）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+  check('シート（検索のシートも）は12-26の録画のように幅いっぱい・下にくっつき上の角だけ丸い・約0.2秒で出る／下のバーは色のつかない透明なガラス・戻るはガラスの丸（上の帯に収まる大きさ）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(400);
     if (innerWidth < 640) { openModal({ title: 'テスト', body: '<p>テスト</p>' }); await w(60); const m = document.querySelector('#modal-root .modal'), cs = m && getComputedStyle(m);
       if (!m) bad.push('シートが出ない'); else { const r = m.getBoundingClientRect();
-        if (Math.abs(r.left - 8) > 1 || Math.abs(innerWidth - r.right - 8) > 1) bad.push('シートが左右の端から8px浮いていない ' + Math.round(r.left));
-        if (parseFloat(cs.borderBottomLeftRadius) < 30 || parseFloat(cs.borderTopLeftRadius) < 30) bad.push('シートの四隅が大きく丸くない');
-        if (!/blur/.test(cs.backdropFilter || cs.webkitBackdropFilter || '')) bad.push('シートがガラスでない');
-        if (cs.animationDuration !== '0.4s' || !/0\.32, 0\.72, 0, 1/.test(cs.animationTimingFunction)) bad.push('シートの動きがApple純正の弾まないバネ（12-26 Keiichiro「少し早く」で0.4秒）でない ' + cs.animationDuration + ' ' + cs.animationTimingFunction);
-        await w(700); const r2 = m.getBoundingClientRect(); if (Math.abs(innerHeight - r2.bottom - 8) > 1.5) bad.push('シートが下の端から8px浮いていない ' + Math.round(innerHeight - r2.bottom)); }
+        if (Math.abs(r.left) > 1 || Math.abs(innerWidth - r.right) > 1) bad.push('シートが画面の幅いっぱいでない（12-26 Keiichiro：Googleマップの録画のように） ' + Math.round(r.left));
+        if (parseFloat(cs.borderBottomLeftRadius) > 0 || parseFloat(cs.borderTopLeftRadius) < 24) bad.push('シートの上の角だけ丸くなっていない');
+        
+        if (cs.animationDuration !== '0.22s' || !/0\.25, 0\.85, 0\.3, 1/.test(cs.animationTimingFunction)) bad.push('シートの動きが録画のように約0.2秒ですっと止まる動きでない ' + cs.animationDuration + ' ' + cs.animationTimingFunction);
+        await w(700); const r2 = m.getBoundingClientRect(); if (Math.abs(innerHeight - r2.bottom) > 1.5) bad.push('シートが下の端にくっついていない ' + Math.round(innerHeight - r2.bottom)); }
       try { closeModal(true); } catch (e) { /* 何もしない */ }
       /* 12-23 実機：検索のシート（化粧品を追加）も画面いっぱいの白でなく、端から浮いた小さめのガラス */
       openAddSheet('my'); await w(700); const t = document.querySelector('#modal-root .modal.tall');
-      if (!t) bad.push('検索のシートが出ない'); else { const r = t.getBoundingClientRect(), tc = getComputedStyle(t); if (Math.abs(r.left - 8) > 1 || r.height > innerHeight * 0.73 || Math.abs(innerHeight - r.bottom - 8) > 1.5 || !/blur/.test(tc.backdropFilter || tc.webkitBackdropFilter || '')) bad.push('検索のシートが浮いた小さめのガラスでない ' + Math.round(r.left) + ',' + Math.round(r.height)); }
+      if (!t) bad.push('検索のシートが出ない'); else { const r = t.getBoundingClientRect(), tc = getComputedStyle(t); if (Math.abs(r.left) > 1 || r.height > innerHeight * 0.53 || Math.abs(innerHeight - r.bottom) > 1.5 || !t.classList.contains('sh-mid')) bad.push('検索のシートが、幅いっぱい・下にくっついた半分くらいの高さでない（12-26） ' + Math.round(r.left) + ',' + Math.round(r.height)); }
       try { closeModal(true); } catch (e) { /* 何もしない */ } }
     const nav = document.getElementById('bottom-nav'), ns = getComputedStyle(nav); if (/170, 205, 95|200, 228, 130/.test(ns.backgroundImage + getComputedStyle(nav.querySelector('.bn-ind')).backgroundImage)) bad.push('下のバーに緑のにじみが残る');
     if (!/blur/.test(ns.backdropFilter || ns.webkitBackdropFilter || '')) bad.push('下のバーが透けるガラスでない');
@@ -3892,7 +3892,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       const on = await recs(true), off = await recs(false);
       if (on['運動'] !== false || on['睡眠'] !== false) bad.push('許可していると運動・睡眠に「記録する」が出る ' + JSON.stringify(on)); if (on['食事'] !== true) bad.push('食事の「記録する」が消えた'); if (off['運動'] !== true || off['睡眠'] !== true) bad.push('許可していないのに運動・睡眠の「記録する」がない ' + JSON.stringify(off));
       location.hash = '#/my'; ui.myKind = 'cos'; await w(600); render(); await w(300); const sw = document.querySelector('.m-sw i'); if (!sw) bad.push('切り替えがない'); else { const r = sw.getBoundingClientRect(); if (Math.round(r.height) !== 26 || Math.round(r.width) !== 46) bad.push('切り替えの大きさ ' + Math.round(r.width) + '×' + Math.round(r.height)); }
-      { const css = [...document.styleSheets].map((x) => { try { return [...x.cssRules].map((r) => r.cssText).join(''); } catch (e) { return ''; } }).join(''); if (!/0\.4s[^;]*sheetUpF|sheetUpF[^;]*0\.4s/.test(css)) bad.push('シートの出る速さが0.4秒でない'); } /* 12-26 Keiichiro「少し早く」 */
+      { const css = [...document.styleSheets].map((x) => { try { return [...x.cssRules].map((r) => r.cssText).join(''); } catch (e) { return ''; } }).join(''); if (!/0\.22s[^;]*sheetUpF|sheetUpF[^;]*0\.22s/.test(css)) bad.push('シートの出る速さが0.22秒でない'); } /* 12-26 Keiichiro「少し早く」→ 12-27「Googleマップの録画のように」で0.22秒 */
       const hb = document.querySelectorAll('#my-menu .hb i'); if (hb.length === 3 && /\btop\b/.test(getComputedStyle(hb[0]).transitionProperty)) bad.push('三本線→×の動きに位置（top）を使っている');
       myMenuOpen(); await w(70); const mm = document.querySelector('.my-pop-m'); if (!mm || parseFloat(getComputedStyle(mm).opacity) < 0.95) bad.push('メニューが開く途中で透ける ' + (mm && getComputedStyle(mm).opacity)); await w(400);
       if (hb.length === 3) { const t = getComputedStyle(hb[0]).top; if (t !== '0px') bad.push('×の線の位置が動く ' + t); } myMenuClose(); await w(300);
@@ -3934,6 +3934,26 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         return bad; });
       if (r.length) res.push(W + '×' + H + ' ' + r.join(' / ')); await cx.close(); }
     check('どのiPhoneの大きさでも、いちばん下までスクロールすればボタンが下のバー・＋ボタンに隠れない・表は小さい画面でカード', !res.length, res.join(' ／ ')); }
+  // 2026-12-26 Keiichiro（Googleマップの録画）「トーストの動きと大きさを動画のように」：シートはまず半分くらいの高さで出て、中をスクロール・上へ引く・入力欄を押すと画面いっぱいに広がる。広げたあと同じシートが描き直されても縮まない。後ろはほとんど暗くしない
+  check('シートは半分の高さで出て、スクロールで画面いっぱいに広がり、描き直しても縮まない・後ろはほとんど暗くしない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
+    const long = '<p>' + Array.from({ length: 60 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>'; openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(400); const m = document.querySelector('#modal-root .modal'); if (!m) return 'シートが出ない';
+    const h1 = m.getBoundingClientRect().height; if (!m.classList.contains('sh-mid') || h1 > innerHeight * 0.54 || h1 < innerHeight * 0.4) bad.push('最初が半分くらいの高さでない ' + Math.round(h1));
+    const bg = getComputedStyle(m.parentElement).backgroundColor.match(/[\d.]+/g); if (bg && bg[3] != null && +bg[3] > 0.12) bad.push('後ろが暗すぎる ' + bg[3]);
+    const b = m.querySelector('.modal-body'); b.scrollTop = 30; b.dispatchEvent(new Event('scroll')); await w(450); const h2 = m.getBoundingClientRect().height; if (h2 < innerHeight * 0.8) bad.push('スクロールしても広がらない ' + Math.round(h2));
+    openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(100); const m2 = document.querySelector('#modal-root .modal'); if (m2.classList.contains('sh-mid')) bad.push('描き直すと縮む');
+    try { closeModal(true); } catch (e) { /* 何もしない */ } openModal({ title: '長いシート', body: long }); await w(100); if (!document.querySelector('#modal-root .modal').classList.contains('sh-mid')) bad.push('閉じて開き直しても大きいまま'); try { closeModal(true); } catch (e) { /* 何もしない */ }
+    return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
+  { const res = [];
+    for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+      await pg.addInitScript(() => { const o = { addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}), health: async () => ({ days: [] }), permissions: async () => ({}), request: async () => ({}) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
+      await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+      const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; window.isPremium = () => true; state.settings.onboarded = true; state.settings.permAsked2 = true; document.querySelectorAll('.tw-ov,.hap-ov,.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
+        for (const h of ['#/home', '#/my', '#/routine', '#/log', '#/account']) { location.hash = h; await w(700); if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(h + ' 横にはみ出す'); const f = document.querySelector('body > .fab-host .my-fab'); if (f) { const q = f.getBoundingClientRect(); if (q.right > innerWidth || q.bottom > innerHeight) bad.push('＋ボタンが画面の外'); } }
+        location.hash = '#/home'; await w(600); const nl = document.querySelector('[data-action="new-log"]'); if (nl) { nl.click(); await w(700); const m = document.querySelector('#modal-root .modal'); if (!m) bad.push('記録のシートが出ない'); else { const q = m.getBoundingClientRect(); if (q.left < -1 || q.right > innerWidth + 1 || q.top < 0 || q.bottom > innerHeight + 1) bad.push('シートが画面からはみ出す'); } try { closeModal(true); } catch (e) { /* 何もしない */ } }
+        return bad; });
+      if (r.length) res.push(W + '×' + H + ' ' + r.join(' / ')); await cx.close(); }
+    check('iPhone Duo（外側・内側・内側を横）でも横にはみ出さず、シートと＋ボタンが画面に収まる', !res.length, res.join(' ／ ')); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

@@ -38,7 +38,7 @@ const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し
       await p.waitForTimeout(450);
       await p.waitForTimeout(400);
       const g = await p.evaluate(() => { const m = document.querySelector('#modal-root .modal'); if (!m || m.classList.contains('sw-full')) return null; /* 全画面の質問（肌質診断）は端まで */ const W = innerWidth, H = innerHeight, r = m.getBoundingClientRect(), bad = [], t = (m.querySelector('.modal-head h2,.modal-head h3,.modal-title') || {}).textContent || '';
-        if (r.left < 7 || W - r.right < 7) bad.push('左右が端に付く/はみ出る ' + Math.round(r.left) + '/' + Math.round(W - r.right));
+        if (W < 640 ? (Math.abs(r.left) > 1 || Math.abs(W - r.right) > 1) : (r.left < 7 || W - r.right < 7)) bad.push((W < 640 ? '幅いっぱいでない/はみ出る（12-27 Googleマップの録画のように） ' : '左右が端に付く/はみ出る ') + Math.round(r.left) + '/' + Math.round(W - r.right));
         if (r.top < 0 || r.bottom > H + 0.5) bad.push('上下がはみ出る ' + Math.round(r.top) + '/' + Math.round(r.bottom));
         if (r.height < 120) bad.push('低すぎる ' + Math.round(r.height));
         const body = m.querySelector('.modal-body') || m; if (body.scrollWidth > body.clientWidth + 2) bad.push('横にはみ出る中身 ' + body.scrollWidth + '>' + body.clientWidth);
