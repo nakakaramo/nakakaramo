@@ -1,4 +1,6 @@
 // 2026-12-24 シートの形の点検（Keiichiro「バグがないか全部調べて」）：アプリ版で、全部の画面の全部のボタンから開くシートが、画面からはみ出ない・横にずれない・中身が切れない・下のボタンが見えるかを確かめる（deadbtn.js から作った）
+// 2026-12-26 DEV=幅x高さ@上の帯/下の帯（例 DEV=320x568@20/0）で、いろいろなiPhoneの大きさで動かす
+const DEVM = String(process.env.DEV || '').match(/^(\d+)x(\d+)(?:@(\d+)\/(\d+))?$/), DEVV = DEVM ? { width: +DEVM[1], height: +DEVM[2] } : { width: 390, height: 844 }, DEVI = DEVM && DEVM[3] != null ? { sat: DEVM[3] + 'px', sab: DEVM[4] + 'px' } : null;
 // 元：2026-12-17 まとめて点検（Keiichiro「一回で全部見つけて」）：記録400日分・化粧品120個・長い名前の大量データで、全部の画面と窓を開き、入力欄に空・大きい値・長い文字・記号を入れて保存し、おかしな文字（NaN・undefined など）・横のはみ出し・消えない読み込み中・エラー・日付の変わり目を見る。毎晩の見回りで使う
 // 画面写真をまとめて撮る（目で見て点検するため）：全部の画面と、そこで押せるボタンで開く窓
 const chromium = require('playwright')[process.env.BR || 'chromium']; /* BR=webkit：iPhoneと同じ仕組み（WebKit）で動かす */ const http = require('http'), fs = require('fs'), path = require('path');
@@ -8,9 +10,9 @@ const URL0 = `http://localhost:${srv.address().port}/`;
 const ROUTES = ['#/home', '#/home?care', '#/log', '#/log?life', '#/my', '#/my?rx', '#/my?oral', '#/my/c1', '#/my/r1', '#/my/o1', '#/combo', '#/combo/search', '#/ingredients', '#/routine', '#/routine?pm', '#/mycare', '#/account', '#/account/s/gender', '#/account/s/age', '#/account/s/height', '#/account/s/weight', '#/account/s/skintype', '#/account/s/concerns', '#/account/s/preg', '#/account/s/notify', '#/account/s/display', '#/account/s/install', '#/account/s/data', '#/account/s/about', '#/account/s/research', '#/account/s/privacy', '#/account/me', '#/scan', '#/care/diag', '#/care/guide', '#/terms', '#/privacy', '#/law', '#/visit', '#/trouble'];
 const SKIP = /削除|消す|ログアウト|リセット|初期化|解約|申し込|支払|購入|退会|共有|ダウンロード|書き出|読み込む|復元|送信|ログイン|新規登録|印刷|通知を(オン|許可)/;
 (async () => {
-  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, colorScheme: DARK ? 'dark' : 'light', locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
+  const b = await chromium.launch(); const ctx = await b.newContext({ viewport: DEVV, deviceScaleFactor: 1, isMobile: true, hasTouch: true, colorScheme: DARK ? 'dark' : 'light', locale: 'ja-JP', timezoneId: 'Asia/Tokyo' });
   await ctx.addInitScript(() => { const o = { addListener() { return { remove() {} }; } }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
-  const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.dismiss());
+  const p = await ctx.newPage(); if (DEVI) await p.addInitScript((d) => { document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.setProperty('--sat', d.sat); document.documentElement.style.setProperty('--sab', d.sab); }); }, DEVI); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('dialog', (d) => d.dismiss());
   await p.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await p.goto(URL0); await p.waitForTimeout(1200);
   await p.evaluate(() => { window.isPremium = () => true; window.open = () => null; const d = todayStr(); state.settings.onboarded = true; state.settings.permAsked2 = true; state.settings.concernKeys = ['acne', 'dry', 'spot']; state.settings.ageBand = '20代'; state.settings.gender = '女性';
     const P = (id, name, cat, ing, x) => Object.assign({ id, demo: false, purchases: [], catalogId: null, name, brand: 'テスト', category: cat, purposes: [], ingredients: ing, timing: '朝・夜', frequency: '毎日', startDate: addDays(d, -30), status: '使用中', endDate: '', memo: '', pao: 6, order: null }, x || {});

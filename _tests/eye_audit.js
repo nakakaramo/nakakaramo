@@ -8,7 +8,7 @@ module.exports = `(() => {
   const W = innerWidth, runs = [];
   const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (t) => t.textContent.trim().length && !t.parentElement.closest('svg,script,style,noscript,#modal-ghost,.sr-only,[aria-hidden="true"],textarea,select,option,.ptr,.ptr2') ? 1 : 2 });
   for (let t; (t = tw.nextNode());) { const e = t.parentElement; const rg = document.createRange(); rg.selectNodeContents(t); const rs = [...rg.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5); if (!rs.length || hidden(e)) continue;
-    let clip = false; for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (/(hidden|clip|auto|scroll)/.test(s.overflowY + s.overflowX)) { const nr = n.getBoundingClientRect(); if (!rs.some((r) => r.bottom > nr.top + 1 && r.top < nr.bottom - 1 && r.right > nr.left + 1 && r.left < nr.right - 1)) { clip = true; break; } } if (n.tagName === 'DETAILS' && !n.open && !e.closest('summary')) { clip = true; break; } }
+    let clip = false; for (let n = e.parentElement; n && n !== document.body; n = n.parentElement) { const s = getComputedStyle(n); if (/(hidden|clip|auto|scroll)/.test(s.overflowY + s.overflowX)) { const nr = n.getBoundingClientRect(); if (!rs.some((r) => r.bottom > nr.top + 1 && r.top < nr.bottom - 1 && r.right > nr.left + 1 && r.left < nr.right - 1)) { clip = true; break; } } if (n.tagName === 'DETAILS' && !n.open && !(e.closest('summary') && e.closest('summary').parentElement === n)) { clip = true; break; } }
     if (clip) continue; runs.push({ t, e, rs, txt: t.textContent.trim().slice(0, 30) }); }
   const add = (k, txt, info) => out.push(k + '｜' + txt + (info ? '｜' + info : ''));
   for (const R of runs) {

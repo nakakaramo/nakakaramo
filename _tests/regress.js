@@ -3918,6 +3918,22 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const t = getComputedStyle(ind).transitionDuration.split(',').map((x) => parseFloat(x)); if (Math.max(...t) > 0.31) bad.push('丸の動きが長い ' + getComputedStyle(ind).transitionDuration); if (/1\.15/.test(getComputedStyle(ind).transitionTimingFunction)) bad.push('丸が行き過ぎて戻る');
     await w(600); const sp = a.querySelector('span'), sp2 = document.querySelector('#bottom-nav .bn-item:not(.active) span'); if (sp && sp2 && getComputedStyle(sp).fontWeight !== getComputedStyle(sp2).fontWeight) bad.push('選んだ項目の文字が太い'); location.hash = '#/home'; await w(400);
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-26 Keiichiro「アップルの全部の機種に合うように」：小さいiPhone（SE 320×568・375×667）から大きいiPhone（440×956）まで、いちばん下までスクロールしたとき、ボタンや切り替えが下のバー・＋ボタンに隠れない（SEで最後の「使用中」が＋ボタンに隠れていた）。表は小さい画面では1行ずつのカード
+  { const res = [];
+    for (const [W, H, T, B] of [[320, 568, 20, 0], [375, 667, 20, 0], [375, 812, 50, 34], [440, 956, 62, 34]]) {
+      const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+      await pg.addInitScript((d) => { const o = { addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}), health: async () => ({ days: [] }), permissions: async () => ({}), request: async () => ({}) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.setProperty('--sat', d[0] + 'px'); document.documentElement.style.setProperty('--sab', d[1] + 'px'); }); }, [T, B]);
+      await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+      const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; window.isPremium = () => true; state.settings.onboarded = true; state.settings.permAsked2 = true; document.querySelectorAll('.tw-ov,.hap-ov,.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
+        const d = todayStr(), P = (id, name, cat) => ({ id, demo: false, purchases: [], catalogId: '', name, brand: 'テスト', category: cat, purposes: ['ニキビ'], ingredients: '水', timing: '朝・夜', frequency: '毎日', startDate: addDays(d, -30), status: '使用中', endDate: '', memo: '', pao: 0, order: null });
+        state.myProducts = ['化粧水・トナー', '美容液', 'クリーム', '日焼け止め', '洗顔', '乳液'].map((c, i) => P('c' + i, 'とても長い商品の名前のテスト用アイテム ' + i, c)); state.skinLogs = Array.from({ length: 8 }, (_, i) => ({ id: 's' + i, date: addDays(d, -i), condition: 3, acneCount: 1, usedProducts: ['c0'], photo: '' })); state = normalize(JSON.parse(JSON.stringify(state)));
+        for (const h of ['#/my', '#/home', '#/care', '#/account', '#/visit']) { location.hash = h; await w(700); window.scrollTo(0, 1e6); await w(450); const nav = document.querySelector('#bottom-nav').getBoundingClientRect(), fab = document.querySelector('body > .fab-host .my-fab'), fr = fab && fab.getBoundingClientRect();
+          const hid = [...document.querySelectorAll('#main button, #main a[href], #main input, #main [data-action], #main .m-sw')].filter((e) => { const q = e.getBoundingClientRect(); if (q.width < 5 || q.height < 5 || getComputedStyle(e).visibility === 'hidden') return false; return (q.bottom > nav.top + 2 && q.top < nav.bottom) || (fr && q.right > fr.left + 2 && q.left < fr.right && q.bottom > fr.top + 2 && q.top < fr.bottom); });
+          if (hid.length) bad.push(h + '：' + hid.map((e) => (e.textContent || e.className).trim().slice(0, 12)).join('|') + ' が隠れる'); }
+        const td = [...document.querySelectorAll('#main table td')].pop(); if (innerWidth <= 400 && td && td.getBoundingClientRect().width < innerWidth * 0.5) bad.push('受診メモの表が小さい画面で3列のまま（' + Math.round(td.getBoundingClientRect().width) + 'px）');
+        return bad; });
+      if (r.length) res.push(W + '×' + H + ' ' + r.join(' / ')); await cx.close(); }
+    check('どのiPhoneの大きさでも、いちばん下までスクロールすればボタンが下のバー・＋ボタンに隠れない・表は小さい画面でカード', !res.length, res.join(' ／ ')); }
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

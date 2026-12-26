@@ -795,6 +795,7 @@ details.acc-cmp{margin-top:14px}
    少し薄い緑・少し小さく、下のメニューのすぐ上・右に置く（Keiichiro） */
 #main .my-fab{display:none!important}
 .fab-host{position:fixed;right:16px;bottom:calc(var(--bnav-h,64px) + 14px);z-index:25;pointer-events:none}
+body.has-fab #main::after{content:'';display:block;height:76px} /* ＋ボタン（48px）＋すき間の分、下に余白を足す */
 .fab-host .my-fab{pointer-events:auto;margin:0;width:auto;display:block}
 .fab-host .my-fab .btn,.fab-host .my-fab .btn.btn-primary,.fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;max-width:none!important;border-radius:50%!important;padding:0!important;display:grid!important;place-items:center;background:var(--green-d)!important;color:#fff!important;border:0!important;box-shadow:none!important;transform:none!important;opacity:1!important}/* 2026-12-19 Keiichiro：Myアイテムの追加ボタンを少し小さく（56→48px） */
 .fab-host .my-fab .btn:active,.fab-host .my-fab :active > .btn{filter:brightness(.92)}
@@ -1893,6 +1894,8 @@ input[type="date"].input::-webkit-date-and-time-value,input[type="time"].input::
 .table td{padding:10px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .table .r{text-align:right;white-space:nowrap}
 .table-wrap{overflow-x:auto}
+/* 12-26 Keiichiro「アップルの全部の機種に合うように」：小さいiPhone（SE・幅320〜375）では3列の表が細く、「朝・夜・毎日」が1行2文字ずつ折り返していた → 幅400以下は1行ずつのカードにして、項目名を添える */
+@media (max-width:400px){.tbl-stack thead{display:none}.tbl-stack,.tbl-stack tbody,.tbl-stack tr,.tbl-stack td{display:block;width:auto}.tbl-stack tr{padding:10px 0;border-bottom:1px solid var(--line)}.tbl-stack td{border:0;padding:2px 0}.tbl-stack td[data-l]{display:flex;gap:8px;font-size:13px}.tbl-stack td[data-l]::before{content:attr(data-l);color:var(--muted);font-size:12px;min-width:4.5em;flex:none}}
 .points li{margin-bottom:10px;font-size:14px;line-height:1.7}
 .points{padding-left:20px;margin:0}
 .legal{font-size:14px;line-height:1.85}
@@ -3462,13 +3465,13 @@ html.ag-flat .card{box-shadow:none;border:1px solid transparent} /* 12-23 Apple�
 .home-tabs .ht-ind{height:2px;bottom:-1px;background:#3F6B4E}
 :root[data-theme="dark"] .home-tabs .ht-ind{background:#5E9E72}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .home-tabs .ht-ind{background:#5E9E72}}
-html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(246,243,238,.97)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:background-color .2s ease} /* 12-25 実機「下にスクロールしたとき上のバーが若干ズレる」：スクロールした瞬間にぼかし（backdrop-filter）を付け外ししていたため、iPhoneが上の帯を別の層に描き直し、帯と文字が1pxほど上下に動いていた → ぼかしは付けず、ほぼ不透明の同じ色にする */ /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
-html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.97)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgba(18,18,18,.97)!important}}
+html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgb(246,243,238)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:background-color .2s ease} /* 12-25 実機「下にスクロールしたとき上のバーが若干ズレる」：スクロールした瞬間にぼかし（backdrop-filter）を付け外ししていたため、iPhoneが上の帯を別の層に描き直し、帯と文字が1pxほど上下に動いていた → ぼかしは付けず、同じ色にする（12-26：少し透けると下の文字がうっすら見えたので、透けない色に） */ /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
+html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgb(18,18,18)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgb(18,18,18)!important}}
 /* 12-23 実機：ガラスの帯の上（時計のところ）だけ白いままで、境目が見えていた → 時計のところも同じガラスに */
-html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgba(246,243,238,.97)!important;-webkit-backdrop-filter:none;backdrop-filter:none} /* 12-24 実機「下にスクロールしたとき上のところがおかしい」：背景をあたたかい色にしたあと、上の帯のガラスだけ白で、時計の帯（生成り色）と2色に分かれていた → どちらも同じ生成り色のガラスに */
-html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.97)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgba(18,18,18,.97)!important}}
+html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgb(246,243,238)!important;-webkit-backdrop-filter:none;backdrop-filter:none} /* 12-24 実機「下にスクロールしたとき上のところがおかしい」：背景をあたたかい色にしたあと、上の帯のガラスだけ白で、時計の帯（生成り色）と2色に分かれていた → どちらも同じ生成り色のガラスに */
+html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgb(18,18,18)!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgb(18,18,18)!important}}
 html.ag-tabpill .home-tabs .ht-ind{top:50%;bottom:auto;height:28px;margin-top:-14px;border-radius:16px;z-index:0;background:linear-gradient(180deg,rgba(200,228,130,.40) 0%,rgba(165,205,90,.28) 100%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(110,160,50,.14)}
 html.ag-tabpill .home-tabs .ht{z-index:1}
 html.ag-tabpill[data-theme="dark"] .home-tabs .ht-ind{background:rgba(160,205,95,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
@@ -3962,7 +3965,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261226084308'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261226105724'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -9245,7 +9248,7 @@ function viewVisit() {
       <dt>睡眠</dt><dd>${sl.length ? `平均 ${esc(fmtHM(avg(sl)))}（${sl.length}日分）` : '記録なし'}</dd></dl>
     <p class="small muted pg-foot" style="margin-top:10px">自己評価による記録です。診断や治療の効果を示すものではありません。</p></div>
   <div class="card"><div class="card-h"><h2>この期間に使った化粧品</h2></div>
-    ${used.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>商品</th><th>使用期間</th><th>使い方</th></tr></thead><tbody>${used.map(p => `<tr><td>${esc(p.name)}<div class="small muted">${esc([p.brand, p.category].filter(Boolean).join('・'))}</div></td><td class="small">${fmtShort(p.startDate)}〜${p.status === '使用終了' ? fmtShort(p.endDate) : '使用中'}</td><td class="small">${esc(p.timing)}・${esc(p.frequency)}</td></tr>`).join('')}</tbody></table></div>
+    ${used.length ? `<div class="table-wrap"><table class="table tbl-stack"><thead><tr><th>商品</th><th>使用期間</th><th>使い方</th></tr></thead><tbody>${used.map(p => `<tr><td>${esc(p.name)}<div class="small muted">${esc([p.brand, p.category].filter(Boolean).join('・'))}</div></td><td class="small" data-l="使用期間">${fmtShort(p.startDate)}〜${p.status === '使用終了' ? fmtShort(p.endDate) : '使用中'}</td><td data-l="使い方" class="small">${esc(p.timing)}・${esc(p.frequency)}</td></tr>`).join('')}</tbody></table></div>
       <p class="small muted" style="margin-top:8px">全成分は、各商品の画面で確認できます。商品の容器を持参すると、より正確に伝えられます。</p>` : '<p class="small muted">登録された商品はありません。</p>'}</div>
   ${memos.length ? `<div class="card"><div class="card-h"><h2>記録のメモ（新しい順）</h2></div>${memos.map(l => `<p class="small" style="margin-bottom:6px"><b>${fmtShort(l.date)}</b>　${esc(l.memo)}</p>`).join('')}</div>` : ''}
   ${ui.visitPhotos && photos.length ? `<div class="card"><div class="card-h"><h2>肌の写真</h2></div><div class="photo-grid">${photos.map(l => `<figure style="margin:0"><img src="${safeImg(l.photo)}" alt="${esc(l.date)}の写真" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px"><figcaption class="small muted">${fmtShort(l.date)}</figcaption></figure>`).join('')}</div></div>` : ''}
@@ -18632,6 +18635,7 @@ function redirectTo(h) { try { history.replaceState({d:isRootHash(h) ? 0 : 1}, '
 // Myアイテムの追加ボタンを、ページの外の動かない場所に移す（ページの中にあると、引っぱって更新・タブの切り替えで一緒に動いた）
 function fabPortal() {
   let host = document.querySelector('body > .fab-host'); const f = document.querySelector('#main > .my-fab, #main .my-fab');
+  document.body.classList.toggle('has-fab', !!f); // 12-26 全機種の点検：小さいiPhone（SE）では、いちばん下までスクロールしても最後の商品の「使用中」が＋ボタンに隠れていた → ＋ボタンがある画面は、下に＋ボタンの分の余白を足す
   if (!f) { if (host) host.remove(); return; }
   if (!host) { host = document.createElement('div'); host.className = 'fab-host'; document.body.appendChild(host); } // 12-26 Keiichiro「追加ボタンが出るのが遅い」：下のバーで切り替えたときは画面と同時に出す。横にすべる移動のときは navAnim で画面と一緒に動かす // 2026-12-25 点検：前の画面から戻るとき、すべって入ってくる途中のページより先に＋ボタンだけが出て、出ていくページの上に重なっていた → 入ってきてから出す
   const nav = document.getElementById('bottom-nav'); if (nav && nav.offsetHeight) { const r = nav.getBoundingClientRect(); document.documentElement.style.setProperty('--bnav-h', Math.round(Math.max(nav.offsetHeight, window.innerHeight - r.top)) + 'px'); } /* 2026-12-22 下のバーが浮いた形になったので、画面の下からバーの上までの高さにする */

@@ -25,6 +25,8 @@ echo "== 指の動き";           node "$T/gestures.js" "$F"
 echo "== iPhoneの仕組み（WebKit）でシートの点検"; if ! node -e "require('fs').accessSync(require('playwright').webkit.executablePath())" 2>/dev/null; then (cd "$T/.." && timeout 300 npx -y playwright install webkit >/dev/null 2>&1) || true; fi
 if node -e "require('fs').accessSync(require('playwright').webkit.executablePath())" 2>/dev/null; then WKO="$(BR=webkit node "$T/sheetgeo.js" "$F" 2>&1)"; echo "$WKO" | tail -3; echo "$WKO" | grep -q "^SHEET 0" || { echo "WebKitのシートの点検：直すところがあります"; echo "$WKO" | grep -v "^SHEET\|^ERRS" | head -20; exit 1; }; else echo "（WebKitを入れられなかったので、この点検は飛ばしました）"; fi
 echo "== 目で見る点検";       EYED="$(mktemp -d)"; APP=1 EYE=1 node "$T/shots.js" "$F" "$EYED" >/dev/null; cat "$EYED/eye.txt" 2>/dev/null | head -40; if grep -E "画面の横へはみ出す|文字が切れている|細い列で折り返し|点検できない" "$EYED/eye.txt" >/dev/null 2>&1; then echo "目で見る点検：直すところがあります"; exit 1; fi; echo "目で見る点検：問題なし"
+# 2026-12-26 いちばん小さいiPhone（SE 第1世代・幅320）でも同じ点検をする（小さい画面で表の列が細くなっていた）
+echo "== 目で見る点検（小さいiPhone 320×568）"; EYES="$(mktemp -d)"; DEV=320x568@20/0 APP=1 EYE=1 node "$T/shots.js" "$F" "$EYES" >/dev/null; if grep -E "画面の横へはみ出す|文字が切れている|細い列で折り返し|点検できない" "$EYES/eye.txt" >/dev/null 2>&1; then grep -E "画面の横へはみ出す|文字が切れている|細い列で折り返し|点検できない" "$EYES/eye.txt" | head -20; echo "小さいiPhoneの目で見る点検：直すところがあります"; exit 1; fi; echo "小さいiPhoneの目で見る点検：問題なし"
 if [ "$MODE" = full ]; then echo "== 全部の機能（8人）"; node "$T/features.js" "$F"
 else echo "== 全部の機能（4人）"; SET=A,D,F,G node "$T/features.js" "$F"; fi
 echo "ALL_TESTS_PASSED"
