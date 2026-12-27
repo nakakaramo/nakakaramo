@@ -3943,6 +3943,19 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(100); const m2 = document.querySelector('#modal-root .modal'); if (m2.classList.contains('sh-mid')) bad.push('描き直すと縮む');
     try { closeModal(true); } catch (e) { /* 何もしない */ } openModal({ title: '長いシート', body: long }); await w(100); if (!document.querySelector('#modal-root .modal').classList.contains('sh-mid')) bad.push('閉じて開き直しても大きいまま'); try { closeModal(true); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-27 Keiichiro「テストして」で見つけた：暗い表示ではシートの後ろが前のまま暗かった（.55）／上へ引いて広げると一瞬で大きくなった（指で引く間、高さの動きが消えていた）／検索のシートは広げても7割で止まった
+  check('暗い表示でも後ろはほとんど暗くせず、上へ引くとすっと伸びて広がり、検索のシートも画面いっぱいまで広がる', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), raf = () => new Promise((x) => requestAnimationFrame(() => x())), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
+    const long = '<p>' + Array.from({ length: 60 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>'; const th0 = document.documentElement.dataset.theme; document.documentElement.dataset.theme = 'dark';
+    openModal({ title: '長いシート2', body: long }); await w(400); const m = document.querySelector('#modal-root .modal'); const a = (getComputedStyle(m.parentElement).backgroundColor.match(/[\d.]+/g) || [])[3]; if (a == null || +a > 0.15) bad.push('暗い表示で後ろが暗すぎる ' + a);
+    if (th0 == null) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = th0;
+    const h = m.querySelector('.sheet-grab') || m.querySelector('.modal-head'), q = h.getBoundingClientRect(), x = q.left + 60, y = q.top + q.height / 2, h0 = m.getBoundingClientRect().height;
+    const pe = (t, yy) => h.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: yy, pointerId: 1, isPrimary: true }));
+    pe('pointerdown', y); for (let i = 1; i <= 5; i++) { document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y - i * 8, pointerId: 1 })); await raf(); }
+    await w(60); const hm = m.getBoundingClientRect().height; document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y - 40, pointerId: 1 })); await w(500); const h1 = m.getBoundingClientRect().height;
+    if (!(h1 > innerHeight * 0.8)) bad.push('上へ引いても広がらない ' + Math.round(h1)); else if (!(hm > h0 + 5 && hm < h1 - 5)) bad.push('上へ引くと一瞬で大きくなる（途中の高さがない） ' + Math.round(h0) + '→' + Math.round(hm) + '→' + Math.round(h1));
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/my'; await w(500); openAddSheet('my'); await w(500); const t = document.querySelector('#modal-root .modal.tall'); if (!t) bad.push('検索のシートが出ない'); else { t.querySelector('.modal-body').scrollTop = 0; sheetExpand(t); await w(500); const r = t.getBoundingClientRect(); if (r.height < innerHeight * 0.85) bad.push('検索のシートが広げても画面いっぱいにならない ' + Math.round(r.height)); }
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300);
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
   { const res = [];
     for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
@@ -3950,6 +3963,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
       const r = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; window.isPremium = () => true; state.settings.onboarded = true; state.settings.permAsked2 = true; document.querySelectorAll('.tw-ov,.hap-ov,.pm-ov').forEach((x) => x.remove()); try { closeModal(true); } catch (e) { /* 何もしない */ }
         for (const h of ['#/home', '#/my', '#/routine', '#/log', '#/account']) { location.hash = h; await w(700); if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(h + ' 横にはみ出す'); const f = document.querySelector('body > .fab-host .my-fab'); if (f) { const q = f.getBoundingClientRect(); if (q.right > innerWidth || q.bottom > innerHeight) bad.push('＋ボタンが画面の外'); } }
+        location.hash = '#/privacy'; await w(700); const lt = document.querySelector('.legal-table td'); if (lt && lt.getBoundingClientRect().width < lt.closest('table').getBoundingClientRect().width * 0.22) bad.push('プライバシーの表が細い列で折り返す（12-27 Duoの内側） ' + Math.round(lt.getBoundingClientRect().width));
         location.hash = '#/home'; await w(600); const nl = document.querySelector('[data-action="new-log"]'); if (nl) { nl.click(); await w(700); const m = document.querySelector('#modal-root .modal'); if (!m) bad.push('記録のシートが出ない'); else { const q = m.getBoundingClientRect(); if (q.left < -1 || q.right > innerWidth + 1 || q.top < 0 || q.bottom > innerHeight + 1) bad.push('シートが画面からはみ出す'); } try { closeModal(true); } catch (e) { /* 何もしない */ } }
         return bad; });
       if (r.length) res.push(W + '×' + H + ' ' + r.join(' / ')); await cx.close(); }

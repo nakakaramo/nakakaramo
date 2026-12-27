@@ -1908,8 +1908,9 @@ input[type="date"].input::-webkit-date-and-time-value,input[type="time"].input::
 .legal-table{border-collapse:collapse;width:100%;min-width:560px;font-size:13px}
 .legal-table th,.legal-table td{border:1px solid var(--line);padding:8px;vertical-align:top;text-align:left}
 .legal-table th{background:var(--surface-2,rgba(0,0,0,.03))}
+.legal-table th:first-child,.legal-table td:first-child{width:26%} /* 12-27 点検：パソコン・iPhone Duoの横向きで送信先の列が細く（約90px）、何行にも折り返していた */
 /* 12-25 点検：スマホでは3列の表が細く、送信先が1行2〜3文字で折り返して読みにくかった → スマホは送信先ごとのカードにして、項目名を上に添える */
-@media (max-width:639px){.legal-table{min-width:0;border:0}.legal-table thead{display:none}.legal-table tr{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}.legal-table td{display:block;border:0;padding:3px 0}.legal-table td:first-child{font-weight:700;font-size:14px;padding-bottom:4px}.legal-table td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:4px}}
+@media (max-width:760px){.legal-table th:first-child,.legal-table td:first-child{width:auto}.legal-table{min-width:0;border:0}.legal-table thead{display:none}.legal-table tr{display:block;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}.legal-table td{display:block;border:0;padding:3px 0}.legal-table td:first-child{font-weight:700;font-size:14px;padding-bottom:4px}.legal-table td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:11px;font-weight:700;color:var(--muted);margin-top:4px}}
 .legal-kv dd{line-height:1.7}
 .rpc-head{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 8px}.rpc-head h2{font-size:17px;margin:0;color:var(--muted)}.rpc-now{font-size:14px;font-weight:600;background:none;border:0;padding:0;color:var(--green-d);cursor:pointer}
 .rpc-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y}.rpc-car::-webkit-scrollbar{display:none}
@@ -3579,6 +3580,7 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
    動き：シートは弾まないバネ（cubic-bezier(.32,.72,0,1)・約0.5秒。ページの出入りと同じ曲線） */
 @media (max-width:639px){
   .modal-backdrop{background:rgba(48,36,22,.08)} /* 12-26 録画のように、後ろはほとんど暗くしない */
+  :root[data-theme="dark"] .modal-backdrop{background:rgba(0,0,0,.14)} /* 12-27 暗い表示でも同じく、ほとんど暗くしない（前は .55 のままだった） */
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full){width:100%;margin:0;border-radius:30px 30px 0 0;max-height:calc(100vh - max(var(--sat),12px) - 10px);max-height:calc(100dvh - max(var(--sat),12px) - 10px);
     background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;
     box-shadow:0 -2px 18px rgba(48,36,22,.12),0 -1px 3px rgba(0,0,0,.04);overflow:hidden;animation:sheetUpF .22s cubic-bezier(.25,.85,.3,1);transition:max-height .3s cubic-bezier(.25,.85,.3,1),height .3s cubic-bezier(.25,.85,.3,1)} /* 12-26 Keiichiro（Googleマップの録画）：画面の幅いっぱい・下にくっついて、上の角だけ丸い。下から約0.2秒ですっと出る（.4秒から） */
@@ -3588,13 +3590,13 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full)::after{display:none}
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full) .modal-foot{background:transparent;padding-bottom:calc(14px + max(0px,env(safe-area-inset-bottom) - 14px))}
   :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full) .modal-head{border-bottom-color:rgba(60,50,40,.08)}
-  /* 12-23 実機：検索のシート（化粧品を追加など）も、画面いっぱいの白でなく、端から浮いた小さめのガラスに（高さは画面の7割・最大640px。文字を打つときはキーボードの上いっぱい） */
-  :is(#modal-root,#modal-ghost)>.modal-backdrop:not(.kb)>.modal.tall{height:min(640px,72vh);height:min(640px,72dvh)}
+  /* 検索のシート（化粧品を追加など）：まず半分（sh-mid）、広げたら画面いっぱい。文字を打つときはキーボードの上いっぱい */
+  :is(#modal-root,#modal-ghost)>.modal-backdrop:not(.kb)>.modal.tall{height:calc(100vh - max(var(--sat),12px) - 10px);height:calc(100dvh - max(var(--sat),12px) - 10px)} /* 12-27 半分から広げたら、ほかのシートと同じく画面いっぱい（前は7割で止まった） */
   #modal-ghost .modal,#modal-ghost>.modal-backdrop>.modal:not(.sw-full){animation:ghostDownF .34s cubic-bezier(.32,.72,0,1) forwards!important} /* 12-24 写しに「出てくる動き」が付いて、閉じたあとシートがもう一度上がってきていた（後ろの指定が強かった） */
   #modal-ghost .modal-backdrop{animation:ghostBgF .34s ease forwards} /* 12-24 シートの写しは透けさせない（後ろの暗さだけ消える） */
   :root[data-theme="dark"] :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full){background:#1C1C1E;box-shadow:0 -2px 18px rgba(0,0,0,.5)}
 }
-@media (max-width:639px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full){background:#1C1C1E;box-shadow:0 -2px 18px rgba(0,0,0,.5)}}
+@media (max-width:639px) and (prefers-color-scheme:dark){:root:not([data-theme="light"]) .modal-backdrop{background:rgba(0,0,0,.14)}:root:not([data-theme="light"]) :is(#modal-root,#modal-ghost)>.modal-backdrop>.modal:not(.sw-full){background:#1C1C1E;box-shadow:0 -2px 18px rgba(0,0,0,.5)}}
 @keyframes sheetUpF{from{transform:translateY(100%)}to{transform:none}}
 @keyframes ghostDownF{to{transform:translateY(calc(100% + 16px))}}
 @keyframes ghostBgF{to{background-color:transparent}}
@@ -3970,7 +3972,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261227070353'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261227095013'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5846,7 +5848,7 @@ document.addEventListener('change', e => { if (e.target.closest && e.target.clos
   document.addEventListener('pointerdown', e => {
     if (window.innerWidth >= 640) return;
     const h = e.target.closest('#modal-root .sheet-grab, #modal-root .modal-head'); if (!h || e.target.closest('button')) return;
-    const m = h.closest('.modal'); drag = {m, y:e.clientY, t:performance.now(), dy:0}; m.style.transition = 'none';
+    const m = h.closest('.modal'); drag = {m, y:e.clientY, t:performance.now(), dy:0}; m.style.transition = 'max-height .3s cubic-bezier(.25,.85,.3,1),height .3s cubic-bezier(.25,.85,.3,1)'; // 指に付いて動かす（位置はすぐ）。12-27 高さの動きは残す：上へ引いて広がるとき、一瞬で大きくならずにすっと伸びる
   });
   document.addEventListener('pointermove', e => {
     if (!drag) return; drag.up = Math.max(drag.up || 0, drag.y - e.clientY); drag.dy = Math.max(0, e.clientY - drag.y); drag.m.style.transform = `translateY(${drag.dy}px)`;
@@ -5856,7 +5858,7 @@ document.addEventListener('change', e => { if (e.target.closest && e.target.clos
     if (!drag) return; const d = drag; drag = null;
     const v = d.dy / Math.max(1, performance.now() - d.t);
     if (d.dy > 110 || (d.dy > 40 && v > 0.6)) dismissModal(true);
-    else { d.m.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.2)'; d.m.style.transform = ''; }
+    else { d.m.style.transition = 'transform .25s cubic-bezier(.2,.9,.3,1.2),max-height .3s cubic-bezier(.25,.85,.3,1),height .3s cubic-bezier(.25,.85,.3,1)'; d.m.style.transform = ''; } // 12-27 離したあとも、スクロールで広がるときの高さの動きを残す
   };
   document.addEventListener('pointerup', end); document.addEventListener('pointercancel', end);
 })();
