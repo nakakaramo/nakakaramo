@@ -3935,11 +3935,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (r.length) res.push(W + '×' + H + ' ' + r.join(' / ')); await cx.close(); }
     check('どのiPhoneの大きさでも、いちばん下までスクロールすればボタンが下のバー・＋ボタンに隠れない・表は小さい画面でカード', !res.length, res.join(' ／ ')); }
   // 2026-12-26 Keiichiro（Googleマップの録画）「トーストの動きと大きさを動画のように」：シートはまず半分くらいの高さで出て、中をスクロール・上へ引く・入力欄を押すと画面いっぱいに広がる。広げたあと同じシートが描き直されても縮まない。後ろはほとんど暗くしない
-  check('シートは半分の高さで出て、スクロールで画面いっぱいに広がり、描き直しても縮まない・後ろはほとんど暗くしない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
+  check('シートは半分の高さで出て、指で触ってスクロールすると画面いっぱいに広がる（触らずに中身が動いただけでは広がらない）・描き直しても縮まない・後ろはほとんど暗くしない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
     const long = '<p>' + Array.from({ length: 60 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>'; openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(400); const m = document.querySelector('#modal-root .modal'); if (!m) return 'シートが出ない';
     const h1 = m.getBoundingClientRect().height; if (!m.classList.contains('sh-mid') || h1 > innerHeight * 0.54 || h1 < innerHeight * 0.4) bad.push('最初が半分くらいの高さでない ' + Math.round(h1));
     const bg = getComputedStyle(m.parentElement).backgroundColor.match(/[\d.]+/g); if (bg && bg[3] != null && +bg[3] > 0.12) bad.push('後ろが暗すぎる ' + bg[3]);
-    const b = m.querySelector('.modal-body'); b.scrollTop = 30; b.dispatchEvent(new Event('scroll')); await w(450); const h2 = m.getBoundingClientRect().height; if (h2 < innerHeight * 0.8) bad.push('スクロールしても広がらない ' + Math.round(h2));
+    const b = m.querySelector('.modal-body'); b.scrollTop = 30; b.dispatchEvent(new Event('scroll')); await w(450); if (!m.classList.contains('sh-mid')) bad.push('触っていないのに、中身が動いただけで広がる（12-27 実機）'); b.scrollTop = 0; await w(50); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); b.scrollTop = 12; b.dispatchEvent(new Event('scroll')); await w(300); if (!m.classList.contains('sh-mid')) bad.push('押しただけで中身が少し動くと広がる（12-27 実機）'); b.scrollTop = 0; await w(50); b.scrollTop = 40; b.dispatchEvent(new Event('scroll')); await w(450); const h2 = m.getBoundingClientRect().height; if (h2 < innerHeight * 0.8) bad.push('スクロールしても広がらない ' + Math.round(h2));
     openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(100); const m2 = document.querySelector('#modal-root .modal'); if (m2.classList.contains('sh-mid')) bad.push('描き直すと縮む');
     try { closeModal(true); } catch (e) { /* 何もしない */ } openModal({ title: '長いシート', body: long }); await w(100); if (!document.querySelector('#modal-root .modal').classList.contains('sh-mid')) bad.push('閉じて開き直しても大きいまま'); try { closeModal(true); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
@@ -3956,6 +3956,16 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/my'; await w(500); openAddSheet('my'); await w(500); const t = document.querySelector('#modal-root .modal.tall'); if (!t) bad.push('検索のシートが出ない'); else { t.querySelector('.modal-body').scrollTop = 0; sheetExpand(t); await w(500); const r = t.getBoundingClientRect(); if (r.height < innerHeight * 0.85) bad.push('検索のシートが広げても画面いっぱいにならない ' + Math.round(r.height)); }
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300);
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-27 実機（ミラーリング）：アカウントの「かぶれた・アレルギーの成分」が「かぶれた・アレルギー／の成分」と言葉の途中で折り返していた → 「・」の後ろで折り返す
+  check('アカウントの項目名は言葉の途中で折り返さない（かぶれた・／アレルギーの成分）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); location.hash = '#/account'; await w(700);
+    const b = [...document.querySelectorAll('.acc-row b')].find((x) => /アレルギーの成分/.test(x.textContent)); if (!b) return '項目が見つからない'; const bad = []; b.style.display = 'inline-block'; b.style.width = '140px'; /* iPhoneの字は少し広いので、細い幅にして確かめる */
+    const r = document.createRange(), tn = [...b.childNodes].filter((n) => n.nodeType === 3).find((n) => /アレルギーの成分/.test(n.textContent)) || b.firstChild; const i = tn.textContent.indexOf('アレルギーの成分');
+    if (i < 0) { const all = b.textContent; if (!/・/.test(all)) bad.push('文字が変わった'); } else { r.setStart(tn, i); r.setEnd(tn, i + 8); const ys = new Set([...r.getClientRects()].map((q) => Math.round(q.top))); if (ys.size > 1) bad.push('「アレルギーの成分」が途中で折り返す'); }
+    b.style.display = ''; b.style.width = ''; location.hash = '#/home'; await w(300); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-27 実機（ミラーリング）：化粧品を追加の入力欄を押してから×で閉じると、キーボードが残って下のバーを隠していた → 閉じるときに入力欄から離れる
+  check('入力欄を押したままシートを閉じても、キーボードが残らない（入力欄から離れる）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); location.hash = '#/my'; await w(500); try { closeModal(true); } catch (e) { /* 何もしない */ }
+    openAddSheet('my'); await w(500); const inp = document.querySelector('#modal-root input[type=search]'); if (!inp) return '入力欄が出ない'; let blurred = false; inp.blur = function () { blurred = true; return HTMLElement.prototype.blur.call(this); }; /* iPhone（WebKit）は入力欄を消しただけではキーボードを閉じないので、はっきり離すか確かめる */ inp.focus(); await w(50);
+    document.querySelector('#modal-root [data-action="close-modal"]').click(); await w(400); location.hash = '#/home'; await w(300); return blurred ? true : '閉じても入力欄から離れない（キーボードが残る）'; }) === true);
   // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
   { const res = [];
     for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());

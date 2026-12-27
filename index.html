@@ -195,6 +195,7 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .acc-row{display:grid;grid-template-columns:22px 1fr 12px;align-items:center;gap:12px;padding:14px 18px;color:var(--ink);text-decoration:none}
 .acc-row+.acc-row{border-top:1px solid var(--line)}
 .acc-row svg{width:22px;height:22px;color:var(--green-d)}
+.acc-row b{word-break:keep-all;overflow-wrap:anywhere} /* 12-27 実機：「かぶれた・アレルギー／の成分」と途中で切れていた → 言葉の切れ目（・）で折り返す */
 .ai-sec.acc-grp-h{margin:24px 6px 8px!important;font-size:13px;letter-spacing:.04em}
 .acc-grp{margin-bottom:0}
 .pick-list{margin:-4px 0}
@@ -3972,7 +3973,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261227095013'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261227110924'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5644,7 +5645,13 @@ function sheetDetent(m, title) {
   if (SHEET_BIG && SHEET_BIG === title) { m.classList.add('sh-big'); return; }
   SHEET_BIG = ''; m.classList.add('sh-mid'); m.dataset.st = title || '';
   const b = m.querySelector('.modal-body');
-  if (b) b.addEventListener('scroll', () => { if (b.scrollTop > 6) sheetExpand(m); }, {passive:true});
+  // 12-27 実機（ミラーリング）：触っていないのに、開いてすぐ画面いっぱいに広がった（アプリやiPhoneが中身を少し動かしたスクロールでも広がっていた）
+  //   → 指で触った（押した・なぞった・ホイール）あとのスクロールだけで広げる。中身が短くて動かないシートでも、上へなぞれば広げる
+  let touched = false, y0 = null; const tch = () => { touched = true; };
+  m.addEventListener('pointerdown', tch, {passive:true}); m.addEventListener('wheel', tch, {passive:true});
+  m.addEventListener('touchstart', e => { touched = true; y0 = e.touches && e.touches[0] ? e.touches[0].clientY : null; }, {passive:true});
+  m.addEventListener('touchmove', e => { if (y0 != null && e.touches && e.touches[0] && y0 - e.touches[0].clientY > 24 && !e.target.closest('canvas')) sheetExpand(m); }, {passive:true});
+  if (b) b.addEventListener('scroll', () => { if (touched && b.scrollTop > 24) sheetExpand(m); }, {passive:true}); // 12-27 実機：押しただけで中身が数px動いて広がっていた → はっきりスクロールしたときだけ
   m.addEventListener('pointerdown', e => { if (e.target.closest('input:not([type=checkbox]):not([type=radio]),textarea,select')) sheetExpand(m); }); // 入力欄を指で押したとき（自動で入力欄に合うだけでは広げない）
 }
 function sheetExpand(m) { if (!m || !m.classList.contains('sh-mid')) return; m.classList.remove('sh-mid'); m.classList.add('sh-big'); SHEET_BIG = m.dataset.st || ''; }
@@ -5810,6 +5817,7 @@ document.addEventListener('touchmove', lockTouchGuard, {passive:false});
 function lockScroll() { if (lockedY != null) return; lockedY = window.scrollY; document.body.classList.add('no-scroll'); }
 function unlockScroll() { if (lockedY == null) return; const y = lockedY; lockedY = null; document.body.classList.remove('no-scroll'); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
 function closeModal(now) { SHEET_BIG = ''; const r = $('#modal-root');
+  { const ae = document.activeElement; if (ae && ae !== document.body && r && r.contains(ae) && ae.blur) ae.blur(); } // 12-27 実機：入力欄を押したまま×で閉じると、シートが消えてもキーボード（上の ^ v ✓ の帯）が残って下のバーを隠していた
   // 閉じるときも、下にすっと消える（中身はすぐ消して、見た目だけ少し残す）。別の画面へ移るときは、すぐ消す（新しい画面の上に残って見えないように）
   const m0 = r.querySelector('.modal-backdrop');
   if (m0 && !now && !document.getElementById('modal-ghost') && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
@@ -17433,7 +17441,7 @@ function accGroupsHtml() {
   return ACC_GROUPS.map(([g, keys]) => { const rows = keys.map(k => [k, D[k]]).filter(([, x]) => x && !x.hide);
     if (!rows.length) return '';
     return `<h3 class="ai-sec acc-grp-h">${esc(g)}</h3><div class="card acc-sec acc-grp">${rows.map(([k, x]) => { const v = x.val ? x.val() : '';
-      const inner = `${icon(x.icon)}<span><b>${esc(x.t)}</b></span><em class="acc-val">${esc(v)}</em><i aria-hidden="true">›</i>`;
+      const inner = `${icon(x.icon)}<span><b>${esc(x.t).replace(/・/g, '・<wbr>')}</b></span><em class="acc-val">${esc(v)}</em><i aria-hidden="true">›</i>`;
       return x.action ? `<button type="button" class="acc-row" data-action="${x.action}"${x.id ? ` data-id="${x.id}"` : ''} id="acc-it-${k}">${inner}</button>` : `<a class="acc-row" href="#/account/s/${k}" id="acc-it-${k}">${inner}</a>`; }).join('')}</div>`; }).join('');
 }
 function accItems(sec) {
