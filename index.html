@@ -2720,6 +2720,7 @@ a.acc-me:active{transform:scale(.96)}
 .cc-pick{position:relative}.cc-in{position:static;min-width:0}.cc-iw{position:relative;display:block}
 .cc-in .input{width:100%;font-size:16px;padding-right:30px}
 .cc-in .input:placeholder-shown{padding-right:12px}
+@media (max-width:400px){.cc-in .input{padding-left:10px}.cc-in .input:placeholder-shown{padding-right:8px}} /* 12-28 点検：幅375でも、2つ並んだ入力欄の例（レチノール）が切れそうだった */
 @media (max-width:360px){.cc-pick{grid-template-columns:1fr;gap:4px}.cc-pick>span{justify-self:center;line-height:1}} /* 12-27 小さいiPhone（幅320）：2つ横に並んだ入力欄が細く、例の文字（レチノール・ビタミンC）が切れた → 縦に並べる */ /* 2026-12-11 空のときは×ボタンがないので、例の文字がはみ出さないよう右の余白を詰める */
 .cc-x{position:absolute;right:4px;top:0;bottom:0;margin:auto 0;transform:none!important;width:26px;height:26px;border:0;border-radius:50%;background:var(--surface2);color:var(--muted);font:inherit;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .cc-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;max-height:300px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:4px}
@@ -3976,7 +3977,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261227192625'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261228065654'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6971,7 +6972,7 @@ function findPaint() {
   if (fs.err) { box.innerHTML = rxH + `<p class="small muted">${esc(fs.err)}</p>`; return; }
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
   if (!fs.items.length && fs.cam && !rxH && /見つかりませんでした/.test((document.getElementById('cam-msg') || {}).textContent || '')) { box.innerHTML = ''; return; } /* 2026-12-22 写真の確認：上の知らせ（「〜と読み取りましたが、通販では見つかりませんでした」）と同じことを2回出さない */
-  if (!fs.items.length && !fs.cam && fs.kind === 'my' && fs.q) { box.innerHTML = rxH + `<button type="button" class="pop-item" data-action="add-as" data-id="${esc(fs.q)}"><span class="pop-img xim-ng">${icon('bottle')}</span><span class="pop-t"><b>${esc(fs.q)}</b><small>この名前で登録する</small></span></button>`; return; } // 12-27 Keiichiro「見つからない化粧品を入力をなくして」：見つからないと言わず、入れた名前をそのまま候補に出す
+  if (!fs.items.length && fs.kind === 'my' && (fs.cam ? fs.camName : fs.q)) { const nm = fs.cam ? fs.camName : fs.q; box.innerHTML = rxH + `<button type="button" class="pop-item" data-action="add-as" data-id="${esc(nm)}"><span class="pop-img xim-ng">${icon('bottle')}</span><span class="pop-t"><b>${esc(nm)}</b><small>この名前で登録する</small></span></button>`; return; } // 12-27 Keiichiro「見つからない化粧品を入力をなくして」：見つからないと言わず、入れた名前をそのまま候補に出す
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
   if (fs.cam) fs.items = camDedupe(fs.items, fs.camBrands, fs.camQ); // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
   const dn2 = dispNames(fs.items.slice(0, fs.more ? 60 : 3));
@@ -7154,7 +7155,14 @@ async function camSearch(fs, r, q, msg) {
   done = true;
   if (findState !== fs) return;
   const R = rank(res);
-  if (!R.S.length) { fs.loading = false; fs.reading = ''; fs.items = []; fs.near = false; findPaint(); msg(`「${q}」と読み取りましたが、通販では見つかりませんでした。撮り直すか、下から自分で入力してください。`); return; }
+  if (!R.S.length) {
+    // 12-28 Keiichiro「見つからない商品が絶対ないように」：写真から読んだ名前で見つからなくても、ブランド名・言葉1つずつで探し直す。それでもなければ、読んだ名前をそのまま候補に出す（「見つかりませんでした」と言わない）
+    let more = []; const words = String(q || '').normalize('NFKC').split(/[\s　]+/).filter(t => t.length >= 2).sort((a, b) => b.length - a.length);
+    for (const t of [...new Set([...(Q.brandRaw ? [String(Q.brandRaw)] : []), ...words])].filter(t => t && t !== q).slice(0, 3)) { try { const m = await findFetch({q:t, mode:fs.mode || 'discover'}); if (findState !== fs) return; if (m && m.length) { more = m; break; } } catch (e) { /* 何もしない */ } }
+    fs.loading = false; fs.reading = '';
+    if (more.length) { fs.items = camDedupe(more, Q.brand, Q).slice(0, 30); fs.near = true; fs.sure = false; findPaint(); msg(`「${q}」と読み取りました。近い候補です。`); return; }
+    fs.items = []; fs.near = false; fs.camName = String(q || ''); findPaint(); msg(`「${q}」と読み取りました。`); return;
+  }
   if (early && fs.items && fs.items[0] && R.S[0].x.name === fs.items[0].name && R.sure === fs.sure) { fs.items = camDedupe(R.S.map(v => v.x), Q.brand, Q).slice(0, 30); findPaint(); return; } // いちばん上が同じなら、文はそのまま
   show(R);
 }
@@ -14782,7 +14790,7 @@ function adviceFoot(ai) {
   const prem = isPremium();
   if (adviceBusy) return '<span class="small muted">記録を分析しています…</span>';
   if (ai) return `<span class="small muted">直近7日の記録から分析しました。目安としてご覧ください。</span><button class="btn btn-ghost btn-sm" data-action="advice-ai" data-id="again">もう一度分析</button>`;
-  if (prem) return `<span class="small muted">${adviceErr ? esc(adviceErr) : '直近7日の記録から表示しています。'}</span><button class="btn btn-ghost btn-sm" data-action="advice-ai">くわしく分析する</button>`;
+  if (prem) return `<span class="small muted">${adviceErr ? esc(adviceErr) : '直近7日の記録から表示しています。'}</span>${adviceErr && /上限|明日/.test(adviceErr) ? '' : '<button class="btn btn-ghost btn-sm" data-action="advice-ai">くわしく分析する</button>'}`; // 12-28 点検：回数の上限に達したと出ているのに、押しても同じことになる「くわしく分析する」が出ていた
   return `<span class="small muted">直近7日の記録から表示しています。プレミアムでは、記録をもっと詳しく分析します。</span><a class="link small" href="#/account/me">プランを見る →</a>`;
 }
 function adviceHtml() {
@@ -17935,7 +17943,7 @@ const actions = {
         <table class="ou-t"><tr><th>画面・ボタン</th><th>回数</th><th>アプリ</th><th>ウェブ</th></tr>${feats.map(f => `<tr><td>${esc(NAMES[f.feature] || f.feature.replace(/^[pa]:/, ''))}</td><td><b>${f.n || 0}</b> ${dif(f.n || 0, f.prev)}</td><td>${f.app || 0}</td><td>${f.web || 0}</td></tr>`).join('')}</table>`;
     } catch (e) { const el = box(); if (el) el.innerHTML = '<p class="small muted">読み込めませんでした。電波のよい場所で、もう一度開いてください。</p>'; }
   },
-  'add-as': name => { ui.addPre = String(name || '').slice(0, 120); actions['add-full']('my'); },
+  'add-as': name => { ui.addPre = String(name || '').slice(0, 120); try { if (typeof CL !== 'undefined' && CL) clStop(); } catch (e) { /* 何もしない */ } actions['add-full']('my'); }, // カメラから来たときは、カメラも閉じる
   'add-full': kind => { findState = null; closeModal(); setTimeout(() => (actions[kind === 'my' ? 'new-my' : 'new-cat'])(), 200); },
   'find-pick': i => findPick(i),
   'rx-pick': n => rxPick(n),

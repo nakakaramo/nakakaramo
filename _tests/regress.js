@@ -3978,7 +3978,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     if (/^ERR/.test(txt)) return txt; if (/運動の記録が入ると|運動した日を入れると/.test(txt)) return '歩数があるのに「記録が入ると」と出る'; return /4,843歩/.test(txt) ? true : '歩数に合わせた内容が出ない'; }) === true);
   // 2026-12-27 実機（ミラーリング）：化粧品を追加の検索欄の例が「ブランド名・商品名・バ」と切れていた。ほかの検索欄・入力欄も、小さいiPhone（幅320）で例が入りきるか確かめる（iPhoneの字は少し広いので8%多めに見る）
   { let wk = null; try { wk = await require('playwright').webkit.launch(); } catch (e) { wk = null; } /* iPhoneと同じ仕組み（WebKit）で測る。入っていなければChromeで測る */ const bb = wk || b;
-    const cx = await bb.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    const badAll = []; for (const [VW, VH] of [[320, 568], [375, 667]]) { /* 12-28 幅375（iPhone SE 第2・3世代）も */
+    const cx = await bb.newContext({ viewport: { width: VW, height: VH }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
     await pg.addInitScript(() => { const o = { addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}), health: async () => ({ days: [] }), permissions: async () => ({}), request: async () => ({}) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
     await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
     const bad = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), cv = document.createElement('canvas').getContext('2d'), bad = []; window.isPremium = () => true; state.settings.onboarded = true; state.settings.permAsked2 = true; document.querySelectorAll('.tw-ov,.hap-ov,.pm-ov').forEach((x) => x.remove());
@@ -3988,7 +3989,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       location.hash = '#/combo/search'; await w(700); meas('#main input[placeholder]', '成分で調べる'); location.hash = '#/ingredients'; await w(700); meas('#main input[placeholder]', '成分辞典');
       location.hash = '#/home'; await w(500); try { openLifeForm(null, 'meal'); await w(600); meas('#modal-root input[placeholder]', '食事'); closeModal(true); } catch (e) { bad.push('食事の記録が開けない ' + e.message); }
       return bad; });
-    await cx.close(); if (wk) await wk.close(); check('検索欄・入力欄の例の文字が、小さいiPhone（幅320）でも切れない', !bad.length, bad.join(' / ')); }
+    await cx.close(); bad.forEach((x) => badAll.push(VW + '：' + x)); }
+    if (wk) await wk.close(); check('検索欄・入力欄の例の文字が、小さいiPhone（幅320・375）でも切れない', !badAll.length, badAll.join(' / ')); }
   // 2026-12-27 Keiichiro「昨夜の睡眠時間の確認は睡眠のカードの中に」
   check('ホームの「昨夜は〜でしたか？」は、睡眠のカードの中に出る（別のカードにしない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), t = todayStr(), s0 = JSON.stringify(state.lifeLogs); window.__sqHour = 8; localStorage.removeItem(SQ_OFF_KEY);
     state.lifeLogs = state.lifeLogs.filter((l) => l.date !== t); location.hash = '#/home'; ui.homeTab = 'log'; render(); await w(500);
@@ -4039,6 +4041,12 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     lockScroll(); const el = document.querySelector('#main .card') || document.getElementById('main'); const mk = (type, y) => { const ev = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'touches', { value: [{ clientX: 100, clientY: y, target: el }] }); return ev; };
     el.dispatchEvent(mk('touchstart', 500)); const mv = mk('touchmove', 440); el.dispatchEvent(mv); const left = lockedY != null; if (left) unlockScroll();
     return left ? 'スクロールの止めが残ったまま（ページが動かない）' : mv.defaultPrevented ? '指の動きを止めた' : true; }) === true);
+  // 2026-12-28 Keiichiro「他にも不具合探して」（12-27「見つからない商品が絶対ないように」の続き）：カメラで読んだ名前で見つからないとき、まだ「見つかりませんでした。撮り直すか…」と出ていた → 読んだ名前をそのまま候補に出す
+  check('カメラで見つからなくても「見つかりませんでした」と出さず、読んだ名前を候補に出す', await ev(async () => { const d = document.createElement('div'); d.id = 'find-list'; document.body.appendChild(d); const keep = findState;
+    try { findState = { kind: 'my', q: '', items: [], cam: true, camName: 'テストブランド 化粧水', loading: false, err: '' }; findPaint(); const t = d.innerText; if (/見つかりませんでした/.test(t)) return '「見つかりませんでした」と出る'; if (!d.querySelector('[data-action="add-as"]')) return '読んだ名前が候補に出ない'; return true; } finally { d.remove(); findState = keep; } }) === true);
+  // 2026-12-28 点検（実機で見えた）：「今日は分析の回数の上限に達しました」と出ているのに「くわしく分析する」が押せるまま出ていた
+  check('分析の回数の上限に達したときは「くわしく分析する」を出さない', await ev(async () => { const k = window.isPremium; window.isPremium = () => true; const e0 = adviceErr;
+    try { adviceErr = '今日は分析の回数の上限に達しました。明日また使えます。'; const h = adviceFoot(null); if (/advice-ai/.test(h)) return '上限なのにボタンが出る'; adviceErr = ''; if (!/advice-ai/.test(adviceFoot(null))) return 'ふだんのボタンが消えた'; return true; } finally { adviceErr = e0; window.isPremium = k; } }) === true);
   // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
   { const res = [];
     for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
