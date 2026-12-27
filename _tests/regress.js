@@ -4034,6 +4034,11 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       await new Promise((res) => { const f = () => { const v = top(); if (v != null && document.body.classList.contains('nav-pop')) worst = Math.max(worst, Math.abs(v - fin)); if (performance.now() - t0 < 600) requestAnimationFrame(f); else res(); }; requestAnimationFrame(f); });
       return worst > 2 ? 'タブが ' + worst + 'px ずれた' : true; });
     await cx.close(); check('戻る動きの間も、タブ（化粧品・塗り薬・飲み薬）が上の帯のすぐ下からずれない', r === true, String(r)); }
+  // 2026-12-27 実機（バグ確認）：シートを閉じたあと、スクロールの止めが残って、どの画面も上下に動かなくなった → 何もかぶさっていないページを指で動かしたら、残った止めを外す
+  check('スクロールの止めが残っても、何もかぶさっていないページを指で動かせば外れる（どの画面も動かなくならない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(400);
+    lockScroll(); const el = document.querySelector('#main .card') || document.getElementById('main'); const mk = (type, y) => { const ev = new Event(type, { bubbles: true, cancelable: true }); Object.defineProperty(ev, 'touches', { value: [{ clientX: 100, clientY: y, target: el }] }); return ev; };
+    el.dispatchEvent(mk('touchstart', 500)); const mv = mk('touchmove', 440); el.dispatchEvent(mv); const left = lockedY != null; if (left) unlockScroll();
+    return left ? 'スクロールの止めが残ったまま（ページが動かない）' : mv.defaultPrevented ? '指の動きを止めた' : true; }) === true);
   // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
   { const res = [];
     for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());

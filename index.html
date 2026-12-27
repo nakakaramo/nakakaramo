@@ -3976,7 +3976,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261227165511'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261227192625'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5802,6 +5802,9 @@ document.addEventListener('touchstart', e => { if (e.touches && e.touches[0]) { 
 function lockTouchGuard(e) {
   if (lockedY == null || e.touches.length > 1) return;
   const t = e.target; if (t.closest && t.closest('canvas,[data-allow-touch]')) return;
+  // 12-27 実機：シートなどを閉じたあとも、スクロールの止めが残って、どの画面も上下に動かなくなった
+  //   → 何もかぶさっていないページそのもの（#page）を指で動かしているなら、止めが残っているだけなので外す（何が止めたかを不具合の記録に送る）
+  if (t.closest && t.closest('#page') && !document.querySelector('#modal-root .modal-backdrop, #confirm-root > *, .cl-ov, .pm-ov, .tw-ov, #drawer-root.open, #f3-full')) { const by = lockScroll.by || ''; unlockScroll(); try { logError('スクロールの止めが残っていた（自動で外した）', 'scroll-lock', by); } catch (err) { /* 何もしない */ } return; }
   const y = e.touches[0].clientY, x = e.touches[0].clientX, dy = y - lockTouchY, dx = x - lockTouchX, vert = Math.abs(dy) >= Math.abs(dx);
   lockTouchY = y; lockTouchX = x; // 指の向きは、ひとつ前の位置から見る（途中で向きを変えても正しく止める）
   if (!vert && t.closest && t.closest('input,textarea')) return; // 入力欄の中で横に動かす（文字の位置を動かす）のは止めない
@@ -5817,7 +5820,7 @@ function lockTouchGuard(e) {
   if (e.cancelable) e.preventDefault();
 }
 document.addEventListener('touchmove', lockTouchGuard, {passive:false});
-function lockScroll() { if (lockedY != null) return; lockedY = window.scrollY; document.body.classList.add('no-scroll'); }
+function lockScroll() { if (lockedY != null) return; lockedY = window.scrollY; document.body.classList.add('no-scroll'); try { lockScroll.by = String((new Error()).stack || '').split('\n').slice(1, 4).join(' | ').replace(/https?:\/\/[^/\s)]+/g, '').slice(0, 300); } catch (e) { /* 何もしない */ } }
 function unlockScroll() { if (lockedY == null) return; const y = lockedY; lockedY = null; document.body.classList.remove('no-scroll'); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
 function closeModal(now) { SHEET_BIG = ''; const r = $('#modal-root');
   { const ae = document.activeElement; if (ae && ae !== document.body && r && r.contains(ae) && ae.blur) ae.blur(); } // 12-27 実機：入力欄を押したまま×で閉じると、シートが消えてもキーボード（上の ^ v ✓ の帯）が残って下のバーを隠していた
