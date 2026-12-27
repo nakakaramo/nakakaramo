@@ -24,6 +24,11 @@ module.exports = `(() => {
     // 4 色の差が小さくて読みにくい
     const fg = lum(cs.color), bg = bgOf(R.e); if (fg && bg && fg.a > 0.5) { const hi = Math.max(fg.L, bg.L), lo = Math.min(fg.L, bg.L), ratio = (hi + 0.05) / (lo + 0.05), big = fs >= 18.5 || (fs >= 14 && +cs.fontWeight >= 700); if (ratio < (big ? 2.2 : 2.8) && !R.e.closest('button:disabled,[disabled],.is-locked,input')) add('色の差が小さい', R.txt, ratio.toFixed(2)); }
   }
+  // 6 入力欄の例（placeholder）が欄の幅に入りきらず切れている（12-27 実機：「ブランド名・商品名・バ」。iPhoneの字はテストの字より少し広いので8%多めに見る）
+  { const cv = document.createElement('canvas').getContext('2d');
+    for (const i of document.querySelectorAll('input[placeholder]:not([type=hidden]),textarea[placeholder]')) { const ph = i.getAttribute('placeholder'); if (!ph || i.value) continue; const r = i.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || getComputedStyle(i).visibility === 'hidden') continue;
+      const s = getComputedStyle(i); cv.font = s.fontStyle + ' ' + s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily; const avail = i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+      if (i.tagName === 'INPUT' && cv.measureText(ph).width * 1.08 > avail + 1) add('文字が切れている', ph.slice(0, 30), '入力欄の例・幅' + Math.round(avail)); } }
   // 5 文字どうしが重なる（固定の帯・バーと流れる中身の重なりは除く）
   const vis = runs.filter((R) => R.rs[0].bottom > 0 && R.rs[0].top < innerHeight * 4).slice(0, 600);
   for (let i = 0; i < vis.length; i++) for (let j = i + 1; j < vis.length; j++) { const A = vis[i], B = vis[j]; if (A.e === B.e || A.e.contains(B.e) || B.e.contains(A.e)) continue; if (fixedIn(A.e) !== fixedIn(B.e)) continue;

@@ -2718,7 +2718,8 @@ a.acc-me:active{transform:scale(.96)}
 /* 2つを選んで調べる：入力＋候補 */
 .cc-pick{position:relative}.cc-in{position:static;min-width:0}.cc-iw{position:relative;display:block}
 .cc-in .input{width:100%;font-size:16px;padding-right:30px}
-.cc-in .input:placeholder-shown{padding-right:12px} /* 2026-12-11 空のときは×ボタンがないので、例の文字がはみ出さないよう右の余白を詰める */
+.cc-in .input:placeholder-shown{padding-right:12px}
+@media (max-width:360px){.cc-pick{grid-template-columns:1fr;gap:4px}.cc-pick>span{justify-self:center;line-height:1}} /* 12-27 小さいiPhone（幅320）：2つ横に並んだ入力欄が細く、例の文字（レチノール・ビタミンC）が切れた → 縦に並べる */ /* 2026-12-11 空のときは×ボタンがないので、例の文字がはみ出さないよう右の余白を詰める */
 .cc-x{position:absolute;right:4px;top:0;bottom:0;margin:auto 0;transform:none!important;width:26px;height:26px;border:0;border-radius:50%;background:var(--surface2);color:var(--muted);font:inherit;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .cc-sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:40;max-height:300px;overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:4px}
 .cc-opt{display:flex;align-items:baseline;justify-content:space-between;gap:8px;width:100%;border:0;background:none;border-radius:12px;padding:10px 10px;font:inherit;text-align:left;color:var(--ink);cursor:pointer}
@@ -3973,7 +3974,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261227110924'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261227122502'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6708,7 +6709,7 @@ function openRxSheet(oral) {
     if (!hit.length) return `<p class="small muted" style="margin:12px 0">一覧には見つかりませんでした。${oral ? '市販の飲み薬・サプリは下に出ます。出ないときは' : 'ジェネリック（後発品）などで一覧にないときは、'}下の「一覧にない${oral ? '物' : '薬'}を入力」から登録できます。</p>`;
     return groups.map(g => { const ds = hit.filter(d => d[0] === g); return ds.length ? `<h3 class="rx-g">${esc(g)}</h3>${ds.map(d => `<button type="button" class="rx-item" data-rx="${esc(d[1])}">${rxSvg(d[1])}<span><b>${esc(d[1])}</b><small>${esc(d[2])}</small></span><i>${icon('plus')}</i></button>`).join('')}` : ''; }).join('');
   };
-  openModal({title:oral ? '飲み薬・サプリを追加' : '皮膚科の塗り薬を追加', size:'tall', dismissable:true, body:`<div class="ac-wrap sbig find-bar find-cam">${icon('search')}<input type="search" class="input" id="rx-q" placeholder="${oral ? '薬・サプリの名前・成分で探す' : '薬の名前・成分で探す'}" aria-label="${oral ? '薬・サプリの名前で探す' : '薬の名前で探す'}" autocomplete="off" enterkeyhint="search"><span role="button" tabindex="0" class="find-cam-b${isPremium() ? '' : ' is-locked'}" data-action="${oral ? 'oral-camera' : 'rx-camera'}" aria-label="${oral ? 'カメラで飲み薬・サプリを探す' : 'カメラで塗り薬を探す'}">${icon('camera')}<label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></span></div>
+  openModal({title:oral ? '飲み薬・サプリを追加' : '皮膚科の塗り薬を追加', size:'tall', dismissable:true, body:`<div class="ac-wrap sbig find-bar find-cam">${icon('search')}<input type="search" class="input" id="rx-q" placeholder="${oral ? '薬・サプリ名で探す' : '薬の名前・成分で探す'}" aria-label="${oral ? '薬・サプリの名前で探す' : '薬の名前で探す'}" autocomplete="off" enterkeyhint="search"><span role="button" tabindex="0" class="find-cam-b${isPremium() ? '' : ' is-locked'}" data-action="${oral ? 'oral-camera' : 'rx-camera'}" aria-label="${oral ? 'カメラで飲み薬・サプリを探す' : 'カメラで塗り薬を探す'}">${icon('camera')}<label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></span></div>
     <div id="rx-list">${list('')}</div><div id="find-list" class="net-list" hidden></div>
     <button type="button" class="btn btn-ghost btn-sm" data-action="${oral ? 'oral-manual' : 'rx-manual'}" style="margin-top:12px;width:100%;justify-content:center">${oral ? '一覧にない物を入力' : '一覧にない薬を入力'}</button>
     <p class="hint" style="margin-top:10px">${oral ? '飲む量・回数・期間は、医師・薬剤師の指示や商品の表示に従ってください。このアプリは、飲んでいる物の記録と、それに合わせたスキンケアの提案のためのものです。' : '使う量・回数・期間は、医師・薬剤師の指示に従ってください。このアプリは、使った日や残りの記録のためのものです。'}</p>`});
@@ -6815,7 +6816,7 @@ function openAddSheet(kind) {
   /* 2026-11-20 カメラのボタンも、押すとiPhoneで「コツッ」と震える（中に見えないスイッチを重ねる。位置がずれないように、包む箱は使わない） */
   const camB = `<span role="button" tabindex="0" class="find-cam-b${isPremium() ? '' : ' is-locked'}" data-action="add-camera" data-id="${my ? 'my' : 'cat'}" aria-label="カメラで登録（バーコード・商品の写真）">${icon('camera')}<label class="hap-ov hap-in-l" aria-hidden="true"><input type="checkbox" switch tabindex="-1" class="hap-in"></label></span>`;
   if (my) {
-    openModal({title:'化粧品を追加', size:'small tall', dismissable:true, body:`<div id="pop-sec" class="pop-sec"><div class="ac-wrap sbig find-bar find-cam">${icon('search')}<input type="search" class="input" id="pop-q" placeholder="ブランド名・商品名・バーコード" aria-label="ブランド名・商品名・バーコードの数字で探す" autocomplete="off" enterkeyhint="search">${camB}</div>
+    openModal({title:'化粧品を追加', size:'small tall', dismissable:true, body:`<div id="pop-sec" class="pop-sec"><div class="ac-wrap sbig find-bar find-cam">${icon('search')}<input type="search" class="input" id="pop-q" placeholder="ブランド名・商品名" aria-label="ブランド名・商品名・バーコードの数字で探す" autocomplete="off" enterkeyhint="search">${camB}</div>
       <div class="pop-h" style="margin-top:14px" hidden><b id="pop-title">候補</b></div><div id="pop-list" style="margin-top:10px"><p class="small muted pop-hint" style="margin:6px 0">ブランド名・商品名を入れると、すぐに候補が出ます。バーコードの数字でも探せます。</p></div>
       <button type="button" class="btn btn-ghost btn-sm" data-action="add-full" data-id="my" style="margin-top:12px;width:100%;justify-content:center">見つからない化粧品を入力</button>
       <p class="credit small muted" style="margin:10px 0 0">Supported by Rakuten Developers／Web Services by Yahoo! JAPAN</p></div>`});
@@ -9307,7 +9308,7 @@ function viewIngredients(key) {
   return pageHead('成分辞典', 'よく使われる成分の一般的な特徴・目的・注意点です。') +
     `<div class="notice">ここにある解説は一般的な情報です。成分が含まれていても、濃度・処方・使用頻度・個人差によって感じ方は異なり、効果を保証するものではありません。肌に異常があるときは皮膚科医に相談してください。</div>
     <p class="small muted" style="margin:-6px 0 16px">辞典の内容：${fmtDate(ING_DB_UPDATED)}更新（一般に公開されている情報をもとに作成。新しい知見で変わる可能性があります）</p>
-    <div class="card" style="margin-bottom:16px"><input type="search" class="input" id="ing-q" placeholder="成分名（例：セラミド）" value="${esc(ui.ingQ)}" aria-label="成分名"></div>
+    <div class="card" style="margin-bottom:16px"><input type="search" class="input" id="ing-q" placeholder="成分名で探す" value="${esc(ui.ingQ)}" aria-label="成分名"></div>
     ${ingConcernFilterHtml()}<div id="ing-results">${ingResults()}</div>
     <div class="card mt"><div class="card-h"><h2>信頼できる情報源</h2></div>${sourcesHtml()}</div>${adSlot('ingredients')}`;
 }
@@ -10026,7 +10027,7 @@ function viewCombo() {
 function comboLevelPage(k) {
   const q = normIng(ui.ccQ2 || '');
   return `<a class="back" href="#/combo">← 成分の組み合わせ</a>` + pageHead(k === 'ng' ? '併用注意' : '併用OK', k === 'ng' ? '一緒に使うときに注意が必要な組み合わせです（注意の強い順）。' : '一緒に使っても、ふつうは問題ないとされている組み合わせです。') +
-    `<div class="card"><input type="search" class="input" id="cc-q2" data-lv="${k}" placeholder="成分名（例：レチノール）" value="${esc(ui.ccQ2 || '')}" aria-label="成分名で探す">
+    `<div class="card"><input type="search" class="input" id="cc-q2" data-lv="${k}" placeholder="成分名で探す" value="${esc(ui.ccQ2 || '')}" aria-label="成分名で探す">
     <div id="cc-list2" style="margin-top:6px">${comboDbListHtml(q, k)}</div></div>`;
 }
 
@@ -12472,7 +12473,7 @@ function comboPickerHtml() {
   // 登録されている組み合わせの一覧（検索・絞り込み）
   const q = normIng(ui.ccQ || ''), lvF = ui.ccLv || 0;
   h += `<div class="card"><div class="card-h"><h2>登録されている組み合わせ</h2><span class="chip">${COMBO_DB.length}件</span></div>
-    <input type="search" class="input" id="cc-q" placeholder="成分名（例：レチノール）" value="${esc(ui.ccQ || '')}" aria-label="成分名で探す">
+    <input type="search" class="input" id="cc-q" placeholder="成分名で探す" value="${esc(ui.ccQ || '')}" aria-label="成分名で探す">
     <div class="ic-chips cc-lvf">${[[3, '避ける・医師に確認'], [2, '併用注意'], [1, '併用可能']].map(([v, l]) => `<button type="button" class="ic ${lvF === v ? 'on' : ''}" data-action="cc-lv" data-id="${v}">${l}</button>`).join('')}</div>
     <div id="cc-list">${comboDbListHtml(q, lvF)}</div></div>`;
   return h;
@@ -13538,7 +13539,7 @@ function openLifeForm(id, part, forDate) {
     <div data-pinfo="${m.k}"></div>
     <div class="food-list" data-mfoods="${m.k}"></div>
     <div class="food-quick" data-fquick="${m.k}"></div>
-    <div class="food-ac"><input class="input" data-fq="${m.k}" placeholder="食べたものを入力（例：ごはん、サラダ）" autocomplete="off" enterkeyhint="done" aria-label="${m.l}に食べたもの"><div class="food-sug" data-fsug="${m.k}" hidden></div></div>
+    <div class="food-ac"><input class="input" data-fq="${m.k}" placeholder="例：ごはん、サラダ" autocomplete="off" enterkeyhint="done" aria-label="${m.l}に食べたもの"><div class="food-sug" data-fsug="${m.k}" hidden></div></div>
     <div class="food-pick food-add-row"><select class="select vh" data-fsel="${m.k}" aria-hidden="true" tabindex="-1">${foodOptions()}</select><button type="button" class="btn btn-soft btn-sm" data-fadd="${m.k}">追加</button></div>
     <div class="spot-row" data-fcustom="${m.k}" hidden>
       <label class="mini" style="grid-column:1/-1">食品名<input class="input" data-cf="name" maxlength="30" placeholder="例：〇〇のサラダチキン"></label>
@@ -14450,6 +14451,7 @@ function careTodayData() {
     else add('生活', '運動のあとは、水分と保湿を', [`今日は${exMinT}分運動しています`, uvMid ? '外で運動したときは、汗をふいて日焼け止めを塗り直しましょう' : '汗で肌の水分も失われます'], ['運動', uvMid ? '天気' : '']);
   } else if (ex.activeDays > 0) add('生活', ex.activeDays >= 2 ? '週2日以上の運動を続ける' : '10分の散歩を1回入れる', [`この1週間で運動した日は${ex.activeDays}日です`, '血のめぐりが良くなり、顔色も明るく見えます'], ['運動']);
   else if (LF && Number(LF.steps) >= 6000) add('生活', acne || oil >= 3 ? '汗をかいたら、すぐ洗顔と保湿' : '歩いたあとは、水分と保湿を', [`今日は${Number(LF.steps).toLocaleString('ja-JP')}歩 歩いています`, acne || oil >= 3 ? '汗や皮脂をそのままにすると、ニキビができやすくなります' : (uvMid ? '外を歩いたときは、日焼け止めを塗り直しましょう' : '汗で肌の水分も失われます')], ['運動', '肌']); // 2026-12-22 実機：ヘルスケアで1万歩以上でも「運動を記録する」と出ていた
+  else if (LF && Number(LF.steps) > 0) add('生活', '10分の散歩を1回入れる', [`今日は${Number(LF.steps).toLocaleString('ja-JP')}歩です（目安は6,000歩）`, '血のめぐりが良くなり、顔色も明るく見えます'], ['運動']); // 12-27 実機：歩数が入っているのに「ヘルスケアに運動の記録が入ると…」と出ていた
   else add('生活', '運動を記録する', [typeof NKDEV !== 'undefined' && NKDEV && state.settings.hkSync ? 'Apple ヘルスケアに運動の記録が入ると、あなたの運動に合わせた内容に変わります' : '運動した日を入れると、あなたの運動に合わせた内容に変わります'], ['運動']);
   items.forEach(x => { x.src = [...new Set(x.src.filter(Boolean))]; x.cat = x.when !== '生活' ? '肌' : ['睡眠', '食事', '運動'].find(c => x.src[0] === c) || ['睡眠', '食事', '運動'].find(c => x.src.includes(c)) || '肌'; });
   // ひとことのまとめ

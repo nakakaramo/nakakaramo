@@ -3966,6 +3966,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('入力欄を押したままシートを閉じても、キーボードが残らない（入力欄から離れる）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); location.hash = '#/my'; await w(500); try { closeModal(true); } catch (e) { /* 何もしない */ }
     openAddSheet('my'); await w(500); const inp = document.querySelector('#modal-root input[type=search]'); if (!inp) return '入力欄が出ない'; let blurred = false; inp.blur = function () { blurred = true; return HTMLElement.prototype.blur.call(this); }; /* iPhone（WebKit）は入力欄を消しただけではキーボードを閉じないので、はっきり離すか確かめる */ inp.focus(); await w(50);
     document.querySelector('#modal-root [data-action="close-modal"]').click(); await w(400); location.hash = '#/home'; await w(300); return blurred ? true : '閉じても入力欄から離れない（キーボードが残る）'; }) === true);
+  // 2026-12-27 実機（ミラーリング）：今日の歩数（4,843歩）が入っているのに、おすすめケアの運動に「Apple ヘルスケアに運動の記録が入ると…」と出ていた
+  check('今日の歩数があるときは、おすすめケアの運動に「記録が入ると…」と出さず、歩数に合わせた内容を出す', await ev(async () => { const s0 = JSON.stringify(state.lifeLogs); const t = todayStr();
+    state.lifeLogs = state.lifeLogs.filter((l) => l.date !== t).concat([{ id: 'stp1', date: t, steps: 4843, exercise: [], meals: [] }]); let txt = '';
+    try { const d = careTodayData(); txt = JSON.stringify(d); } catch (e) { txt = 'ERR ' + e.message; } state.lifeLogs = JSON.parse(s0);
+    if (/^ERR/.test(txt)) return txt; if (/運動の記録が入ると|運動した日を入れると/.test(txt)) return '歩数があるのに「記録が入ると」と出る'; return /4,843歩/.test(txt) ? true : '歩数に合わせた内容が出ない'; }) === true);
+  // 2026-12-27 実機（ミラーリング）：化粧品を追加の検索欄の例が「ブランド名・商品名・バ」と切れていた。ほかの検索欄・入力欄も、小さいiPhone（幅320）で例が入りきるか確かめる（iPhoneの字は少し広いので8%多めに見る）
+  { let wk = null; try { wk = await require('playwright').webkit.launch(); } catch (e) { wk = null; } /* iPhoneと同じ仕組み（WebKit）で測る。入っていなければChromeで測る */ const bb = wk || b;
+    const cx = await bb.newContext({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.addInitScript(() => { const o = { addListener: () => ({ remove() {} }), status: async () => ({}), haptic: async () => ({}), health: async () => ({ days: [] }), permissions: async () => ({}), request: async () => ({}) }; window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', Plugins: { NKDevice: o, NKStore: o } }; });
+    await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+    const bad = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), cv = document.createElement('canvas').getContext('2d'), bad = []; window.isPremium = () => true; state.settings.onboarded = true; state.settings.permAsked2 = true; document.querySelectorAll('.tw-ov,.hap-ov,.pm-ov').forEach((x) => x.remove());
+      const meas = (sel, n) => { for (const i of document.querySelectorAll(sel)) { const ph = i.getAttribute('placeholder'); if (!ph || !i.clientWidth) continue; const st = getComputedStyle(i); cv.font = st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily; const av = i.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); if (cv.measureText(ph).width * 1.08 > av + 1) bad.push(n + '「' + ph + '」'); } };
+      try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/my'; await w(500);
+      openAddSheet('my'); await w(400); meas('#modal-root input[placeholder]', '化粧品を追加'); closeModal(true); openRxSheet(false); await w(400); meas('#modal-root input[placeholder]', '塗り薬'); closeModal(true); openRxSheet(true); await w(400); meas('#modal-root input[placeholder]', '飲み薬'); closeModal(true);
+      location.hash = '#/combo/search'; await w(700); meas('#main input[placeholder]', '成分で調べる'); location.hash = '#/ingredients'; await w(700); meas('#main input[placeholder]', '成分辞典');
+      location.hash = '#/home'; await w(500); try { openLifeForm(null, 'meal'); await w(600); meas('#modal-root input[placeholder]', '食事'); closeModal(true); } catch (e) { bad.push('食事の記録が開けない ' + e.message); }
+      return bad; });
+    await cx.close(); if (wk) await wk.close(); check('検索欄・入力欄の例の文字が、小さいiPhone（幅320）でも切れない', !bad.length, bad.join(' / ')); }
   // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
   { const res = [];
     for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
