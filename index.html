@@ -3404,6 +3404,7 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 .sq-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 40px 14px 16px;margin:0 0 12px}
 .sq-q{display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;font-size:14.5px;line-height:1.55}.sq-q svg{width:18px;height:18px;flex:none;margin-top:2px;color:var(--green-d)}
 .sq-btns{display:flex;gap:8px;flex-wrap:wrap}.sq-btns .btn{min-width:88px}
+.sq-card.sq-in{background:var(--bg,#F6F3EE);border:0;border-radius:12px;margin:0 16px 8px} /* 12-27 睡眠のカードの中に入れる */
 .sq-x{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer}
 /* 2026-12-11 写真がない料理には、種類ごとの小さな印 */
 .mn-list li .mn-ic{width:48px;height:48px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--surface2,#F3F1EC)}
@@ -3974,7 +3975,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261227122502'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261227150408'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -6373,7 +6374,7 @@ function lifeSumHtml(lf, date) {
   // 記録一覧（date あり）では見出しを出さない
   // 2026-12-10 ホームでは「目安を変更」と外の大きな枠をなくす（目安は、睡眠の記録・推移のページから変えられる）
   return `<div class="life-sum${date ? '' : ' ls-home'}">
-    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${fMain !== '未記録' ? mealRadar : ''}</div>`) /* 2026-12-21 食事が未記録の日に、全部0%のグラフを出さない */ : sleepQuickHtml() + homeExtraHtml() + kcalPanelHtml(lf)}</div>`;
+    ${date ? row('sleep', 'moon', '睡眠', sMain, sSub, sCls) + row('exercise', 'run', '運動', eMain, eSub, eCls) + row('meal', 'meal', '食事', fMain, fSub, fCls).replace('</button></div>', `</button>${fMain !== '未記録' ? mealRadar : ''}</div>`) /* 2026-12-21 食事が未記録の日に、全部0%のグラフを出さない */ : homeExtraHtml() + kcalPanelHtml(lf)}</div>`; /* 12-27 Keiichiro「昨夜の睡眠時間の確認は睡眠のカードの中に」→ sleepQuickHtml は睡眠のカードの中へ */
 }
 // 2026-12-05 ホームの睡眠・食事・運動は、あすけんのように「睡眠／食事／運動」のタブと横の棒で見せる（Keiichiroの希望）
 // 睡眠：眠った時間と必要な睡眠。食事：カロリーと栄養素（たんぱく質・脂質・炭水化物・野菜）。運動：消費カロリー（Apple ヘルスケアの活動カロリー、なければ運動の記録から計算）と目安（体重・年齢から。身体活動ガイド2023）
@@ -6405,7 +6406,7 @@ function sleepQuickHtml() {
     if (localStorage.getItem(SQ_OFF_KEY) === t) return '';
     const lf = lifeMap()[t]; if (lf && lf.bed && lf.wake) return '';
     const g = sleepQuickGuess(), m = sleepMin(g, true);
-    return `<div class="sq-card"><p class="sq-q">${icon('moon')}<span>昨夜は <b>${g.bed}〜${g.wake}</b><span class="sq-nw">（${esc(fmtSleep(m))}）</span>でしたか？</span></p><div class="sq-btns"><button type="button" class="btn btn-primary btn-sm" data-action="sleep-quick" data-id="${g.bed}|${g.wake}">はい</button><button type="button" class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">時間を直す</button><button type="button" class="sq-x" data-action="sleep-quick-off" aria-label="今日は出さない">×</button></div></div>`;
+    return `<div class="sq-card sq-in"><p class="sq-q">${icon('moon')}<span>昨夜は <b>${g.bed}〜${g.wake}</b><span class="sq-nw">（${esc(fmtSleep(m))}）</span>でしたか？</span></p><div class="sq-btns"><button type="button" class="btn btn-primary btn-sm" data-action="sleep-quick" data-id="${g.bed}|${g.wake}">はい</button><button type="button" class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">時間を直す</button><button type="button" class="sq-x" data-action="sleep-quick-off" aria-label="今日は出さない">×</button></div></div>`;
   } catch (e) { return ''; }
 }
 // 2026-12-11 ホームに1行で：使用期限が近い化粧品（14日以内・過ぎて30日以内）と、肌の写真の見比べ（写真が2枚以上）
@@ -6457,7 +6458,7 @@ function kcalOneHtml(lf, tab) {
   }
   const lbl = {sleep:'睡眠', meal:'食事', exercise:'運動'}[part], ic = {sleep:'moon', meal:'meal', exercise:'run'}[part];
   return `<div class="kp-card" data-kp="${tab}"><p class="kp-ttl">${icon(ic)}${lbl}</p>
-    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'ex' && auto && !(lf && lf.steps) && DEV_PERM && DEV_PERM.motion === 'notDetermined' ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="perm-ask" data-k="motion">歩数計から歩数を入れる</button>' : ''}${tab === 'sleep' ? (auto && !hkSleepEver() && !(lf && sleepMin(lf) != null) ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="hk-sleep-guide">睡眠を自動で記録する設定</button>' : '') + '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
+    <button type="button" class="kp-body" data-action="life-edit" data-id="${part}" aria-label="${lbl}を記録">${body}</button>${tab === 'sleep' && !(lf && sleepMin(lf) != null) ? sleepQuickHtml() : '' /* 12-27 昨夜の睡眠の確認は睡眠のカードの中（ボタンの中には入れられないので、すぐ下） */}${tab === 'ex' && auto && !(lf && lf.steps) && DEV_PERM && DEV_PERM.motion === 'notDetermined' ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="perm-ask" data-k="motion">歩数計から歩数を入れる</button>' : ''}${tab === 'sleep' ? (auto && !hkSleepEver() && !(lf && sleepMin(lf) != null) ? '<button type="button" class="ls-sleep-more kp-more kp-setup" data-action="hk-sleep-guide">睡眠を自動で記録する設定</button>' : '') + '<a class="ls-sleep-more kp-more" href="#/sleep">睡眠の記録・推移を見る</a>' : ''}</div>`;
 }
 function openLifeGoal() {
   const st = state.settings, opts = []; for (let m = 300; m <= 600; m += 30) opts.push(m);
@@ -9295,15 +9296,18 @@ function viewIngredients(key) {
   if (key) {
     const e = ING_DB.find(x => x.key === key);
     if (!e) return notFound('成分が見つかりません', '#/ingredients', '成分辞典に戻る');
-    const inCat = state.catalog.filter(p => knownIngs(p.ingredients).some(k => k.entry.key === key));
+    // 12-27 Keiichiro「Myアイテムのレチノールを押したときがおかしい。アゼライン酸と一緒にして」：Myアイテムの成分は古い辞典の名前（retinoid など）で開くので、
+    //   古い形のページが出ていた → 新しい成分マスターに同じ成分があれば、そちらのページ（効果・はたらき・注意と刺激・使用頻度・組み合わせ）を出す
+    const m = ingMasterOfDb(e); if (m) return ingMasterDetail(m);
+    // 新しい成分マスターにない成分（プロテオグリカン・パラベンなど）も、同じ形で出す
     const inMy = state.myProducts.filter(p => p.status !== '使用終了' && p.category !== ORAL_CAT && knownIngs(ingsOfMy(p)).some(k => k.entry.key === key));
-    return `<a class="back" href="#/ingredients">← 成分辞典</a>` + pageHead(e.name, '一般的な情報です。効果や安全性を保証するものではありません。') +
-      `<div class="card">${ingCard(e)}<p class="small muted" style="margin-top:12px">この辞典で照合する表示名：${esc(e.aliases.join('、'))}<br>辞典の内容：${fmtDate(ING_DB_UPDATED)}更新</p></div>
-      <div class="grid g2 mt">
-        <div class="card"><div class="card-h"><h2>この成分を含むMyアイテム</h2></div>${inMy.length ? inMy.map(p => `<p><a href="#/my/${encodeURIComponent(p.id)}">${esc(p.name)}</a> ${statusChip(p.status)}</p>`).join('') : '<p class="small muted">ありません（全成分が登録された商品のみ判定）</p>'}</div>
-        <div class="card"><div class="card-h"><h2>この成分を含む登録商品</h2></div>${inCat.length ? inCat.map(p => `<p><a href="#/product/${encodeURIComponent(p.id)}">${esc(p.name)}</a></p>`).join('') : '<p class="small muted">ありません</p>'}</div>
-      </div>
-      <div class="card"><div class="card-h"><h2>信頼できる情報源</h2></div>${sourcesHtml()}</div>`;
+    const row = (t, v) => `<div class="rt-dl"><b>${t}</b><div>${v}</div></div>`;
+    return `<a class="back" href="#/ingredients">← 成分辞典</a>` + pageHead(e.name, '') + `<div class="card">
+    ${row('効果', esc(e.purpose || '－'))}
+    ${row('はたらき', esc(e.feature || '－'))}
+    ${row('注意と刺激', esc(e.caution || '－') + (e.combo ? '<br>' + esc(e.combo) : ''))}
+    ${row('使用頻度', '製品の表示どおりに使います')}</div>
+    <div class="card"><div class="card-h"><h2>この成分を含むMyアイテム</h2></div>${inMy.length ? inMy.map(p => `<p><a href="#/my/${encodeURIComponent(p.id)}">${esc(p.name)}</a></p>`).join('') : '<p class="small muted">ありません（全成分を登録した商品だけを調べています）</p>'}</div>`;
   }
   return pageHead('成分辞典', 'よく使われる成分の一般的な特徴・目的・注意点です。') +
     `<div class="notice">ここにある解説は一般的な情報です。成分が含まれていても、濃度・処方・使用頻度・個人差によって感じ方は異なり、効果を保証するものではありません。肌に異常があるときは皮膚科医に相談してください。</div>
@@ -10678,6 +10682,8 @@ const ING_MASTER = [
    combo:'ビタミンCと組み合わせた処方もあります。', time:'朝・夜', timeT:'朝夜どちらでも使えます。', reg:'化粧品／医薬部外品', refs:['review'], grp:'antiox', act:0, db:'vite'}
 ];
 const ingM = k => ING_MASTER.find(x => x.k === k);
+// 古い辞典（ING_DB）の成分 → 新しい成分マスターの同じ成分（e.db のつながり、なければ名前で）。12-27
+const ingMasterOfDb = e => { if (!e) return null; const by = ING_MASTER.find(x => x.db === e.key); if (by) return by; const names = [e.name, ...(e.aliases || [])].map(normIng).filter(Boolean); return ING_MASTER.find(x => [x.ja, ...(x.inci || [])].map(normIng).some(n => n && names.includes(n))) || null; };
 
 // 併用の注意（4つの分類）。一律に「禁止」にはしない
 const EXFO = ['aha', 'bha', 'pha'];

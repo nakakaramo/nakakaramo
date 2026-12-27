@@ -3984,6 +3984,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       location.hash = '#/home'; await w(500); try { openLifeForm(null, 'meal'); await w(600); meas('#modal-root input[placeholder]', '食事'); closeModal(true); } catch (e) { bad.push('食事の記録が開けない ' + e.message); }
       return bad; });
     await cx.close(); if (wk) await wk.close(); check('検索欄・入力欄の例の文字が、小さいiPhone（幅320）でも切れない', !bad.length, bad.join(' / ')); }
+  // 2026-12-27 Keiichiro「昨夜の睡眠時間の確認は睡眠のカードの中に」
+  check('ホームの「昨夜は〜でしたか？」は、睡眠のカードの中に出る（別のカードにしない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), t = todayStr(), s0 = JSON.stringify(state.lifeLogs); window.__sqHour = 8; localStorage.removeItem(SQ_OFF_KEY);
+    state.lifeLogs = state.lifeLogs.filter((l) => l.date !== t); location.hash = '#/home'; ui.homeTab = 'log'; render(); await w(500);
+    const inCard = document.querySelector('.kp-card[data-kp="sleep"] .sq-card'), all = document.querySelectorAll('.sq-card').length, inBtn = document.querySelector('.kp-body .sq-card');
+    state.lifeLogs = JSON.parse(s0); delete window.__sqHour; render();
+    if (!inCard) return '睡眠のカードの中にない'; if (all !== 1) return '別のカードにも出る ' + all; if (inBtn) return 'ボタンの中に入っている（押せない）'; return true; }) === true);
+  // 2026-12-27 Keiichiro「Myアイテムのレチノールを押したときがおかしい。アゼライン酸と一緒にして」：レチノールは古い辞典の形のページが出ていた → 成分のページはどれも同じ形（効果・はたらき・注意と刺激・使用頻度）
+  check('成分のページは、どの成分も同じ形（効果・はたらき・注意と刺激・使用頻度）で出る（Myアイテムのレチノールも、アゼライン酸と同じ）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    location.hash = '#/home'; await w(400); location.hash = '#/ingredients/retinoid'; await w(800); if (!/レチノール（ビタミンA）/.test(document.getElementById('main').innerText)) bad.push('レチノールが新しい辞典のページにならない');
+    for (const e of ING_DB) { location.hash = '#/ingredients/' + e.key; await w(60); const m = document.getElementById('main'), tx = m.innerText; if (m.querySelector('.ing-card') || !/効果/.test(tx) || !/はたらき/.test(tx) || !/注意と刺激/.test(tx) || !/使用頻度/.test(tx)) bad.push(e.key); }
+    return bad.length ? '古い形のまま：' + bad.slice(0, 12).join('、') : true; }) === true);
   // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
   { const res = [];
     for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
