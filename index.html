@@ -822,7 +822,8 @@ html.kb-open .fab-host{display:none}
 .mrow-w.press::before,.mrow-w.press+.mrow-w::before,.mrow-w.lift::before,.mrow-w.nd::before{opacity:0}
 .mrow-w .mrow:active{background:transparent;transform:none}
 .mrow-w .mrow-in{transition:background .2s ease}
-.mrow-w.press .mrow-in{background:var(--surface2,#F4F1EC)}
+.mrow-w.press,.mrow-w.press .mrow-in{background:var(--surface2,#F4F1EC)} /* 12-27 Keiichiro「押した時全部が綺麗に色が変わるように」：右の切り替えのところも含めて、行全体の色を変える */
+.mrow-w{transition:box-shadow .15s,transform .05s,background-color .2s ease}
 body.m-dragging .mrow-w:not(.lift) .mrow-in{background:transparent}
 .mrow-w .mrow{flex:1;min-width:0;grid-template-columns:44px 1fr;gap:10px;padding:9px 4px 9px 14px;-webkit-touch-callout:none}
 .mrow-w .mrow .thumb{width:44px;height:44px;border-radius:12px}
@@ -3975,7 +3976,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261227150408'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261227165511'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5645,7 +5646,7 @@ let SHEET_BIG = '';
 function sheetDetent(m, title) {
   if (!m || m.classList.contains('sw-full') || m.closest('#confirm-root')) return;
   if (SHEET_BIG && SHEET_BIG === title) { m.classList.add('sh-big'); return; }
-  SHEET_BIG = ''; m.classList.add('sh-mid'); m.dataset.st = title || '';
+  SHEET_BIG = ''; { const t0 = m.style.transition; m.style.transition = 'none'; m.classList.add('sh-mid'); void m.offsetHeight; m.style.transition = t0; } m.dataset.st = title || ''; // 12-27 実機の録画：開くとき、いったん高く上がってから半分へ下がった（高さが「画面いっぱい→半分」へ動きながら上がっていた）→ 半分の高さは動かさずに最初から
   const b = m.querySelector('.modal-body');
   // 12-27 実機（ミラーリング）：触っていないのに、開いてすぐ画面いっぱいに広がった（アプリやiPhoneが中身を少し動かしたスクロールでも広がっていた）
   //   → 指で触った（押した・なぞった・ホイール）あとのスクロールだけで広げる。中身が短くて動かないシートでも、上へなぞれば広げる
@@ -5833,8 +5834,8 @@ function closeModal(now) { SHEET_BIG = ''; const r = $('#modal-root');
       g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g);
       // 2026-12-25 実機「×で戻るとき変な影」：iPhoneでは写しにCSSの「出てくる動き」が付いて、閉じたあとにシートが下から上がってきて透けて消えていた。
       //   → 写しのCSSの動きは全部止め、動きはこの場で直接付ける（どのブラウザでも、閉じる直前の位置から下へ一度だけ。透けない）
-      let ga = null; if (gm && gm.animate) { gm.style.setProperty('animation', 'none', 'important'); ga = gm.animate([{transform:tr === 'none' ? 'none' : tr}, {transform:'translateY(calc(100% + 120px))'}], {duration:200, easing:'cubic-bezier(.32,.72,0,1)', fill:'forwards'}); }
-      if (gb && gb.animate) { gb.style.setProperty('animation', 'none', 'important'); gb.animate([{backgroundColor:getComputedStyle(m0).backgroundColor}, {backgroundColor:'rgba(0,0,0,0)'}], {duration:200, easing:'ease', fill:'forwards'}); }
+      let ga = null; if (gm && gm.animate) { gm.style.setProperty('animation', 'none', 'important'); ga = gm.animate([{transform:tr === 'none' ? 'none' : tr}, {transform:'translateY(calc(100% + 120px))'}], {duration:300, easing:'cubic-bezier(.3,.1,.3,1)', fill:'forwards'}); } /* 12-27 Keiichiro「戻り時もちゃんと動作つけて」：0.2秒・最初に一気に動く曲線だと、閉じた瞬間に消えたように見えた → 0.3秒で、下へすっと動くのが見えるように */
+      if (gb && gb.animate) { gb.style.setProperty('animation', 'none', 'important'); gb.animate([{backgroundColor:getComputedStyle(m0).backgroundColor}, {backgroundColor:'rgba(0,0,0,0)'}], {duration:300, easing:'ease', fill:'forwards'}); }
       const rm = () => g.remove(); if (ga && ga.finished) { ga.finished.then(rm, rm); setTimeout(rm, 900); } else setTimeout(rm, 360); /* 重いときも、下まで動き終わってから消す */
     }
   }
@@ -6819,7 +6820,6 @@ function openAddSheet(kind) {
   if (my) {
     openModal({title:'化粧品を追加', size:'small tall', dismissable:true, body:`<div id="pop-sec" class="pop-sec"><div class="ac-wrap sbig find-bar find-cam">${icon('search')}<input type="search" class="input" id="pop-q" placeholder="ブランド名・商品名" aria-label="ブランド名・商品名・バーコードの数字で探す" autocomplete="off" enterkeyhint="search">${camB}</div>
       <div class="pop-h" style="margin-top:14px" hidden><b id="pop-title">候補</b></div><div id="pop-list" style="margin-top:10px"><p class="small muted pop-hint" style="margin:6px 0">ブランド名・商品名を入れると、すぐに候補が出ます。バーコードの数字でも探せます。</p></div>
-      <button type="button" class="btn btn-ghost btn-sm" data-action="add-full" data-id="my" style="margin-top:12px;width:100%;justify-content:center">見つからない化粧品を入力</button>
       <p class="credit small muted" style="margin:10px 0 0">Supported by Rakuten Developers／Web Services by Yahoo! JAPAN</p></div>`});
     popularMount(); return;
   }
@@ -6935,6 +6935,12 @@ async function findRun(q) {
         full = items.filter(x => matchScore(q, x.name).all);
       }
       if (!full.length) { fs.near = items.length > 0; full = items.map(x => ({x, m:matchScore(q, x.name)})).filter(v => v.m.hit).sort((a, b) => b.m.hit - a.m.hit).map(v => v.x); }
+      // 12-27 Keiichiro「見つからない商品が絶対ないように」：まだ0件なら、言葉をゆるめて探し直す（ひらがな→カタカナ・数字や容量を外す・言葉を1つずつ、長い言葉から）
+      if (!full.length) {
+        const kata = t => t.replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)), noNum = q.normalize('NFKC').replace(/[0-9.]+\s*(ml|g|%|本|個)?/gi, ' ').replace(/\s+/g, ' ').trim();
+        const tries = [...new Set([kata(q), noNum, ...toks.slice().sort((a, b) => b.length - a.length)].filter(t => t && t !== q && t.length >= 2))].slice(0, 4);
+        for (const t of tries) { try { const more = await findFetch({q:t, mode:MD}); if (findState !== fs || fs.q !== q) return; if (more.length) { full = more; fs.near = true; break; } } catch (e) { /* 何もしない */ } }
+      }
       items = full;
     }
     // 並び：ふつうの単品を先に、セット・詰め替え・お試し・まとめ買いは後ろへ。同じ商品（同じ名前・同じ容量）は1つにまとめる
@@ -6962,6 +6968,7 @@ function findPaint() {
   if (fs.err) { box.innerHTML = rxH + `<p class="small muted">${esc(fs.err)}</p>`; return; }
   if (!fs.items) { box.innerHTML = fs.cam ? '' : '<p class="small muted">バーコードの数字か商品名を入れると、候補が出ます。</p>'; return; }
   if (!fs.items.length && fs.cam && !rxH && /見つかりませんでした/.test((document.getElementById('cam-msg') || {}).textContent || '')) { box.innerHTML = ''; return; } /* 2026-12-22 写真の確認：上の知らせ（「〜と読み取りましたが、通販では見つかりませんでした」）と同じことを2回出さない */
+  if (!fs.items.length && !fs.cam && fs.kind === 'my' && fs.q) { box.innerHTML = rxH + `<button type="button" class="pop-item" data-action="add-as" data-id="${esc(fs.q)}"><span class="pop-img xim-ng">${icon('bottle')}</span><span class="pop-t"><b>${esc(fs.q)}</b><small>この名前で登録する</small></span></button>`; return; } // 12-27 Keiichiro「見つからない化粧品を入力をなくして」：見つからないと言わず、入れた名前をそのまま候補に出す
   if (!fs.items.length) { box.innerHTML = rxH + `<p class="small muted">${rxH ? '市販の商品は' : ''}見つかりませんでした。${fs.cam ? '撮り直すか、' : '別の言葉で探すか、'}<button type="button" class="link" data-action="add-full" data-id="${fs.kind}">すべて自分で入力</button>してください。</p>`; return; }
   if (fs.cam) fs.items = camDedupe(fs.items, fs.camBrands, fs.camQ); // 2026-12-13 カメラ：同じ商品（お店だけ違う）は1つ。値段・お店は出さない（Keiichiro）
   const dn2 = dispNames(fs.items.slice(0, fs.more ? 60 : 3));
@@ -7187,7 +7194,7 @@ async function openCamLive(kind) {
   try {
     const st = (await appCamAsk(), await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:3840}, height:{ideal:2160}}, audio:false}));
     if (!CL || CL.ov !== ov) { st.getTracks().forEach(t => t.stop()); return; }
-    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const fit = () => { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return; const sc = Math.max(W / vw, H / vh), w = Math.ceil(vw * sc), h = Math.ceil(vh * sc); Object.assign(v.style, {width:w + 'px', height:h + 'px', left:Math.round((W - w) / 2) + 'px', top:Math.round((H - h) / 2) + 'px', right:'auto', bottom:'auto', objectFit:'fill'}); }; addEventListener('resize', fit); /* 12-23 実機の録画：カメラを開くと、映像が一瞬小さな縦長の箱で出てから広がった（iPhoneは最初の数コマで「画面いっぱいに切り取る」が効かない）→ 映像の大きさを自分で画面いっぱいに決めてから見せる */ const t0 = performance.now(), late = () => performance.now() - t0 > 1800; /* 12-25 実機の録画：カメラを開いた瞬間、上下が黒い帯になった。iPhoneは動き始めの数コマを、知らせている大きさと違う形（4:3など）で送ってくるので、その間は映像が縮んで上下が黒くなる → 実際に届いたコマの形が、知らせている大きさと3コマ続けて同じになってから見せる（1.8秒たったら、そのまま見せる） */ let good = 0; const show = () => { if (v.classList.contains('on')) { fit(); return; } if (!v.videoWidth || !v.videoHeight || show.wait) return; show.wait = true; const done = () => { show.wait = false; fit(); v.classList.add('on'); }; if (v.requestVideoFrameCallback) { const tick = (now, md) => { if (!CL || CL.ov !== ov) return; const same = md && md.width && md.height ? (Math.abs(md.width / md.height - v.videoWidth / v.videoHeight) < 0.02 || Math.abs(md.height / md.width - v.videoWidth / v.videoHeight) < 0.02) : true; good = same ? good + 1 : 0; if (good >= 3 || late()) requestAnimationFrame(done); else v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else { const w = () => { if (performance.now() - t0 > 400 || late()) done(); else setTimeout(w, 60); }; setTimeout(w, 120); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
+    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const fit = () => { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return; const sc = Math.max(W / vw, H / vh), w = Math.ceil(vw * sc), h = Math.ceil(vh * sc); Object.assign(v.style, {width:w + 'px', height:h + 'px', left:Math.round((W - w) / 2) + 'px', top:Math.round((H - h) / 2) + 'px', right:'auto', bottom:'auto', objectFit:'fill'}); }; addEventListener('resize', fit); /* 12-23 実機の録画：カメラを開くと、映像が一瞬小さな縦長の箱で出てから広がった（iPhoneは最初の数コマで「画面いっぱいに切り取る」が効かない）→ 映像の大きさを自分で画面いっぱいに決めてから見せる */ const t0 = performance.now(), late = () => performance.now() - t0 > 1800; /* 12-25 実機の録画：カメラを開いた瞬間、上下が黒い帯になった。iPhoneは動き始めの数コマを、知らせている大きさと違う形（4:3など）で送ってくるので、その間は映像が縮んで上下が黒くなる → 実際に届いたコマの形が、知らせている大きさと3コマ続けて同じになってから見せる（1.8秒たったら、そのまま見せる） */ let good = 0; const show = () => { if (v.classList.contains('on')) { fit(); return; } if (!v.videoWidth || !v.videoHeight || show.wait) return; fit(); /* 見せる前に、大きさだけ先に画面いっぱいに決めておく */ show.wait = true; const done = () => { show.wait = false; fit(); v.classList.add('on'); }; if (v.requestVideoFrameCallback) { const tick = (now, md) => { if (!CL || CL.ov !== ov) return; const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, portrait = H >= W, okDir = (a, b) => portrait ? b >= a : a >= b; /* 12-27 実機の録画：まだ上下が黒くなった。横向きのコマ（4:3）も「縦横を入れかえれば同じ形」として通していた → 画面と同じ向き・同じ形のコマが続いてから見せる */ const same = md && md.width && md.height ? (okDir(md.width, md.height) && okDir(v.videoWidth, v.videoHeight) && Math.abs(md.width / md.height - v.videoWidth / v.videoHeight) < 0.02) : okDir(v.videoWidth, v.videoHeight); good = same ? good + 1 : 0; if (good >= 3 || late()) requestAnimationFrame(done); else v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else { const w = () => { if (performance.now() - t0 > 400 || late()) done(); else setTimeout(w, 60); }; setTimeout(w, 120); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
     try { const cap = CL.track.getCapabilities ? CL.track.getCapabilities() : {}; if (cap.torch) ov.querySelector('[data-cl="torch"]').hidden = false; if (cap.focusMode && cap.focusMode.includes('continuous')) CL.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(() => {}); } catch (e) { /* 何もしない */ }
   } catch (e) { msg('カメラを使えませんでした。設定でカメラを許可するか、左下の「写真」から選んでください。', true); }
   // 撮った写真・選んだ写真を、今までと同じ流れで探す
@@ -9526,7 +9533,6 @@ function swipeClose(except) { if (swOpen && swOpen !== except) { const r = swOpe
 //   Android：本体の振動。iPhone：Safariは「指を離した瞬間」しか振動させられないため、置いたときの「コツッ」だけ鳴る
 (() => {
   let st = null, blockClick = 0, raf = 0;
-  const vib = p => { try { if (typeof navigator.vibrate === 'function') navigator.vibrate(p); } catch (err) { /* 対応していない端末では何もしない */ } };
   const begin = () => {
     const w = st.w, rows = [...w.parentNode.querySelectorAll(':scope > .mrow-w')];
     st.rows = rows; st.idx0 = rows.indexOf(w); st.cur = st.idx0; st.drag = true;
@@ -9536,7 +9542,7 @@ function swipeClose(except) { if (swOpen && swOpen !== except) { const r = swOpe
     w.style.transition = 'transform .12s ease-out, box-shadow .15s'; w.classList.remove('press'); w.classList.add('lift'); w.style.transform = 'translateY(0) scale(1.03)';
     setTimeout(() => { if (st && st.drag) w.style.transition = 'box-shadow .15s'; }, 130);
     document.body.classList.add('m-dragging');
-    vib(10); // 浮き上がった瞬間：軽く
+    swipeTick(); // 浮き上がった瞬間：カチッ（12-27 Keiichiro「長押ししたらカチとバイブ」。前は iPhone で鳴らない vibrate だった）
     st.y = st.y0; layout();
   };
   const layout = () => {
@@ -9553,7 +9559,7 @@ function swipeClose(except) { if (swOpen && swOpen !== except) { const r = swOpe
     rows.forEach((r, k) => { if (r === w) return; const sh = (k > idx0 && k <= to) ? -h : (k < idx0 && k >= to) ? h : 0; r.style.transform = sh ? `translateY(${sh}px)` : '';
       // 見た目の並び順で、いちばん上の項目と、持ち上げた項目のすぐ下の項目は区切り線を出さない
       const slot = (k > idx0 && k <= to) ? k - 1 : (k < idx0 && k >= to) ? k + 1 : k; r.classList.toggle('nd', slot === 0 || slot === to + 1); });
-    if (to !== st.cur) { st.cur = to; vib(5); } // 順番が変わったときだけ、ごく軽く
+    if (to !== st.cur) { st.cur = to; hapticTick(); } // 順番が変わったときだけ、ごく軽く
     // 一覧が画面の外まで続いているときだけ、上・下のはしで自動スクロール
     const vh = window.innerHeight, nav = document.querySelector('.bottom-nav'), navH = nav && nav.offsetHeight ? nav.offsetHeight : 0;
     const box = w.parentNode.getBoundingClientRect(), topLim = 80, botLim = vh - navH - 60;
@@ -9818,6 +9824,7 @@ function openMyForm(id, fromCatId) {
   const t = todayStr();
   const p = ex || {catalogId:src ? src.id : '', name:src ? src.name : '', brand:src ? (src.brand || brandOrCompany(src.name, (String(src.source || '').match(/（(.+)）$/) || [])[1])) : '', category:src ? (src.category && src.category !== 'その他' ? src.category : guessCat(src.name)) : '化粧水・トナー', purposes:src ? (isMedCat(src.category) && !src.purposes.length ? rxPurposes(src.name, src.ingredients) : src.purposes.slice()) : [], ingredients:'',
     timing:'朝・夜', frequency:'毎日', startDate:t, status:'使用中', endDate:'', memo:''};
+  if (!ex && !src && ui.addPre) { p.name = ui.addPre; { const g = guessCat(ui.addPre); if (g && g !== 'その他') p.category = g; } ui.addPre = ''; } // 12-27 検索で入れた名前を、そのまま入れておく
   const catOpts = state.catalog.map(c => ({v:c.id, label:`${c.isSample ? '[サンプル] ' : ''}${c.brand}｜${c.name}`}));
   const linkedIngs = p.catalogId && getCat(p.catalogId) ? getCat(p.catalogId).ingredients : '';
   openModal({title: ex ? 'Myアイテムを編集' : 'Myアイテムに登録', body: `<form id="my-form" novalidate><div class="form-grid two">
@@ -17925,6 +17932,7 @@ const actions = {
         <table class="ou-t"><tr><th>画面・ボタン</th><th>回数</th><th>アプリ</th><th>ウェブ</th></tr>${feats.map(f => `<tr><td>${esc(NAMES[f.feature] || f.feature.replace(/^[pa]:/, ''))}</td><td><b>${f.n || 0}</b> ${dif(f.n || 0, f.prev)}</td><td>${f.app || 0}</td><td>${f.web || 0}</td></tr>`).join('')}</table>`;
     } catch (e) { const el = box(); if (el) el.innerHTML = '<p class="small muted">読み込めませんでした。電波のよい場所で、もう一度開いてください。</p>'; }
   },
+  'add-as': name => { ui.addPre = String(name || '').slice(0, 120); actions['add-full']('my'); },
   'add-full': kind => { findState = null; closeModal(); setTimeout(() => (actions[kind === 'my' ? 'new-my' : 'new-cat'])(), 200); },
   'find-pick': i => findPick(i),
   'rx-pick': n => rxPick(n),
@@ -18829,6 +18837,17 @@ function navLayer(snap, over) {
   (document.getElementById('app') || document.body).appendChild(u); return {u, mm};
 }
 function navAnimStop() { if (NAV_RUN) NAV_RUN(); }
+// 12-27 実機（録画）：Myアイテムへ戻る動きの間、タブ（化粧品・塗り薬・飲み薬）が上の帯の高さぶん下にずれて、1つ目のアイテムに重なった（iPhoneでは位置の基準が違った）
+//   → 動いている間は、タブを「画面の上の帯のすぐ下」に、基準の箱の実際の位置から計算して置く（基準がどこでもずれない）
+function bkTabsFix(off) {
+  document.querySelectorAll('#page #main > .home-tabs').forEach(t => {
+    if (off) { t.style.removeProperty('top'); return; }
+    const cb = t.offsetParent || document.body, cs = getComputedStyle(document.documentElement), tb = parseFloat(cs.getPropertyValue('--tb-h')) || 0, sat = parseFloat(cs.getPropertyValue('--sat')) || 0;
+    if (getComputedStyle(t).position !== 'absolute') return;
+    const want = tb + sat, cbTop = cb === document.body || cb === document.documentElement ? -window.scrollY : cb.getBoundingClientRect().top + (cb.clientTop || 0);
+    t.style.setProperty('top', (want - cbTop).toFixed(1) + 'px', 'important');
+  });
+}
 function navAnim(kind, outKey) {
   const snap = BK.snaps[outKey], pg = document.getElementById('page');
   if (!snap || !snap.frag || !pg || !pg.animate || window.innerWidth >= 960 || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return false;
@@ -18844,8 +18863,8 @@ function navAnim(kind, outKey) {
   const fh = document.querySelector('body > .fab-host'); if (fh && fh.animate && fh.firstElementChild) an.push(fh.animate(push ? [{transform:`translate3d(${w}px,0,0)`}, {transform:'translate3d(0,0,0)'}] : [{transform:`translate3d(${(-0.3 * w).toFixed(1)}px,0,0)`, opacity:0}, {opacity:0, offset:.5}, {transform:'translate3d(0,0,0)', opacity:1}], o));
   let done = false;
   // 動いている間、上の帯（固定）を、いま見えている位置に合わせ続ける（開いた先でいちばん上に戻る・戻った先で位置を戻す、の両方に合わせる。前は帯が消えたりずれたりした）
-  const sync = () => { if (done) return; document.documentElement.style.setProperty('--bk-sy', Math.max(0, window.scrollY) + 'px'); requestAnimationFrame(sync); }; sync();
-  const fin = () => { if (done) return; done = true; NAV_RUN = null; clearTimeout(t);
+  const sync = () => { if (done) return; document.documentElement.style.setProperty('--bk-sy', Math.max(0, window.scrollY) + 'px'); bkTabsFix(); requestAnimationFrame(sync); }; sync();
+  const fin = () => { if (done) return; done = true; NAV_RUN = null; clearTimeout(t); bkTabsFix(true);
     an.forEach(a => { try { a.cancel(); } catch (e) { /* 何もしない */ } }); sh.remove();
     const fr = document.createDocumentFragment(); while (L.mm.firstChild) fr.appendChild(L.mm.firstChild); snap.frag = fr; L.u.remove(); // 取っておいた中身は、なぞって戻るときにまた使う
     document.body.classList.remove('nav-push', 'nav-pop'); if (!document.querySelector('.bk-under')) document.body.classList.remove('bk-on'); };
