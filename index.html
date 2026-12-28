@@ -3977,7 +3977,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261228065654'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261228090938'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -7183,6 +7183,17 @@ const CL_SVG = {
 };
 let CL = null;
 function clStop() { if (!CL) return; clearInterval(CL.scanT); try { (CL.stream && CL.stream.getTracks() || []).forEach(t => t.stop()); } catch (e) { /* 何もしない */ } const ov = CL.ov; CL = null; if (ov) { ov.classList.remove('in'); setTimeout(() => ov.remove(), 220); } try { unlockScroll(); } catch (e) { /* 何もしない */ } }
+// 12-28 カメラの映像の上下に、黒い帯（届いたコマの形が違う間に出る）があるかを、小さく写して確かめる。暗い部屋（全部暗い）は帯とみなさない
+const CL_PROBE = {c:null, g:null};
+function clBars(v) {
+  try {
+    if (!v || !v.videoWidth) return false; if (!CL_PROBE.c) { CL_PROBE.c = document.createElement('canvas'); CL_PROBE.c.width = 16; CL_PROBE.c.height = 40; CL_PROBE.g = CL_PROBE.c.getContext('2d', {willReadFrequently:true}); }
+    const g = CL_PROBE.g; g.drawImage(v, 0, 0, 16, 40); const d = g.getImageData(0, 0, 16, 40).data;
+    const row = y => { let t = 0; for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; t += d[i] + d[i + 1] + d[i + 2]; } return t / 48; };
+    const top = (row(0) + row(1)) / 2, bot = (row(38) + row(39)) / 2, mid = (row(18) + row(20)) / 2;
+    return top < 12 && bot < 12 && mid > 30;
+  } catch (e) { return false; }
+}
 async function openCamLive(kind) {
   const oral = kind === 'oral', rx = kind === 'rx' || oral;
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { rx ? openRxCamSheet(oral) : openCamSheet(kind); return; } // カメラが使えない端末は、今までの「選ぶ・撮る」
@@ -7203,9 +7214,9 @@ async function openCamLive(kind) {
   const tip = t => { const e = ov.querySelector('#cl-tip'); if (e) e.textContent = t; };
   const v = ov.querySelector('video');
   try {
-    const st = (await appCamAsk(), await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:3840}, height:{ideal:2160}}, audio:false}));
+    const st = (await appCamAsk(), await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:4032}, height:{ideal:3024}, aspectRatio:{ideal:4 / 3}}, audio:false}) /* 12-28 実機：まだ上下が黒い。iPhoneのカメラはもともと4:3なのに16:9を頼んでいたので、最初の4:3のコマのあと16:9へ切りかわる間に黒い帯が出た → はじめから4:3で頼む */);
     if (!CL || CL.ov !== ov) { st.getTracks().forEach(t => t.stop()); return; }
-    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const fit = () => { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return; const sc = Math.max(W / vw, H / vh), w = Math.ceil(vw * sc), h = Math.ceil(vh * sc); Object.assign(v.style, {width:w + 'px', height:h + 'px', left:Math.round((W - w) / 2) + 'px', top:Math.round((H - h) / 2) + 'px', right:'auto', bottom:'auto', objectFit:'fill'}); }; addEventListener('resize', fit); /* 12-23 実機の録画：カメラを開くと、映像が一瞬小さな縦長の箱で出てから広がった（iPhoneは最初の数コマで「画面いっぱいに切り取る」が効かない）→ 映像の大きさを自分で画面いっぱいに決めてから見せる */ const t0 = performance.now(), late = () => performance.now() - t0 > 1800; /* 12-25 実機の録画：カメラを開いた瞬間、上下が黒い帯になった。iPhoneは動き始めの数コマを、知らせている大きさと違う形（4:3など）で送ってくるので、その間は映像が縮んで上下が黒くなる → 実際に届いたコマの形が、知らせている大きさと3コマ続けて同じになってから見せる（1.8秒たったら、そのまま見せる） */ let good = 0; const show = () => { if (v.classList.contains('on')) { fit(); return; } if (!v.videoWidth || !v.videoHeight || show.wait) return; fit(); /* 見せる前に、大きさだけ先に画面いっぱいに決めておく */ show.wait = true; const done = () => { show.wait = false; fit(); v.classList.add('on'); }; if (v.requestVideoFrameCallback) { const tick = (now, md) => { if (!CL || CL.ov !== ov) return; const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, portrait = H >= W, okDir = (a, b) => portrait ? b >= a : a >= b; /* 12-27 実機の録画：まだ上下が黒くなった。横向きのコマ（4:3）も「縦横を入れかえれば同じ形」として通していた → 画面と同じ向き・同じ形のコマが続いてから見せる */ const same = md && md.width && md.height ? (okDir(md.width, md.height) && okDir(v.videoWidth, v.videoHeight) && Math.abs(md.width / md.height - v.videoWidth / v.videoHeight) < 0.02) : okDir(v.videoWidth, v.videoHeight); good = same ? good + 1 : 0; if (good >= 3 || late()) requestAnimationFrame(done); else v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else { const w = () => { if (performance.now() - t0 > 400 || late()) done(); else setTimeout(w, 60); }; setTimeout(w, 120); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
+    CL.stream = st; CL.track = st.getVideoTracks()[0]; v.srcObject = st; { const fit = () => { const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, vw = v.videoWidth, vh = v.videoHeight; if (!vw || !vh) return; const sc = Math.max(W / vw, H / vh), w = Math.ceil(vw * sc), h = Math.ceil(vh * sc); Object.assign(v.style, {width:w + 'px', height:h + 'px', left:Math.round((W - w) / 2) + 'px', top:Math.round((H - h) / 2) + 'px', right:'auto', bottom:'auto', objectFit:'fill'}); }; addEventListener('resize', fit); /* 12-23 実機の録画：カメラを開くと、映像が一瞬小さな縦長の箱で出てから広がった（iPhoneは最初の数コマで「画面いっぱいに切り取る」が効かない）→ 映像の大きさを自分で画面いっぱいに決めてから見せる */ const t0 = performance.now(), late = () => performance.now() - t0 > 1800; /* 12-25 実機の録画：カメラを開いた瞬間、上下が黒い帯になった。iPhoneは動き始めの数コマを、知らせている大きさと違う形（4:3など）で送ってくるので、その間は映像が縮んで上下が黒くなる → 実際に届いたコマの形が、知らせている大きさと3コマ続けて同じになってから見せる（1.8秒たったら、そのまま見せる） */ let good = 0; const show = () => { if (v.classList.contains('on')) { fit(); return; } if (!v.videoWidth || !v.videoHeight || show.wait) return; fit(); /* 見せる前に、大きさだけ先に画面いっぱいに決めておく */ show.wait = true; const done = () => { show.wait = false; fit(); v.classList.add('on'); }; if (v.requestVideoFrameCallback) { const tick = (now, md) => { if (!CL || CL.ov !== ov) return; const W = ov.clientWidth || innerWidth, H = ov.clientHeight || innerHeight, portrait = H >= W, okDir = (a, b) => portrait ? b >= a : a >= b; /* 12-27 実機の録画：まだ上下が黒くなった。横向きのコマ（4:3）も「縦横を入れかえれば同じ形」として通していた → 画面と同じ向き・同じ形のコマが続いてから見せる */ const same = md && md.width && md.height ? (okDir(md.width, md.height) && okDir(v.videoWidth, v.videoHeight) && Math.abs(md.width / md.height - v.videoWidth / v.videoHeight) < 0.02) : okDir(v.videoWidth, v.videoHeight); good = same && !clBars(v) ? good + 1 : 0; /* 12-28 届いたコマに、実際に上下の黒い帯があるときも見せない */ if (good >= 3 || late()) requestAnimationFrame(done); else v.requestVideoFrameCallback(tick); }; v.requestVideoFrameCallback(tick); } else { let ok2 = 0; const w = () => { ok2 = clBars(v) ? 0 : ok2 + 1; if ((performance.now() - t0 > 400 && ok2 >= 3) || late()) done(); else setTimeout(w, 60); }; setTimeout(w, 120); } }; v.addEventListener('playing', show); v.addEventListener('resize', show); } try { await v.play(); } catch (e) { /* 何もしない */ }
     try { const cap = CL.track.getCapabilities ? CL.track.getCapabilities() : {}; if (cap.torch) ov.querySelector('[data-cl="torch"]').hidden = false; if (cap.focusMode && cap.focusMode.includes('continuous')) CL.track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(() => {}); } catch (e) { /* 何もしない */ }
   } catch (e) { msg('カメラを使えませんでした。設定でカメラを許可するか、左下の「写真」から選んでください。', true); }
   // 撮った写真・選んだ写真を、今までと同じ流れで探す
@@ -13002,7 +13013,7 @@ async function openGuideCam(done, o = {}) {
   };
   try {
     stream = (await appCamAsk(), await navigator.mediaDevices.getUserMedia({video:{facingMode:'user', width:{ideal:1920}, height:{ideal:1440}}, audio:false}));
-    video.setAttribute('playsinline', ''); video.muted = true; video.srcObject = stream; { const show = () => { if (video.videoWidth && video.videoHeight) { const on = () => video.classList.add('on'); if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(() => requestAnimationFrame(on)); else requestAnimationFrame(() => requestAnimationFrame(on)); } }; video.addEventListener('playing', show); video.addEventListener('resize', show); }
+    video.setAttribute('playsinline', ''); video.muted = true; video.srcObject = stream; { const show = () => { if (video.videoWidth && video.videoHeight) { const on = () => video.classList.add('on'); if (show.w) return; show.w = true; const t0 = performance.now(); let ok = 0; const chk = () => { ok = clBars(video) ? 0 : ok + 1; if (ok >= 3 || performance.now() - t0 > 1800) requestAnimationFrame(on); else if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(chk); else setTimeout(chk, 60); }; if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(chk); else setTimeout(chk, 60); /* 12-28 上下の黒い帯があるコマの間は見せない（商品のカメラと同じ） */ } }; video.addEventListener('playing', show); video.addEventListener('resize', show); }
     await new Promise((res, rej) => { if (video.readyState >= 1) return res(); video.onloadedmetadata = res; setTimeout(() => rej(new Error('t')), 8000); });
     await video.play().catch(() => {});
   } catch (e) { fail(e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。' : 'アプリ内のカメラを開けませんでした。'); return; }

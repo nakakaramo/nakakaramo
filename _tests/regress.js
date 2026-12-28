@@ -3880,6 +3880,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     Object.defineProperty(P, 'videoWidth', {configurable:true, get() { const a = dW.get.call(this), b = dH.get.call(this); return a ? Math.min(a, b) : 0; }}); Object.defineProperty(P, 'videoHeight', {configurable:true, get() { const a = dW.get.call(this), b = dH.get.call(this); return b ? Math.max(a, b) : 0; }});
     let early; try { openCamLive('my'); await w(900); const v = document.querySelector('.cl-ov .cl-v'); early = v && v.classList.contains('on'); } finally { Object.defineProperty(P, 'videoWidth', dW); Object.defineProperty(P, 'videoHeight', dH); clStop(); await w(300); }
     return early ? '横向きのコマを縦の大きさとして見せた（上下が黒くなる）' : true; }) === true);
+  // 2026-12-28 Keiichiro（実機）「まだ写真の上下が黒い」：iPhoneのカメラは4:3なのに16:9を頼んでいて、切りかわる間に黒い帯が出た。形の確認もすり抜けた → 4:3で頼む・実際に上下が黒いコマは見せない
+  check('カメラ：はじめから4:3で頼み、上下に黒い帯があるコマは見せない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerHeight < innerWidth) return true;
+    const c = document.createElement('canvas'); c.width = 480; c.height = 640; const g = c.getContext('2d'); let run = true; const draw = () => { if (!run) return; g.fillStyle = '#000'; g.fillRect(0, 0, 480, 640); g.fillStyle = '#9ab'; g.fillRect(0, 140, 480, 360); requestAnimationFrame(draw); }; draw();
+    const md = navigator.mediaDevices, oG = md.getUserMedia.bind(md); let asked = null; md.getUserMedia = async (cs) => { asked = cs; return c.captureStream(30); };
+    let shown = false; try { openCamLive('my'); await w(1200); const v = document.querySelector('.cl-ov .cl-v'); shown = !!(v && v.classList.contains('on')); } finally { md.getUserMedia = oG; run = false; clStop(); await w(300); }
+    const vc = asked && asked.video || {}; const W = vc.width && (vc.width.ideal || vc.width), H = vc.height && (vc.height.ideal || vc.height); if (!(W && H && Math.abs(W / H - 4 / 3) < 0.02)) bad.push('4:3で頼んでいない ' + W + 'x' + H);
+    if (shown) bad.push('上下が黒いコマなのに見せた'); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-25 Keiichiro（実機の録画）「下にスクロールした時に上のバーが若干ズレる」：スクロールした瞬間にぼかしを付け外ししていて、iPhoneで帯と文字が1pxほど上下に動いていた
   check('スクロールしても上の帯・タブ・時計の帯のぼかし（描き方）が変わらない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; location.hash = '#/my'; await w(600); window.scrollTo(0, 0); await w(200);
     const read = () => { const o = {}; const tb = document.querySelector('#page > .topbar'), ht = document.querySelector('#main > .home-tabs'); if (tb) o.tb = getComputedStyle(tb).backdropFilter; if (ht) o.ht = getComputedStyle(ht).backdropFilter; o.band = getComputedStyle(document.body, '::before').backdropFilter; return o; };
