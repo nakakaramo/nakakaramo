@@ -3977,7 +3977,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261228090938'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261228123623'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5831,11 +5831,14 @@ function closeModal(now) { SHEET_BIG = ''; const r = $('#modal-root');
     // 2026-12-24 実機の録画「戻したときにバグってる」：×で閉じると、シートが下へ消えたあとに、写し（ゴースト）が元の位置からもう一度現れて、半分透けたまま途中で消えていた
     //   → 写しは、閉じる直前のシートの位置から続けて下へ動かす。もう画面の外へ出ているなら写しは作らない。動き終わるまで残す（透けさせない）
     const lm = m0.querySelector('.modal'); let tr = 'none', gone = false;
-    if (lm) { try { tr = getComputedStyle(lm).transform || 'none'; const q = lm.getBoundingClientRect(); gone = q.height > 0 && q.top >= innerHeight - 4; } catch (e) { /* 何もしない */ } }
+    let q0 = null; if (lm) { try { tr = getComputedStyle(lm).transform || 'none'; const q = lm.getBoundingClientRect(); q0 = q; gone = q.height > 0 && q.top >= innerHeight - 4; } catch (e) { /* 何もしない */ } }
     if (!gone) {
       const g = document.createElement('div'); g.id = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); g.appendChild(m0.cloneNode(true));
       const gm = g.querySelector('.modal'), gb = g.querySelector('.modal-backdrop'); if (gm) { gm.style.transition = 'none'; gm.style.transform = tr === 'none' ? '' : tr; }
       g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g);
+      // 12-28 実機の録画「直ってない」：×を押した瞬間、写しが本物より約130pt下に出て、一気に下がってから動いていた（iPhoneだけ。写しの位置が本物とずれる）
+      //   → 写しを入れたあと、実際の位置を測って本物とぴったり同じ高さから動かす（ずれていたら原因を調べるために記録に送る）
+      if (gm && q0) { try { const q1 = gm.getBoundingClientRect(), dy = Math.round(q0.top - q1.top); if (Math.abs(dy) > 1) { tr = 'translateY(' + dy + 'px)' + (tr === 'none' ? '' : ' ' + tr); gm.style.transform = tr; if (Math.abs(dy) > 20 && !closeModal.sent) { closeModal.sent = true; logError('シートを閉じる写しの位置がずれていた（直して動かした）', 'ghost', JSON.stringify({dy, cls:lm.className, h0:Math.round(q0.height), h1:Math.round(q1.height), bd:m0.className, vh:innerHeight})); } } } catch (e) { /* 何もしない */ } }
       // 2026-12-25 実機「×で戻るとき変な影」：iPhoneでは写しにCSSの「出てくる動き」が付いて、閉じたあとにシートが下から上がってきて透けて消えていた。
       //   → 写しのCSSの動きは全部止め、動きはこの場で直接付ける（どのブラウザでも、閉じる直前の位置から下へ一度だけ。透けない）
       let ga = null; if (gm && gm.animate) { gm.style.setProperty('animation', 'none', 'important'); ga = gm.animate([{transform:tr === 'none' ? 'none' : tr}, {transform:'translateY(calc(100% + 120px))'}], {duration:300, easing:'cubic-bezier(.3,.1,.3,1)', fill:'forwards'}); } /* 12-27 Keiichiro「戻り時もちゃんと動作つけて」：0.2秒・最初に一気に動く曲線だと、閉じた瞬間に消えたように見えた → 0.3秒で、下へすっと動くのが見えるように */
@@ -12183,7 +12186,7 @@ function rtPlan(slot, solo) {
       const cc = comboConflict(prodComboInfo(o.x), pool, o.x.p.id);
       if (cc) (st.avoidOwn = st.avoidOwn || []).push({p:o.x.p, c:cc, here, when:otherUsed.has(o.x.p.id) ? (slot === 'am' ? '夜' : '朝') : ''});
       else if (/処方薬|併用|刺激/.test(why)) (st.avoidOwn = st.avoidOwn || []).push({p:o.x.p, why:why + '。', here, when:otherUsed.has(o.x.p.id) ? (slot === 'am' ? '夜' : '朝') : ''});
-      else st.today.push(T(`「${nm}」は${otherUsed.has(o.x.p.id) ? `${here}は使いません（${slot === 'am' ? '夜' : '朝'}に使います）。` : '今は使いません。'}${why}`, '成分'));
+      else if (/妊娠|授乳/.test(why)) st.today.push(T(`「${nm}」は${otherUsed.has(o.x.p.id) ? `${here}は使いません（${slot === 'am' ? '夜' : '朝'}に使います）。` : '今は使いません。'}${why}`, '成分')); // 12-28 Keiichiro「どうでもいいことは書かなくていい」：朝・夜で使い分けるだけの「今は使いません」は出さない（妊娠・授乳の理由は出す）
     });
   }
   // 角質ケアの成分（サリチル酸・AHAなど）は、1回のケアで1か所だけすすめる。使っている物に入っていれば、ほかの手順ではすすめない（やりすぎ・刺激を防ぐ）
@@ -12207,7 +12210,7 @@ function rtPlan(slot, solo) {
       const offDay = (slot === 'am' ? R.am : R.pm).some(z => z.x === x && z.day && z.day !== altDay());
       if (offDay) { st.today.push(T(`今日は「${lb}」はお休みします（交互に使う物で、今日は${altDay()}日のため。次の日に使います）`, '成分')); RESTED.set(x.p.id, '交互に使う物で、今日は使わない日のため'); return; }
       if (preg && PREG_ING_RE.test(`${ingsOfMy(x.p) || ''} ${x.p.name}`)) { const w = (`${ingsOfMy(x.p) || ''} ${x.p.name}`.match(/レチノール|レチナール|レチノイン酸|ハイドロキノン|トレチノイン|バクチオール/) || ['レチノール'])[0], why = `${preg === 'preg' ? '妊娠中' : '授乳中'}は控えるのが一般的な成分（${w}）が入っているため`; st.today.push(T(`今日は「${lb}」はお休みします（${why}）`, '肌')); RESTED.set(x.p.id, why); return; } /* 2026-11-20 妊娠中・授乳中は「夜に使います」ではなく、使わない理由を出す */
-      st.today.push(T(slot === 'am' && x.nightOnly ? `「${lb}」は夜に使います（${(x.ings || []).filter(e => e.time === '夜').map(e => chipText(e.ja)).join('・') || '刺激の出やすい成分'}は、紫外線の影響を受けやすいため）` : `今日は「${lb}」は${here}は使いません${n && n.d ? `（${String(n.d).replace(/。$/, '')}）` : ''}`, '成分'));
+      if (!(slot === 'am' && x.nightOnly) && n && n.d) st.today.push(T(slot === 'am' && x.nightOnly ? `「${lb}」は夜に使います（${(x.ings || []).filter(e => e.time === '夜').map(e => chipText(e.ja)).join('・') || '刺激の出やすい成分'}は、紫外線の影響を受けやすいため）` : `今日は「${lb}」は${here}は使いません${n && n.d ? `（${String(n.d).replace(/。$/, '')}）` : ''}`, '成分')); // 12-28 Keiichiro「どうでもいいことは書かなくていい」：「夜に使います」「今日は使いません」だけの説明は出さない
       RESTED.set(x.p.id, slot === 'am' && x.nightOnly ? '夜に使うため' : '今日は使わないため'); }); }
   // どの手順にも「おすすめ」を出す（併用注意などで消えて空になったときは、だれにでも合いやすい物を入れる）
   steps.forEach(st => { if (st.fixed || (st.good && st.good.length)) return;
@@ -14541,13 +14544,15 @@ function careTodayHtml() {
     let pt = ptOf(area);
     let chips = '';
     if (c === '肌') { const ch = careSkinChips(); if (ch) chips = `<div class="ct2-adv"><b class="adv1-t">今の肌に合う成分</b>${ch}</div>`; } /* ケア管理と同じ成分を出す（内容をそろえる） */
-    else if (pt && (D.has[c] || c === '食事' || c === '睡眠')) { /* 2026-11-20 食事は、記録がなくても、肌質・肌の悩みに合う食べ物を最初から出す（2026-11-26 睡眠も） */ const tl = D.items.filter(x => x.cat === c && !/を記録する$/.test(x.title)).map(x => foodShortTitle(x.title)).join(' '); /* 見出しと同じことはチップに出さない */
+    else if (pt && (D.has[c] || c === '食事' || c === '睡眠' || c === '運動')) { /* 12-28 Keiichiro「運動もおすすめケア出して」 */ /* 2026-11-20 食事は、記録がなくても、肌質・肌の悩みに合う食べ物を最初から出す（2026-11-26 睡眠も） */ const tl = D.items.filter(x => x.cat === c && !/を記録する$/.test(x.title)).map(x => foodShortTitle(x.title)).join(' '); /* 見出しと同じことはチップに出さない */
       const bg2 = t => { const x = String(t).replace(/[、。・\s「」（）()0-9.]/g, ''), o = new Set(); for (let i = 0; i < x.length - 1; i++) o.add(x.slice(i, i + 2)); return o; };
       const near = v => { const A = bg2(chipText(v)); return D.items.filter(x => x.cat === c && !/を記録する$/.test(x.title)).some(x => { const B = bg2(foodShortTitle(x.title)); let n = 0; A.forEach(y => { if (B.has(y)) n++; }); return n / Math.max(1, Math.min(A.size, B.size)) >= 0.5; }); };
       const MEAL_REL = [[/ビタミンC/, VITC_RE, ['キウイ', 'ブロッコリー']], [/野菜/, /ブロッコリー|ほうれん草|にんじん|トマト|パプリカ|小松菜|キャベツ|まいたけ|ミネストローネ|みそ汁/, ['ブロッコリー', 'ほうれん草']], [/たんぱく質|卵・魚・大豆/, /納豆|卵|鮭|鶏|豆腐|ヨーグルト|まぐろ|さば/, ['納豆', '卵']]];
       if (c === '食事' && pt.good) { const rel = MEAL_REL.find(([re]) => re.test(tl)); if (rel) { const g0 = pt.good.slice(), hit = g0.filter(v => rel[1].test(v)); pt = Object.assign({}, pt, {good:[...new Set((hit.length ? hit : rel[2]).concat(g0))]}); } } /* 2026-11-26 見出しは「ビタミンC」なのに、たんぱく質の食べ物ばかり先に出ていた */
       const exDone = c === '運動' && D.items.some(x => x.cat === '運動' && /今日は\d+分運動/.test(x.why)); /* 今日もう運動した人に、運動のおすすめは出さない */
-      const ch = advChips(Object.assign({}, pt, {area, good:exDone ? [] : (pt.good || []).filter(v => !tl.includes(chipText(v)) && !near(v))})); if (ch) chips = `<div class="ct2-adv">${!D.has[c] ? `<p class="small muted ct2-basis">肌質・肌の悩みに合わせた${c === '睡眠' ? '眠り方' : '食べ物'}です</p>` : ''}${c === '肌' ? `<b class="adv1-t">今の肌に合う成分${pt.title && !/^肌の記録/.test(pt.title) ? '：' + esc(pt.title) : ''}</b>` : ''}${ch}</div>`; }
+      let g0 = exDone ? [] : (pt.good || []).filter(v => !tl.includes(chipText(v)) && !near(v));
+      if (c === '運動' && !exDone && !g0.length) { const EXD = ['10分の散歩', 'ストレッチ', '運動後すぐの洗顔・保湿']; g0 = EXD.filter(v => !tl.includes(v) && !near(v)); if (!g0.length) g0 = EXD.slice(); if (!(pt.avoid || []).length) pt = Object.assign({}, pt, {avoid:['汗をそのままにする']}); } /* 12-28 Keiichiro「運動もおすすめケア出して」：おすすめが見出しと重なって全部消えても、運動のおすすめは必ず出す */
+      const ch = advChips(Object.assign({}, pt, {area, good:g0})); if (ch) chips = `<div class="ct2-adv">${!D.has[c] ? `<p class="small muted ct2-basis">肌質・肌の悩みに合わせた${c === '睡眠' ? '眠り方' : c === '運動' ? '運動' : '食べ物'}です</p>` : ''}${c === '肌' ? `<b class="adv1-t">今の肌に合う成分${pt.title && !/^肌の記録/.test(pt.title) ? '：' + esc(pt.title) : ''}</b>` : ''}${ch}</div>`; }
     const L = D.items.filter(x => x.cat === c), real = L.filter(x => !/を記録する$/.test(x.title)), ask = L.filter(x => /を記録する$/.test(x.title));
     const sorted = c === '肌' ? real.slice().sort((a, b) => (a.when === '朝' ? 0 : 1) - (b.when === '朝' ? 0 : 1)) : real;
     const show = sorted.slice(0, c === '肌' ? 4 : 2), more = sorted.slice(show.length);
@@ -14555,8 +14560,8 @@ function careTodayHtml() {
     if (c === '肌') return `<section class="ct2-sec"><h3 class="ct2-sh">${icon(ic)}<span>${label}</span>${recBtn(c)}</h3>${D.lead && !/^大きな問題は見つかりません|そろうと/.test(D.lead) ? `<p class="ct2-lead no-ph">${ingLinkHtml(esc(D.lead))}</p>` : ''}${chips}</section>`; // 伝えることがある日だけ、今日の肌のひとこと
     const sh = c !== '肌' && /adv-box/.test(chips), ih = x => itemH(x, sh); /* チップがあるときは、見出しを短く・説明を1文に */ /* 下の「おすすめの食べ物」と同じ物を見出しに書かない */
     const body = show.length ? show.map(ih).join('') + (more.length ? `<details class="ct2-more"><summary>ほかに${more.length}つ</summary>${more.map(ih).join('')}</details>` : '')
-      : chips || ask.length ? '' : '<p class="ct2-none">今日は特にありません。</p>';
-    const askH = ask.length ? `<div class="ct2-ask"><p class="no-ph">${esc(ask[0].why)}</p></div>` : '';
+      : chips ? '' : '<p class="ct2-none">今日は特にありません。</p>';
+    const askH = ''; // 12-28 Keiichiro：「Apple ヘルスケアに…入ると」「食べた物を入れると…」の説明は出さない
     return `<section class="ct2-sec"><h3 class="ct2-sh">${icon(ic)}<span>${label}</span>${recBtn(c)}${c === '肌' && wxLine ? `<small>今日の天気　${esc(wxLine)}</small>` : ''}</h3>${body}${chips}${askH}</section>`;
   };
   // 肌・運動・睡眠・食事は、それぞれ別のカードにして見やすくする
