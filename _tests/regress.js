@@ -3967,6 +3967,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(100); const m2 = document.querySelector('#modal-root .modal'); if (m2.classList.contains('sh-mid')) bad.push('描き直すと縮む');
     try { closeModal(true); } catch (e) { /* 何もしない */ } openModal({ title: '長いシート', body: long }); await w(100); if (!document.querySelector('#modal-root .modal').classList.contains('sh-mid')) bad.push('閉じて開き直しても大きいまま'); try { closeModal(true); } catch (e) { /* 何もしない */ }
     return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-29 Keiichiro「トーストが最後まで上がり切ってない」：睡眠の記録など、中身が半分の高さより少しだけ長いシートは、半分で止まってボタンの下の余白が切れていた
+  check('中身が半分より少し長いだけのシートは、半分で止めずに中身の高さまで上げる（ボタンと下の余白が切れない）・長いシートは今までどおり半分', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
+    const mid = '<div style="height:' + Math.round(innerHeight * 0.5) + 'px">中身</div>'; openModal({ title: '少し長い', body: mid, footer: '<button class="btn">保存する</button>' }); await w(500); const m = document.querySelector('#modal-root .modal'); if (!m) return 'シートが出ない';
+    const b = m.querySelector('.modal-body'), f = m.querySelector('.modal-foot'); if (m.classList.contains('sh-mid')) bad.push('少し長いだけなのに半分で止まる'); if (b && b.scrollHeight > b.clientHeight + 2) bad.push('中身が切れている（' + (b.scrollHeight - b.clientHeight) + 'px）');
+    if (f) { const fr = f.getBoundingClientRect(), mr = m.getBoundingClientRect(); if (fr.bottom > mr.bottom + 1 || mr.bottom > innerHeight + 1) bad.push('ボタンの段が下で切れる'); }
+    try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200);
+    openModal({ title: '長い', body: '<div style="height:' + innerHeight * 2 + 'px">長い</div>', footer: '<button class="btn">OK</button>' }); await w(500); if (!document.querySelector('#modal-root .modal').classList.contains('sh-mid')) bad.push('長いシートが半分で出ない'); try { closeModal(true); } catch (e) { /* 何もしない */ }
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-27 Keiichiro「テストして」で見つけた：暗い表示ではシートの後ろが前のまま暗かった（.55）／上へ引いて広げると一瞬で大きくなった（指で引く間、高さの動きが消えていた）／検索のシートは広げても7割で止まった
   check('暗い表示でも後ろはほとんど暗くせず、上へ引くとすっと伸びて広がり、検索のシートも画面いっぱいまで広がる', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), raf = () => new Promise((x) => requestAnimationFrame(() => x())), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
     const long = '<p>' + Array.from({ length: 60 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>'; const th0 = document.documentElement.dataset.theme; document.documentElement.dataset.theme = 'dark';

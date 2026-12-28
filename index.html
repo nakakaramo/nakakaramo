@@ -3977,7 +3977,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261228164810'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261229065834'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5647,7 +5647,11 @@ let SHEET_BIG = '';
 function sheetDetent(m, title) {
   if (!m || m.classList.contains('sw-full') || m.closest('#confirm-root')) return;
   if (SHEET_BIG && SHEET_BIG === title) { m.classList.add('sh-big'); return; }
-  SHEET_BIG = ''; { const t0 = m.style.transition; m.style.transition = 'none'; m.classList.add('sh-mid'); void m.offsetHeight; m.style.transition = t0; } m.dataset.st = title || ''; // 12-27 実機の録画：開くとき、いったん高く上がってから半分へ下がった（高さが「画面いっぱい→半分」へ動きながら上がっていた）→ 半分の高さは動かさずに最初から
+  SHEET_BIG = ''; { const t0 = m.style.transition; m.style.transition = 'none'; m.classList.add('sh-mid'); void m.offsetHeight;
+    // 12-29 Keiichiro「トーストが最後まで上がり切ってない」：睡眠の記録など、中身が半分の高さより少しだけ長いシートは、下（ボタンと下の余白）が切れて、上がりきらないように見えた
+    //   → 半分の段は、中身が長いシート（画面の約3/4より長い）だけにする。それより短いシートは、中身の高さまで最後まで上げる
+    try { if (!m.classList.contains('tall')) { m.classList.remove('sh-mid'); const full = m.offsetHeight; if (full > innerHeight * 0.75) m.classList.add('sh-mid'); void m.offsetHeight; } } catch (e) { m.classList.add('sh-mid'); }
+    m.style.transition = t0; } m.dataset.st = title || ''; // 12-27 実機の録画：開くとき、いったん高く上がってから半分へ下がった（高さが「画面いっぱい→半分」へ動きながら上がっていた）→ 半分の高さは動かさずに最初から
   const b = m.querySelector('.modal-body');
   // 12-27 実機（ミラーリング）：触っていないのに、開いてすぐ画面いっぱいに広がった（アプリやiPhoneが中身を少し動かしたスクロールでも広がっていた）
   //   → 指で触った（押した・なぞった・ホイール）あとのスクロールだけで広げる。中身が短くて動かないシートでも、上へなぞれば広げる
