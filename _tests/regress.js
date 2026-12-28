@@ -1149,7 +1149,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     LIFE_AVOID.forEach((r) => { if (!Array.isArray(r[4]) || !r[4].length) bad.push('代わりのおすすめがない ' + r[0]); });
     for (const [area, word] of [['運動', '汗をそのままにする'], ['睡眠', '寝る前のスマホ'], ['食事', '菓子パン'], ['運動', '顔を触る']]) {
       openLifeAvoidSheet(area, word); await w(50); const m = document.querySelector('.modal'), tx = m ? m.textContent : '';
-      if (!/なぜ控えたほうがいい/.test(tx) || /説明|代わりにこうする/.test(tx)) bad.push('シート ' + word);
+      if (!/なぜ(控えた|気をつけた)ほうがいい/.test(tx) /* 12-28 運動は「なぜ気をつけたほうがいい？」 */ || /説明|代わりにこうする/.test(tx)) bad.push('シート ' + word);
       closeModal && closeModal(); await w(30);
       const h = advChips({area, good: [], avoid: [word]}), d = document.createElement('div'); d.innerHTML = h;
       const goods = [...d.querySelectorAll('.adv-c.good')].map((b) => b.textContent.replace('›', ''));
@@ -4069,6 +4069,13 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   check('ケア管理に「〇〇は今は使いません」（朝・夜で使い分けるだけの説明）を出さない', await ev(async () => { const s0 = JSON.stringify(state.myProducts);
     try { state.myProducts = normalize({ catalog: [], myProducts: [{ id: 'rt1', name: 'テスト レチノール セラム', brand: 'テスト', category: '美容液・アンプル', keyIngs: 'レチノール', ingredients: '水、グリセリン、レチノール', startDate: '2026-11-18', status: 'using' }, { id: 'az1', name: 'テスト アゼライン酸 クリーム', brand: 'テスト', category: 'クリーム', keyIngs: 'アゼライン酸', ingredients: '水、アゼライン酸', startDate: '2026-11-18', status: 'using' }] }).myProducts; const txt = JSON.stringify(rtPlan('am')) + JSON.stringify(rtPlan('pm'));
       return /今は使いません|は使いません（|」は夜に使います（/.test(txt) ? '「今は使いません／夜に使います」が出る' : true; } finally { state.myProducts = JSON.parse(s0); } }) === true);
+  // 2026-12-28 実機（ミラーリング）：今日14,309歩なのに運動のおすすめに「10分の散歩」「階段を使う」、運動の「気をつけること」のシートの見出しが「なぜ控えたほうがいい？」
+  check('運動：たくさん歩いた日は散歩・階段をすすめない／気をつけることのシートは「なぜ気をつけたほうがいい？」', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), t = todayStr(), s0 = JSON.stringify(state.lifeLogs), k = window.isPremium, dg0 = state.settings.diag; window.isPremium = () => true; if (!dg0 || !dg0.r) state.settings.diag = { a: { oilDay: 'normal' }, r: diagCompute({ oilDay: 'normal' }, []) };
+    try { const l = blankLife(t); l.steps = 14309; state.lifeLogs = state.lifeLogs.filter((x) => x.date !== t).concat([l]); const box = document.createElement('div'); box.innerHTML = careTodayHtml(); document.body.appendChild(box); const bad = [];
+      const ex = [...box.querySelectorAll('.ct2-sec')].find((x) => /運動/.test((x.querySelector('.ct2-sh') || {}).textContent || '')); const good = ex && ex.querySelector('.adv-box.good');
+      if (!good) bad.push('運動のおすすめがない'); else if (/散歩|階段|ウォーキング/.test(good.textContent)) bad.push('歩いた日に散歩・階段: ' + good.textContent.replace(/\s+/g, ' ')); box.remove();
+      openLifeAvoidSheet('運動', '長時間座りっぱなし'); await w(400); const m = document.querySelector('.av-sheet'); if (!m || !/なぜ気をつけたほうがいい/.test(m.textContent)) bad.push('シートの見出しが違う'); closeModal(); await w(400);
+      return bad.length ? bad.join(' / ') : true; } finally { state.lifeLogs = JSON.parse(s0); window.isPremium = k; state.settings.diag = dg0; } }) === true);
   // 2026-12-26 Keiichiro「iPhone Duo版も」：Duo の外側（466×678）・内側（669×951）・内側を横（951×669）で、横にはみ出さず、シートと＋ボタンが画面の中に収まる
   { const res = [];
     for (const [W, H] of [[466, 678], [669, 951], [951, 669]]) { const cx = await b.newContext({ viewport: { width: W, height: H }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());

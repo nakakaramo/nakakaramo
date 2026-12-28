@@ -3977,7 +3977,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261228123623'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261228151955'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -8897,7 +8897,7 @@ function openLifeAvoidSheet(area, word) {
   const why = hit ? hit[2] : area === '食事' ? '今の肌の状態と食事の記録から、控えたほうが肌によいと考えたものです。' : area === '睡眠' ? '眠りの質が下がると、肌の回復が遅れやすくなります。' : '肌の負担になりやすいことです。';
   /* 運動・睡眠・食事の言葉は意味がわかりやすいので、説明は出さず理由だけ。「代わりにこうする」はカードの「おすすめ」に出す */
   openModal({title:esc(word), size:'small', dismissable:true, body:`<div class="ing-sheet av-sheet"><div class="ing-dl">
-    <div class="ing-b warn"><b>なぜ控えたほうがいい？</b><p>${esc(why)}</p></div></div></div>`});
+    <div class="ing-b warn"><b>${area === '運動' ? 'なぜ気をつけたほうがいい？' : 'なぜ控えたほうがいい？'}</b><p>${esc(why)}</p></div></div></div>`}); /* 12-28 運動のカードは「気をつけること」なので、シートの見出しもそろえる */
 }
 // Myアイテムに、自分で撮った・選んだ写真を付ける（この商品だけに付く）
 document.addEventListener('change', async e => { const inp = e.target; if (!inp || !inp.dataset || !inp.dataset.myphoto) return; const p = getMy(inp.dataset.myphoto), f = inp.files && inp.files[0]; if (!p || !f) return;
@@ -14552,6 +14552,7 @@ function careTodayHtml() {
       const exDone = c === '運動' && D.items.some(x => x.cat === '運動' && /今日は\d+分運動/.test(x.why)); /* 今日もう運動した人に、運動のおすすめは出さない */
       let g0 = exDone ? [] : (pt.good || []).filter(v => !tl.includes(chipText(v)) && !near(v));
       if (c === '運動' && !exDone && !g0.length) { const EXD = ['10分の散歩', 'ストレッチ', '運動後すぐの洗顔・保湿']; g0 = EXD.filter(v => !tl.includes(v) && !near(v)); if (!g0.length) g0 = EXD.slice(); if (!(pt.avoid || []).length) pt = Object.assign({}, pt, {avoid:['汗をそのままにする']}); } /* 12-28 Keiichiro「運動もおすすめケア出して」：おすすめが見出しと重なって全部消えても、運動のおすすめは必ず出す */
+      if (c === '運動') { const LFt = (lifeMap()[todayStr()] || {}), stp = Number(LFt.steps) || 0; if (stp >= 6000) { const g1 = g0.filter(v => !/散歩|ウォーキング|歩く|階段/.test(chipText(v))); g0 = g1.length ? g1 : ['ストレッチ', '運動後すぐの洗顔・保湿']; } } /* 12-28 実機：今日14,309歩も歩いているのに「10分の散歩」「階段を使う」をすすめていた */
       const ch = advChips(Object.assign({}, pt, {area, good:g0})); if (ch) chips = `<div class="ct2-adv">${!D.has[c] ? `<p class="small muted ct2-basis">肌質・肌の悩みに合わせた${c === '睡眠' ? '眠り方' : c === '運動' ? '運動' : '食べ物'}です</p>` : ''}${c === '肌' ? `<b class="adv1-t">今の肌に合う成分${pt.title && !/^肌の記録/.test(pt.title) ? '：' + esc(pt.title) : ''}</b>` : ''}${ch}</div>`; }
     const L = D.items.filter(x => x.cat === c), real = L.filter(x => !/を記録する$/.test(x.title)), ask = L.filter(x => /を記録する$/.test(x.title));
     const sorted = c === '肌' ? real.slice().sort((a, b) => (a.when === '朝' ? 0 : 1) - (b.when === '朝' ? 0 : 1)) : real;
