@@ -3887,6 +3887,18 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     let shown = false; try { openCamLive('my'); await w(1200); const v = document.querySelector('.cl-ov .cl-v'); shown = !!(v && v.classList.contains('on')); } finally { md.getUserMedia = oG; run = false; clStop(); await w(300); }
     const vc = asked && asked.video || {}; const W = vc.width && (vc.width.ideal || vc.width), H = vc.height && (vc.height.ideal || vc.height); if (!(W && H && Math.abs(W / H - 4 / 3) < 0.02)) bad.push('4:3で頼んでいない ' + W + 'x' + H);
     if (shown) bad.push('上下が黒いコマなのに見せた'); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-28 Keiichiro（実機の録画）「どっちも直ってない」：届いたコマには帯がないのに、iPhoneが映像を画面に出す最初の約0.3秒、上下が黒い帯で縮んで見えた
+  //   → 映像（video）は見えないままにして、コマをキャンバスに画面いっぱいで描いて見せる（商品のカメラ・肌の写真のカメラの両方）
+  check('カメラ：映像はキャンバスに画面いっぱいで描いて見せ、videoそのものは見せない（商品・肌の写真の両方）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [];
+    const c = document.createElement('canvas'); c.width = 480; c.height = 640; const g = c.getContext('2d'); let run = true; const draw = () => { if (!run) return; g.fillStyle = '#c84'; g.fillRect(0, 0, 480, 640); g.fillStyle = '#48c'; g.fillRect(0, 300, 480, 40); requestAnimationFrame(draw); }; draw();
+    const md = navigator.mediaDevices, oG = md.getUserMedia.bind(md); md.getUserMedia = async () => c.captureStream(30);
+    const look = (root, view, nm) => { const cv = root && root.querySelector('.cl-cv'), v = root && root.querySelector('video'); if (!cv) { bad.push(nm + '：キャンバスがない'); return; }
+      const r = cv.getBoundingClientRect(), b = (view || root).getBoundingClientRect(); if (Math.abs(r.width - b.width) > 2 || Math.abs(r.height - b.height) > 2) bad.push(nm + '：キャンバスが画面いっぱいでない');
+      if (parseFloat(getComputedStyle(cv).opacity) < 0.99) bad.push(nm + '：キャンバスが見えていない'); if (v && parseFloat(getComputedStyle(v).opacity) > 0.01) bad.push(nm + '：videoがそのまま見えている');
+      try { const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data, px = (x, y) => { const i = (Math.round(y) * cv.width + Math.round(x)) * 4; return d[i] + d[i + 1] + d[i + 2]; }; if (px(cv.width / 2, 4) < 90 || px(cv.width / 2, cv.height - 4) < 90) bad.push(nm + '：上下が黒い'); } catch (e) { bad.push(nm + '：中身が読めない ' + e.message); } };
+    try { openCamLive('my'); await w(1500); look(document.querySelector('.cl-ov'), null, '商品'); } finally { clStop(); await w(300); }
+    try { openGuideCam(() => {}); await w(1500); const gr = document.querySelector('.gcam'); look(gr, gr && gr.querySelector('.gcam-view'), '肌'); const x = gr && gr.querySelector('[data-gc="close"],.gcam-close,[aria-label="閉じる"]'); if (x) x.click(); await w(200); document.querySelectorAll('.gcam').forEach((e) => e.remove()); } finally { md.getUserMedia = oG; run = false; c.remove(); }
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-25 Keiichiro（実機の録画）「下にスクロールした時に上のバーが若干ズレる」：スクロールした瞬間にぼかしを付け外ししていて、iPhoneで帯と文字が1pxほど上下に動いていた
   check('スクロールしても上の帯・タブ・時計の帯のぼかし（描き方）が変わらない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; location.hash = '#/my'; await w(600); window.scrollTo(0, 0); await w(200);
     const read = () => { const o = {}; const tb = document.querySelector('#page > .topbar'), ht = document.querySelector('#main > .home-tabs'); if (tb) o.tb = getComputedStyle(tb).backdropFilter; if (ht) o.ht = getComputedStyle(ht).backdropFilter; o.band = getComputedStyle(document.body, '::before').backdropFilter; return o; };
@@ -4060,6 +4072,17 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     try { openModal({ title: '閉じる位置', body: '<div>' + Array.from({ length: 30 }, (_, i) => '<p>行 ' + i + '</p>').join('') + '</div>' }); await w(500); const t0 = document.querySelector('#modal-root .modal').getBoundingClientRect().top;
       document.querySelector('#modal-root [data-action="close-modal"]').click(); const g = document.querySelector('#modal-ghost .modal'); const t1 = g ? g.getBoundingClientRect().top : null; await w(500);
       if (t1 == null) return '写しが出ない'; return Math.abs(t1 - t0) > 3 ? '写しが本物より ' + Math.round(t1 - t0) + 'px ずれて出る（一気に下がる）' : true; } finally { st.remove(); } }) === true);
+  // 2026-12-28 Keiichiro（同じ録画をもう一度）「どっちも直ってない」：写しの位置は合っていたが、閉じる動きの時計が先に進み、iPhoneが最初の1コマを描くまでの約0.1秒で約130pt下がっていた
+  { let wk = null; try { wk = await require('playwright').webkit.launch(); } catch (e) { wk = null; } /* iPhoneと同じ仕組み（WebKit）で測る（Chromeでは動きの時計が描くまで進まないので起きない） */ const bb = wk || b;
+    const cx = await bb.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), pg = await cx.newPage(); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.goto(URL0); await pg.waitForFunction(() => typeof state !== 'undefined', null, { timeout: 15000 }).catch(() => {}); await pg.waitForTimeout(800);
+    const res = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); state.settings.onboarded = true; document.querySelectorAll('.tw-ov,.hap-ov,.pm-ov').forEach((x) => x.remove());
+      openModal({ title: '閉じる重さ', body: '<div>' + Array.from({ length: 30 }, (_, i) => '<p>行 ' + i + '</p>').join('') + '</div>' }); await w(600); const t0 = document.querySelector('#modal-root .modal').getBoundingClientRect().top;
+      document.querySelector('#modal-root [data-action="close-modal"]').click(); const e0 = performance.now(); while (performance.now() - e0 < 200) { /* iPhoneで後ろの画面を書き直す重さ */ }
+      const t1 = await new Promise((r) => requestAnimationFrame(() => { const g = document.querySelector('#modal-ghost .modal'); r(g ? g.getBoundingClientRect().top : null); }));
+      const tops = []; for (let i = 0; i < 12; i++) { await new Promise((r) => requestAnimationFrame(r)); const g = document.querySelector('#modal-ghost .modal'); if (g) tops.push(Math.round(g.getBoundingClientRect().top)); }
+      await w(1000); if (t1 == null) return '写しが出ない'; if (t1 - t0 > 20) return '最初のコマで写しが ' + Math.round(t1 - t0) + 'px 下がっている'; if (!(tops.length && tops[tops.length - 1] > t0 + 20)) return '写しが下へ動かない ' + tops.join(','); if (document.getElementById('modal-ghost')) return '写しが残る'; return true; }).catch((e) => String(e));
+    await cx.close(); if (wk) await wk.close(); check('シートを閉じた直後に重い処理があっても、写しは最初のコマで本物と同じ高さに見える（一気に下がらない・WebKit）', res === true, String(res)); }
   // 2026-12-28 Keiichiro「運動もおすすめケア出して。睡眠と食事の控えたいの下の『Apple ヘルスケア…』『食べ物を入れると…』は消して」
   check('おすすめケア：運動にもおすすめ・気をつけることを出し、「ヘルスケアに…入ると」「食べた物を入れると」は出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), t = todayStr(), s0 = JSON.stringify(state.lifeLogs), k = window.isPremium; window.isPremium = () => true; const dg0 = state.settings.diag; if (!dg0 || !dg0.r) state.settings.diag = { a: { oilDay: 'normal' }, r: diagCompute({ oilDay: 'normal' }, []) }; /* ケアは肌診断があるときに出る（前の確かめで消えていても動くように） */
     try { state.lifeLogs = state.lifeLogs.filter((l) => l.date !== t); const box = document.createElement('div'); box.innerHTML = careTodayHtml(); document.body.appendChild(box); await w(50); /* 前の確かめでプレミアムの確認待ちになっていても、おすすめケアの中身そのものを確かめる */ const secs = [...box.querySelectorAll('.ct2-sec')], ex = secs.find((x) => /運動/.test((x.querySelector('.ct2-sh') || {}).textContent || '')), bad = [];
