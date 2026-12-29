@@ -1475,6 +1475,8 @@ a.used-tile{color:inherit;text-decoration:none}
 .skel-row .skel.dot{width:22px;height:22px;border-radius:50%}
 .skel-wrap{margin-top:10px}
 .skel.skel-face{width:44%;height:auto;aspect-ratio:3/4;border-radius:46% 46% 42% 42%;margin:auto}
+/* 12-29 実機の録画「3D画像がチカチカする」：肌の記録のシートを開くと、白い顔の形（読み込み中）が出てから急に顔に変わってチカチカした → 記録のシートでは白い形は出さず、顔が描けたらふわっと出す */
+#fp-load .skel-face{visibility:hidden}#face3d-form{transition:opacity .2s ease}#face3d-form:not(.f3-on){opacity:0}
 @keyframes skel{0%{background-position:100% 0}100%{background-position:0 0}}
 :root[data-theme="dark"] .skel{background-image:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.14) 45%,rgba(255,255,255,.06) 65%)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .skel{background-image:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.14) 45%,rgba(255,255,255,.06) 65%)}}
@@ -3977,7 +3979,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261229203718'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261229221129'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5826,6 +5828,16 @@ function lockTouchGuard(e) {
 document.addEventListener('touchmove', lockTouchGuard, {passive:false});
 function lockScroll() { if (lockedY != null) return; lockedY = window.scrollY; document.body.classList.add('no-scroll'); try { lockScroll.by = String((new Error()).stack || '').split('\n').slice(1, 4).join(' | ').replace(/https?:\/\/[^/\s)]+/g, '').slice(0, 300); } catch (e) { /* 何もしない */ } }
 function unlockScroll() { if (lockedY == null) return; const y = lockedY; lockedY = null; document.body.classList.remove('no-scroll'); if (Math.abs(window.scrollY - y) > 1) window.scrollTo(0, y); }
+// シートの写しに、キャンバス（3Dの顔・グラフ）の今の絵を写す（cloneNode ではキャンバスの中身は写らず、真っ白になる）
+function ghostCanvases(src, g) {
+  // 写しのキャンバス（3Dの顔・グラフ）は、閉じる直前の絵の画像に置きかえる（キャンバスのままだと中身が写らず真っ白、消すと顔の所が白い枠になってチカチカした）
+  try { const a = [...src.querySelectorAll('canvas')], b = [...g.querySelectorAll('canvas')]; a.forEach((c, i) => { const d = b[i]; if (!d) return;
+    let url = ''; try { const st = FACE3D && FACE3D.st; if (st && !st.lost && st.renderer && st.renderer.domElement === c) { st.renderer.render(st.scene, st.cam); url = c.toDataURL('image/png'); } } catch (e) { url = ''; }
+    if (!url) { try { const bi = c.style.backgroundImage || ''; const mm = bi.match(/url\(["']?(data:[^"')]+)/); if (mm) url = mm[1]; } catch (e) { url = ''; } }
+    if (!url) { try { if (c.width && c.height && !(c.getContext && c.dataset.engine === 'webgl')) url = c.toDataURL('image/png'); } catch (e) { url = ''; } }
+    const q = c.getBoundingClientRect(); if (!url || !q.width || !q.height) return;
+    const im = document.createElement('img'); im.src = url; im.alt = ''; im.className = c.className; im.style.cssText = 'display:block;width:' + q.width + 'px;height:' + q.height + 'px;object-fit:fill;pointer-events:none'; d.replaceWith(im); }); } catch (e) { /* 何もしない */ }
+}
 function closeModal(now) { SHEET_BIG = ''; const r = $('#modal-root');
   { const ae = document.activeElement; if (ae && ae !== document.body && r && r.contains(ae) && ae.blur) ae.blur(); } // 12-27 実機：入力欄を押したまま×で閉じると、シートが消えてもキーボード（上の ^ v ✓ の帯）が残って下のバーを隠していた
   // 閉じるときも、下にすっと消える（中身はすぐ消して、見た目だけ少し残す）。別の画面へ移るときは、すぐ消す（新しい画面の上に残って見えないように）
@@ -5836,9 +5848,9 @@ function closeModal(now) { SHEET_BIG = ''; const r = $('#modal-root');
     const lm = m0.querySelector('.modal'); let tr = 'none', gone = false;
     let q0 = null; if (lm) { try { tr = getComputedStyle(lm).transform || 'none'; const q = lm.getBoundingClientRect(); q0 = q; gone = q.height > 0 && q.top >= innerHeight - 4; } catch (e) { /* 何もしない */ } }
     if (!gone) {
-      const g = document.createElement('div'); g.id = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); g.appendChild(m0.cloneNode(true));
+      const g = document.createElement('div'); g.id = 'modal-ghost'; g.setAttribute('aria-hidden', 'true'); g.appendChild(m0.cloneNode(true)); ghostCanvases(m0, g); // 12-29 実機の録画「3D画像がチカチカする」：写しの中の3Dの顔（キャンバス）は写すと真っ白になり、閉じるとき顔が消えて白い枠がチカチカしていた → 閉じる直前の絵を写しにも入れる
       const gm = g.querySelector('.modal'), gb = g.querySelector('.modal-backdrop'); if (gm) { gm.style.transition = 'none'; gm.style.transform = tr === 'none' ? '' : tr; }
-      g.querySelectorAll('canvas,video').forEach(x => x.remove()); document.body.appendChild(g);
+      g.querySelectorAll('canvas,video').forEach(x => x.remove()); /* 絵に置きかえられなかったものだけ消す（ghostCanvases で顔の絵は残してある） */ document.body.appendChild(g);
       // 12-28 実機の録画「直ってない」：×を押した瞬間、写しが本物より約130pt下に出て、一気に下がってから動いていた（iPhoneだけ。写しの位置が本物とずれる）
       //   → 写しを入れたあと、実際の位置を測って本物とぴったり同じ高さから動かす（ずれていたら原因を調べるために記録に送る）
       if (gm && q0) { try { const q1 = gm.getBoundingClientRect(), dy = Math.round(q0.top - q1.top); if (Math.abs(dy) > 1) { tr = 'translateY(' + dy + 'px)' + (tr === 'none' ? '' : ' ' + tr); gm.style.transform = tr; if (Math.abs(dy) > 20 && !closeModal.sent) { closeModal.sent = true; logError('シートを閉じる写しの位置がずれていた（直して動かした）', 'ghost', JSON.stringify({dy, cls:lm.className, h0:Math.round(q0.height), h1:Math.round(q1.height), bd:m0.className, vh:innerHeight})); } } } catch (e) { /* 何もしない */ } }
@@ -15230,7 +15242,7 @@ async function drawFace3d(opts) {
     if (st.dirty) {
       let glLost = false; try { const gl = renderer.getContext(); glLost = !!(gl && gl.isContextLost && gl.isContextLost()); } catch (e) { glLost = true; }
       if (!glLost) {
-        try { group.rotation.y = st.yaw; group.rotation.x = st.pitch; renderer.render(scene, cam); st.dirty = false; st.rErr = 0; if (cv.dataset.snapBg) { delete cv.dataset.snapBg; cv.style.background = ''; } }
+        try { group.rotation.y = st.yaw; group.rotation.x = st.pitch; renderer.render(scene, cam); st.dirty = false; st.rErr = 0; if (!cv.classList.contains('f3-on')) cv.classList.add('f3-on'); if (cv.dataset.snapBg) { delete cv.dataset.snapBg; cv.style.background = ''; } }
         catch (e) { st.rErr = (st.rErr || 0) + 1; if (st.rErr >= 3) { st.stop = true; if (!st.lost) { st.lost = true; try { renderer.dispose(); } catch (er) { /* 何もしない */ } } const l = document.getElementById(opts.load); if (l) f3LoadFail(l, opts); return; } }
       }
     }

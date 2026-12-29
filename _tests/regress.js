@@ -3971,6 +3971,24 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const s3 = await one('長い', '<p>' + Array.from({ length: 80 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>', '<button class="btn">OK</button>'); if (s3 && s3.r.top > topMax) bad.push('長い：画面の上まで上がらない（上が ' + Math.round(s3.r.top) + 'px）');
     if (s3) { const bg = getComputedStyle(s3.m.parentElement).backgroundColor.match(/[\d.]+/g); if (bg && bg[3] != null && +bg[3] > 0.12) bad.push('後ろが暗すぎる ' + bg[3]); openModal({ title: '長い', body: '<p>' + Array.from({ length: 80 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>', footer: '<button class="btn">OK</button>' }); await w(100); const t2 = document.querySelector('#modal-root .modal').getBoundingClientRect().top; if (t2 > topMax) bad.push('描き直すと縮む'); }
     try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-29 Keiichiro（実機の録画）「3D画像がチカチカするから直して」：肌の記録のシートを閉じると、写しの中の3Dの顔が真っ白になり、白い枠がチカチカしていた
+  { const http2 = require('http'), fs2 = require('fs'), path2 = require('path'), HTML0 = fs2.readFileSync(FILE, 'utf8'), ROOT = process.cwd(); /* 3Dのファイルは作業フォルダ（nakakaramo）から渡す */
+    const sv = http2.createServer((q, r) => { if (q.url === '/' || q.url.startsWith('/?')) { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(HTML0); return; } const f = path2.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (f.startsWith(ROOT) && fs2.existsSync(f) && fs2.statSync(f).isFile()) { r.writeHead(200); r.end(fs2.readFileSync(f)); } else { r.writeHead(404); r.end(); } }).listen(0);
+    const gb = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] }); /* 3Dの顔が描ける形で開く（3Dのファイルも渡す） */
+    const pg = await gb.newPage({ viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }); await pg.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg.goto('http://localhost:' + sv.address().port + '/'); await pg.waitForTimeout(1000);
+    const res = await pg.evaluate(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); state.settings.onboarded = true; document.querySelectorAll('.tw-ov,.hap-ov,.pm-ov').forEach((x) => x.remove()); location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(1200);
+      const bt = document.querySelector('[data-action="new-log"]'); if (!bt) return '記録のボタンがない'; bt.click(); let cv = null; for (let i = 0; i < 40; i++) { await w(200); cv = document.querySelector('#modal-root canvas'); if (cv && FACE3D.st && FACE3D.st.renderer && FACE3D.st.renderer.domElement === cv) break; }
+      if (!cv || !FACE3D.st || FACE3D.st.renderer.domElement !== cv) return '3Dの顔が描けない（確かめられない）'; await w(800);
+      document.querySelector('#modal-root [data-action="close-modal"]').click(); const st0 = document.querySelector('#modal-ghost .f3-stage'); if (!st0) return '写しに顔の場所がない'; const im = st0.querySelector('img'); const ok = !!(im && /^data:image/.test(im.src) && im.getBoundingClientRect().width > 50);
+      await w(1200); return ok ? true : '写しの顔が真っ白'; }).catch((e) => String(e));
+    await gb.close(); sv.close(); check('肌の記録のシートを閉じるとき、写しの中にも3Dの顔の絵が残る（真っ白にならない）', res === true, String(res)); }
+  // 2026-12-29 Keiichiro（実機の録画）「3D画像がチカチカする」：肌の記録のシートを開くと、白い顔の形（読み込み中）が見えてから急に3Dの顔に変わっていた
+  check('肌の記録のシートを開くとき、白い顔の形（読み込み中）は出さず、3Dの顔は描けてから出す', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)); if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
+    location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(400); const bt = document.querySelector('[data-action="new-log"]'); if (!bt) return '記録のボタンがない'; bt.click(); await w(30); const bad = [];
+    const sk = document.querySelector('#modal-root #fp-load .skel-face'); if (sk && getComputedStyle(sk).visibility !== 'hidden' && !document.getElementById('fp-load').hidden) bad.push('白い顔の形が見える');
+    const cv = document.getElementById('face3d-form'); if (cv && !cv.classList.contains('f3-on') && parseFloat(getComputedStyle(cv).opacity) > 0.01) bad.push('描く前の3Dの場所が見えている');
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-29 実機の録画の肌の記録・食事の記録そのもので：開いたシートが画面の下で切れず、最後まで上がっている
   check('肌の記録・食事の記録・睡眠の記録のシートは、最後まで上がる（半分で止まらず、中身とボタンが切れない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true;
     const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, topMax = Math.max(sat, 12) + 10 + 2; location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(400);
