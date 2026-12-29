@@ -3790,7 +3790,7 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       try { closeModal(true); } catch (e) { /* 何もしない */ }
       /* 12-23 実機：検索のシート（化粧品を追加）も画面いっぱいの白でなく、端から浮いた小さめのガラス */
       openAddSheet('my'); await w(700); const t = document.querySelector('#modal-root .modal.tall');
-      if (!t) bad.push('検索のシートが出ない'); else { const r = t.getBoundingClientRect(), tc = getComputedStyle(t); if (Math.abs(r.left) > 1 || r.height > innerHeight * 0.53 || Math.abs(innerHeight - r.bottom) > 1.5 || !t.classList.contains('sh-mid')) bad.push('検索のシートが、幅いっぱい・下にくっついた半分くらいの高さでない（12-26） ' + Math.round(r.left) + ',' + Math.round(r.height)); }
+      if (!t) bad.push('検索のシートが出ない'); else { const r = t.getBoundingClientRect(), tc = getComputedStyle(t); if (Math.abs(r.left) > 1 || r.height < innerHeight * 0.85 || Math.abs(innerHeight - r.bottom) > 1.5 || t.classList.contains('sh-mid')) bad.push('検索のシートが、幅いっぱい・下にくっついて最後まで上がっていない（12-29 半分の段はやめた） ' + Math.round(r.left) + ',' + Math.round(r.height)); }
       try { closeModal(true); } catch (e) { /* 何もしない */ } }
     const nav = document.getElementById('bottom-nav'), ns = getComputedStyle(nav); if (/170, 205, 95|200, 228, 130/.test(ns.backgroundImage + getComputedStyle(nav.querySelector('.bn-ind')).backgroundImage)) bad.push('下のバーに緑のにじみが残る');
     if (!/blur/.test(ns.backdropFilter || ns.webkitBackdropFilter || '')) bad.push('下のバーが透けるガラスでない');
@@ -3958,25 +3958,28 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         return bad; });
       if (r.length) res.push(W + '×' + H + ' ' + r.join(' / ')); await cx.close(); }
     check('どのiPhoneの大きさでも、いちばん下までスクロールすればボタンが下のバー・＋ボタンに隠れない・表は小さい画面でカード', !res.length, res.join(' ／ ')); }
-  // 2026-12-26 Keiichiro（Googleマップの録画）「トーストの動きと大きさを動画のように」：シートはまず半分くらいの高さで出て、中をスクロール・上へ引く・入力欄を押すと画面いっぱいに広がる。広げたあと同じシートが描き直されても縮まない。後ろはほとんど暗くしない
-  check('シートは半分の高さで出て、指で触ってスクロールすると画面いっぱいに広がる（触らずに中身が動いただけでは広がらない）・描き直しても縮まない・後ろはほとんど暗くしない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
-    const long = '<p>' + Array.from({ length: 60 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>'; openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(400); const m = document.querySelector('#modal-root .modal'); if (!m) return 'シートが出ない';
-    const h1 = m.getBoundingClientRect().height; if (!m.classList.contains('sh-mid') || h1 > innerHeight * 0.54 || h1 < innerHeight * 0.4) bad.push('最初が半分くらいの高さでない ' + Math.round(h1));
-    const bg = getComputedStyle(m.parentElement).backgroundColor.match(/[\d.]+/g); if (bg && bg[3] != null && +bg[3] > 0.12) bad.push('後ろが暗すぎる ' + bg[3]);
-    const b = m.querySelector('.modal-body'); b.scrollTop = 30; b.dispatchEvent(new Event('scroll')); await w(450); if (!m.classList.contains('sh-mid')) bad.push('触っていないのに、中身が動いただけで広がる（12-27 実機）'); b.scrollTop = 0; await w(50); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' })); b.scrollTop = 12; b.dispatchEvent(new Event('scroll')); await w(300); if (!m.classList.contains('sh-mid')) bad.push('押しただけで中身が少し動くと広がる（12-27 実機）'); b.scrollTop = 0; await w(50); b.scrollTop = 40; b.dispatchEvent(new Event('scroll')); await w(450); const h2 = m.getBoundingClientRect().height; if (h2 < innerHeight * 0.8) bad.push('スクロールしても広がらない ' + Math.round(h2));
-    openModal({ title: '長いシート', body: long, footer: '<button class="btn">OK</button>' }); await w(100); const m2 = document.querySelector('#modal-root .modal'); if (m2.classList.contains('sh-mid')) bad.push('描き直すと縮む');
-    try { closeModal(true); } catch (e) { /* 何もしない */ } openModal({ title: '長いシート', body: long }); await w(100); if (!document.querySelector('#modal-root .modal').classList.contains('sh-mid')) bad.push('閉じて開き直しても大きいまま'); try { closeModal(true); } catch (e) { /* 何もしない */ }
-    return bad.length ? bad.join(' / ') : true; }) === true);
-  // 2026-12-29 Keiichiro「トーストが最後まで上がり切ってない」：睡眠の記録など、中身が半分の高さより少しだけ長いシートは、半分で止まってボタンの下の余白が切れていた
-  check('中身が半分より少し長いだけのシートは、半分で止めずに中身の高さまで上げる（ボタンと下の余白が切れない）・長いシートは今までどおり半分', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
-    const mid = '<div style="height:' + Math.round(innerHeight * 0.5) + 'px">中身</div>'; openModal({ title: '少し長い', body: mid, footer: '<button class="btn">保存する</button>' }); await w(500); const m = document.querySelector('#modal-root .modal'); if (!m) return 'シートが出ない';
-    const b = m.querySelector('.modal-body'), f = m.querySelector('.modal-foot'); if (m.classList.contains('sh-mid')) bad.push('少し長いだけなのに半分で止まる'); if (b && b.scrollHeight > b.clientHeight + 2) bad.push('中身が切れている（' + (b.scrollHeight - b.clientHeight) + 'px）');
-    if (f) { const fr = f.getBoundingClientRect(), mr = m.getBoundingClientRect(); if (fr.bottom > mr.bottom + 1 || mr.bottom > innerHeight + 1) bad.push('ボタンの段が下で切れる'); }
-    try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200);
-    openModal({ title: '長い', body: '<div style="height:' + innerHeight * 2 + 'px">長い</div>', footer: '<button class="btn">OK</button>' }); await w(500); if (!document.querySelector('#modal-root .modal').classList.contains('sh-mid')) bad.push('長いシートが半分で出ない'); try { closeModal(true); } catch (e) { /* 何もしない */ }
-    return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-26 Keiichiro（Googleマップの録画）「トーストの動きと大きさを動画のように」：幅いっぱい・後ろはほとんど暗くしない
+  // 2026-12-29 Keiichiro「トーストが最後まで上がり切ってない」→（実機の録画）「まだ直ってない」：睡眠・肌・食事の記録が半分の高さで止まり、下の中身やボタンの下の余白が切れていた
+  //   → 半分の段はやめた（仕様の変更）。どのシートも中身の高さまで最後まで上がる。長いシートは画面の上（時計の下）まで上がる
+  check('シートは半分で止まらず最後まで上がる（短いシートは中身の高さ・長いシートは画面の上まで）・ボタンの段が切れない・描き直しても同じ・後ろはほとんど暗くしない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
+    const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, topMax = Math.max(sat, 12) + 10 + 2;
+    const one = async (nm, body, foot) => { try { closeModal(true); } catch (e) { /* 何もしない */ } await w(150); openModal({ title: nm, body, footer: foot }); await w(600); const m = document.querySelector('#modal-root .modal'); if (!m) { bad.push(nm + '：出ない'); return null; }
+      const r = m.getBoundingClientRect(), b = m.querySelector('.modal-body'), f = m.querySelector('.modal-foot'); if (m.classList.contains('sh-mid')) bad.push(nm + '：半分で止まる'); if (Math.abs(r.bottom - innerHeight) > 1) bad.push(nm + '：下にくっついていない');
+      if (f) { const fr = f.getBoundingClientRect(); if (fr.bottom > r.bottom + 1) bad.push(nm + '：ボタンの段が切れる'); } return { m, r, b }; };
+    const s1 = await one('短い', '<div style="height:' + Math.round(innerHeight * 0.3) + 'px">短い</div>', '<button class="btn">保存する</button>'); if (s1 && s1.b && s1.b.scrollHeight > s1.b.clientHeight + 2) bad.push('短い：中身が切れる');
+    const s2 = await one('少し長い', '<div style="height:' + Math.round(innerHeight * 0.55) + 'px">少し長い</div>', '<button class="btn">保存する</button>'); if (s2 && s2.b && s2.b.scrollHeight > s2.b.clientHeight + 2) bad.push('少し長い：中身が切れる（半分より少し長いシート）');
+    const s3 = await one('長い', '<p>' + Array.from({ length: 80 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>', '<button class="btn">OK</button>'); if (s3 && s3.r.top > topMax) bad.push('長い：画面の上まで上がらない（上が ' + Math.round(s3.r.top) + 'px）');
+    if (s3) { const bg = getComputedStyle(s3.m.parentElement).backgroundColor.match(/[\d.]+/g); if (bg && bg[3] != null && +bg[3] > 0.12) bad.push('後ろが暗すぎる ' + bg[3]); openModal({ title: '長い', body: '<p>' + Array.from({ length: 80 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>', footer: '<button class="btn">OK</button>' }); await w(100); const t2 = document.querySelector('#modal-root .modal').getBoundingClientRect().top; if (t2 > topMax) bad.push('描き直すと縮む'); }
+    try { closeModal(true); } catch (e) { /* 何もしない */ } return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-29 実機の録画の肌の記録・食事の記録そのもので：開いたシートが画面の下で切れず、最後まで上がっている
+  check('肌の記録・食事の記録・睡眠の記録のシートは、最後まで上がる（半分で止まらず、中身とボタンが切れない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true;
+    const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, topMax = Math.max(sat, 12) + 10 + 2; location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(400);
+    for (const [nm, sel] of [['肌の記録', '[data-action="log-today"],[data-action="new-log"],[data-action="quick-log"]'], ['睡眠の記録', '[data-action="life-part"][data-id="sleep"]'], ['食事の記録', '[data-action="life-part"][data-id="meal"]']]) {
+      try { closeModal(true); } catch (e) { /* 何もしない */ } await w(200); const bt = document.querySelector(sel); if (!bt) { bad.push(nm + '：開くボタンがない'); continue; } bt.click(); await w(700); const m = document.querySelector('#modal-root .modal'); if (!m) { bad.push(nm + '：出ない'); continue; }
+      const r = m.getBoundingClientRect(), b = m.querySelector('.modal-body'); if (m.classList.contains('sh-mid')) bad.push(nm + '：半分で止まる'); if (b && b.scrollHeight > b.clientHeight + 2 && r.top > topMax) bad.push(nm + '：中身が切れているのに上まで上がっていない（上 ' + Math.round(r.top) + 'px）'); }
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-27 Keiichiro「テストして」で見つけた：暗い表示ではシートの後ろが前のまま暗かった（.55）／上へ引いて広げると一瞬で大きくなった（指で引く間、高さの動きが消えていた）／検索のシートは広げても7割で止まった
-  check('暗い表示でも後ろはほとんど暗くせず、上へ引くとすっと伸びて広がり、検索のシートも画面いっぱいまで広がる', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), raf = () => new Promise((x) => requestAnimationFrame(() => x())), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
+  check('暗い表示でも後ろはほとんど暗くせず、長いシートも検索のシートも開いたときから画面の上まで上がっている（12-29 半分の段はやめた）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), raf = () => new Promise((x) => requestAnimationFrame(() => x())), bad = []; if (innerWidth >= 640) return true; try { closeModal(true); } catch (e) { /* 何もしない */ }
     const long = '<p>' + Array.from({ length: 60 }, (_, i) => 'テスト行 ' + i).join('<br>') + '</p>'; const th0 = document.documentElement.dataset.theme; document.documentElement.dataset.theme = 'dark';
     openModal({ title: '長いシート2', body: long }); await w(400); const m = document.querySelector('#modal-root .modal'); const a = (getComputedStyle(m.parentElement).backgroundColor.match(/[\d.]+/g) || [])[3]; if (a == null || +a > 0.15) bad.push('暗い表示で後ろが暗すぎる ' + a);
     if (th0 == null) delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = th0;
@@ -3984,8 +3987,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const pe = (t, yy) => h.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: yy, pointerId: 1, isPrimary: true }));
     pe('pointerdown', y); for (let i = 1; i <= 5; i++) { document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y - i * 8, pointerId: 1 })); await raf(); }
     await w(60); const hm = m.getBoundingClientRect().height; document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y - 40, pointerId: 1 })); await w(500); const h1 = m.getBoundingClientRect().height;
-    if (!(h1 > innerHeight * 0.8)) bad.push('上へ引いても広がらない ' + Math.round(h1)); else if (!(hm > h0 + 5 && hm < h1 - 5)) bad.push('上へ引くと一瞬で大きくなる（途中の高さがない） ' + Math.round(h0) + '→' + Math.round(hm) + '→' + Math.round(h1));
-    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/my'; await w(500); openAddSheet('my'); await w(500); const t = document.querySelector('#modal-root .modal.tall'); if (!t) bad.push('検索のシートが出ない'); else { t.querySelector('.modal-body').scrollTop = 0; sheetExpand(t); await w(500); const r = t.getBoundingClientRect(); if (r.height < innerHeight * 0.85) bad.push('検索のシートが広げても画面いっぱいにならない ' + Math.round(r.height)); }
+    if (!(h0 > innerHeight * 0.8 && h1 > innerHeight * 0.8)) bad.push('長いシートが最後まで上がっていない（12-29 半分の段はやめた） ' + Math.round(h0) + '→' + Math.round(h1)); else if (Math.abs(h1 - h0) > 2) bad.push('上へ引くと高さが変わる ' + Math.round(h0) + '→' + Math.round(h1));
+    try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/my'; await w(500); openAddSheet('my'); await w(500); const t = document.querySelector('#modal-root .modal.tall'); if (!t) bad.push('検索のシートが出ない'); else { const r = t.getBoundingClientRect(); if (r.height < innerHeight * 0.85) bad.push('検索のシートが最後まで上がらない ' + Math.round(r.height)); }
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; await w(300);
     return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-27 実機（ミラーリング）：アカウントの「かぶれた・アレルギーの成分」が「かぶれた・アレルギー／の成分」と言葉の途中で折り返していた → 「・」の後ろで折り返す

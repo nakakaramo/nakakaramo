@@ -3977,7 +3977,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261229065834'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261229203718'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5626,6 +5626,7 @@ const sepLinks = h => String(h).replace(/(class="care-link"[^>]*>[^<]*<\/(?:butt
 function openModal({title, body, footer='', size='', dismissable=false}) {
   body = sepLinks(body);
   const root = $('#modal-root');
+  const redraw = (() => { const h = root.querySelector('.modal #modal-title'); return !!h && h.textContent === String(title == null ? '' : title); })(); // 12-29 開いているシートが同じシートを描き直したとき、下からもう一度上がってきていた → 描き直しは動かさない
   { const prevOpen = !!root.querySelector('.modal'); if (prevOpen && MODAL_REOPEN && !MODAL_BACKING) MODAL_STACK.push(MODAL_REOPEN); else if (!prevOpen && !MODAL_BACKING) MODAL_STACK = []; MODAL_BACKING = false; if (MODAL_STACK.length > 8) MODAL_STACK.shift(); }
   MODAL_REOPEN = null; MODAL_FROM = location.hash;
   root.innerHTML = `<div class="modal-backdrop" ${dismissable ? 'data-action="close-modal-bg"' : ''}>
@@ -5639,6 +5640,7 @@ function openModal({title, body, footer='', size='', dismissable=false}) {
   $$('.modal-foot button[type="submit"]', root).forEach(hapticize);
   attachSbar(root.querySelector('.modal-body'), root.querySelector('.modal'));
   sheetDetent(root.querySelector('.modal'), title);
+  if (redraw) { const m = root.querySelector('.modal'), bd = root.querySelector('.modal-backdrop'); if (m) m.style.animation = 'none'; if (bd) bd.style.animation = 'none'; }
   return root.querySelector('.modal');
 }
 // 2026-12-26 Keiichiro（Googleマップの録画）「トーストの動き・大きさを動画のように」：シートはまず画面の半分くらいの高さ（途中の段）で、下からすっと出る。
@@ -5647,11 +5649,8 @@ let SHEET_BIG = '';
 function sheetDetent(m, title) {
   if (!m || m.classList.contains('sw-full') || m.closest('#confirm-root')) return;
   if (SHEET_BIG && SHEET_BIG === title) { m.classList.add('sh-big'); return; }
-  SHEET_BIG = ''; { const t0 = m.style.transition; m.style.transition = 'none'; m.classList.add('sh-mid'); void m.offsetHeight;
-    // 12-29 Keiichiro「トーストが最後まで上がり切ってない」：睡眠の記録など、中身が半分の高さより少しだけ長いシートは、下（ボタンと下の余白）が切れて、上がりきらないように見えた
-    //   → 半分の段は、中身が長いシート（画面の約3/4より長い）だけにする。それより短いシートは、中身の高さまで最後まで上げる
-    try { if (!m.classList.contains('tall')) { m.classList.remove('sh-mid'); const full = m.offsetHeight; if (full > innerHeight * 0.75) m.classList.add('sh-mid'); void m.offsetHeight; } } catch (e) { m.classList.add('sh-mid'); }
-    m.style.transition = t0; } m.dataset.st = title || ''; // 12-27 実機の録画：開くとき、いったん高く上がってから半分へ下がった（高さが「画面いっぱい→半分」へ動きながら上がっていた）→ 半分の高さは動かさずに最初から
+  // 12-29 Keiichiro（実機の録画）「トーストがまだ直ってない」：肌の記録・食事の記録が半分の高さで止まり、下の中身が切れていた → 半分の段はやめ、どのシートも中身の高さまで（長いときは画面の上まで）最後まで上げる
+  SHEET_BIG = ''; m.dataset.st = title || ''; // 12-27 実機の録画：開くとき、いったん高く上がってから半分へ下がった（高さが「画面いっぱい→半分」へ動きながら上がっていた）→ 半分の高さは動かさずに最初から
   const b = m.querySelector('.modal-body');
   // 12-27 実機（ミラーリング）：触っていないのに、開いてすぐ画面いっぱいに広がった（アプリやiPhoneが中身を少し動かしたスクロールでも広がっていた）
   //   → 指で触った（押した・なぞった・ホイール）あとのスクロールだけで広げる。中身が短くて動かないシートでも、上へなぞれば広げる
