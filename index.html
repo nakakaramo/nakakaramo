@@ -3979,7 +3979,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261229221129'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261230204525'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -15121,7 +15121,10 @@ async function drawFace3d(opts) {
   face3dPickMesh();
   const T = FACE3D.three, m = FACE3D.mesh;
   let renderer;
-  try { renderer = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:true}); } catch (e) { const l = document.getElementById(opts.load); if (l) l.textContent = 'この端末では3D表示を使えません。'; return; }
+  // 12-30 Appleの審査のiPadの不具合の記録：3Dの準備が途中で失敗したキャンバスに、あとから「描画が戻った」知らせが来ると、3Dの部品の中で止まっていた（Y.autoReset）→ 失敗したキャンバスへの知らせは、部品に渡さない
+  if (!cv.__nkGuard) { cv.__nkGuard = true; cv.addEventListener('webglcontextrestored', (e) => { if (cv.__nkDead) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); }
+  cv.__nkDead = false;
+  try { renderer = new T.WebGLRenderer({canvas:cv, antialias:true, alpha:true}); } catch (e) { cv.__nkDead = true; const l = document.getElementById(opts.load); if (l) l.textContent = 'この端末では3D表示を使えません。'; return; }
   const W = cv.clientWidth || 300, H = cv.clientHeight || 300;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3)); renderer.setSize(W, H, false); // iPhoneの画面の細かさ（3倍）のまま描く
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; // 白く飛ばず、写真のような明るさの出方

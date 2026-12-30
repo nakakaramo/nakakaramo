@@ -3989,6 +3989,18 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
     const sk = document.querySelector('#modal-root #fp-load .skel-face'); if (sk && getComputedStyle(sk).visibility !== 'hidden' && !document.getElementById('fp-load').hidden) bad.push('白い顔の形が見える');
     const cv = document.getElementById('face3d-form'); if (cv && !cv.classList.contains('f3-on') && parseFloat(getComputedStyle(cv).opacity) > 0.01) bad.push('描く前の3Dの場所が見えている');
     try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; render(); return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-30 Appleの審査のiPad（不具合の記録）：3Dの準備が途中で失敗したキャンバスに、あとから「描画が戻った」知らせが来ると、3Dの部品の中で止まっていた（TypeError Y.autoReset）
+  { const http3 = require('http'), fs3 = require('fs'), path3 = require('path'), HTML3 = fs3.readFileSync(FILE, 'utf8'), ROOT3 = process.cwd();
+    const sv3 = http3.createServer((q, r) => { if (q.url === '/' || q.url.startsWith('/?')) { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); r.end(HTML3); return; } const f = path3.join(ROOT3, decodeURIComponent(q.url.split('?')[0])); if (f.startsWith(ROOT3) && fs3.existsSync(f) && fs3.statSync(f).isFile()) { r.writeHead(200); r.end(fs3.readFileSync(f)); } else { r.writeHead(404); r.end(); } }).listen(0);
+    const gb3 = await chromium.launch(); const pg3 = await gb3.newPage({ viewport: { width: 393, height: 852 } }); const errs3 = []; pg3.on('pageerror', (e) => errs3.push(e.message)); await pg3.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+    await pg3.goto('http://localhost:' + sv3.address().port + '/'); await pg3.waitForTimeout(800);
+    const res3 = await pg3.evaluate(async () => { try { await face3dLoad(); } catch (e) { return '3Dの部品が読めない（確かめられない）'; } const T = FACE3D.three, Real = T.WebGLRenderer;
+      T.WebGLRenderer = function (o) { const c = o.canvas, info = undefined; c.addEventListener('webglcontextrestored', () => { const t = info.autoReset; return t; }, false); throw new Error('Error creating WebGL context.'); }; /* 3Dの部品と同じく、知らせの受け口を付けてから準備に失敗する */
+      const box = document.createElement('div'); box.innerHTML = '<canvas id="face3d-t"></canvas><div id="f3-load-t"></div>'; document.body.appendChild(box);
+      try { await drawFace3d({ canvas: 'face3d-t', load: 'f3-load-t', tip: '', ready: () => {} }); } catch (e) { /* 何もしない */ } T.WebGLRenderer = Real;
+      document.getElementById('face3d-t').dispatchEvent(new Event('webglcontextrestored')); await new Promise((x) => setTimeout(x, 200)); box.remove(); return true; }).catch((e) => String(e));
+    await gb3.close(); sv3.close(); const bad3 = errs3.filter((m) => /autoReset/.test(m));
+    check('3Dの準備が失敗したキャンバスに「描画が戻った」知らせが来ても、エラーで止まらない', res3 === true && !bad3.length, String(res3) + ' ' + bad3.join(' / ')); }
   // 2026-12-29 実機の録画の肌の記録・食事の記録そのもので：開いたシートが画面の下で切れず、最後まで上がっている
   check('肌の記録・食事の記録・睡眠の記録のシートは、最後まで上がる（半分で止まらず、中身とボタンが切れない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true;
     const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, topMax = Math.max(sat, 12) + 10 + 2; location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(400);

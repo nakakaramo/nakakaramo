@@ -2,7 +2,7 @@
 // shots.js から EYE=1 のとき、写真を撮る代わりに呼ばれる（ページの中で動く関数の文字列）
 module.exports = `(() => {
   const out = [], lum = (c) => { const m = c.match(/[\\d.]+/g); if (!m) return null; const [r, g, b] = m.slice(0, 3).map((v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return { L: 0.2126 * r + 0.7152 * g + 0.0722 * b, a: m[3] == null ? 1 : +m[3] }; };
-  const bgOf = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.backgroundImage && cs.backgroundImage !== 'none') return null; const l = lum(cs.backgroundColor); if (l && l.a > 0.85) return l; } return lum(getComputedStyle(document.body).backgroundColor) || { L: 1 }; };
+  const bgOf = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) { if (n.classList && n.classList.contains('sw-on') && n.dataset.swBg) { const l0 = lum(n.dataset.swBg); if (l0) return l0; } /* 2026-12-30 選んだボタンの後ろは、動く丸い板（data-sw-bg の色）。ボタン自身は透明なので、板の色で見る */ const cs = getComputedStyle(n); if (cs.backgroundImage && cs.backgroundImage !== 'none') return null; const l = lum(cs.backgroundColor); if (l && l.a > 0.85) return l; } return lum(getComputedStyle(document.body).backgroundColor) || { L: 1 }; };
   const fixedIn = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return n; } return null; };
   const hidden = (e) => { for (let n = e; n && n.nodeType === 1; n = n.parentElement) { const cs = getComputedStyle(n); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity < 0.1) return true; } return false; };
   const W = innerWidth, runs = [];
