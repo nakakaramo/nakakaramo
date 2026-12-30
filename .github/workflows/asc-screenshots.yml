@@ -1,0 +1,17 @@
+# App Store の画面写真を store/screenshots の6枚に入れ替える（提出準備中のバージョン）
+name: 画面写真を入れ替える
+on:
+  workflow_dispatch: {}
+  push: { branches: [ios-app], paths: ['.github/workflows/asc-screenshots.yml', 'scripts/asc_screenshots.py', 'store/screenshots-go.txt'] }
+permissions: { contents: read }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 入れ替える
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: pip install --quiet pyjwt cryptography && python3 scripts/asc_screenshots.py
