@@ -3414,6 +3414,7 @@ html.nkkb-native #modal-root .modal-backdrop.kb{transition:height var(--kb-dur,.
 .mn-list li .mn-ic{width:48px;height:48px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--surface2,#F3F1EC)}
 
 .hx{display:grid;gap:8px;margin:0 0 12px}
+.htool-list{display:flex;flex-direction:column}.htool{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;-webkit-tap-highlight-color:transparent;min-width:0}.htool:first-child{border-top:0;padding-top:4px}.htool svg{width:20px;height:20px;flex:none;color:var(--green-d)}.htool span{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.htool b{font-size:15px;font-weight:600;line-height:1.35}.htool small{font-size:12.5px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}.htool i{font-style:normal;color:var(--muted);font-size:18px;flex:none}.htool:active{opacity:.6}
 .hx-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:14px;line-height:1.45}
 .hx-row svg{width:18px;height:18px;flex:none;color:var(--green-d)}.hx-row span{flex:1;min-width:0}.hx-row i{font-style:normal;color:var(--muted)}
 
@@ -3979,7 +3980,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261230204525'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261231052957'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -5338,6 +5339,7 @@ function widgetSync() {
   let d; try { d = widgetData(); } catch (e) { return; }
   try { localStorage.setItem('hadatomo_widget', JSON.stringify(d)); } catch (e) { /* 何もしない */ }
   try { const n = window.HadatomoNative; if (n && n.widget && typeof n.widget.update === 'function') n.widget.update(d); } catch (e) { /* アプリ版でないときは何もしない */ }
+  try { if (NKDEV && typeof NKDEV.widget === 'function') { const j = JSON.stringify(d); if (j !== widgetSync.last) { widgetSync.last = j; NKDEV.widget({json:j}).catch(() => {}); } } } catch (e) { /* 12-31 iPhoneのホーム画面ウィジェットへ渡す（アプリ版でないとき・まだ準備前は何もしない） */ }
 }
 let state = load();
 setTimeout(() => { try { if (shortenOldNames()) render(); } catch (e) { /* 何もしない */ } }, 1500); // 通販サイトの長い商品名を、1回だけ短くする
@@ -6438,6 +6440,11 @@ function sleepQuickHtml() {
     return `<div class="sq-card sq-in"><p class="sq-q">${icon('moon')}<span>昨夜は <b>${g.bed}〜${g.wake}</b><span class="sq-nw">（${esc(fmtSleep(m))}）</span>でしたか？</span></p><div class="sq-btns"><button type="button" class="btn btn-primary btn-sm" data-action="sleep-quick" data-id="${g.bed}|${g.wake}">はい</button><button type="button" class="btn btn-ghost btn-sm" data-action="life-part" data-id="sleep">時間を直す</button><button type="button" class="sq-x" data-action="sleep-quick-off" aria-label="今日は出さない">×</button></div></div>`;
   } catch (e) { return ''; }
 }
+// 12-31 Keiichiro「全部お願い」：右上のメニュー（≡）の中にしかなかった機能を、ホームの下からも開けるようにする
+const HOME_TOOLS = [['mycare', 'spark', 'あなたの肌の分析', '記録から、今の肌に大事なことをまとめます'], ['combo', 'flask', '成分の組み合わせ', '使っている物どうしの成分の相性を見ます'], ['ingredients', 'book', '成分辞典', '成分のはたらきと注意を調べます'], ['scan', 'camera', 'カメラで登録', '化粧品をカメラで読んで登録します'], ['visit', 'note', '受診用まとめ', '皮膚科で見せる記録を1枚にまとめます']];
+function homeToolsHtml() {
+  return `<div class="card htool-card"><div class="card-h"><h2>便利な機能</h2></div><div class="htool-list">${HOME_TOOLS.map(([r, ic, l, d]) => `<a class="htool" href="#/${r}">${icon(ic)}<span><b>${l}</b><small>${d}</small></span><i aria-hidden="true">›</i></a>`).join('')}</div></div>`;
+}
 // 2026-12-11 ホームに1行で：使用期限が近い化粧品（14日以内・過ぎて30日以内）と、肌の写真の見比べ（写真が2枚以上）
 function homeExtraHtml() {
   try {
@@ -6596,7 +6603,7 @@ function viewHome() {
   const tabs = `<nav class="home-tabs hm-tabs" role="tablist" aria-label="ホームの表示">${HOME_TABS.map(x => `<button type="button" class="ht ${tab === x.k ? 'active' : ''}" role="tab" aria-selected="${tab === x.k}" data-action="home-tab" data-id="${x.k}"><span>${x.l}</span></button>`).join('')}<i class="ht-ind" aria-hidden="true"></i></nav>`;
   // 3つのタブ：画面の上にくっついたまま、押すと中身だけ切り替わる
   // 中身は .home-pane に入れる（横にスワイプしたとき、タブのバーは動かさずに中身だけ動かすため）
-  if (tab === 'today') { html = tabs + '<div class="home-pane">' + html + dermHintHtml() + periodHintHtml() + prodAlertHtml() + comboAlertHtml() + remindCardHtml() + onboard + policyNoticeHtml() + startHtml() + allergyAskHtml() + todayCard + '</div>'; setTimeout(() => { wxFetch(false); }, 0); }
+  if (tab === 'today') { html = tabs + '<div class="home-pane">' + html + dermHintHtml() + periodHintHtml() + prodAlertHtml() + comboAlertHtml() + remindCardHtml() + onboard + policyNoticeHtml() + startHtml() + allergyAskHtml() + todayCard + homeToolsHtml() + '</div>'; setTimeout(() => { wxFetch(false); }, 0); }
   else if (tab === 'care') { html = tabs + '<div class="home-pane">' + (loadWarning ? `<div class="notice warn">${esc(loadWarning)}</div>` : '') + (careLocked() ? careLockHtml('おすすめケア') : careLockLoading() && PREMIUM_LOCK ? careLoadingHtml() : careCard) + '</div>'; }
   else { html = tabs + '<div class="home-pane">' + (loadWarning ? `<div class="notice warn">${esc(loadWarning)}</div>` : '') + shortcuts + '</div>'; }
   // 広告と下の説明文も、スワイプで中身と一緒に動くように .home-pane の中に入れる
@@ -12811,11 +12818,12 @@ function viewLogInner() {
   html += `<nav class="home-tabs log-tabs" role="tablist" aria-label="記録の表示">${tabs.map(([k, l]) => `<button type="button" class="ht ${ui.logTab === k ? 'active' : ''}" role="tab" aria-selected="${ui.logTab === k}" data-action="log-tab" data-id="${k}"><span>${l}</span></button>`).join('')}<i class="ht-ind" aria-hidden="true"></i></nav>`;
   if (ui.logTab === 'photos') ui.logTab = 'list';
   if (ui.logTab === 'life') ui.logTab = 'recent'; // 以前の「食事・運動・睡眠」タブは、記録一覧の中に入れた
-  if (ui.logTab === 'recent') return html + skinChangeHtml() + factorCardHtml();
+  if (ui.logTab === 'recent') return html + skinChangeHtml() + factorCardHtml() + `<a class="hx-row lg-myc" href="#/mycare" style="margin-top:12px">${icon('spark')}<span>あなたの肌の分析を見る<small class="muted" style="display:block;font-size:12.5px">記録から、今の肌に大事なことをまとめます</small></span><i aria-hidden="true">›</i></a>`; // 12-31 肌の変化から、肌の分析へ
   const logs = logDayList().slice().reverse();
   if (!logs.length) return html + `<div class="card">${emptyBox('note', 'まだ肌の記録がありません', 'ニキビ・赤み・乾燥・皮脂などを、数タップで記録できます。', '<button class="btn btn-primary btn-sm" data-action="new-log">最初の記録をつける</button>')}</div>`;
   const lm = lifeMap();
   html += logDayCardHtml(logs);
+  html += `<a class="hx-row lg-visit" href="#/visit" style="margin-top:12px">${icon('note')}<span>受診用まとめを作る<small class="muted" style="display:block;font-size:12.5px">皮膚科で見せる記録を1枚にまとめます</small></span><i aria-hidden="true">›</i></a>`; // 12-31 記録の画面から受診用まとめへ
   html += `<p class="small muted pg-foot" style="margin-top:16px">評価は0（なし）〜5（強い）の自己評価です。症状が強い・長引く場合は皮膚科医に相談してください。</p>`;
   return html;
 }
@@ -16177,6 +16185,14 @@ function notifyCardHtml() {
 // ・ウェブ版：ブラウザからはヘルスケアと歩数計は読めないので「iPhoneアプリで使えます」と出す。カメラ・写真はブラウザの写真の選択、通知はこれまでのお知らせ（Web Push）
 // ・許可を聞く前に、何に使うかを説明する画面を出す。「今はしない」や拒否でも、ほかの機能はそのまま使える
 const NKDEV = nkNativePlugin('NKDevice');
+// 12-31 Keiichiro「全部お願い」：iPhoneのホーム画面ウィジェットを押したとき（nakakaramo://open#/new/skin など）、その画面を開く。アプリを開いたらウィジェットの表示も今日のものにする
+(function nkWidgetLink() {
+  if (!NKDEV) return; const A = nkNativePlugin('App'); setTimeout(() => { try { widgetSoon(); } catch (e) { /* 何もしない */ } }, 1500);
+  const go = u => { try { const i = String(u || '').indexOf('#'); if (i < 0) return; const h = String(u).slice(i); if (/^#\/[\w\/?=&-]*$/.test(h) && location.hash !== h) location.hash = h; } catch (e) { /* 何もしない */ } };
+  if (!A) return; try { A.addListener('appUrlOpen', e => go(e && e.url)); } catch (e) { /* 何もしない */ }
+  try { const r = A.getLaunchUrl && A.getLaunchUrl(); if (r && r.then) r.then(x => { if (x && x.url) setTimeout(() => go(x.url), 800); }).catch(() => {}); } catch (e) { /* 何もしない */ }
+  try { A.addListener('appStateChange', e => { if (e && e.isActive) widgetSoon(); }); } catch (e) { /* 何もしない */ }
+})();
 // 2026-12-03 iPhoneアプリ：位置情報は、ページの仕組み（navigator.geolocation）ではなくiPhoneから直接取る。
 // ページの仕組みだと、iPhoneの許可のあとに「"localhost"が現在地の使用を求めています」がもう一度出て、2回押すことになっていた
 (function nkNativeGeo() {

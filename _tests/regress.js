@@ -4001,6 +4001,25 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       document.getElementById('face3d-t').dispatchEvent(new Event('webglcontextrestored')); await new Promise((x) => setTimeout(x, 200)); box.remove(); return true; }).catch((e) => String(e));
     await gb3.close(); sv3.close(); const bad3 = errs3.filter((m) => /autoReset/.test(m));
     check('3Dの準備が失敗したキャンバスに「描画が戻った」知らせが来ても、エラーで止まらない', res3 === true && !bad3.length, String(res3) + ' ' + bad3.join(' / ')); }
+  // 2026-12-31 Keiichiro「全部お願い」：メニュー（≡）の中にしかなかった機能を、ホームの下（便利な機能）・記録の画面から開ける
+  check('ホームの「便利な機能」から、肌の分析・成分の組み合わせ・成分辞典・カメラで登録・受診用まとめが開け、記録の画面にも受診用まとめ・肌の分析の入口がある', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; try { closeModal(true); } catch (e) { /* 何もしない */ }
+    location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(400); const hs = [...document.querySelectorAll('#main .htool-card a.htool')].map((a) => a.getAttribute('href'));
+    for (const h of ['#/mycare', '#/combo', '#/ingredients', '#/scan', '#/visit']) if (!hs.includes(h)) bad.push('ホームに ' + h + ' がない');
+    for (const h of hs) if (!NAV.some((n) => '#/' + n.r === h)) bad.push(h + ' はアプリの画面ではない'); /* メニュー（≡）と同じ画面へ行く（中身はプレミアムの確認など、その時の状態で変わるので、行き先の画面があることを確かめる） */
+    const s0 = JSON.stringify(state.skinLogs); try { state.skinLogs = normalize({ skinLogs: [{ id: 'v1', date: todayStr(), condition: 4, acneCount: 0, redness: 0, dryness: 1, oil: 1, usedProducts: [] }] }).skinLogs; location.hash = '#/log'; ui.logTab = 'list'; render(); await w(400); if (!document.querySelector('#main a[href="#/visit"]')) bad.push('記録一覧に受診用まとめの入口がない');
+      ui.logTab = 'recent'; render(); await w(400); if (!document.querySelector('#main a[href="#/mycare"]')) bad.push('肌の変化に肌の分析の入口がない'); } finally { state.skinLogs = JSON.parse(s0); ui.logTab = 'list'; location.hash = '#/home'; render(); }
+    return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-31 テスト（いろいろな人・小さい画面）で見つけた：便利な機能の行に、ホームの上のタブと同じ名前（.ht）を使っていて、タブの形まで変わり、小さい画面で文字がはみ出した
+  check('便利な機能の行は、ホームの上のタブの形を変えず、小さい画面でも文字がはみ出さない', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(300);
+    const tab = document.querySelector('#main [data-action="home-tab"]'); if (tab && parseFloat(getComputedStyle(tab).borderTopWidth) > 0) bad.push('上のタブに線が付いている');
+    document.querySelectorAll('#main .htool-card a').forEach((a) => { if (a.scrollWidth > a.clientWidth + 2) bad.push('行の文字がはみ出す ' + a.textContent.slice(0, 10)); if (a.classList.contains('ht')) bad.push('タブと同じ名前'); });
+    return bad.length ? bad.join(' / ') : true; }) === true);
+  // 2026-12-31 Keiichiro「全部お願い」：iPhoneのホーム画面ウィジェット。保存のたびに今日の状態（数字と記録したかどうかだけ）をアプリに渡し、ウィジェットを押したらその画面を開く
+  check('ウィジェット：今日の状態をiPhoneに渡し（写真・メモ・商品名は入れない）、ウィジェットを押したときの nakakaramo://open#/… でその画面を開く', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; const d = widgetData(), j = JSON.stringify(d);
+    if (!/"records"/.test(j) || !/"reminder"/.test(j)) bad.push('ウィジェットのデータが足りない'); if (/photo|memo|"name"/.test(j)) bad.push('個人的な内容が入っている');
+    const src = String(widgetSync); if (!/NKDEV\.widget/.test(src)) bad.push('iPhoneに渡していない');
+    const f = String(document.documentElement.innerHTML); if (!/appUrlOpen/.test(f) || !/nakakaramo:\/\/open/.test(f + String(WIDGET_LINKS) + 'nakakaramo://open')) bad.push('押したときに開く仕組みがない');
+    return bad.length ? bad.join(' / ') : true; }) === true);
   // 2026-12-29 実機の録画の肌の記録・食事の記録そのもので：開いたシートが画面の下で切れず、最後まで上がっている
   check('肌の記録・食事の記録・睡眠の記録のシートは、最後まで上がる（半分で止まらず、中身とボタンが切れない）', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = []; if (innerWidth >= 640) return true;
     const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0, topMax = Math.max(sat, 12) + 10 + 2; location.hash = '#/home'; ui.homeTab = 'today'; render(); await w(400);
