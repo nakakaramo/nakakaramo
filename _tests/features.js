@@ -154,6 +154,13 @@ const ROUTES = ['#/home', '#/home?care', '#/log', '#/my', '#/combo', '#/combo/ok
     await p.reload(); await W(1500); const after = await ev(() => JSON.stringify([state.myProducts.length, state.skinLogs.length, state.lifeLogs.length]));
     if (before !== after) note(`開き直すと記録が変わる ${before}→${after}`);
     if (!pz.skip) { await W(1200); const ph = phD.length ? await ev((ds) => Math.min(...ds.map((d) => { const l = state.skinLogs.find((x) => x.date === d); return l ? String(safeImg(l.photo) || '').length : -1; })), phD) : -1; if (!(ph > 100)) note('開き直すと、肌の記録の写真が消える ' + ph); } /* 2026-11-14 写真を端末の大きい保存場所へ移したときの確認 */
+    if (process.env.DUMP) { /* 2026-12-31 DUMP=フォルダ：その人に出た「おすすめケア」「ケア管理」「肌の分析」の文と画面を残す（人の目で中身がその人に合っているか確かめる） */
+      const txt = [], dir = process.env.DUMP; fs.mkdirSync(dir, { recursive: true });
+      txt.push('人物：' + JSON.stringify({ a: pz.a, rx: pz.rx, oral: pz.oral, prem: pz.prem, vw: pz.vw, dark: pz.dark, skip: pz.skip, log: pz.log }));
+      for (const [h, nm] of [['#/home?care', 'おすすめケア'], ['#/routine', '朝のケア'], ['#/routine?pm', '夜のケア'], ['#/mycare', '肌の分析']]) { await p.evaluate(([h, pr]) => { window.isPremium = () => pr; try { closeModal(true); } catch (e) { /* 何もしない */ } if (h === '#/home?care') { ui.homeTab = 'care'; h = '#/home'; if (location.hash === h) { render(); return; } } location.hash = h; }, [h, !!pz.prem]).catch(() => {}); await W(1300);
+        txt.push('==== ' + nm + '\n' + (await p.evaluate(() => (document.getElementById('main') || {}).innerText || '').catch(() => '')).replace(/\u200b/g, '').replace(/\n{2,}/g, '\n'));
+        if (nm !== '夜のケア') await p.screenshot({ path: path.join(dir, pz.k.slice(0, 40) + '_' + nm + '.png'), fullPage: false }).catch(() => {}); }
+      fs.writeFileSync(path.join(dir, pz.k.slice(0, 40) + '.txt'), txt.join('\n')); }
     out.push([pz.k, bad, Math.round((Date.now() - t0) / 1000)]); await ctx.close();
   };
   const PAR = Math.max(1, Number(process.env.PAR) || 1); let next = 0;

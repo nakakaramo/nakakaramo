@@ -4171,6 +4171,28 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
         return bad; });
       if (r.length) res.push(W + '×' + H + ' ' + r.join(' / ')); await cx.close(); }
     check('iPhone Duo（外側・内側・内側を横）でも横にはみ出さず、シートと＋ボタンが画面に収まる', !res.length, res.join(' ／ ')); }
+  // 2026-12-31 Keiichiro「最終テストして。見辛いところなどは今までのおれの美的センスから学んだことを活かして」：全画面を目で見て見つけたもの
+  check('見づらいところ（12-31）：成分名・数字を途中で折り返さない／受診用まとめのかっこは2行目／使い始めた人の肌質診断に「ようこそ」を出さない／身長の余計な説明なし／バージョンが本物／選んだ行の印は四角なし／前の日の記録に日付', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], t = todayStr(), S0 = JSON.stringify({ p: state.myProducts, s: state.skinLogs, st: state.settings });
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ }
+      state.myProducts = normalize({ catalog: [], myProducts: [{ id: 'ln1', name: 'テスト 化粧水', brand: 'テスト', category: '化粧水・トナー', ingredients: '水、ドクダミエキス、グリセリン、ナイアシンアミド', startDate: addDays(t, -20), status: 'using' }] }).myProducts;
+      state.skinLogs = Array.from({ length: 20 }, (_, i) => ({ id: 'ln' + i, date: addDays(t, -i), condition: 3, acneCount: i % 4, acneTypes: [], redness: 1, dryness: 1, oiliness: 1, areas: [], otherConcerns: [], acneSpots: [], memo: '' })); state.skinLogs = normalize({ skinLogs: state.skinLogs }).skinLogs || state.skinLogs;
+      location.hash = '#/my/ln1'; await w(700); const iw = [...document.querySelectorAll('#main dd .ing-w')];
+      if (iw.length < 4) bad.push('成分名が1かたまりになっていない ' + [...document.querySelectorAll('#main dd')].map((x) => x.innerHTML.slice(0, 80)).join(' | ').slice(0, 300)); const sub = document.querySelector('#main .stat .sub .nw'); if (!sub) bad.push('比較の「ニキビ 1日○個」が割れる');
+      location.hash = '#/visit'; await w(700); if (!document.querySelector('#main .kv .vk-sub')) bad.push('受診用まとめのかっこの中が同じ行で詰まる');
+      location.hash = '#/account/s/height'; await w(500); if (/空欄にして保存すると消えます/.test(document.getElementById('main').textContent)) bad.push('身長に余計な説明');
+      location.hash = '#/account/s/about'; await w(500); const v = document.getElementById('about-ver'); if (!v || v.textContent.trim() === '1.0') bad.push('バージョンが1.0のまま');
+      location.hash = '#/account/s/gender'; await w(500); const pk = document.querySelector('#main .pick-row i svg'); if (!pk || pk.querySelectorAll('path').length !== 1) bad.push('選んだ行の印が四角つき');
+      location.hash = '#/home'; await w(400); state.settings.onboarded = true; state.settings.surveyDone = false; if (state.settings.diag) state.settings.diag = null; openSetupWizard(); await w(700); if (/ようこそ/.test((document.getElementById('modal-root') || {}).textContent || '')) bad.push('使い始めた人の肌質診断が「ようこそ」から'); swState = null; closeModal(true); await w(300);
+      openLifeForm(null, 'sleep', addDays(t, -1)); await w(500); const ti = document.getElementById('modal-title'); if (!ti || !ti.textContent.includes(fmtShort(addDays(t, -1)))) bad.push('前の日の睡眠の見出しに日付がない ' + (ti && ti.textContent)); closeModal(true); await w(300);
+      return bad.length ? bad.join(' / ') : true; } finally { const o = JSON.parse(S0); state.myProducts = o.p; state.skinLogs = o.s; state.settings = o.st; try { closeModal(true); } catch (e) { /* 何もしない */ } location.hash = '#/home'; } }) === true);
+  // 2026-12-31 最終テスト（30人）：ケア管理で「肌の記録から」の箱が2つ続けて並ぶ（乾燥と赤みの日）／薬だけ登録した人に「登録すると、今の物で足りるか」と出て何を登録するか分からない
+  check('ケア管理で同じ見出しの箱を続けて並べない／肌の分析で「化粧品を登録すると」', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], t = todayStr(), S0 = JSON.stringify({ p: state.myProducts, s: state.skinLogs }), k = window.isPremium; window.isPremium = () => true;
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ } state.myProducts = normalize({ catalog: [], myProducts: [{ id: 'rk1', name: 'ロコイド軟膏0.1%', brand: '処方薬', category: '皮膚科の塗り薬', ingredients: 'ヒドロコルチゾン酪酸エステル', startDate: addDays(t, -10), status: 'using', timing: '夜' }] }).myProducts;
+      state.skinLogs = [0, 1, 2].map((i) => Object.assign({ id: 'rk' + i, date: addDays(t, -i), condition: 2, acneCount: 0, acneTypes: [], redness: 4, dryness: 4, oiliness: 0, areas: [], otherConcerns: [], acneSpots: [], memo: '' })); state.skinLogs = normalize({ skinLogs: state.skinLogs }).skinLogs || state.skinLogs;
+      const box = document.createElement('div'); document.body.appendChild(box); box.innerHTML = viewRoutine(); await w(50); /* 画面の切り替え（プレミアムの確認待ちなど）に左右されないよう、中身そのものを確かめる */ let two = 0, seen = 0; box.querySelectorAll('.cm-today').forEach((p) => { seen++; const n = p.nextElementSibling; if (n && n.classList.contains('cm-today') && (n.querySelector('i') || {}).textContent === (p.querySelector('i') || {}).textContent) two++; });
+      if (!seen) bad.push('確かめる箱が出ない'); if (two) bad.push('同じ見出しの箱が続けて ' + two + 'か所');
+      box.innerHTML = viewMycare(); await w(50); const tx = box.textContent; box.remove(); if (/(^|[^品])を?登録すると、今の物で足りるか/.test(tx.replace(/化粧品を登録すると/g, ''))) bad.push('「登録すると、今の物で足りるか」（何を登録するか分からない）');
+      return bad.length ? bad.join(' / ') : true; } finally { const o = JSON.parse(S0); state.myProducts = o.p; state.skinLogs = o.s; window.isPremium = k; location.hash = '#/home'; } }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);

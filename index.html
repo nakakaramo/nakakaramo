@@ -206,7 +206,7 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .preg-pick{margin:6px 0 4px;text-align:left}
 .pick-row span small.pick-sub{display:block;font-size:12px;color:var(--muted);font-weight:400;line-height:1.5;margin-top:3px}
 .pick-row:has(.pick-sub){padding:12px 4px;min-height:64px;gap:12px}.pick-row:has(.pick-sub)>span{flex:1;min-width:0} /* 2026-12-12 実機：説明が2行になると行が詰まって窮屈だった */
-.pick-row i{display:flex;color:var(--green-d);opacity:0}.pick-row i svg{width:20px;height:20px}
+.pick-row i{display:flex;color:var(--green-d);opacity:0}.pick-row i svg{width:20px;height:20px;stroke-width:2.4}
 .pick-row.on{font-weight:600}.pick-row.on i{opacity:1}
 .acc-save{width:100%;justify-content:center;margin-top:14px}.acc-save+.acc-save{margin-top:8px}
 .wh{position:relative;display:flex;justify-content:center;gap:2px;height:200px;margin:4px 0 6px;user-select:none;-webkit-user-select:none}
@@ -3108,6 +3108,7 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 .sl-hk{margin-top:0}.sl-hk a{color:var(--green-d);font-weight:700;margin-left:4px}
 /* 2026-12-05 見やすさの点検3 */
 /* 週次レポートなどの数字の「項目：値」（.kv-row）は、狭い画面でも左に項目・右に値の1行にして、線で区切る（項目と値が縦に交互に並んで読みにくかった） */
+.ing-w{display:inline-block;max-width:100%}.stat .sub .nw,.kv dd .nw{white-space:nowrap}.kv dd .vk-sub{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px;line-height:1.5} /* 2026-12-31 成分名・数字の途中で折り返さない。受診用まとめのかっこの中は2行目に小さく */
 @media (max-width:520px){.kv.kv-row{grid-template-columns:max-content minmax(0,1fr);gap:0}.kv.kv-row dt,.kv.kv-row dt:first-child{margin:0;font-size:13px;padding:9px 0;border-top:1px solid var(--line)}.kv.kv-row dd{padding:9px 0 9px 14px;border-top:1px solid var(--line);text-align:right;font-size:13.5px;font-weight:600}.kv.kv-row dt:first-of-type,.kv.kv-row dt:first-of-type+dd{border-top:0;padding-top:2px}}
 /* 3Dの顔を読めなかったときの説明：狭い場所でも文字が切れない・ボタンが隠れない */
 .f3-fb{max-width:100%;box-sizing:border-box;padding:0 6px;text-align:center}.f3-fb.sm{gap:6px}.f3-fb.sm svg{display:none}.f3-fb.sm p{font-size:12px;line-height:1.5}.f3-fb.sm .btn{min-height:30px;padding:4px 14px}
@@ -3980,7 +3981,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261231052957'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261231074927'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -4634,6 +4635,7 @@ const ICONS = {
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
   leaf:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19 13 11"/>',
   refresh:'<path d="M3 12a9 9 0 0 1 15.3-6.4L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.3 6.4L3 16"/><path d="M3 21v-5h5"/>',
+  tick:'<path d="M4.5 12.5l5 5L19.5 7"/>', /* 2026-12-31 選んだ行の印は、Appleの設定と同じ四角なしのチェック */
   check:'<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',
   compare:'<path d="M8 3v18M16 3v18"/><path d="M3 8h5M16 16h5"/>',
   user:'<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>', // Lucide: user-round（アカウント）
@@ -7393,7 +7395,7 @@ function openSetupWizard(mode) {
   const st = state.settings;
   swState = {mode:mode || (st.surveyDone || (st.diag && st.diag.r) ? 'redo' : 'first'), acct:!(acct && acct.user) && !hasSavedLogin(), acctMode:'signup', i:0, v:{gender:st.gender || '', ageBand:st.ageBand || '', birthDate:st.birthDate || '', height:st.height || '', weight:st.weight || '', skinType:st.skinType || '', sensitive:st.sensitive ? 'yes' : (st.onboarded ? 'no' : ''), concerns:st.concerns.slice(), sleepNeed:st.sleepNeed || 420, budget:st.monthlyBudget || '', research:researchState().on ? 'yes' : ''}};
   Object.assign(swState.v, JSON.parse(JSON.stringify((st.diag && st.diag.a) || {})), {concerns:concernKeysNow().slice(), preg:pregStatus()}); v_fa_init(swState.v); ['dryAreas', 'trouble'].forEach(k => { if (!Array.isArray(swState.v[k])) swState.v[k] = []; });
-  swState.i = 0; swState.hello = swState.acct; // 2026-12-06 ようこそは、ログインしていない人にだけ（ログイン済みの人には出さない）
+  swState.i = 0; swState.hello = swState.acct && !st.onboarded; /* 2026-12-31 使い始めた人が「肌質診断をする」を押すと「ようこそ」から始まっていた */ // 2026-12-06 ようこそは、ログインしていない人にだけ（ログイン済みの人には出さない）
   if (swState.mode === 'first') { const d = swDraftLoad(); if (d) { Object.assign(swState.v, d.v); swState.i = d.i; } } // 途中でアプリを閉じた人は、続きの質問から
   swShell();
 }
@@ -9338,11 +9340,11 @@ function viewVisit() {
   if (!logs.length) return html + `<div class="card">${emptyBox('note', 'この期間の肌の記録がありません', '肌の記録をつけると、受診のときに見せられる形でまとめます。')}</div>`;
   html += `<div class="card"><div class="card-h"><h2>肌の記録のまとめ（${fmtMD(s0)}〜${fmtMD(t)}）</h2></div>
     <dl class="kv kv-row"><dt>記録した日</dt><dd>${st.n}日 / ${R}日</dd>
-      <dt>肌の調子（1〜5）</dt><dd>平均 ${f1(st.cond)}${half >= 2 ? `（前半 ${f1(a.cond)} → 後半 ${f1(b.cond)}）` : ''}</dd>
-      <dt>ニキビの数</dt><dd>1日平均 ${f1(st.acneAvg)}個・最大 ${Math.max(...logs.map(l => l.acneCount))}個${half >= 2 ? `（前半 ${f1(a.acneAvg)} → 後半 ${f1(b.acneAvg)}）` : ''}</dd>
+      <dt>肌の調子（1〜5）</dt><dd>平均 ${f1(st.cond)}${half >= 2 ? `<small class="vk-sub">前半 ${f1(a.cond)} → 後半 ${f1(b.cond)}</small>` : ''}</dd>
+      <dt>ニキビの数</dt><dd><span class="nw">1日平均 ${f1(st.acneAvg)}個</span>・<span class="nw">最大 ${Math.max(...logs.map(l => l.acneCount))}個</span>${half >= 2 ? `<small class="vk-sub">前半 ${f1(a.acneAvg)} → 後半 ${f1(b.acneAvg)}</small>` : ''}</dd>
       ${(() => { /* 2026-12-20 塗った・飲んだ日数（ケア管理のチェックから） */ const days = []; for (let i = 0; i < R; i++) days.push(addDays(t, -i)); const RL = state.routineLogs || {}; const has = k => days.filter(d => RL[d] && ['am', 'pm'].some(sl => Object.keys(RL[d][sl] || {}).some(x => x === 'cm:' + k || x.startsWith('cm:' + k + ':')))).length;
         const hasRx = state.myProducts.some(p => !p.demo && p.category === '皮膚科の塗り薬' && p.status === '使用中'), hasOr = state.myProducts.some(p => !p.demo && p.category === ORAL_CAT && p.status === '使用中');
-        return (hasRx ? `<dt>塗り薬を塗った日</dt><dd>${has('rx')}日 / ${R}日<small class="muted">（ケア管理のチェックから）</small></dd>` : '') + (hasOr ? `<dt>飲み薬・サプリを飲んだ日</dt><dd>${has('oral')}日 / ${R}日<small class="muted">（ケア管理のチェックから）</small></dd>` : ''); })()}
+        return (hasRx ? `<dt>塗り薬を塗った日</dt><dd>${has('rx')}日 / ${R}日<small class="vk-sub">ケア管理のチェックから</small></dd>` : '') + (hasOr ? `<dt>飲み薬・サプリを飲んだ日</dt><dd>${has('oral')}日 / ${R}日<small class="vk-sub">ケア管理のチェックから</small></dd>` : ''); })()}
       <dt>赤み／乾燥／皮脂（0〜5）</dt><dd>平均 ${f1(st.red)}／${f1(st.dry)}／${f1(st.oil)}</dd>
       <dt>気になる部位</dt><dd>${esc(areas.join('、') || '記録なし')}</dd>
       <dt>ニキビの種類</dt><dd>${esc(types.join('、') || '記録なし')}</dd>
@@ -9695,7 +9697,7 @@ function viewMyDetail(id) {
     const before = periodStats(addDays(p.startDate, -14), addDays(p.startDate, -1));
     const during = periodStats(p.startDate, end);
     const after = p.status === '使用終了' ? periodStats(addDays(p.endDate, 1), (addDays(p.endDate, 14) < t ? addDays(p.endDate, 14) : t)) : null;
-    const cell = (label, s) => `<div class="stat"><div class="lbl">${esc(label)}（${s.n}件）</div><div class="val">${s.n >= 3 ? `${f1(s.cond)}<small style="font-size:12px;font-weight:600;color:var(--muted)">/5</small>` : '—'}</div><div class="sub">${s.n >= 3 ? `肌の調子・ニキビ 1日${f1(s.acneAvg)}個` : '記録不足'}</div></div>`; /* 2026-12-16 数字だけで何の数か分からなかった（使う人の目線で見直し） */
+    const cell = (label, s) => `<div class="stat"><div class="lbl">${esc(label)}（${s.n}件）</div><div class="val">${s.n >= 3 ? `${f1(s.cond)}<small style="font-size:12px;font-weight:600;color:var(--muted)">/5</small>` : '—'}</div><div class="sub">${s.n >= 3 ? `肌の調子<br><span class="nw">ニキビ 1日${f1(s.acneAvg)}個</span>` : '記録不足'}</div></div>`; /* 2026-12-16 数字だけで何の数か分からなかった（使う人の目線で見直し） */
     compareHtml = `<div class="stat-row" style="grid-template-columns:repeat(${after ? 3 : 2},1fr)">${cell('使用前14日', before)}${cell('使用期間中', during)}${after ? cell('終了後14日', after) : ''}</div>
       <p class="small muted" style="margin-top:10px">数字は「肌の調子」の平均です（記録が3件以上ある期間のみ表示）。季節・睡眠・体調・ほかの商品なども肌に影響するため、この商品が変化の原因かどうかは判断できません。</p>`;
   }
@@ -9720,9 +9722,10 @@ function viewMyDetail(id) {
             const lk = (k, t) => `<a class="care-link" href="#/ingredients/${k.entry.key}">${esc(t)}</a>`;
             if (!ing) return '<span class="muted">未登録</span>';
             const tok = t => { const k = kOf(t); return k ? lk(k, t) : isRx ? rxIngLink(t) : `<button type="button" class="care-link" data-ingsheet="${esc(t)}">${esc(t)}</button>`; }; // 解説のない成分も押せる（説明・その成分の商品が出る）
-            const all = ing.split(/[、,，・]/).map(t => t.trim()).filter(Boolean).map(tok).join('、');
+            const ingW = a => a.map((x, i) => `<span class="ing-w">${x}${i < a.length - 1 ? '、' : ''}</span>`).join(''); /* 2026-12-31 成分名が行の途中で切れていた（ナイアシンアミ／ド）：1つの成分は1かたまりで折り返す */
+            const all = ingW(ing.split(/[、,，・]/).map(t => t.trim()).filter(Boolean).map(tok));
             if (isRx || ing.length <= 60) return all;
-            return (known.length ? `<p style="margin:0">${known.map(k => lk(k, k.entry.name)).join('、')}</p>` : '') + `<details class="fold" style="margin-top:${known.length ? 0 : 6}px"><summary>全成分を表示</summary><p class="prose small">${all}</p></details>`;
+            return (known.length ? `<p style="margin:0">${ingW(known.map(k => lk(k, k.entry.name)))}</p>` : '') + `<details class="fold" style="margin-top:${known.length ? 0 : 6}px"><summary>全成分を表示</summary><p class="prose small">${all}</p></details>`;
           })()}</dd>
         </dl>
         ${isRx ? '<p class="hint" style="margin-top:12px">使う量・回数・期間は、医師・薬剤師の指示に従ってください。</p>' : (() => { const sp = p.ingredients ? p : getCat(p.catalogId); const h = sp && fullIngsOfMy(p) ? ingSrcHtml(sp, true) : ''; return h ? `<p class="small muted" style="margin-top:10px">${h}</p>` : !fullIngsOfMy(p) && offBusy[p.id] ? '<p class="small muted" style="margin-top:10px">全成分を調べています（10〜30秒）…</p>' : ''; })()}
@@ -10889,7 +10892,7 @@ function pregCheck() {
     ov.innerHTML = `<div class="otp-card" role="dialog" aria-modal="true" aria-labelledby="preg-t">
       <p class="otp-t" id="preg-t">今も${p === 'preg' ? '妊娠中' : '授乳中'}ですか？</p>
       <p class="otp-s">「${p === 'preg' ? '妊娠中' : '授乳中'}」と答えてから${p === 'preg' ? '10か月' : '1年'}たちました。妊娠中・授乳中に控えたい成分（レチノールなど）を提案から外すかどうかに使います。</p>
-      <div class="pick-list preg-pick">${DIAG_Q.find(q => q.k === 'preg').o.map(([v, l]) => `<button type="button" class="pick-row${v === p ? ' on' : ''}" data-preg="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>
+      <div class="pick-list preg-pick">${DIAG_Q.find(q => q.k === 'preg').o.map(([v, l]) => `<button type="button" class="pick-row${v === p ? ' on' : ''}" data-preg="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('tick')}</i></button>`).join('')}</div>
       <div class="otp-sub" style="justify-content:center"><button type="button" class="otp-link otp-x" data-preg="later">あとで</button></div>
     </div>`;
     document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('in'));
@@ -12316,7 +12319,8 @@ function rtPaneHtml(slot) {
       ${s.per ? `<span class="cm-per">${icon('clock')}${esc(s.per)}</span>` : ''}
       <p class="cm-how no-ph">${flowHtml(ingLinkHtml(esc(letsTone(s.how)), s._lk = new Set()))}</p>
       ${s.drugs ? `<ul class="cm-drugs">${s.drugs.map(d => `<li${d.dup ? ' class="dup"' : ''}><b>${ingLinkHtml(esc(d.l), new Set())}${d.dup ? '<em>成分が重なっています</em>' : ''}</b><span>${icon('clock')}${esc(d.per)}${d.where ? `・${esc(d.where)}に` : ''}</span></li>`).join('')}</ul>` : ''}
-      ${s.today.filter(x => !(s.fixed && x.src === '薬')).map(x => `<p class="cm-today no-ph ${x.src === '薬' || x.src === '確認' ? 'rx' : ''}"><i>${x.src === '確認' ? '医師・薬剤師に確認' : x.src === '天気' ? '天気から' : x.src === '薬' ? '薬の注意' : x.src === '成分' ? '成分の使い方' : '肌の記録から'}</i>${ingLinkHtml(ownLinkText(letsTone(x.t), s), s._lk)}${/[。！？]$/.test(x.t) ? '' : '。'}</p>`).join('')}
+      ${(() => { /* 2026-12-31 同じ見出し（「肌の記録から」など）の箱が2つ続けて並んでいた：1つの箱にまとめる */ const G = []; s.today.filter(x => !(s.fixed && x.src === '薬')).forEach(x => { const lab = x.src === '確認' ? '医師・薬剤師に確認' : x.src === '天気' ? '天気から' : x.src === '薬' ? '薬の注意' : x.src === '成分' ? '成分の使い方' : '肌の記録から', txt = ingLinkHtml(ownLinkText(letsTone(x.t), s), s._lk) + (/[。！？]$/.test(x.t) ? '' : '。'), g = G[G.length - 1]; if (g && g.lab === lab) g.t.push(txt); else G.push({lab, rx:x.src === '薬' || x.src === '確認', t:[txt]}); });
+        return G.map(g => `<p class="cm-today no-ph ${g.rx ? 'rx' : ''}"><i>${g.lab}</i>${g.t.join('<br>')}</p>`).join(''); })()}
       ${s.good.length || s.own.length || s === drugStep ? `<div class="cm-ing"><small class="g">${icon('check')}${'おすすめ'}</small><div>${oChips(s)}${gChips(s)}${dChips(s)}</div></div>` : ''}
       ${s.avoid.length || (s.avoidOwn || []).length ? `<div class="cm-ing"><small class="b">${icon('alert')}控えたい</small><div>${aoChips(s)}${chips(s.avoid.filter(v => !(s.avoidOwn || []).some(o => prodIngLabel(o.p) === chipText(v))))}</div></div>` : ''}
     </div></li>`;
@@ -13637,7 +13641,7 @@ function openLifeForm(id, part, forDate) {
   const slDef = (() => { if (!IS_APP || part !== 'sleep' || (d.bed && d.wake)) return {bed:'', wake:''}; const pv = lifePrev(d.date || t, 'sleep'); if (pv) return {bed:pv.bed, wake:pv.wake};
     const need = sleepNeedNow(), wm = (23 * 60 + need) % 1440; return {bed:'23:00', wake:`${String(Math.floor(wm / 60)).padStart(2, '0')}:${String(wm % 60).padStart(2, '0')}`}; })();
   const hkLock = healthOK(), slLock = d.sleepSrc === 'hk'; /* 2026-12-18 Keiichiro：ヘルスケアを許可している人は、自動で入る歩数・消費カロリー（と睡眠）を変えられないようにする */
-  openModal({title: part ? `${LIFE_PARTS[part].t}の記録` : (ex ? '食事・運動・睡眠を編集' : '食事・運動・睡眠の記録'), body:`<form id="life-form" novalidate><div class="form-grid">
+  openModal({title: part ? `${LIFE_PARTS[part].t}の記録${d.date && d.date !== t ? `（${fmtShort(d.date)}）` : ''}` /* 2026-12-31 「前の日を記録」などで、どの日の記録か分からなかった */ : (ex ? '食事・運動・睡眠を編集' : '食事・運動・睡眠の記録'), body:`<form id="life-form" novalidate><div class="form-grid">
     ${part ? '' : '<p class="small muted">分かる項目だけで大丈夫です。未入力の項目は「記録なし」として扱います。</p>'}
     ${d.date ? `<input type="hidden" id="f_date" name="date" value="${esc(d.date)}">` : field('日付', `<input type="date" class="input" id="f_date" name="date" value="${esc(d.date)}" max="${t}">`, {name:'date', required:true, hint:'睡眠は「この日の朝に起きた睡眠」を記録します'})}
     <div class="form-grid" data-part="sleep" ${show('sleep')}>${part ? '' : '<div class="section-title">SLEEP 睡眠</div>'}
@@ -15635,7 +15639,7 @@ function personalAnalysis() {
   if (!d) ask.push({t:'肌質に合わせた提案になります', act:'setup', b:'肌質診断をする'});
   if (d && !ck.length && !(d.priority && d.priority.length)) ask.push({t:'気になる悩みを教えてください', a:'#/account/s/concerns', b:'肌悩みを選ぶ'});
   if (L28.length < 3) ask.push({t:`あと${3 - L28.length}日記録すると、今の肌に合わせます`, a:'#/log', b:'肌を記録する', act:'new-log'});
-  if (!inUse.length) ask.push({t:'登録すると、今の物で足りるか分かります', a:'#/my', b:'Myアイテムに登録'});
+  if (!inUse.length) ask.push({t:'化粧品を登録すると、今の物で足りるか分かります' /* 2026-12-31 薬だけ登録している人にも「登録すると」と出て、何を登録するのか分からなかった */, a:'#/my', b:'Myアイテムに登録'});
   if (slN < 3) ask.push({t:'睡眠と肌の関係が分かります', act:'life-part', id:'sleep', b:'睡眠を記録'});
   // ⑧ 今週いちばん大事なこと（3つまで）
   const week = [];
@@ -16186,6 +16190,16 @@ function notifyCardHtml() {
 // ・許可を聞く前に、何に使うかを説明する画面を出す。「今はしない」や拒否でも、ほかの機能はそのまま使える
 const NKDEV = nkNativePlugin('NKDevice');
 // 12-31 Keiichiro「全部お願い」：iPhoneのホーム画面ウィジェットを押したとき（nakakaramo://open#/new/skin など）、その画面を開く。アプリを開いたらウィジェットの表示も今日のものにする
+// 2026-12-31 「ナカカラモについて」のバージョンが「1.0」のままだった：iPhoneアプリは本当の版（例 1.0.4（158））、Web版は公開した日
+let ABOUT_VER = null;
+function aboutVer() {
+  if (ABOUT_VER) return ABOUT_VER;
+  const b = String(APP_BUILD), web = /^\d{8}/.test(b) ? `Web版（${b.slice(0, 4)}.${+b.slice(4, 6)}.${+b.slice(6, 8)}）` : 'Web版';
+  const A = NKDEV ? nkNativePlugin('App') : null; if (!A || !A.getInfo) return web;
+  const put = v => { ABOUT_VER = v; const e = document.getElementById('about-ver'); if (e) e.textContent = v; };
+  if (!aboutVer.busy) { aboutVer.busy = 1; try { A.getInfo().then(i => put(i && i.version ? i.version + (i.build ? `（${i.build}）` : '') : '1.0')).catch(() => put('1.0')); } catch (e) { put('1.0'); } }
+  return ABOUT_VER || '…';
+}
 (function nkWidgetLink() {
   if (!NKDEV) return; const A = nkNativePlugin('App'); setTimeout(() => { try { widgetSoon(); } catch (e) { /* 何もしない */ } }, 1500);
   const go = u => { try { const i = String(u || '').indexOf('#'); if (i < 0) return; const h = String(u).slice(i); if (/^#\/[\w\/?=&-]*$/.test(h) && location.hash !== h) location.hash = h; } catch (e) { /* 何もしない */ } };
@@ -17422,18 +17436,18 @@ function accItemDefs() {
   const pick = (re) => () => { const m = P(), k = Object.keys(m).find(x => re.test(x)); return k ? m[k] : ''; };
   const d = diagNow(), ck = concernKeysNow(), r = researchState();
   return {
-    gender: {t:'性別', icon:'user', val:() => st.gender || '未設定', html:() => card('性別', `<div class="pick-list" role="radiogroup" aria-label="性別">${[['男性', '男性'], ['女性', '女性'], ['', '回答しない']].map(([v, l]) => `<button type="button" class="pick-row${(st.gender || '') === v ? ' on' : ''}" role="radio" aria-checked="${(st.gender || '') === v}" data-action="acc-gender" data-id="${v}"><span>${l}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
+    gender: {t:'性別', icon:'user', val:() => st.gender || '未設定', html:() => card('性別', `<div class="pick-list" role="radiogroup" aria-label="性別">${[['男性', '男性'], ['女性', '女性'], ['', '回答しない']].map(([v, l]) => `<button type="button" class="pick-row${(st.gender || '') === v ? ' on' : ''}" role="radio" aria-checked="${(st.gender || '') === v}" data-action="acc-gender" data-id="${v}"><span>${l}</span><i aria-hidden="true">${icon('tick')}</i></button>`).join('')}</div>`)},
     age: {t:'生年月日', icon:'calendar', val:() => fmtBirth(st.birthDate) || '未設定', html:() => card('生年月日', birthWheelHtml())},
     height: {t:'身長', icon:'bodyskin', val:() => st.height ? st.height + 'cm' : '未設定', html:() => card('身長', accNumHtml('height'))},
-    activity: {t:'ふだんの活動量', icon:'run', val:() => actLabel(), html:() => card('ふだんの活動量', `<p class="small muted" style="margin:0 0 10px">1日のカロリーの目安の計算に使います（日本人の食事摂取基準の考え方）。迷ったら「ふつう」で大丈夫です。</p><div class="pick-list" role="radiogroup" aria-label="ふだんの活動量">${ACT_LV.map(([v, l, d]) => `<button type="button" class="pick-row${actNow() === v ? ' on' : ''}" role="radio" aria-checked="${actNow() === v}" data-action="acc-activity" data-id="${v}"><span>${l}<small class="pick-sub">${d}</small></span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
+    activity: {t:'ふだんの活動量', icon:'run', val:() => actLabel(), html:() => card('ふだんの活動量', `<p class="small muted" style="margin:0 0 10px">1日のカロリーの目安の計算に使います（日本人の食事摂取基準の考え方）。迷ったら「ふつう」で大丈夫です。</p><div class="pick-list" role="radiogroup" aria-label="ふだんの活動量">${ACT_LV.map(([v, l, d]) => `<button type="button" class="pick-row${actNow() === v ? ' on' : ''}" role="radio" aria-checked="${actNow() === v}" data-action="acc-activity" data-id="${v}"><span>${l}<small class="pick-sub">${d}</small></span><i aria-hidden="true">${icon('tick')}</i></button>`).join('')}</div>`)},
     weight: {t:'体重', icon:'weight', val:() => st.weight ? st.weight + 'kg' : '未設定', html:() => card('体重', accNumHtml('weight'))},
     skintype: {t:'肌質', icon:'drop', val:() => d ? typeLabel(d) : '未診断', html:() => { // 開いたらすぐ診断結果。すぐ下に「診断をやり直す」
       if (!diagNow()) return card('肌質', '<p class="muted" style="margin:0 0 12px">まだ肌質診断をしていません。1〜2分の質問に答えると、肌質と肌悩みに合わせたケアを提案します。</p><button type="button" class="btn btn-primary acc-save" data-action="setup">肌質診断をする</button>');
       let h = ''; try { h = '<div class="acc-multi">' + careDiagHtml({redoTop:true}) + '</div>'; } catch (e) { console.error(e); h = card('肌質', skinTypePartHtml()); }
       return h + '<p class="small muted rt-foot">自己申告からの推定で、医学的な診断ではありません。</p>'; }},
-    allergy: {t:'かぶれた・アレルギーの成分', icon:'alert', val:() => { const t = (((st.diag || {}).a || {}).trouble || []).filter(x => x !== 'none'); return t.length ? t.length + '件' : (((st.diag || {}).a || {}).trouble || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = ((st.diag || {}).a || {}).trouble || []; return card('かぶれた・アレルギーの成分', `<p class="small muted" style="margin:0 0 10px">選んだ成分が入った商品は、おすすめから外し、Myアイテムに登録したときに知らせます。</p><div class="pick-list" role="group" aria-label="かぶれた・アレルギーの成分">${DIAG_Q.find(q => q.k === 'trouble').o.map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`); }},
-    foodAllergy: {t:'食べ物のアレルギー', icon:'meal', val:() => { const f = (st.allergyFood || []).filter(x => x !== 'none'); return f.length ? f.length + '件' : (st.allergyFood || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = st.allergyFood || []; return card('食べ物のアレルギー', `<p class="small muted" style="margin:0 0 10px">選んだ食べ物は、献立や食事の提案に使いません。</p><div class="pick-list" role="group" aria-label="食べ物のアレルギー">${FOOD_ALLERGY.map(x => [x[0], x[1]]).concat([['none', 'とくにない']]).map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-food-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`); }},
-    preg: {t:'妊娠・授乳', icon:'heart', hide:st.gender === '男性', val:() => ({preg:'妊娠中', nursing:'授乳中', no:'どちらでもない'})[pregStatus()] || '未設定', html:() => card('妊娠・授乳', `<p class="small muted" style="margin:0 0 10px">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p><div class="pick-list" role="radiogroup" aria-label="妊娠・授乳">${DIAG_Q.find(q => q.k === 'preg').o.map(([v, l]) => `<button type="button" class="pick-row${pregStatus() === v ? ' on' : ''}" role="radio" aria-checked="${pregStatus() === v}" data-action="acc-preg" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('check')}</i></button>`).join('')}</div>`)},
+    allergy: {t:'かぶれた・アレルギーの成分', icon:'alert', val:() => { const t = (((st.diag || {}).a || {}).trouble || []).filter(x => x !== 'none'); return t.length ? t.length + '件' : (((st.diag || {}).a || {}).trouble || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = ((st.diag || {}).a || {}).trouble || []; return card('かぶれた・アレルギーの成分', `<p class="small muted" style="margin:0 0 10px">選んだ成分が入った商品は、おすすめから外し、Myアイテムに登録したときに知らせます。</p><div class="pick-list" role="group" aria-label="かぶれた・アレルギーの成分">${DIAG_Q.find(q => q.k === 'trouble').o.map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('tick')}</i></button>`).join('')}</div>`); }},
+    foodAllergy: {t:'食べ物のアレルギー', icon:'meal', val:() => { const f = (st.allergyFood || []).filter(x => x !== 'none'); return f.length ? f.length + '件' : (st.allergyFood || []).includes('none') ? 'とくにない' : '未設定'; }, html:() => { const cur = st.allergyFood || []; return card('食べ物のアレルギー', `<p class="small muted" style="margin:0 0 10px">選んだ食べ物は、献立や食事の提案に使いません。</p><div class="pick-list" role="group" aria-label="食べ物のアレルギー">${FOOD_ALLERGY.map(x => [x[0], x[1]]).concat([['none', 'とくにない']]).map(([v, l]) => `<button type="button" class="pick-row${cur.includes(v) ? ' on' : ''}" role="checkbox" aria-checked="${cur.includes(v)}" data-action="acc-food-allergy" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('tick')}</i></button>`).join('')}</div>`); }},
+    preg: {t:'妊娠・授乳', icon:'heart', hide:st.gender === '男性', val:() => ({preg:'妊娠中', nursing:'授乳中', no:'どちらでもない'})[pregStatus()] || '未設定', html:() => card('妊娠・授乳', `<p class="small muted" style="margin:0 0 10px">妊娠中・授乳中に控えたい成分（レチノールなど）を、提案から外します。</p><div class="pick-list" role="radiogroup" aria-label="妊娠・授乳">${DIAG_Q.find(q => q.k === 'preg').o.map(([v, l]) => `<button type="button" class="pick-row${pregStatus() === v ? ' on' : ''}" role="radio" aria-checked="${pregStatus() === v}" data-action="acc-preg" data-id="${v}"><span>${esc(l)}</span><i aria-hidden="true">${icon('tick')}</i></button>`).join('')}</div>`)},
     concerns: {t:'肌悩み', icon:'spark', val:() => ck.length ? ck.length + '件' : '未設定', html:() => card('肌悩み', concernsPartHtml())},
     notify: {t:'お知らせ', icon:'bell', hide:NATIVE_APP, html:pick(/^お知らせ$/)},
     perms: {t:'アクセス許可', icon:'shield', val:() => { const P = DEV_PERM; if (!P || !NKDEV) return ''; return `${PERM_DEFS.filter(x => PERM_OK(P[x.k])).length}/${PERM_DEFS.length} 許可`; }, html:() => permsCardHtml()},
@@ -17455,7 +17469,7 @@ function accQuickPaint() { if (parseRoute().name !== 'account') return; const D 
 // 身長・体重：それぞれのページで、1つだけ入れる
 function accNumHtml(k) {
   const st = state.settings, H = k === 'height', unit = H ? 'cm' : 'kg';
-  return `<form id="acc-num-form" data-k="${k}" novalidate><div class="field"><label class="lbl" for="acc-num-in">${H ? '身長' : '体重'}</label><span class="unit acc-num-u"><input class="input" id="acc-num-in" name="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(String(st[k] || ''))}" placeholder="例：${H ? 160 : 55}">${unit}</span><p class="hint">${H ? '1日のカロリーの目安や、歩数からの消費カロリーの計算に使います。' : '消費カロリーや、1日のカロリー・たんぱく質の目安の計算に使います。'}空欄にして保存すると消えます。${HERE_JA}内に保存されます。</p><div class="field-error" data-err="v"></div></div>
+  return `<form id="acc-num-form" data-k="${k}" novalidate><div class="field"><label class="lbl" for="acc-num-in">${H ? '身長' : '体重'}</label><span class="unit acc-num-u"><input class="input" id="acc-num-in" name="v" inputmode="decimal" enterkeyhint="done" autocomplete="off" value="${esc(String(st[k] || ''))}" placeholder="例：${H ? 160 : 55}">${unit}</span><p class="hint">${H ? '1日のカロリーの目安や、歩数からの消費カロリーの計算に使います。' : '消費カロリーや、1日のカロリー・たんぱく質の目安の計算に使います。'}${HERE_JA}内に保存されます。</p><div class="field-error" data-err="v"></div></div>
     <button type="submit" class="btn btn-primary acc-save">保存する</button></form>`;
 }
 // 生年月日：年・月・日を、指でくるくる回して選ぶ（iPhoneの時刻の選び方と同じ形）
@@ -17770,7 +17784,7 @@ ${NATIVE_APP ? '' : '</template>'}
       <p class="small muted" style="margin-bottom:12px">肌の記録・食事睡眠・Myアイテム・登録した商品をすべて削除します。削除した直後（数秒間）だけ「元に戻す」で取り消せます。心配な場合は、先にバックアップを書き出してください。</p>
       <button class="btn btn-danger btn-sm" data-action="delete-all">すべて削除する</button></div>
     <div class="card"><div class="card-h"><h2>ナカカラモについて</h2></div>
-      <dl class="kv" style="margin-bottom:12px"><dt>サービス名</dt><dd>${esc(SERVICE)}</dd><dt>バージョン</dt><dd>1.0</dd><dt>お問い合わせ</dt><dd><a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a></dd>
+      <dl class="kv" style="margin-bottom:12px"><dt>サービス名</dt><dd>${esc(SERVICE)}</dd><dt>バージョン</dt><dd id="about-ver">${esc(aboutVer())}</dd><dt>お問い合わせ</dt><dd><a href="mailto:${esc(LEGAL.email)}">${esc(LEGAL.email)}</a></dd>
         <dt>SNS</dt><dd class="sns-links">${SNS_LINKS.map(s => `<a class="sns-ic sns-${s.k}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" aria-label="${esc(s.l)}" title="${esc(s.l)}">${SNS_ICON[s.k]}</a>`).join('')}</dd></dl><p class="small pg-foot">肌の状態・スキンケア・成分・生活習慣をまとめて記録し、自分の肌に合うケアを見つけることを目指すアプリです。</p>
       <ul class="small muted" style="padding-left:18px;margin:10px 0 0">
         <li>医師の診断を代わりに行うものではありません。症状が強い・長引く場合は医療機関に相談してください。</li>
