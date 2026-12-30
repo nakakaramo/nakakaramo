@@ -1,14 +1,4 @@
 {
-  "rows": [
-    {
-      "msg": "TypeError: undefined is not an object (evaluating 'Y.autoReset')",
-      "src": "capacitor://localhost/vendor/three-r128.min.js:6:338610",
-      "page": "#/home",
-      "ver": "2026.11.15.20261229221129-ios",
-      "n": 1,
-      "last": "2026-12-30T10:15:36.807121+00:00",
-      "stack": "_t@capacitor://localhost/vendor/three-r128.min.js:6:338610"
-    }
-  ],
-  "fetched_at": "2026-12-30T11:44:31Z"
+  "rows": [],
+  "fetched_at": "2026-12-30T19:23:38Z"
 }
