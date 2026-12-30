@@ -1,0 +1,20 @@
+name: ウィジェットをプロジェクトに足す（1回だけ）
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  add:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: ios-app }
+      - name: xcodeproj を入れて、ウィジェットを足す
+        run: |
+          sudo gem install xcodeproj --no-document
+          ruby scripts/add_widget.rb
+      - name: プロジェクトを保存する
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add ios/App/App.xcodeproj/project.pbxproj
+          git diff --cached --quiet && echo "変更なし" || (git commit -m "ウィジェットをXcodeのプロジェクトに足す（scripts/add_widget.rb）" && git push origin HEAD:ios-app)

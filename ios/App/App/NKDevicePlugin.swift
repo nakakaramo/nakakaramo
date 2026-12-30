@@ -21,6 +21,7 @@ import CoreMotion
 import AuthenticationServices
 import CryptoKit
 import StoreKit
+import WidgetKit
 
 @objc(NKDevicePlugin)
 public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
@@ -41,6 +42,7 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "review", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "tick", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "foot", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "widget", returnType: CAPPluginReturnPromise),
     ]
 
     private let store = HKHealthStore()
@@ -398,6 +400,15 @@ public class NKDevicePlugin: CAPPlugin, CAPBridgedPlugin {
     // 2026-12-12 ヘルスケアAppを開く（睡眠スケジュールの設定へ案内するため。ほかのアプリはスケジュールを作れない）
     // 2026-12-12 生年月日の回して選ぶところ：iPhoneのタイマーと同じ「カチッ」（1目盛りごとの軽い振動）
     private var selGen: UISelectionFeedbackGenerator?
+    // 2026-12-31 ホーム画面のウィジェット：今日の状態（数字と記録したかどうかだけ）を App Group に書いて、ウィジェットを描き直す
+    @objc func widget(_ call: CAPPluginCall) {
+        guard let json = call.getString("json"), json.count < 20000 else { call.resolve(["ok": false]); return }
+        let ud = UserDefaults(suiteName: "group.com.nakakaramo.app")
+        if ud?.string(forKey: "widget") == json { call.resolve(["ok": true, "same": true]); return }
+        ud?.set(json, forKey: "widget")
+        if #available(iOS 14.0, *) { WidgetCenter.shared.reloadAllTimelines() }
+        call.resolve(["ok": ud != nil])
+    }
     @objc func tick(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if self.selGen == nil { self.selGen = UISelectionFeedbackGenerator() }
