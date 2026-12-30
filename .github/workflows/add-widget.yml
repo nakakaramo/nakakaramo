@@ -1,5 +1,9 @@
 name: ウィジェットをプロジェクトに足す（1回だけ）
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  push:
+    branches: [ios-app]
+    paths: ['scripts/add_widget.rb', '.github/workflows/add-widget.yml']
 permissions:
   contents: write
 jobs:
