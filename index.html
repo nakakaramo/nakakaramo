@@ -3981,7 +3981,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261231074927'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261231090348'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -14852,7 +14852,7 @@ function adviceFoot(ai) {
   const prem = isPremium();
   if (adviceBusy) return '<span class="small muted">記録を分析しています…</span>';
   if (ai) return `<span class="small muted">直近7日の記録から分析しました。目安としてご覧ください。</span><button class="btn btn-ghost btn-sm" data-action="advice-ai" data-id="again">もう一度分析</button>`;
-  if (prem) return `<span class="small muted">${adviceErr ? esc(adviceErr) : '直近7日の記録から表示しています。'}</span>${adviceErr && /上限|明日/.test(adviceErr) ? '' : '<button class="btn btn-ghost btn-sm" data-action="advice-ai">くわしく分析する</button>'}`; // 12-28 点検：回数の上限に達したと出ているのに、押しても同じことになる「くわしく分析する」が出ていた
+  if (prem) return `<span class="small muted">${adviceErr ? esc(adviceErr) : '直近7日の記録から表示しています。'}</span>${adviceErr && /上限|明日/.test(adviceErr) ? '' : adviceErr && /ログインし直す/.test(adviceErr) ? '<a class="btn btn-ghost btn-sm" href="#/account/me">ログインする</a>' /* 2026-12-31 ログインが切れているとき「くわしく分析する」を押しても同じ文が出るだけで、何も起きないように見えた */ : '<button class="btn btn-ghost btn-sm" data-action="advice-ai">くわしく分析する</button>'}`; // 12-28 点検：回数の上限に達したと出ているのに、押しても同じことになる「くわしく分析する」が出ていた
   return `<span class="small muted">直近7日の記録から表示しています。プレミアムでは、記録をもっと詳しく分析します。</span><a class="link small" href="#/account/me">プランを見る →</a>`;
 }
 function adviceHtml() {

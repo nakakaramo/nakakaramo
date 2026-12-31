@@ -4193,6 +4193,9 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       if (!seen) bad.push('確かめる箱が出ない'); if (two) bad.push('同じ見出しの箱が続けて ' + two + 'か所');
       box.innerHTML = viewMycare(); await w(50); const tx = box.textContent; box.remove(); if (/(^|[^品])を?登録すると、今の物で足りるか/.test(tx.replace(/化粧品を登録すると/g, ''))) bad.push('「登録すると、今の物で足りるか」（何を登録するか分からない）');
       return bad.length ? bad.join(' / ') : true; } finally { const o = JSON.parse(S0); state.myProducts = o.p; state.skinLogs = o.s; window.isPremium = k; location.hash = '#/home'; } }) === true);
+  // 2026-12-31 最終テスト（押しても何も起きないボタンの点検）：ログインが切れているとき、おすすめケアの「くわしく分析する」が同じ文を出すだけだった
+  check('ログインが切れているときは「くわしく分析する」ではなく「ログインする」を出す', await ev(async () => { const e0 = adviceErr, k = window.isPremium; window.isPremium = () => true; try { adviceErr = userErr('ログインしてください', 'ケアの分析'); const box = document.createElement('div'); box.innerHTML = careTodayHtml(); document.body.appendChild(box); await new Promise((x) => setTimeout(x, 50)); const tx = box.innerHTML; box.remove();
+    if (!/ログインし直す/.test(tx)) return 'ログインし直すの文が出ない（確かめられない）'; return /data-action="advice-ai"/.test(tx) ? '「くわしく分析する」が出る' : /href="#\/account\/me"/.test(tx) ? true : 'ログインへの入口がない'; } finally { adviceErr = e0; window.isPremium = k; } }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
