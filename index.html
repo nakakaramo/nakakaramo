@@ -42,14 +42,14 @@
   --serif:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP","Didot","Times New Roman",serif;
 }
 /* ---------- ダークモード（端末の設定に合わせる／設定画面で切り替え） ---------- */
-:root[data-theme="dark"]{--bg:#121614;--surface:#1B201D;--surface2:#232925;--bg2:#2C332F;
-  --ink:#E6ECE7;--ink2:#BCC6BF;--muted:#8F9891;--line:#2C332E;--line2:#3B443D;
+:root[data-theme="dark"]{--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C; /* 2026-12-31 Keiichiro「システムデザインをすべてアップルの純正に」：暗い表示はiOSの黒と灰色（前は緑がかった黒で、上の帯と画面が2色に分かれていた） */
+  --ink:#FFFFFF;--ink2:#D1D1D6;--muted:#8E8E93;--line:#38383A;--line2:#48484A;
   --green:#7FB08E;--green-d:#5E9E72;--green-s:#26372B;--green-p:#1D2B21;--green-l:#26372B;
   --beige:#4A4232;--beige-s:#29251D;--gold:#C9A877;
   --danger:#FF6961;--danger-s:#3A1F1E;--warn:#FFB340;--warn-s:#3A2A14;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.25);color-scheme:dark}
-:root[data-theme="dark"] .topbar{background:#121614!important}
-:root[data-theme="dark"] .bottom-nav{background:rgba(27,32,29,.96)!important;border-color:var(--line)!important}
+:root[data-theme="dark"] .topbar{background:#000000!important}
+:root[data-theme="dark"] .bottom-nav{background:rgba(28,28,30,.94)!important;border-color:var(--line)!important}
 :root[data-theme="dark"] .input,:root[data-theme="dark"] .select,:root[data-theme="dark"] .textarea,:root[data-theme="dark"] .checks .check,:root[data-theme="dark"] .used-list .check{background-color:var(--surface2);color:var(--ink)}
 :root[data-theme="dark"] .field.has-error .input,:root[data-theme="dark"] .field.has-error .select,:root[data-theme="dark"] .field.has-error .textarea{background-color:#2A1D1A}
 :root[data-theme="dark"] .notice{border-color:#3D3528;color:#E2D3B8}
@@ -57,11 +57,11 @@
 :root[data-theme="dark"] .notice.warn{border-color:#4D3D20;color:#EBCB8E}
 :root[data-theme="dark"] .notice.red{border-color:#5A3229;color:#F0B4A5}
 :root[data-theme="dark"] .chip.beige{color:#D9C29C}
-:root[data-theme="dark"] .chip.gray{background:#2A302C;color:#AEB6B0}
+:root[data-theme="dark"] .chip.gray{background:#2C2C2E;color:#AEAEB2}
 :root[data-theme="dark"] .badge-sample{background:#3A3018;color:#EBCB8E;border-color:#5A4A22}
 :root[data-theme="dark"] .badge-unverified{background:#2A2E2B;color:#B9B3A8;border-color:#3B403C}
 :root[data-theme="dark"] .tab.active{color:var(--bg)}
-:root[data-theme="dark"] .toast{background:#2A302C;color:#EEF1EE}
+:root[data-theme="dark"] .toast{background:#2C2C2E;color:#FFFFFF}
 :root[data-theme="dark"] .toast-btn{color:var(--green-d)}
 :root[data-theme="dark"] .hero{background:linear-gradient(135deg,#1C2620 0%,#262219 50%,#1C2620 100%);background-size:220% 220%}
 :root[data-theme="dark"] .lock-card{background:linear-gradient(135deg,#221F18,#1E1C16)}
@@ -72,14 +72,14 @@
 :root[data-theme="dark"] .ad-box{filter:brightness(.85)}
 :root[data-theme="dark"] img.meal-thumb,:root[data-theme="dark"] .img-prev{filter:brightness(.92)}
 @media (prefers-color-scheme: dark){
-:root:not([data-theme="light"]){--bg:#121614;--surface:#1B201D;--surface2:#232925;--bg2:#2C332F;
-  --ink:#E6ECE7;--ink2:#BCC6BF;--muted:#8F9891;--line:#2C332E;--line2:#3B443D;
+:root:not([data-theme="light"]){--bg:#000000;--surface:#1C1C1E;--surface2:#2C2C2E;--bg2:#3A3A3C; /* 2026-12-31 Keiichiro「システムデザインをすべてアップルの純正に」：暗い表示はiOSの黒と灰色（前は緑がかった黒で、上の帯と画面が2色に分かれていた） */
+  --ink:#FFFFFF;--ink2:#D1D1D6;--muted:#8E8E93;--line:#38383A;--line2:#48484A;
   --green:#7FB08E;--green-d:#5E9E72;--green-s:#26372B;--green-p:#1D2B21;--green-l:#26372B;
   --beige:#4A4232;--beige-s:#29251D;--gold:#C9A877;
   --danger:#FF6961;--danger-s:#3A1F1E;--warn:#FFB340;--warn-s:#3A2A14;
   --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.25);color-scheme:dark}
-:root:not([data-theme="light"]) .topbar{background:#121614!important}
-:root:not([data-theme="light"]) .bottom-nav{background:rgba(27,32,29,.96)!important;border-color:var(--line)!important}
+:root:not([data-theme="light"]) .topbar{background:#000000!important}
+:root:not([data-theme="light"]) .bottom-nav{background:rgba(28,28,30,.94)!important;border-color:var(--line)!important}
 :root:not([data-theme="light"]) .input,:root:not([data-theme="light"]) .select,:root:not([data-theme="light"]) .textarea,:root:not([data-theme="light"]) .checks .check,:root:not([data-theme="light"]) .used-list .check{background-color:var(--surface2);color:var(--ink)}
 :root:not([data-theme="light"]) .field.has-error .input,:root:not([data-theme="light"]) .field.has-error .select,:root:not([data-theme="light"]) .field.has-error .textarea{background-color:#2A1D1A}
 :root:not([data-theme="light"]) .notice{border-color:#3D3528;color:#E2D3B8}
@@ -87,11 +87,11 @@
 :root:not([data-theme="light"]) .notice.warn{border-color:#4D3D20;color:#EBCB8E}
 :root:not([data-theme="light"]) .notice.red{border-color:#5A3229;color:#F0B4A5}
 :root:not([data-theme="light"]) .chip.beige{color:#D9C29C}
-:root:not([data-theme="light"]) .chip.gray{background:#2A302C;color:#AEB6B0}
+:root:not([data-theme="light"]) .chip.gray{background:#2C2C2E;color:#AEAEB2}
 :root:not([data-theme="light"]) .badge-sample{background:#3A3018;color:#EBCB8E;border-color:#5A4A22}
 :root:not([data-theme="light"]) .badge-unverified{background:#2A2E2B;color:#B9B3A8;border-color:#3B403C}
 :root:not([data-theme="light"]) .tab.active{color:var(--bg)}
-:root:not([data-theme="light"]) .toast{background:#2A302C;color:#EEF1EE}
+:root:not([data-theme="light"]) .toast{background:#2C2C2E;color:#FFFFFF}
 :root:not([data-theme="light"]) .toast-btn{color:var(--green-d)}
 :root:not([data-theme="light"]) .hero{background:linear-gradient(135deg,#1C2620 0%,#262219 50%,#1C2620 100%);background-size:220% 220%}
 :root:not([data-theme="light"]) .lock-card{background:linear-gradient(135deg,#221F18,#1E1C16)}
@@ -125,8 +125,8 @@ body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 html[data-tod="morning"] body::before{background:linear-gradient(160deg,#FCE6D2 0%,#F9EBD9 40%,#E3EEF4 100%)}
 html[data-tod="day"] body::before{background:linear-gradient(160deg,#E2EFF6 0%,#E6F2E6 50%,#F5EFDD 100%)}
 html[data-tod="night"] body::before{background:linear-gradient(160deg,#E4E1F2 0%,#E9E1EE 45%,#F2E3E3 100%)}
-:root[data-theme="dark"] body::before{background:linear-gradient(160deg,#121614 0%,#151C18 50%,#1A1714 100%)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{background:linear-gradient(160deg,#121614 0%,#151C18 50%,#1A1714 100%)}}
+:root[data-theme="dark"] body::before{background:#000000}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body::before{background:#000000}}
 /* スマホでのガクガク対策：横に揺れない・ダブルタップで拡大しない・重いぼかし処理を使わない */
 /* 横揺れ対策は、ページ全体ではなく中身の枠だけにかける（ページ全体にかけるとiPhoneでスクロールがガクガクするため） */
 .app{overflow-x:hidden;overflow-x:clip;max-width:100%}
@@ -625,10 +625,22 @@ label.btn{position:relative}
 .set-sub details.fold{margin-top:8px!important}
 details.set-fold>summary{font-size:16px;font-weight:700;color:var(--ink);list-style:none;display:flex;justify-content:space-between;align-items:center}
 details.set-fold>summary::-webkit-details-marker{display:none}
+/* 2026-12-31 Keiichiro「システムデザインをすべてアップルの純正に」
+   成分辞典の一覧：カードの中のカード（枠つき）をやめ、iOSの一覧のように細い線で区切る
+   成分を探す欄：iOSの検索欄と同じく、左に虫めがね
+   開いて読む欄（▶）：iOSと同じく右に「›」、開くと下向き */
+.ingd .mitem{border:0!important;border-radius:0!important;margin:0!important;background:none!important;box-shadow:none!important;padding-left:2px;padding-right:2px}
+.ingd .mitem+.mitem{border-top:.5px solid var(--line2)!important}
+#ing-q,#cc-q,#cc-q2{padding-left:38px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238E8E93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5L20 20'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-size:18px 18px!important;background-position:12px 50%!important}
+:is(details.fold,details.ma-more,details.cc-more,details.cc-ev,details.ct2-more):not(.set-fold):not(.acc-open):not(.meal-acc):not(.gd-f)>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer}
+:is(details.fold,details.ma-more,details.cc-more,details.cc-ev,details.ct2-more):not(.set-fold):not(.acc-open):not(.meal-acc):not(.gd-f)>summary::-webkit-details-marker{display:none}
+:is(details.fold,details.ma-more,details.cc-more,details.cc-ev,details.ct2-more):not(.set-fold):not(.acc-open):not(.meal-acc):not(.gd-f)>summary::after{content:'';flex:none;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .25s ease}
+:is(details.fold,details.ma-more,details.cc-more,details.cc-ev,details.ct2-more):not(.set-fold):not(.acc-open):not(.meal-acc):not(.gd-f)[open]>summary::after{transform:rotate(45deg)}
 details.set-fold-solo{margin-top:16px;background:var(--surface)}
 .acc-item details.acc-open>summary{pointer-events:none}.acc-item details.acc-open>summary::after{display:none}.acc-item>.card>.card-h h2,.acc-item>details.acc-open>summary{display:none}.acc-item>.card>.card-h:not(:has(>:not(h2))){display:none}
 details.set-fold>summary::after{content:'›';font-size:18px;color:var(--muted);transition:transform .25s ease}
 details.set-fold[open]>summary::after{transform:rotate(90deg)}
+.cc-grp>summary .cc-n{margin-left:auto}
 details.acc-cmp{margin-top:14px}
 /* 商品検索：検索バーと絞り込み */
 .sbar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:10px}
@@ -1043,6 +1055,7 @@ button:not(:disabled):not(.bn-item):not(.fp-open):not(.sbar-in):active,.btn:acti
 @keyframes scInd{from{transform:translateX(calc(var(--from) * 100%))}to{transform:translateX(calc(var(--to) * 100%))}}
 .sc-tab{position:relative;cursor:pointer;border:0;background:none;border-radius:8px;padding:8px 0;font:inherit;font-size:13.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:4px;transition:color .2s}
 .sc-tab.on{color:var(--ink)}
+.sc-tabs.sc-static .sc-tab.on{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.1)} /* 2026-12-31 iOSのセグメント（動く丸のない形）：画面の表示・受診用まとめの期間 */
 .sc-body.in-r{animation:scInR .32s cubic-bezier(.3,.7,.3,1)}.sc-body.in-l{animation:scInL .32s cubic-bezier(.3,.7,.3,1)}
 @keyframes scInR{from{opacity:0;transform:translateX(18px)}to{opacity:1;transform:none}}
 @keyframes scInL{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
@@ -1771,6 +1784,7 @@ html[data-theme="dark"] .adv-box.good{background:rgba(90,150,110,.16)}html[data-
 .ld-sec:last-of-type{border-bottom:0}
 .ld-sec-h{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13px;font-weight:700;color:var(--green-d);letter-spacing:.02em}
 .ld-sec-h::before{content:'';width:4px;height:14px;border-radius:2px;background:var(--green)}
+html body .ld-sec-h{color:var(--muted);font-weight:600}html body .ld-sec-h::before{content:none} /* 2026-12-31 Apple純正：見出しは左の緑の棒なし・灰色の小さい字（iOSの一覧の見出しと同じ）。大きさは今のまま */
 .ld-sec .log-memo,.ld-sec .ld-life,.ld-sec .log-photo{margin-top:0}
 .ld-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
 .ld-flash{animation:ldf .25s ease}
@@ -1864,6 +1878,11 @@ body:has(#modal-root .modal-backdrop.kb)::before{transform:translate3d(0,var(--k
 @media(min-width:960px){#toast-root{bottom:28px}}
 input[type="date"].input,input[type="time"].input{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;width:100%;display:block;text-align:left;font-size:16px}
 input[type="date"].input::-webkit-date-and-time-value,input[type="time"].input::-webkit-date-and-time-value{text-align:left}
+/* 2026-12-31 Keiichiro「システムデザインをすべてアップルの純正に」：行の右にある時刻は、iOSの時刻の丸い灰色の枠（枠線なし・中央ぞろえ）。大きさは今のまま */
+html body .lf-row input[type=time].input,html body .meal-head input[type=time].input{background-color:rgba(118,118,128,.12)!important;border-color:transparent!important;border-radius:8px;text-align:center;box-shadow:none!important}
+html body .lf-row input[type=time].input::-webkit-date-and-time-value,html body .meal-head input[type=time].input::-webkit-date-and-time-value{text-align:center}
+:root[data-theme="dark"] body .lf-row input[type=time].input,:root[data-theme="dark"] body .meal-head input[type=time].input{background-color:rgba(118,118,128,.24)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body .lf-row input[type=time].input,:root:not([data-theme="light"]) body .meal-head input[type=time].input{background-color:rgba(118,118,128,.24)!important}}
 .remind-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
 .time-pick{display:inline-flex;align-items:center;gap:6px;flex:none}
 .time-pick .select{width:76px;min-width:0;padding:8px 10px;text-align:center}
@@ -2224,7 +2243,7 @@ body::before{transform:translate3d(0,var(--vv-top,0px),0)}
 
 /* ===== スキンケア設計 ===== */
 :root{--rt-skin:#F6E3D3;--rt-line:#B9A898;--rt-text:#46524B}
-:root[data-theme="dark"]{--rt-skin:#4A3A30;--rt-line:#8A7B6E;--rt-text:#BCC6BF}
+:root[data-theme="dark"]{--rt-skin:#4A3A30;--rt-line:#8A7B6E;--rt-text:#D1D1D6}
 .ct-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:2px 16px 6px;-webkit-overflow-scrolling:touch}
 .ct-tabs::-webkit-scrollbar{display:none}
 .ct{flex:none;padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink2);background:var(--surface);border:1px solid var(--line);text-decoration:none;white-space:nowrap;transition:background .2s,color .2s}
@@ -2498,7 +2517,7 @@ body{-webkit-tap-highlight-color:transparent}
 :root[data-theme="dark"] .bottom-nav{background:var(--surface)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:var(--surface)}}
 :root:not([data-theme="dark"]){--muted:#626A65}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#8F9891}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#8E8E93}}
 svg{shape-rendering:geometricPrecision}
 img{image-rendering:auto}
 
@@ -2775,6 +2794,7 @@ a,img,button,label{-webkit-touch-callout:none!important}
 /* Myアイテムの右上のメニュー */
 .my-hb-btn{position:absolute;right:14px;bottom:calc((var(--tb-h) - 40px) / 2);width:40px;height:40px;border:0;border-radius:50%;background:none;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:2}
 .my-hb-btn[hidden]{display:none!important}
+.my-hb-btn{color:var(--green-d)}.my-hb-btn .ell-c{display:block} /* 2026-12-31 Apple純正：Myアイテムの右上のメニューは「…」の丸（iOSのメニューのボタン）。押すと出るメニューは今のまま */
 .my-hb-btn:active{background:var(--surface2)}
 .my-hb-btn.x .hb i:nth-child(1){transform:translateY(6px) rotate(45deg)}.my-hb-btn.x .hb i:nth-child(2){opacity:0;transform:scaleX(.3)}.my-hb-btn.x .hb i:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
 .my-pop{position:fixed;inset:0;z-index:3000}
@@ -3018,8 +3038,8 @@ html[data-nosink] :is(#main,.topbar) :is(button,a,label,.btn,.tab,.used-tile,.mr
 .bottom-nav{left:12px;right:12px;bottom:max(8px,calc(env(safe-area-inset-bottom) - 12px));padding:5px!important;border:1px solid rgba(0,0,0,.06);border-top:1px solid rgba(0,0,0,.06);border-radius:999px;background:rgba(255,255,255,.82)!important;-webkit-backdrop-filter:blur(20px) saturate(1.8)!important;backdrop-filter:blur(20px) saturate(1.8)!important;box-shadow:0 10px 30px rgba(30,40,35,.14),0 1px 3px rgba(30,40,35,.06)}
 .bn-item{border-radius:999px;padding:7px 0 6px}
 .bn-item.active{background:rgba(232,120,30,.12)}
-:root[data-theme="dark"] .bottom-nav{background:rgba(32,38,35,.82)!important;border-color:rgba(255,255,255,.08)!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(32,38,35,.82)!important;border-color:rgba(255,255,255,.08)!important}}
+:root[data-theme="dark"] .bottom-nav{background:rgba(30,30,32,.82)!important;border-color:rgba(255,255,255,.08)!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(30,30,32,.82)!important;border-color:rgba(255,255,255,.08)!important}}
 /* 2026-12-05 アンケートの形と文字の大きさを、あすけんのように：小さめの見出し・まん中にそろえたボタン・身長と体重は1画面に1つの大きな数字 */
 .swp-q{font-size:17px!important;line-height:1.55!important;font-weight:700!important;margin:0 0 6px!important;color:var(--ink)}
 .swp-sub{font-size:12.5px!important;line-height:1.7!important;margin:0 auto 22px!important}
@@ -3067,11 +3087,11 @@ body:has(#modal-root .modal-backdrop:not(.closing) .modal.sw-full)::before{heigh
 .bn-item span{font-size:10px!important;line-height:1.2!important;font-weight:600!important;letter-spacing:0!important}
 .bn-item.active{color:var(--ink)!important}
 .bn-item.active span{font-weight:700!important}
-:root[data-theme="dark"] .bottom-nav{background:rgba(32,38,35,.78)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}
-:root[data-theme="dark"] .bn-item{color:#8F9891!important}
+:root[data-theme="dark"] .bottom-nav{background:rgba(30,30,32,.78)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}
+:root[data-theme="dark"] .bn-item{color:#8E8E93!important}
 :root[data-theme="dark"] .bn-item.active{color:var(--ink)!important}
 :root[data-theme="dark"] .bn-ind{background:rgba(255,255,255,.13)!important}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(32,38,35,.78)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}:root:not([data-theme="light"]) .bn-item{color:#8F9891!important}:root:not([data-theme="light"]) .bn-item.active{color:var(--ink)!important}:root:not([data-theme="light"]) .bn-ind{background:rgba(255,255,255,.13)!important}}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .bottom-nav{background:rgba(30,30,32,.78)!important;border-color:rgba(255,255,255,.10)!important;box-shadow:0 6px 22px rgba(0,0,0,.35)!important}:root:not([data-theme="light"]) .bn-item{color:#8E8E93!important}:root:not([data-theme="light"]) .bn-item.active{color:var(--ink)!important}:root:not([data-theme="light"]) .bn-ind{background:rgba(255,255,255,.13)!important}}
 /* 2026-12-05 上の時計の帯は、シート・確認・料金の画面などが開いても、一瞬でも暗くしない（いつもページと同じ色。暗くなるのは帯の下だけ） */
 body::before,body:has(#modal-root .modal-backdrop)::before,body:has(#drawer-root.open)::before,body:has(.ps-wrap)::before,body:has(.otp-ov)::before{background:var(--bg)!important;z-index:99!important}
 /* 12-23 Keiichiro「上だけ色が違う」：シートなどで画面が薄暗くなったのに、時計の帯だけ明るいままだった → 帯を薄暗い幕の下に置き、帯も幕と一緒に（同じ速さで）暗くなるようにする（iPhone標準と同じ）。帯は上のバー・タブ（z 20）よりは上 */
@@ -3476,12 +3496,12 @@ html.ag-flat .card{box-shadow:none;border:1px solid transparent} /* 12-23 Apple�
 :root[data-theme="dark"] .home-tabs .ht-ind{background:#5E9E72}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .home-tabs .ht-ind{background:#5E9E72}}
 html.ag-glass body:not(.bk-on) .topbar.ag-scr,html.ag-glass body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgb(246,243,238)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;transition:background-color .2s ease} /* 12-25 実機「下にスクロールしたとき上のバーが若干ズレる」：スクロールした瞬間にぼかし（backdrop-filter）を付け外ししていたため、iPhoneが上の帯を別の層に描き直し、帯と文字が1pxほど上下に動いていた → ぼかしは付けず、同じ色にする（12-26：少し透けると下の文字がうっすら見えたので、透けない色に） */ /* 12-23 実機：後ろの緑のボタンがぼけて、帯が緑に光って見えた → 色を強めない・白を濃く */
-html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgb(18,18,18)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:rgb(18,18,18)!important}}
+html.ag-glass[data-theme="dark"] body:not(.bk-on) .topbar.ag-scr,html.ag-glass[data-theme="dark"] body:not(.bk-on) #main > .home-tabs.ag-scr{background:#000000!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body:not(.bk-on) .topbar.ag-scr,html.ag-glass:not([data-theme="light"]) body:not(.bk-on) #main > .home-tabs.ag-scr{background:#000000!important}}
 /* 12-23 実機：ガラスの帯の上（時計のところ）だけ白いままで、境目が見えていた → 時計のところも同じガラスに */
 html.ag-glass body.ag-scr-on:not(.bk-on)::before{background:rgb(246,243,238)!important;-webkit-backdrop-filter:none;backdrop-filter:none} /* 12-24 実機「下にスクロールしたとき上のところがおかしい」：背景をあたたかい色にしたあと、上の帯のガラスだけ白で、時計の帯（生成り色）と2色に分かれていた → どちらも同じ生成り色のガラスに */
-html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:rgb(18,18,18)!important}
-@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:rgb(18,18,18)!important}}
+html.ag-glass[data-theme="dark"] body.ag-scr-on:not(.bk-on)::before{background:#000000!important}
+@media (prefers-color-scheme:dark){html.ag-glass:not([data-theme="light"]) body.ag-scr-on:not(.bk-on)::before{background:#000000!important}}
 html.ag-tabpill .home-tabs .ht-ind{top:50%;bottom:auto;height:28px;margin-top:-14px;border-radius:16px;z-index:0;background:linear-gradient(180deg,rgba(200,228,130,.40) 0%,rgba(165,205,90,.28) 100%);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.85),inset 0 1px 0 rgba(255,255,255,.9),0 2px 8px rgba(110,160,50,.14)}
 html.ag-tabpill .home-tabs .ht{z-index:1}
 html.ag-tabpill[data-theme="dark"] .home-tabs .ht-ind{background:rgba(160,205,95,.22);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)}
@@ -3612,11 +3632,11 @@ html .card,html .life-sum.ls-out .kp-card{border-color:transparent;box-shadow:no
 @media (prefers-reduced-motion:reduce){:is(#modal-root,#modal-ghost)>.modal-backdrop>.modal{animation:none!important}}
 /* 12-24 点検：確認の窓（iOSのアラート）にまでシートの形・動きが付いていた → 浮くシートは #modal-root だけにした。写真を選んでいる間の描き直しで動き直さないように */
 #modal-root.fp-open .modal{animation:none!important}
-#confirm-root .modal.small{background:rgba(252,249,244,.97);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(48,36,22,.22)}
+#confirm-root .modal.small{background:rgba(242,242,247,.94); /* 2026-12-31 Apple純正：確認の窓はiOSの窓と同じ灰色のすりガラス */-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:0 12px 40px rgba(48,36,22,.22)}
 :root[data-theme="dark"] #confirm-root .modal.small{background:rgba(44,44,46,.97)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #confirm-root .modal.small{background:rgba(44,44,46,.97)}}
 #confirm-root .modal-foot .btn:focus,#confirm-root .modal-foot .btn:focus-visible{outline:none!important}
-#confirm-root .modal-foot .btn:focus-visible{background:rgba(120,120,128,.14)!important}
+@media (hover:hover) and (pointer:fine){#confirm-root .modal-foot .btn:focus-visible{background:rgba(120,120,128,.14)!important}} /* 2026-12-31 Apple純正：iPhoneの確認の窓は、開いた時に「キャンセル」だけ灰色にしない（キーボードで動かすパソコンだけ印を出す） */
 /* 下のバー：Xのような、色のつかない透明なガラスのカプセル（緑のにじみをやめる）。選んだところは薄い灰色の丸 */
 html body .bottom-nav{background:linear-gradient(180deg,rgba(255,255,255,.70) 0%,rgba(255,255,255,.56) 100%)!important;-webkit-backdrop-filter:blur(20px) saturate(180%)!important;backdrop-filter:blur(20px) saturate(180%)!important;border:.5px solid rgba(255,255,255,.7)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 8px 28px rgba(0,0,0,.10),0 1px 4px rgba(0,0,0,.05)!important}
@@ -3673,7 +3693,7 @@ html.is-app body .bottom-nav .bn-item svg *{stroke-width:1.3!important}html.is-a
   <div id="page">
     <header class="topbar">
       <div class="wordmark wm-home wm-brand" data-t="ナカカラモ">ナカカラモ</div>
-      <button class="icon-btn" id="top-menu" data-action="open-menu" aria-label="メニュー" title="メニュー"></button><button type="button" class="my-hb-btn" id="my-menu" data-action="my-menu" aria-label="メニュー" aria-expanded="false" hidden><span class="hb"><i></i><i></i><i></i></span></button><div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".18" stroke-width="2.6"/><circle class="ptr-arc" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="56.5" transform="rotate(-90 12 12)"/></svg></div>
+      <button class="icon-btn" id="top-menu" data-action="open-menu" aria-label="メニュー" title="メニュー"></button><button type="button" class="my-hb-btn" id="my-menu" data-action="my-menu" aria-label="メニュー" aria-expanded="false" hidden><svg class="ell-c" viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.7"/><circle cx="7.6" cy="12" r="1.35" fill="currentColor"/><circle cx="12" cy="12" r="1.35" fill="currentColor"/><circle cx="16.4" cy="12" r="1.35" fill="currentColor"/></svg></button><div class="ptr" id="ptr" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".18" stroke-width="2.6"/><circle class="ptr-arc" cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="56.5" stroke-dashoffset="56.5" transform="rotate(-90 12 12)"/></svg></div>
     </header>
     <main id="main" tabindex="-1"></main>
   </div>
@@ -3981,7 +4001,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261231090348'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20261231224559'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -9333,8 +9353,8 @@ function viewVisit() {
   const photos = logs.filter(l => safeImg(l.photo)).slice(-4);
   const lastSpots = logs.slice().reverse().find(l => l.acneSpots.length);
   let html = pageHead('受診用まとめ', '皮膚科などを受診するときに、医師に見せる記録を1枚にまとめます。') +
-    `<div class="no-print"><div class="tabs">${[14, 30, 90].map(r => `<button class="tab ${R === r ? 'active' : ''}" data-action="visit-range" data-id="${r}">${r}日間</button>`).join('')}</div>
-    <div class="card" style="margin-bottom:16px"><label class="check"><input type="checkbox" data-action="visit-photos" ${ui.visitPhotos ? 'checked' : ''}> 肌の写真も含める（最新4枚まで）</label>
+    `<div class="no-print"><div class="sc-tabs sc-static" role="radiogroup" aria-label="期間">${[14, 30, 90].map(r => `<button type="button" class="sc-tab ${R === r ? 'on' : ''}" role="radio" aria-checked="${R === r}" data-action="visit-range" data-id="${r}">${r}日間</button>`).join('')}</div>
+    <div class="card" style="margin-bottom:16px"><label class="nt-row"><span><b>肌の写真も含める</b><small>最新4枚まで</small></span><input type="checkbox" switch class="nt-sw" data-action="visit-photos" ${ui.visitPhotos ? 'checked' : ''}></label>
     <div class="page-actions" style="margin-top:12px"><button class="btn btn-primary btn-sm" data-action="visit-print">印刷・PDFで保存</button></div>
     <p class="hint">印刷の画面で「PDFとして保存」を選ぶと、ファイルにできます。データは外部に送信されません。</p></div></div>`;
   if (!logs.length) return html + `<div class="card">${emptyBox('note', 'この期間の肌の記録がありません', '肌の記録をつけると、受診のときに見せられる形でまとめます。')}</div>`;
@@ -9396,10 +9416,10 @@ function ingResults() {
   const covered = new Set(ING_MASTER.map(e => e.db).filter(Boolean));
   const ms = ING_MASTER.filter(e => (!c || e.cs.includes(c)) && (!q || normIng(e.ja).includes(q) || normIng(e.en).includes(q) || e.inci.some(a => normIng(a).includes(q))));
   const rest = c ? [] : ING_DB.filter(e => !covered.has(e.key) && (!q || normIng(e.name).includes(q) || e.aliases.some(a => normIng(a).includes(q))));
-  if (ms.length || rest.length) return `<div class="card">${ms.map(e => `<a class="mitem" style="grid-template-columns:1fr auto;margin-bottom:8px;box-shadow:none" href="#/ingredients/${e.k}"><div><div class="name">${esc(e.ja)}${e.rx ? ' <span class="chip red">処方薬</span>' : ''}</div><div class="brand">${esc(truncate(e.cs.map(k => concernOf(k).s).join('・'), 40))}</div></div>${evBadge(e.ev)}</a>`).join('')}${rest.map(e => `<a class="mitem" style="grid-template-columns:1fr auto;margin-bottom:8px;box-shadow:none" href="#/ingredients/${e.key}"><div><div class="name">${esc(e.name)}</div><div class="brand">${esc(truncate(e.purpose, 40))}</div></div><span class="chip gray">›</span></a>`).join('')}</div>`;
+  if (ms.length || rest.length) return `<div class="card ingd">${ms.map(e => `<a class="mitem" style="grid-template-columns:1fr auto;margin-bottom:8px;box-shadow:none" href="#/ingredients/${e.k}"><div><div class="name">${esc(e.ja)}${e.rx ? ' <span class="chip red">処方薬</span>' : ''}</div><div class="brand">${esc(truncate(e.cs.map(k => concernOf(k).s).join('・'), 40))}</div></div>${evBadge(e.ev)}</a>`).join('')}${rest.map(e => `<a class="mitem" style="grid-template-columns:1fr auto;margin-bottom:8px;box-shadow:none" href="#/ingredients/${e.key}"><div><div class="name">${esc(e.name)}</div><div class="brand">${esc(truncate(e.purpose, 40))}</div></div><span class="chip gray">›</span></a>`).join('')}</div>`;
   const list = [];
   if (!list.length) return `<div class="card">${emptyBox('book', '辞典に見つかりません', 'この辞典は代表的な成分だけを収録しています。上の情報源で成分名を検索してください。')}</div>`;
-  return `<div class="card">${list.map(e => `<a class="mitem" style="grid-template-columns:1fr auto;margin-bottom:8px;box-shadow:none" href="#/ingredients/${e.key}"><div><div class="name">${esc(e.name)}</div><div class="brand">${esc(truncate(e.purpose, 40))}</div></div><span class="small muted">→</span></a>`).join('')}</div>`;
+  return `<div class="card ingd">${list.map(e => `<a class="mitem" style="grid-template-columns:1fr auto;margin-bottom:8px;box-shadow:none" href="#/ingredients/${e.key}"><div><div class="name">${esc(e.name)}</div><div class="brand">${esc(truncate(e.purpose, 40))}</div></div><span class="small muted">→</span></a>`).join('')}</div>`;
 }
 
 /* =========================================================
@@ -10946,7 +10966,7 @@ function diagCompute(a, concernKeys) {
   if (dry >= 2) fromAns.push('dry'); if (oil >= 3) fromAns.push('oily'); if (sensitive) fromAns.push('sensitive');
   const all = [...new Set((concernKeys || []).concat(fromAns))];
   const PRI = ['redness', 'sensitive', 'acne', 'dry', 'uv', 'acnemark', 'oily', 'pore', 'rough', 'spot', 'dull', 'aging', 'darkcircle', 'puffy'];
-  const sorted = all.sort((x, y) => PRI.indexOf(x) - PRI.indexOf(y));
+  const chosenD = new Set(concernKeys || []), sorted = all.sort((x, y) => (chosenD.has(y) - chosenD.has(x)) || PRI.indexOf(x) - PRI.indexOf(y)); // 2026-12-31 自分で選んだ悩みを先に（その中では炎症・バリアを先に）
   return {types, main, sensitive, scores:{dry, oil, sens}, why, conf, confWhy, priority:sorted, fromAns, at:todayStr()};
 }
 const SKIN_TYPE_INFO = {
@@ -15574,9 +15594,10 @@ function personalAnalysis() {
   if (L7.length >= 3 && P7.length >= 3) [['acne', 'acne', 0.5], ['redness', 'red', 0.5], ['dry', 'dry', 0.5], ['oily', 'oil', 0.5]].forEach(([k, n, th]) => { const df = mean(L7, n) - mean(P7, n); trend[k] = df >= th ? 'worse' : df <= -th ? 'better' : 'same'; if (trend[k] === 'worse') add(k, 0.8, '先週より悪くなっている'); });
   if (sc.redness && sc.sensitive) { sc.redness += sc.sensitive * 0.5; why.redness = (why.redness || []).concat(why.sensitive || []); delete sc.sensitive; } // 赤みと敏感は同じケアなので1つにまとめる
   const ranked = Object.entries(sc).filter(([k, v]) => v >= 1 && concernOf(k)).sort((a, b) => b[1] - a[1]);
-  // 自分で選んだ悩みは、記録にあまり出ていなくても上位に入れる（2つまで）。残りを記録・診断から
-  const chosen = ranked.filter(([k]) => ck.includes(k) || (k === 'redness' && ck.includes('sensitive'))).slice(0, 2), rest0 = ranked.filter(x => !chosen.includes(x));
-  const ranked2 = chosen.concat(rest0.slice(0, 3 - chosen.length)).sort((a, b) => b[1] - a[1]).concat(rest0.slice(3 - chosen.length));
+  // 自分で選んだ悩みは、必ずいちばん上から並べる（記録の重さより先）。そのあとに記録・診断から分かった悩み
+  // 2026-12-31 Keiichiro「それでお願い」：シワ・ハリを選んでも、記録の赤みが多いと上位3つに入らなかった（前は選んだ悩みは2つまで・記録と混ぜて並べていた）
+  const chosen = ranked.filter(([k]) => ck.includes(k) || (k === 'redness' && ck.includes('sensitive'))), rest0 = ranked.filter(x => !chosen.includes(x));
+  const ranked2 = chosen.concat(rest0);
   const others = ranked2.slice(3, 7).map(([k]) => ({k, name:concernOf(k).s}));
   const top = ranked2.slice(0, 3).map(([k, v]) => ({k, v, name:concernOf(k).s, why:[...new Set(why[k] || [])].slice(0, 4), trend:trend[k] || ''}));
   // ② 悩みごとのケア・成分（持っている物に入っていれば、それを続ける。併用注意はおすすめしない）
@@ -16180,7 +16201,7 @@ function notifyCardHtml() {
     <div class="nt-opts" ${c.on ? '' : 'hidden'}>
       <div class="nt-line"><span>記録のお知らせ</span><input type="time" class="input nt-time" id="f_notify_time" step="60" value="${esc(c.time)}" aria-label="お知らせの時刻（何時何分）"></div>
       <p class="small muted" style="margin:4px 0 10px">その日まだ肌を記録していないときだけ届きます（記録した日は届きません）。</p>
-      <label class="check"><input type="checkbox" id="f_notify_exp" ${c.expiry ? 'checked' : ''}>使用期限が近い化粧品をお知らせ（7日前）</label>
+      <label class="nt-row"><span><b>使用期限が近い化粧品をお知らせ</b><small>7日前</small></span><input type="checkbox" switch class="nt-sw" id="f_notify_exp" ${c.expiry ? 'checked' : ''}></label>
       <button type="button" class="btn btn-ghost btn-sm" style="margin-top:10px" data-action="notify-test">テストのお知らせを送る</button></div>`;
   return `<div class="card notify-card" id="notify-card"><div class="card-h"><h2>お知らせ</h2></div>${body}</div>`;
 }
@@ -16385,8 +16406,8 @@ function appRemindCardHtml() {
     ${s === 'denied' ? '<p class="small" style="margin:0 0 10px">通知が許可されていません。iPhoneの「設定」→「ナカカラモ」→「通知」でオンにできます。</p><button type="button" class="btn btn-soft btn-sm" data-action="perm-settings">「設定」を開く</button>' : `<button type="button" class="btn btn-primary btn-sm" data-action="perm-ask" data-k="notifications" ${s ? '' : 'disabled'}>通知を使う</button>`}`;
   else body = AR_KINDS.map(x => `<div class="ar-row"><label class="nt-row"><span><b>${esc(x.t)}</b></span><input type="checkbox" switch class="nt-sw" data-ar-on="${x.k}" ${c[x.k].on ? 'checked' : ''}></label>
       <div class="nt-line" ${c[x.k].on ? '' : 'hidden'}><span>時刻</span><input type="time" class="input nt-time" data-ar-time="${x.k}" step="60" value="${esc(c[x.k].time)}" aria-label="${esc(x.t)}の時刻"></div></div>`).join('')
-    + `<label class="check" style="margin-top:10px"><input type="checkbox" data-ar-on="weekly" ${c.weekly ? 'checked' : ''}>1週間のまとめをお知らせ（日曜の夜8時）</label>`
-    + `<label class="check" style="margin-top:10px"><input type="checkbox" data-ar-on="expiry" ${c.expiry ? 'checked' : ''}>使用期限が近い化粧品をお知らせ（7日前の朝9時）</label>
+    + `<label class="nt-row" style="margin-top:12px"><span><b>1週間のまとめをお知らせ</b><small>日曜の夜8時</small></span><input type="checkbox" switch class="nt-sw" data-ar-on="weekly" ${c.weekly ? 'checked' : ''}></label>`
+    + `<label class="nt-row" style="margin-top:12px"><span><b>使用期限が近い化粧品をお知らせ</b><small>7日前の朝9時</small></span><input type="checkbox" switch class="nt-sw" data-ar-on="expiry" ${c.expiry ? 'checked' : ''}></label>
     <p class="small muted" style="margin:8px 0 0">夜のスキンケア・食事・運動は、その日にもう記録していれば届きません。</p>`;
   return `<div class="card notify-card" id="ar-card"><div class="card-h"><h2>お知らせ</h2></div>${body}</div>`;
 }
@@ -17747,8 +17768,8 @@ function viewSettings() {
     ${researchCardHtml()}
     <div class="card"><div class="card-h"><h2>画面の表示</h2></div>
       <p class="small muted" style="margin-bottom:10px">暗い場所でも見やすい「ダーク」表示に切り替えられます。「自動」は、スマホ・パソコンの設定（ダークモード）に合わせます。</p>
-      <div class="chips">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k, l]) => `<button class="tab ${themePref() === k ? 'active' : ''}" data-action="theme" data-id="${k}">${l}</button>`).join('')}</div>
-      <label class="check" style="margin-top:14px"><input type="checkbox" id="f_hideHelp" ${state.settings.hideHelp ? 'checked' : ''}> ボタンや入力欄の説明文を表示しない</label>
+      <div class="sc-tabs sc-static" role="radiogroup" aria-label="画面の表示">${[['auto','自動'],['light','ライト'],['dark','ダーク']].map(([k, l]) => `<button type="button" class="sc-tab ${themePref() === k ? 'on' : ''}" role="radio" aria-checked="${themePref() === k}" data-action="theme" data-id="${k}">${l}</button>`).join('')}</div>
+      <label class="nt-row" style="margin-top:16px"><span><b>ボタンや入力欄の説明文を表示しない</b></span><input type="checkbox" switch class="nt-sw" id="f_hideHelp" ${state.settings.hideHelp ? 'checked' : ''}></label>
       <p class="small muted" style="margin:4px 0 0">慣れてきたら、記録画面などの小さな説明文を隠して、すっきり表示できます。</p></div>
     ${NATIVE_APP ? '' : '<template data-native-only>'}<div class="card"><div class="card-h"><h2>記録のリマインダー</h2></div>
       <p class="small muted" style="margin-bottom:10px">毎日決まった時間に「肌を記録しよう」と通知が来るように、スマホ・パソコンのカレンダーに予定を追加できます。止めたいときは、カレンダーからその予定を削除してください。</p>
