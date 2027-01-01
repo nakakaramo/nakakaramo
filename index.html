@@ -429,6 +429,7 @@ label.btn{position:relative}
 .detail-top{display:grid;gap:20px}
 .my-dt{position:relative}.my-dt>.back.in-card{position:absolute;top:14px;left:14px;margin:0;z-index:2}
 @media(min-width:720px){.detail-top{grid-template-columns:260px 1fr}}
+@media(min-width:720px){.detail-top.my-dt{grid-template-columns:minmax(0,1fr)}} /* 2027-01-01 パソコンのWeb版：Myアイテムの詳しい画面が、左の幅260pxに押しこまれて右が空いていた（中身が1かたまりなので1列にする） */
 .detail-top .thumb{border-radius:var(--radius-s)}
 @media(max-width:719px){.detail-top>.thumb{width:60%;margin:0 auto}}
 .detail-title{font-size:22px;line-height:1.45;margin:6px 0 12px}
@@ -3136,7 +3137,7 @@ html,html:has(#modal-root .modal-backdrop),html:has(#drawer-root.open){backgroun
 .sl-hk{margin-top:0}.sl-hk a{color:var(--green-d);font-weight:700;margin-left:4px}
 /* 2026-12-05 見やすさの点検3 */
 /* 週次レポートなどの数字の「項目：値」（.kv-row）は、狭い画面でも左に項目・右に値の1行にして、線で区切る（項目と値が縦に交互に並んで読みにくかった） */
-.ing-w{display:inline-block;max-width:100%}.stat .sub .nw,.kv dd .nw{white-space:nowrap}.kv dd .vk-sub{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px;line-height:1.5} /* 2026-12-31 成分名・数字の途中で折り返さない。受診用まとめのかっこの中は2行目に小さく */
+.ing-w{display:inline-block;max-width:100%}.stat .sub .nw,.kv dd .nw{white-space:nowrap}.kv dd .vk-sub{display:block;font-size:12px;font-weight:400;color:var(--muted);margin-top:2px;line-height:1.5} .kv dd .vk-sub .nw{white-space:nowrap} /* 2027-01-01 小さいiPhoneで「前半 3.7 →／後半 3.3」が変な所で割れていた：割れるのは矢印のあとだけ */ /* 2026-12-31 成分名・数字の途中で折り返さない。受診用まとめのかっこの中は2行目に小さく */
 @media (max-width:520px){.kv.kv-row{grid-template-columns:max-content minmax(0,1fr);gap:0}.kv.kv-row dt,.kv.kv-row dt:first-child{margin:0;font-size:13px;padding:9px 0;border-top:1px solid var(--line)}.kv.kv-row dd{padding:9px 0 9px 14px;border-top:1px solid var(--line);text-align:right;font-size:13.5px;font-weight:600}.kv.kv-row dt:first-of-type,.kv.kv-row dt:first-of-type+dd{border-top:0;padding-top:2px}}
 /* 3Dの顔を読めなかったときの説明：狭い場所でも文字が切れない・ボタンが隠れない */
 .f3-fb{max-width:100%;box-sizing:border-box;padding:0 6px;text-align:center}.f3-fb.sm{gap:6px}.f3-fb.sm svg{display:none}.f3-fb.sm p{font-size:12px;line-height:1.5}.f3-fb.sm .btn{min-height:30px;padding:4px 14px}
@@ -4009,7 +4010,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20270101121356'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20270101155920'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -9368,8 +9369,8 @@ function viewVisit() {
   if (!logs.length) return html + `<div class="card">${emptyBox('note', 'この期間の肌の記録がありません', '肌の記録をつけると、受診のときに見せられる形でまとめます。')}</div>`;
   html += `<div class="card"><div class="card-h"><h2>肌の記録のまとめ（${fmtMD(s0)}〜${fmtMD(t)}）</h2></div>
     <dl class="kv kv-row"><dt>記録した日</dt><dd>${st.n}日 / ${R}日</dd>
-      <dt>肌の調子（1〜5）</dt><dd>平均 ${f1(st.cond)}${half >= 2 ? `<small class="vk-sub">前半 ${f1(a.cond)} → 後半 ${f1(b.cond)}</small>` : ''}</dd>
-      <dt>ニキビの数</dt><dd><span class="nw">1日平均 ${f1(st.acneAvg)}個</span>・<span class="nw">最大 ${Math.max(...logs.map(l => l.acneCount))}個</span>${half >= 2 ? `<small class="vk-sub">前半 ${f1(a.acneAvg)} → 後半 ${f1(b.acneAvg)}</small>` : ''}</dd>
+      <dt>肌の調子（1〜5）</dt><dd>平均 ${f1(st.cond)}${half >= 2 ? `<small class="vk-sub"><span class="nw">前半 ${f1(a.cond)} →</span> <span class="nw">後半 ${f1(b.cond)}</span></small>` : ''}</dd>
+      <dt>ニキビの数</dt><dd><span class="nw">1日平均 ${f1(st.acneAvg)}個</span>・<span class="nw">最大 ${Math.max(...logs.map(l => l.acneCount))}個</span>${half >= 2 ? `<small class="vk-sub"><span class="nw">前半 ${f1(a.acneAvg)} →</span> <span class="nw">後半 ${f1(b.acneAvg)}</span></small>` : ''}</dd>
       ${(() => { /* 2026-12-20 塗った・飲んだ日数（ケア管理のチェックから） */ const days = []; for (let i = 0; i < R; i++) days.push(addDays(t, -i)); const RL = state.routineLogs || {}; const has = k => days.filter(d => RL[d] && ['am', 'pm'].some(sl => Object.keys(RL[d][sl] || {}).some(x => x === 'cm:' + k || x.startsWith('cm:' + k + ':')))).length;
         const hasRx = state.myProducts.some(p => !p.demo && p.category === '皮膚科の塗り薬' && p.status === '使用中'), hasOr = state.myProducts.some(p => !p.demo && p.category === ORAL_CAT && p.status === '使用中');
         return (hasRx ? `<dt>塗り薬を塗った日</dt><dd>${has('rx')}日 / ${R}日<small class="vk-sub">ケア管理のチェックから</small></dd>` : '') + (hasOr ? `<dt>飲み薬・サプリを飲んだ日</dt><dd>${has('oral')}日 / ${R}日<small class="vk-sub">ケア管理のチェックから</small></dd>` : ''); })()}

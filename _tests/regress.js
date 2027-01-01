@@ -4221,6 +4221,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       box.innerHTML = careGuideHtml(); await w(50); const g = box.querySelectorAll('details.gd-f')[1]; if (!g || parseFloat(getComputedStyle(g).borderLeftWidth) > 0) bad.push('洗い方ガイドが枠の中の枠'); box.remove();
       if (/M19 12H5/.test(CL_SVG.back)) bad.push('カメラの戻るが←の矢印');
       return bad.length ? bad.join(' / ') : true; } finally { try { setConcernKeys(JSON.parse(ck0)); } catch (e) { /* 何もしない */ } location.hash = '#/home'; } }) === true);
+  // 2027-01-01 Keiichiro「他にもしらべて」：パソコンのWeb版でMyアイテムの詳しい画面が左の260pxに押しこまれていた／小さいiPhoneで受診用まとめの「前半 → 後半」が割れていた／サポートのページの「アカウント→サポート」がアプリの「お問い合わせ」と違っていた
+  check('パソコンのMyアイテムの詳しい画面は1列で広く／受診用まとめの前半→後半は1行／サポートのページの案内がアプリと同じ', await (async () => { const bad = [];
+    const bc = await b.newContext({ viewport: { width: 1280, height: 860 } }); const pc = await bc.newPage(); await pc.route(/^(?!http:\/\/localhost)/, (r) => r.abort()); await pc.goto(URL0); await pc.waitForTimeout(1200);
+    const wdt = await pc.evaluate(async () => { state.settings.onboarded = true; state.myProducts = normalize({ catalog: [], myProducts: [{ id: 'pw1', name: 'テスト 化粧水', brand: 'テスト', category: '化粧水・トナー', ingredients: '水、グリセリン', startDate: addDays(todayStr(), -5), status: 'using' }] }).myProducts; location.hash = '#/my/pw1'; await new Promise((x) => setTimeout(x, 800)); const t = document.querySelector('#main .detail-title'); return t ? Math.round(t.getBoundingClientRect().width) : 0; }).catch((e) => -1); await bc.close();
+    if (wdt < 500) bad.push('詳しい画面の幅 ' + wdt + 'px');
+    const nw = await ev(() => { const d = document.createElement('dl'); d.className = 'kv kv-row'; d.innerHTML = '<dt>a</dt><dd>x<small class="vk-sub"><span class="nw">前半 3.7 →</span> <span class="nw">後半 3.3</span></small></dd>'; document.body.appendChild(d); const v = getComputedStyle(d.querySelector('.vk-sub .nw')).whiteSpace + '/' + getComputedStyle(d.querySelector('.vk-sub')).whiteSpace; d.remove(); return v; }); if (nw !== 'nowrap/normal') bad.push('前半→後半が変な所で割れる、または画面からはみ出す ' + nw); /* 全体を1行にすると小さいiPhoneではみ出す（目で見る点検で分かった） */
+    const sp = fs.readFileSync(path.join(process.cwd(), 'support/index.html'), 'utf8'); if (/「アカウント」→「サポート」/.test(sp)) bad.push('サポートのページが「アカウント→サポート」のまま');
+    return bad.length ? bad.join(' / ') : true; })() === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
