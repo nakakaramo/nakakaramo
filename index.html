@@ -208,6 +208,7 @@ html.no-press a,html.no-press button,html.no-press .btn,html.no-press [data-acti
 .pick-row:has(.pick-sub){padding:12px 4px;min-height:64px;gap:12px}.pick-row:has(.pick-sub)>span{flex:1;min-width:0} /* 2026-12-12 実機：説明が2行になると行が詰まって窮屈だった */
 .pick-row i{display:flex;color:var(--green-d);opacity:0}.pick-row i svg{width:20px;height:20px;stroke-width:2.4}
 .pick-row.on{font-weight:600}.pick-row.on i{opacity:1}
+.pick-cb .pick-in{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.pick-cb:has(.pick-in:checked){font-weight:600}.pick-cb:has(.pick-in:checked) i{opacity:1}.pick-cb:has(.pick-in:focus-visible){outline:2px solid var(--green);outline-offset:-2px} /* 2026-12-31 Apple純正：肌悩みも「かぶれた成分」「食べ物のアレルギー」と同じ、右にチェックの一覧（前は丸いチェックの小さいボタン） */
 .acc-save{width:100%;justify-content:center;margin-top:14px}.acc-save+.acc-save{margin-top:8px}
 .wh{position:relative;display:flex;justify-content:center;gap:2px;height:200px;margin:4px 0 6px;user-select:none;-webkit-user-select:none}
 .wh::before{content:'';position:absolute;left:0;right:0;top:80px;height:40px;border-radius:12px;background:rgba(127,127,127,.13);pointer-events:none}
@@ -2399,6 +2400,13 @@ body::before{transform:translate3d(0,var(--vv-top,0px),0)}
 .gd-f summary{display:flex;flex-direction:column;gap:2px}
 .gd-f summary small{font-weight:500;color:var(--muted);font-size:12px}
 .gd-f{margin-bottom:8px}
+/* 2026-12-31 Apple純正：洗い方ガイドのクレンジングの種類は、枠の中の枠をやめて細い線で区切る一覧。右に「›」、開くと下向き */
+html body details.fold.gd-f{margin:0;border:0;border-radius:0;background:none;padding:12px 2px}
+html body details.fold.gd-f+details.fold.gd-f{border-top:.5px solid var(--line2)}
+.gd-f>summary{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center;list-style:none;cursor:pointer}.gd-f>summary::-webkit-details-marker{display:none}
+.gd-f>summary small{grid-column:1}
+.gd-f>summary::after{content:'';grid-column:2;grid-row:1/span 2;width:8px;height:8px;margin-right:4px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(-45deg);transition:transform .25s ease}
+.gd-f[open]>summary::after{transform:rotate(45deg)}
 .gd-steps{margin:10px 0;padding:0;list-style:none;counter-reset:g}
 .gd-steps li{counter-increment:g;position:relative;padding:8px 0 8px 36px;border-top:1px solid var(--line);font-size:13.5px;line-height:1.7}
 .gd-steps li:first-child{border-top:0}
@@ -4001,7 +4009,7 @@ const CLOUD = {
 };
 // ===== 不具合（エラー）の記録：エラーの内容だけをSupabaseに送る（記録の中身・写真・メールアドレスは送らない） =====
 const APP_VER = '2026.11.15';
-const APP_BUILD = '20261231224559'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
+const APP_BUILD = '20270101121356'; // 公開するたびに、公開の手順（deploy.sh）が日時に書きかえる。下に引っぱって更新したとき、新しい版が出ているかをこれで確かめる
 const ERRLOG = {n:0, seen:new Set()};
 function logError(msg, src, stack) {
   try {
@@ -7229,7 +7237,7 @@ function openCamSheet(kind) {
 }
 // ===== 2026-11-20 カメラで登録：画面いっぱいのカメラ（写真から選ぶ・撮って探す・バーコードを自動で読む）。化粧品と塗り薬の両方 =====
 const CL_SVG = {
-  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>', /* 2026-12-31 Apple純正：カメラの画面の戻るも、ほかの画面と同じ「‹」（前は←の矢印） */
   torch:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L5 14h6l-1 8 8-12h-6l1-8z"/></svg>',
   help:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .9-1 1.6v.6"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>',
   bar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8v8M11 8v8M14 8v8M17 8v8"/></svg>',
@@ -15592,7 +15600,9 @@ function personalAnalysis() {
   // 悪くなっている悩みは少し上げる・良くなっている悩みはそのまま（下げすぎない）
   const trend = {};
   if (L7.length >= 3 && P7.length >= 3) [['acne', 'acne', 0.5], ['redness', 'red', 0.5], ['dry', 'dry', 0.5], ['oily', 'oil', 0.5]].forEach(([k, n, th]) => { const df = mean(L7, n) - mean(P7, n); trend[k] = df >= th ? 'worse' : df <= -th ? 'better' : 'same'; if (trend[k] === 'worse') add(k, 0.8, '先週より悪くなっている'); });
-  if (sc.redness && sc.sensitive) { sc.redness += sc.sensitive * 0.5; why.redness = (why.redness || []).concat(why.sensitive || []); delete sc.sensitive; } // 赤みと敏感は同じケアなので1つにまとめる
+  if (sc.redness && sc.sensitive) { // 赤みと敏感は同じケアなので1つにまとめる
+    if (ck.includes('sensitive') && !ck.includes('redness')) { sc.sensitive += sc.redness * 0.5; why.sensitive = (why.sensitive || []).concat(why.redness || []); delete sc.redness; } // 2027-01-01 「敏感肌」を選んだ人に「赤み・肌荒れ」と出ていた：自分で選んだ名前でまとめる
+    else { sc.redness += sc.sensitive * 0.5; why.redness = (why.redness || []).concat(why.sensitive || []); delete sc.sensitive; } }
   const ranked = Object.entries(sc).filter(([k, v]) => v >= 1 && concernOf(k)).sort((a, b) => b[1] - a[1]);
   // 自分で選んだ悩みは、必ずいちばん上から並べる（記録の重さより先）。そのあとに記録・診断から分かった悩み
   // 2026-12-31 Keiichiro「それでお願い」：シワ・ハリを選んでも、記録の赤みが多いと上位3つに入らなかった（前は選んだ悩みは2つまで・記録と混ぜて並べていた）
@@ -17718,7 +17728,7 @@ function skinTypePartHtml() { const d = diagNow(); return `<p>${d ? `肌質：<b
 function genderFieldHtml() { const st = state.settings; return `<div class="field"><label class="lbl" for="f_gender">性別<span class="opt">任意</span></label><select class="select" id="f_gender">${[['男性', '男性'], ['女性', '女性'], ['', '回答しない']].map(([v, l]) => `<option value="${v}" ${(st.gender || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`; }
 function ageFieldHtml() { const st = state.settings; return `<div class="field"><label class="lbl" for="f_birth">生年月日<span class="opt">任意</span></label><input class="input" type="date" id="f_birth" min="1900-01-01" max="${todayStr()}" value="${esc(st.birthDate || '')}"><p class="hint">年代（${st.ageBand ? esc(st.ageBand) : '未設定'}）は、生年月日から自動で決まります。研究への協力では、年代だけを送ります。</p></div>`; }
 function concernsPartHtml() { const ck = concernKeysNow(); return `<p class="lbl" style="margin:14px 0 6px">肌悩み<span class="opt">いくつでも</span></p>
-    <div class="checks">${CONCERN_MASTER.map(c => `<label class="check"><input type="checkbox" name="st-concern2" value="${c.k}" ${ck.includes(c.k) ? 'checked' : ''}>${esc(c.l)}</label>`).join('')}</div>
+    <div class="pick-list" role="group" aria-label="肌悩み">${CONCERN_MASTER.map(c => `<label class="pick-row pick-cb"><span>${esc(c.l)}</span><input type="checkbox" class="pick-in" name="st-concern2" value="${c.k}" ${ck.includes(c.k) ? 'checked' : ''}><i aria-hidden="true">${icon('tick')}</i></label>`).join('')}</div>
     <p class="small muted" style="margin:8px 0 0">肌悩みは、ケア管理とホームの「おすすめケア」に使います。${HERE_JA}内に保存されます。「研究への協力」をオンにした場合だけ、統計のために送られます。</p>`; }
 function skinProfileCardHtml() {
   return `<div class="card"><div class="card-h"><h2>肌質・性別・生年月日・肌悩み</h2></div>

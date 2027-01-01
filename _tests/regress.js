@@ -4199,7 +4199,8 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
   // 2026-12-31 Keiichiro「それでお願い」：自分で選んだ悩み（シワ・ハリ・毛穴・シミ）は、記録で赤みやニキビが多くても「あなたの悩み」のいちばん上から並べる
   check('自分で選んだ悩みは「あなたの悩み」の上から並ぶ（記録の赤み・ニキビより先）', await ev(() => { const t = todayStr(), S0 = JSON.stringify({ s: state.skinLogs, st: state.settings });
     try { state.settings.concernKeys = ['aging', 'pore', 'spot']; state.skinLogs = Array.from({ length: 14 }, (_, i) => ({ id: 'cq' + i, date: addDays(t, -i), condition: 2, acneCount: 5, acneTypes: [], redness: 4, dryness: 4, oiliness: 4, areas: [], otherConcerns: [], acneSpots: [], memo: '' })); state.skinLogs = normalize({ skinLogs: state.skinLogs }).skinLogs || state.skinLogs;
-      const A = personalAnalysis(), k = A.top.map((c) => c.k); return ['aging', 'pore', 'spot'].every((x) => k.includes(x)) ? true : '上位3つ：' + k.join(','); } finally { const o = JSON.parse(S0); state.skinLogs = o.s; state.settings = o.st; } }) === true);
+      const A = personalAnalysis(), k = A.top.map((c) => c.k); if (!['aging', 'pore', 'spot'].every((x) => k.includes(x))) return '上位3つ：' + k.join(',');
+      state.settings.concernKeys = ['dry', 'sensitive']; const k2 = personalAnalysis().top.map((c) => c.k); /* 2027-01-01 敏感肌を選んだ人に「赤み・肌荒れ」と出ていた */ return k2[0] !== 'redness' && k2.slice(0, 2).includes('sensitive') ? true : '敏感肌を選んだのに：' + k2.join(','); } finally { const o = JSON.parse(S0); state.skinLogs = o.s; state.settings = o.st; } }) === true);
   // 2026-12-31 Keiichiro「システムデザインをすべてアップルの純正にして。大きさはそのままでいい」（上のタブの緑の線・睡眠運動食事の白いボタンは、Keiichiroが決めた形のまま）
   check('Apple純正：オン・オフはスイッチ／表示・期間はセグメント／暗い表示はiOSの黒と灰色で上の帯と画面が同じ色／見出しに緑の棒なし／右上のメニューは「…」／成分を探す欄に虫めがね／上のタブは緑の線のまま', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], th0 = localStorage.getItem('theme');
     try { try { closeModal(true); } catch (e) { /* 何もしない */ }
@@ -4212,6 +4213,14 @@ const check = (name, ok, info = '') => { if (HC_MISS) { SKIPPED.push(name); retu
       document.documentElement.setAttribute('data-theme', 'dark'); await w(150); const cs = getComputedStyle(document.documentElement), bg = cs.getPropertyValue('--bg').trim().toLowerCase(), sf = cs.getPropertyValue('--surface').trim().toUpperCase(); if (bg !== '#000000') bad.push('暗い表示の背景がiOSの黒でない ' + bg); if (sf !== '#1C1C1E') bad.push('暗い表示のカードがiOSの灰色でない ' + sf);
       const tb = document.querySelector('.topbar'), ht = document.querySelector('#main .home-tabs'); if (tb && ht && getComputedStyle(tb).backgroundColor !== getComputedStyle(ht).backgroundColor) bad.push('暗い表示で上の帯とタブの色が違う ' + getComputedStyle(tb).backgroundColor + ' / ' + getComputedStyle(ht).backgroundColor);
       return bad.length ? bad.join(' / ') : true; } finally { if (th0) document.documentElement.setAttribute('data-theme', th0); else document.documentElement.removeAttribute('data-theme'); try { applyTheme && applyTheme(); } catch (e) { /* 何もしない */ } location.hash = '#/home'; } }) === true);
+  // 2027-01-01 Keiichiro「全部最初からチェックして」：Apple純正にそろっていなかった所（肌悩みが丸いチェックの小さいボタン／洗い方ガイドが枠の中の枠／カメラの戻るが←）
+  check('Apple純正の続き：肌悩みは右にチェックの一覧で押すと選べる／洗い方ガイドは細い線の一覧／カメラの戻るは「‹」', await ev(async () => { const w = (ms) => new Promise((x) => setTimeout(x, ms)), bad = [], ck0 = JSON.stringify(concernKeysNow());
+    try { try { closeModal(true); } catch (e) { /* 何もしない */ }
+      const box = document.createElement('div'); box.className = 'card'; document.body.appendChild(box); box.innerHTML = concernsPartHtml(); await w(50); /* 画面の切り替えに左右されないよう、中身そのものを確かめる */ const rows = [...box.querySelectorAll('.pick-list .pick-row')]; if (rows.length < 5) bad.push('肌悩みが一覧でない ' + rows.length);
+      else { const r = rows.find((x) => !x.querySelector('input').checked); if (r) { r.click(); await w(200); const v = r.querySelector('input').value; if (!concernKeysNow().includes(v)) bad.push('行を押しても選べない'); if (getComputedStyle(r.querySelector('i')).opacity !== '1') bad.push('選んだ行にチェックが出ない'); } }
+      box.innerHTML = careGuideHtml(); await w(50); const g = box.querySelectorAll('details.gd-f')[1]; if (!g || parseFloat(getComputedStyle(g).borderLeftWidth) > 0) bad.push('洗い方ガイドが枠の中の枠'); box.remove();
+      if (/M19 12H5/.test(CL_SVG.back)) bad.push('カメラの戻るが←の矢印');
+      return bad.length ? bad.join(' / ') : true; } finally { try { setConcernKeys(JSON.parse(ck0)); } catch (e) { /* 何もしない */ } location.hash = '#/home'; } }) === true);
   check('読み込み時にエラーが出ない', errs.length === 0, errs.join(' / '));
   await b.close(); srv.close();
   const bad = results.filter((r) => !r.ok);
