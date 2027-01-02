@@ -88,7 +88,7 @@ const ROUTES = ['#/home', '#/home?care', '#/log', '#/my', '#/combo', '#/combo/ok
       else { await click('#modal-root [data-action="find-pick"]', 'これを選ぶ'); await W(900); await close(); if ((await ev(() => state.myProducts.length)) !== n0 + 1) note('検索から選んだ化粧品が登録されない'); }
       // ③ カメラで探す（プレミアム）／無料の人は案内が出る
       where = 'カメラで探す'; await close(); await ev(() => openAddSheet('my')); await W(400); await click('#modal-root [data-action="add-camera"]', 'カメラ'); await W(1500);
-      if (pz.prem) { const live = await ev(() => !!document.querySelector('.cl-ov')); if (!live) note('カメラが開かない'); else { await look('カメラの画面'); await click('.cl-ov [data-cl="shot"]', '撮る'); await W(2500); await look('カメラで撮ったあと'); if (!pz.offline && !(await ev(() => document.querySelectorAll('#find-list .net-item').length))) note('カメラで撮った商品の候補が出ない'); } }
+      if (pz.prem) { const live = await ev(() => !!document.querySelector('.cl-ov')); if (!live) note('カメラが開かない'); else { await look('カメラの画面'); await click('.cl-ov [data-cl="shot"]', '撮る'); await W(2500); /* 2027-01-02 パソコンが忙しいと候補が出るのが遅れて、たまたま落ちた。出るまで最大8秒待つ（確かめる中身は同じ） */ if (!pz.offline) for (let t = 0; t < 16 && !(await ev(() => document.querySelectorAll('#find-list .net-item').length)); t++) await W(500); await look('カメラで撮ったあと'); if (!pz.offline && !(await ev(() => document.querySelectorAll('#find-list .net-item').length))) note('カメラで撮った商品の候補が出ない'); } }
       else { await look('無料の人がカメラを押したとき'); if (!(await ev(() => /プレミアム/.test(document.body.innerText)))) note('無料の人に、プレミアムの案内が出ない'); }
       await close();
       // ④ 塗り薬・飲み薬を追加
